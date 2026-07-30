@@ -1,0 +1,67 @@
+Farmer's Future Delight (FFD) Project License
+
+Copyright (c) 2026 xy177. All rights not expressly granted by this license
+are reserved.
+
+1. Scope
+
+This license applies to versions of Farmer's Future Delight (FFD) provided
+under this license, including older versions reissued under these terms.
+It covers FFD source code, compiled artifacts, and original assets that
+xy177 has the right to license. Minecraft content and other third-party
+materials are governed by their respective terms.
+
+2. Gameplay and Modpacks
+
+You may download FFD from official distribution channels, install it, and
+run it in single-player games, multiplayer games, or on servers. You may
+share official release links and list FFD as a dependency in a modpack
+manifest so the platform or launcher downloads it from an official
+distribution channel.
+
+3. Independent Add-ons and Compatibility Mods
+
+You may develop, test, and distribute independent add-ons and compatibility
+mods for FFD without seeking separate permission. You may use the official
+FFD JAR as a compile-time, test, and runtime dependency, call FFD
+interfaces, reference its registry names and data formats, and remap the
+dependency locally as needed for development. You may choose the license for
+your own add-on code. Distribute the add-on as a separate file and obtain
+FFD separately through official distribution channels.
+
+4. Copying, Porting, and Distributing FFD
+
+Except as expressly permitted by this license or by applicable law, you
+must obtain prior written permission from xy177 to:
+
+- Copy FFD source code, compiled classes, or original assets covered by
+  this license into another project, or package them in an add-on, another
+  mod, or a modpack.
+- Adapt, port, or incorporate FFD's implementation into another project
+  using FFD source code or compiled code as the basis.
+- Repost or mirror FFD itself, or distribute a modified, split, or repackaged
+  edition based on FFD source code or compiled artifacts.
+
+未世之乐（FFD）项目许可
+
+版权所有 © 2026 xy177。保留本许可明确授予以外的权利。
+
+1. 适用范围
+
+本许可适用于随本许可提供的未世之乐（Farmer’s Future Delight，简称 FFD）各版本，包括按本许可重新发行的旧版本。适用内容为 xy177 有权许可的 FFD 源码、编译产物和原创资源。Minecraft 原版内容及其他第三方内容适用各自的授权条款。
+
+2. 游玩与整合包
+
+你可以从官方分发渠道下载、安装和运行 FFD，用于单人游戏、多人游戏或服务器。你可以分享官方发布链接，也可以在整合包清单中声明 FFD 为依赖，由平台或启动器从官方分发渠道下载。
+
+3. 独立附属与兼容模组
+
+你可以开发、测试和发布独立的 FFD 附属及兼容模组，无需另行申请许可。你可以将官方 FFD JAR 用作编译、测试和运行依赖，调用 FFD 接口，引用其注册名和数据格式，并按开发环境需要在本地对依赖进行映射转换。你可以自行决定附属代码的许可。附属以独立文件发布，FFD 本体通过官方分发渠道单独获取。
+
+4. 本体复制、移植与分发
+
+除本许可明确允许的用途及适用法律允许的情形外，下列行为须事先取得 xy177 的书面许可：
+
+- 将受本许可约束的 FFD 源码、编译类或原创资源复制到其他项目，或将其打包进附属、其他模组或整合包。
+- 以 FFD 的源码或编译代码为基础，将其实现改编、移植或合并到其他项目。
+- 自行转载或镜像 FFD 本体，或发布基于 FFD 源码或编译产物制作的修改版、拆分版或重新打包版。
