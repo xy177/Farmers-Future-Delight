@@ -2428,7 +2428,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require("github/kasuminova/stellarcore/mixin/minecraft/world_pos_judgement/MixinWorld"
                         .equals(node.name),
                 "Unexpected StellarCore world-position mixin class");
-        replace(findMethod(node, "func_189509_E", "func_189509_E",
+        replace(findMethod(node, "isOutsideBuildHeight", "func_189509_E",
                 "(Lnet/minecraft/util/math/BlockPos;)Z"), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST,
@@ -2445,7 +2445,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         ClassNode node = read(basicClass);
         require("org/embeddedt/vintagefix/mixin/chunk_access/ChunkMixin".equals(node.name),
                 "Unexpected VintageFix ChunkMixin class");
-        replace(findMethod(node, "func_186032_a", "func_186032_a",
+        replace(findMethod(node, "getBlockState", "func_186032_a",
                 "(III)Lnet/minecraft/block/state/IBlockState;"), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST,

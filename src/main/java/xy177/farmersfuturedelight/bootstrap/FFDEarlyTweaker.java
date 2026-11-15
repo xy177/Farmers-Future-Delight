@@ -34,6 +34,10 @@ public final class FFDEarlyTweaker implements ITweaker {
             "dev.redstudio.alfheim.mixin.ChunkMixin",
             "dev.redstudio.alfheim.mixin.ChunkCacheMixin"
     };
+    private static final String[] COLLISION_MIXINS = {
+            "github.kasuminova.stellarcore.mixin.minecraft.world_pos_judgement.MixinWorld",
+            "org.embeddedt.vintagefix.mixin.chunk_access.ChunkMixin"
+    };
     private static final String LATE_TWEAKER =
             "xy177.farmersfuturedelight.bootstrap.FFDLateTweaker";
 
@@ -212,10 +216,21 @@ public final class FFDEarlyTweaker implements ITweaker {
         }
     }
 
-    @SuppressWarnings("unchecked")
     static void reloadCleanMixAlfheimMixins(LaunchClassLoader classLoader) {
+        reloadCleanMixMixins(classLoader, ALFHEIM_TRANSFORMER, ALFHEIM_MIXINS, false);
+    }
+
+    static void reloadCleanMixCollisionMixins(LaunchClassLoader classLoader) {
+        reloadCleanMixMixins(classLoader,
+                "xy177.farmersfuturedelight.core.FFDHeightTransformer",
+                COLLISION_MIXINS, true);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void reloadCleanMixMixins(LaunchClassLoader classLoader,
+            String transformerName, String[] mixinClasses, boolean collisionMixins) {
         try {
-            Class<?> transformerClass = Class.forName(ALFHEIM_TRANSFORMER, true, classLoader);
+            Class<?> transformerClass = Class.forName(transformerName, true, classLoader);
             IClassTransformer transformer =
                     (IClassTransformer) transformerClass.getConstructor().newInstance();
             Class<?> classReaderClass = Class.forName("org.objectweb.asm.ClassReader", false,
@@ -224,24 +239,49 @@ public final class FFDEarlyTweaker implements ITweaker {
                     classLoader);
             Class<?> classNodeClass = Class.forName("org.objectweb.asm.tree.ClassNode", false,
                     classLoader);
-            Field mixinTransformerField = Class.forName(
-                    "org.spongepowered.asm.mixin.transformer.Proxy", false, classLoader)
-                    .getDeclaredField("transformer");
-            mixinTransformerField.setAccessible(true);
-            Object mixinTransformer = mixinTransformerField.get(null);
-            Method reload = mixinTransformer.getClass().getMethod("reload", String.class,
-                    classNodeClass);
+            Object mixinTransformer;
+            Method reload = null;
+            if (collisionMixins) {
+                // Use the active engine, without initializing a second LaunchWrapper proxy.
+                Class<?> environmentClass = Class.forName(
+                        "org.spongepowered.asm.mixin.MixinEnvironment", false, classLoader);
+                Object environment = environmentClass.getMethod("getCurrentEnvironment").invoke(null);
+                mixinTransformer = environmentClass.getMethod("getActiveTransformer").invoke(environment);
+            } else {
+                Field mixinTransformerField = Class.forName(
+                        "org.spongepowered.asm.mixin.transformer.Proxy", false, classLoader)
+                        .getDeclaredField("transformer");
+                mixinTransformerField.setAccessible(true);
+                mixinTransformer = mixinTransformerField.get(null);
+                reload = mixinTransformer.getClass().getMethod("reload", String.class, classNodeClass);
+            }
             Method getClassBytes = classLoader.getClass().getMethod("getClassBytes",
                     String.class);
             Field resourceCache = findField(getClassBytes.getDeclaringClass(), "resourceCache");
             Map<String, byte[]> cache = (Map<String, byte[]>) resourceCache.get(classLoader);
-            for (String mixinClass : ALFHEIM_MIXINS) {
+            for (String mixinClass : mixinClasses) {
+                // CleanMix can obtain mixin bytes from its parent-loader fallback even when
+                // LaunchWrapper cannot see the resource. Repair prepared states independently.
+                int states = collisionMixins ? patchCachedCollisionMixin(mixinTransformer,
+                        mixinClass, transformer, classLoader) : 0;
                 byte[] original = (byte[]) getClassBytes.invoke(classLoader, mixinClass);
                 if (original == null) {
+                    if (states > 0) {
+                        LOGGER.info("Updated CleanMix collision mixin {} ({} cached states; parent resource)",
+                                mixinClass, Integer.valueOf(states));
+                    }
                     continue;
                 }
                 byte[] patched = transformer.transform(mixinClass, mixinClass, original);
+                if (collisionMixins && patched == original) {
+                    throw new IllegalStateException("Unable to patch collision mixin " + mixinClass);
+                }
                 cache.put(mixinClass, patched);
+                if (collisionMixins) {
+                    LOGGER.info("Updated CleanMix collision mixin {} ({} cached states)",
+                            mixinClass, Integer.valueOf(states));
+                    continue;
+                }
                 Object classNode = classNodeClass.getConstructor().newInstance();
                 Object classReader = classReaderClass.getConstructor(byte[].class)
                         .newInstance((Object) patched);
@@ -253,12 +293,69 @@ public final class FFDEarlyTweaker implements ITweaker {
             }
         } catch (InvocationTargetException exception) {
             Throwable cause = exception.getCause();
-            throw new IllegalStateException("Unable to reload Alfheim mixins for CleanMix",
+            throw new IllegalStateException("Unable to reprocess CleanMix mixins with " + transformerName,
                     cause == null ? exception : cause);
         } catch (ReflectiveOperationException | LinkageError exception) {
-            throw new IllegalStateException("Unable to reload Alfheim mixins for CleanMix",
+            throw new IllegalStateException("Unable to reprocess CleanMix mixins with " + transformerName,
                     exception);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static int patchCachedCollisionMixin(Object mixinTransformer, String mixinClass,
+            IClassTransformer transformer, LaunchClassLoader classLoader)
+            throws ReflectiveOperationException {
+        if (mixinTransformer == null) {
+            return 0; // No engine has prepared mixins yet; the resource/ASM path handles these later.
+        }
+        Object processor = findField(mixinTransformer.getClass(), "processor")
+                .get(mixinTransformer);
+        List<Object> configs = (List<Object>) findField(processor.getClass(), "configs")
+                .get(processor);
+        Set<Object> visited = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        Class<?> visitorClass = Class.forName("org.objectweb.asm.ClassVisitor", false, classLoader);
+        Class<?> writerClass = Class.forName("org.objectweb.asm.ClassWriter", false, classLoader);
+        Class<?> readerClass = Class.forName("org.objectweb.asm.ClassReader", false, classLoader);
+        Class<?> nodeClass = Class.forName("org.objectweb.asm.tree.ClassNode", false, classLoader);
+        int patchedStates = 0;
+        for (Object config : configs) {
+            List<Object> mixins = (List<Object>) findField(config.getClass(), "mixins").get(config);
+            for (Object mixin : mixins) {
+                Method getClassName = findMethod(mixin.getClass(), "getClassName");
+                if (!mixinClass.equals(getClassName.invoke(mixin))) {
+                    continue;
+                }
+                // CleanMix applies clones of State.classNode, not LaunchWrapper's resource cache.
+                // A validated MixinInfo can also ignore reload(), so update the state it really uses.
+                for (String stateName : new String[] {"pendingState", "state"}) {
+                    Object state = findField(mixin.getClass(), stateName).get(mixin);
+                    if (state == null || !visited.add(state)) {
+                        continue;
+                    }
+                    Field nodeField = findField(state.getClass(), "classNode");
+                    Object writer = writerClass.getConstructor(int.class).newInstance(Integer.valueOf(0));
+                    nodeClass.getMethod("accept", visitorClass).invoke(nodeField.get(state), writer);
+                    byte[] original = (byte[]) writerClass.getMethod("toByteArray").invoke(writer);
+                    byte[] patched = transformer.transform(mixinClass, mixinClass, original);
+                    if (patched == original) {
+                        throw new IllegalStateException("Unable to patch cached collision mixin " + mixinClass);
+                    }
+                    Object node = nodeClass.getConstructor().newInstance();
+                    Object reader = readerClass.getConstructor(byte[].class).newInstance((Object) patched);
+                    readerClass.getMethod("accept", visitorClass, int.class)
+                            .invoke(reader, node, Integer.valueOf(0));
+                    nodeField.set(state, node);
+                    Field validation = findField(state.getClass(), "validationClassNode");
+                    if (validation.get(state) != null) {
+                        // These two mixins contain overwrites/shadows only; their metadata is unchanged.
+                        validation.set(state, findMethod(state.getClass(), "createClassNode", int.class)
+                                .invoke(state, Integer.valueOf(0)));
+                    }
+                    patchedStates++;
+                }
+            }
+        }
+        return patchedStates;
     }
 
     @SuppressWarnings("unchecked")

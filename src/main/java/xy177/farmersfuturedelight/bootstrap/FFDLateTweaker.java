@@ -23,6 +23,9 @@ public final class FFDLateTweaker implements ITweaker {
             FFDEarlyTweaker.reloadCleanMixAlfheimMixins(classLoader);
         }
         classLoader.registerTransformer(HEIGHT_TRANSFORMER);
+        if (Boolean.TRUE.equals(Launch.blackboard.get("ffd.cleanMixActive"))) {
+            FFDEarlyTweaker.reloadCleanMixCollisionMixins(classLoader);
+        }
         registerTransformerIfMissing(classLoader,
                 "xy177.farmersfuturedelight.core.FFDSoulFireTransformer");
         registerTransformerIfMissing(classLoader,
