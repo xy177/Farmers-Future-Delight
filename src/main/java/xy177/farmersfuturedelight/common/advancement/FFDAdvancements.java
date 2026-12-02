@@ -13,16 +13,21 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.advancements.ICriterionTrigger;
 import net.minecraft.advancements.PlayerAdvancements;
 import net.minecraft.advancements.critereon.AbstractCriterionInstance;
+import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.entity.monster.EntityGhast;
 import net.minecraft.entity.passive.EntityParrot;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.JsonUtils;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.advancements.critereon.ItemPredicates;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 
 public final class FFDAdvancements {
@@ -34,6 +39,17 @@ public final class FFDAdvancements {
     public static final SimpleTrigger LIGHTNING_ROD_WITH_VILLAGER_NO_FIRE =
             register("lightning_rod_with_villager_no_fire");
     public static final SimpleTrigger AXOLOTL_IN_A_BUCKET = register("axolotl_in_a_bucket");
+    public static final SimpleTrigger TADPOLE_IN_A_BUCKET = register("tadpole_in_a_bucket");
+    public static final SimpleTrigger FEED_SNIFFLET = register("feed_snifflet");
+    public static final SimpleTrigger SMITHING_RECIPE_CRAFTED = register("smithing_recipe_crafted");
+    public static final SimpleTrigger BRUSH_LOOT = register("brush_loot");
+    public static final SimpleTrigger CRAFT_SHERD_POT = register("craft_sherd_pot");
+    public static final SimpleTrigger READ_CHISELED_BOOKSHELF = register("read_chiseled_bookshelf");
+    public static final SimpleTrigger ALLAY_DELIVER_ITEM_TO_PLAYER = register("allay_deliver_item_to_player");
+    public static final SimpleTrigger ALLAY_DELIVER_CAKE_TO_NOTE_BLOCK = register("allay_deliver_cake_to_note_block");
+    public static final SimpleTrigger LEASH_FROG_VARIANT = register("leash_frog_variant");
+    public static final SimpleTrigger KILL_MOB_NEAR_SCULK_CATALYST = register("kill_mob_near_sculk_catalyst");
+    public static final SimpleTrigger AVOID_VIBRATION = register("avoid_vibration");
     public static final SimpleTrigger KILL_AXOLOTL_TARGET = register("kill_axolotl_target");
     public static final SimpleTrigger WALK_ON_POWDER_SNOW_WITH_LEATHER_BOOTS =
             register("walk_on_powder_snow_with_leather_boots");
@@ -114,6 +130,13 @@ public final class FFDAdvancements {
     }
 
     public static void init() {
+        ItemPredicates.register(new ResourceLocation(FarmerFutureDelight.MODID, "pottery_sherd"),
+                json -> new ItemPredicate() {
+                    @Override
+                    public boolean test(ItemStack stack) {
+                        return !stack.isEmpty() && FFDItems.isPotterySherd(stack.getItem());
+                    }
+                });
     }
 
     public static void tamedCat(EntityPlayerMP player, String variant) {
@@ -254,7 +277,7 @@ public final class FFDAdvancements {
 
         @Override
         public Instance deserializeInstance(JsonObject json, JsonDeserializationContext context) {
-            return new Instance(id);
+            return new Instance(id, JsonUtils.getString(json, "value", null));
         }
 
         public boolean hasListeners(EntityPlayerMP player) {
@@ -262,15 +285,22 @@ public final class FFDAdvancements {
         }
 
         public void trigger(EntityPlayerMP player) {
+            trigger(player, null);
+        }
+
+        public void trigger(EntityPlayerMP player, String value) {
             Listeners playerListeners = listeners.get(player.getAdvancements());
             if (playerListeners != null) {
-                playerListeners.trigger();
+                playerListeners.trigger(value);
             }
         }
 
         public static final class Instance extends AbstractCriterionInstance {
-            private Instance(ResourceLocation id) {
+            private final String value;
+
+            private Instance(ResourceLocation id, String value) {
                 super(id);
+                this.value = value;
             }
         }
 
@@ -294,10 +324,13 @@ public final class FFDAdvancements {
                 return listeners.isEmpty();
             }
 
-            private void trigger() {
+            private void trigger(String value) {
                 for (ICriterionTrigger.Listener<Instance> listener
                         : Lists.newArrayList(listeners)) {
-                    listener.grantCriterion(advancements);
+                    String expected = listener.getCriterionInstance().value;
+                    if (expected == null || expected.equals(value)) {
+                        listener.grantCriterion(advancements);
+                    }
                 }
             }
         }

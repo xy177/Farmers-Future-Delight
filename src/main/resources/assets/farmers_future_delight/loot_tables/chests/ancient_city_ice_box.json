@@ -1,0 +1,39 @@
+{
+  "pools": [
+    {
+      "name": "stored_food_and_ice",
+      "rolls": {"min": 4, "max": 10},
+      "entries": [
+        {
+          "type": "item", "name": "minecraft:mushroom_stew", "weight": 1,
+          "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 2, "max": 6}},
+            {
+              "function": "farmers_future_delight:suspicious_stew_effect",
+              "effects": [
+                {"id": "minecraft:night_vision", "min": 7, "max": 10},
+                {"id": "minecraft:blindness", "min": 5, "max": 7}
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item", "name": "minecraft:golden_carrot", "weight": 1,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 10}}]
+        },
+        {
+          "type": "item", "name": "minecraft:baked_potato", "weight": 1,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 10}}]
+        },
+        {
+          "type": "item", "name": "minecraft:packed_ice", "weight": 2,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 2, "max": 6}}]
+        },
+        {
+          "type": "item", "name": "minecraft:snowball", "weight": 4,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 2, "max": 6}}]
+        }
+      ]
+    }
+  ]
+}

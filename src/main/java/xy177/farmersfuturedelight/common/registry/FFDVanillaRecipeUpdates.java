@@ -1,5 +1,10 @@
 package xy177.farmersfuturedelight.common.registry;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -15,12 +20,14 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.item.Item;
 import net.minecraft.item.EnumDyeColor;
+import net.minecraft.world.World;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.oredict.OreDictionary;
+import net.minecraftforge.oredict.OreIngredient;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
@@ -71,8 +78,14 @@ public final class FFDVanillaRecipeUpdates {
                     .setRegistryName(FarmerFutureDelight.MODID, "crossbow"));
         }
         updateSeparatedDyeRecipes(event.getRegistry());
+        updateMinecartRecipes(event.getRegistry());
         updateStoneDecorRecipes(event.getRegistry());
         updateSignRecipe(event.getRegistry());
+        preferWoodVariants(event.getRegistry(), "trapdoor", "trapdoor", new ItemStack(Blocks.TRAPDOOR, 2), 3, 2);
+        preferWoodVariants(event.getRegistry(), "wooden_button", "button", new ItemStack(Blocks.WOODEN_BUTTON), 1, 1);
+        preferWoodVariants(event.getRegistry(), "wooden_pressure_plate", "pressure_plate",
+                new ItemStack(Blocks.WOODEN_PRESSURE_PLATE), 2, 1);
+        preferWoodVariants(event.getRegistry(), "sign", "sign", new ItemStack(Items.SIGN, 3), 3, 3);
         ResourceLocation dyeId = new ResourceLocation("minecraft", "armordye");
         IRecipe armorDye = event.getRegistry().getValue(dyeId);
         if (armorDye != null && armorDye.getClass() == net.minecraft.item.crafting.RecipesArmorDyes.class) {
@@ -84,9 +97,23 @@ public final class FFDVanillaRecipeUpdates {
             event.getRegistry().register(new FFDRecipeRepairItem().setRegistryName(repairId));
         }
         replaceLegacyDyeRecipe(event.getRegistry(), "banneraddpattern", RecipesBanners.RecipeAddPattern.class);
-        replaceLegacyDyeRecipe(event.getRegistry(), "shulkerboxcoloring",
-                ShulkerBoxRecipes.ShulkerBoxColoring.class);
+        replaceShulkerBoxColoringRecipes(event.getRegistry());
         replaceLegacyDyeRecipe(event.getRegistry(), "fireworks", RecipeFireworks.class);
+    }
+
+
+    private static void replaceShulkerBoxColoringRecipes(IForgeRegistry<IRecipe> registry) {
+        ResourceLocation originalId = new ResourceLocation("minecraft", "shulkerboxcoloring");
+        IRecipe original = registry.getValue(originalId);
+        if (original == null || original.getClass() != ShulkerBoxRecipes.ShulkerBoxColoring.class) return;
+        boolean first = true;
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            RecipeShulkerBoxDyeing recipe = new RecipeShulkerBoxDyeing(color);
+            ResourceLocation recipeId = first ? originalId : new ResourceLocation(FarmerFutureDelight.MODID,
+                    "shulker_box_coloring_" + color.getName());
+            registry.register(new FFDRecipeLegacyDyeGate(recipe).setRegistryName(recipeId));
+            first = false;
+        }
     }
 
     private static void replaceLegacyDyeRecipe(IForgeRegistry<IRecipe> registry, String path,
@@ -101,6 +128,13 @@ public final class FFDVanillaRecipeUpdates {
     private static void updateStoneDecorRecipes(IForgeRegistry<IRecipe> registry) {
         if (FFDConfig.stoneDecorMode == FFDConfig.FeatureMode.DISABLED) {
             return;
+        }
+        ItemStack smoothStone = FFDModernItemLookup.resolve("minecraft:smooth_stone");
+        if (!smoothStone.isEmpty()) {
+            ItemStack stone = new ItemStack(Blocks.STONE);
+            ItemStack slab = new ItemStack(Blocks.STONE_SLAB, 6, 0);
+            replaceUnchanged(registry, "stone_slab", shaped(3, 1, slab, stone, stone, stone),
+                    shaped(3, 1, slab, smoothStone, smoothStone, smoothStone));
         }
         narrowStoneRecipe(registry, "sandstone_slab", Blocks.SANDSTONE, 3,
                 new ItemStack(Blocks.STONE_SLAB, 6, 1), false, 0, 1);
@@ -144,6 +178,77 @@ public final class FFDVanillaRecipeUpdates {
                 ItemStack.EMPTY, new ItemStack(Items.STICK), ItemStack.EMPTY);
         registry.register(new ShapedRecipes(original.getGroup(), 3, 3, oakIngredients,
                 original.getRecipeOutput()).setRegistryName(id));
+    }
+
+    private static void preferWoodVariants(IForgeRegistry<IRecipe> registry, String name, String suffix,
+                                           ItemStack output, int width, int height) {
+        ResourceLocation id = new ResourceLocation("minecraft", name);
+        IRecipe recipe = registry.getValue(id);
+        if (recipe == null || recipe.getClass() != ShapedRecipes.class
+                || !ItemStack.areItemStacksEqual(recipe.getRecipeOutput(), output)) {
+            return;
+        }
+        ShapedRecipes original = (ShapedRecipes) recipe;
+        if (original.recipeWidth != width || original.recipeHeight != height) {
+            return;
+        }
+        for (int slot = 0; slot < original.recipeItems.size(); slot++) {
+            Ingredient ingredient = original.recipeItems.get(slot);
+            if ("sign".equals(suffix) && slot >= 6) {
+                if (slot == 7 ? !isSingleItemIngredient(ingredient, Items.STICK) : ingredient != Ingredient.EMPTY) {
+                    return;
+                }
+            } else if (!isPlankIngredient(ingredient) && !isOrePlankIngredient(ingredient)) {
+                return;
+            }
+        }
+        List<String> woods = new ArrayList<>(Arrays.asList(FFDBlocks.OVERWORLD_WOOD_NAMES));
+        woods.remove("oak");
+        Collections.addAll(woods, "cherry", "mangrove", "bamboo", "crimson", "warped");
+        List<ResourceLocation> variants = new ArrayList<>();
+        for (String wood : woods) {
+            ResourceLocation variant = new ResourceLocation(FarmerFutureDelight.MODID, wood + "_" + suffix);
+            if (registry.containsKey(variant)) {
+                variants.add(variant);
+            }
+        }
+        if (variants.isEmpty()) {
+            return;
+        }
+        registry.register(new ShapedRecipes(original.getGroup(), width, height, original.recipeItems, output) {
+            @Override
+            public boolean matches(InventoryCrafting inventory, World world) {
+                if (!super.matches(inventory, world)) {
+                    return false;
+                }
+                for (ResourceLocation variant : variants) {
+                    IRecipe specific = registry.getValue(variant);
+                    if (specific != null && specific.matches(inventory, world)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }.setRegistryName(id));
+    }
+
+    private static boolean isOrePlankIngredient(Ingredient ingredient) {
+        if (ingredient.getClass() != OreIngredient.class) {
+            return false;
+        }
+        OreIngredient planks = new OreIngredient("plankWood");
+        ItemStack[] accepted = ingredient.getMatchingStacks();
+        for (ItemStack stack : accepted) {
+            if (!planks.apply(stack)) {
+                return false;
+            }
+        }
+        for (int meta = 0; meta < 6; meta++) {
+            if (!ingredient.apply(new ItemStack(Blocks.PLANKS, 1, meta))) {
+                return false;
+            }
+        }
+        return accepted.length != 0;
     }
 
     private static boolean isPlankIngredient(Ingredient ingredient) {
@@ -196,15 +301,8 @@ public final class FFDVanillaRecipeUpdates {
         updateDyeColorRecipes(registry, "blue", EnumDyeColor.BLUE, FFDItems.BLUE_DYE);
         updateDyeColorRecipes(registry, "brown", EnumDyeColor.BROWN, FFDItems.BROWN_DYE);
         updateDyeColorRecipes(registry, "white", EnumDyeColor.WHITE, FFDItems.WHITE_DYE);
-        updateCarpetDyeRecipe(registry, "black", EnumDyeColor.BLACK, FFDItems.BLACK_DYE);
-        updateCarpetDyeRecipe(registry, "blue", EnumDyeColor.BLUE, FFDItems.BLUE_DYE);
-        updateCarpetDyeRecipe(registry, "brown", EnumDyeColor.BROWN, FFDItems.BROWN_DYE);
-        updateCarpetDyeRecipe(registry, "white", EnumDyeColor.WHITE, FFDItems.WHITE_DYE);
         for (EnumDyeColor color : EnumDyeColor.values()) {
-            if (color != EnumDyeColor.BLACK && color != EnumDyeColor.BLUE
-                    && color != EnumDyeColor.BROWN && color != EnumDyeColor.WHITE) {
-                updateLegacyCarpetDyeRecipe(registry, color);
-            }
+            updateRecoloringRecipes(registry, color);
         }
         updateDarkPrismarineRecipe(registry);
         updateDyeMixRecipes(registry);
@@ -229,32 +327,85 @@ public final class FFDVanillaRecipeUpdates {
                 0, 1, 2, 3, 4, 5, 6, 7, 8);
     }
 
-    private static void updateCarpetDyeRecipe(IForgeRegistry<IRecipe> registry, String colorName,
-                                               EnumDyeColor color, Item dyeItem) {
-        registerCarpetDyeRecipe(registry, colorName, color,
-                separatedDyeIngredient(color, dyeItem));
+    private static void updateMinecartRecipes(IForgeRegistry<IRecipe> registry) {
+        ItemStack minecart = new ItemStack(Items.MINECART);
+        updateChestMinecartRecipe(registry, minecart);
+        updateMinecartRecipe(registry, "furnace_minecart", new ItemStack(Blocks.FURNACE), minecart, Items.FURNACE_MINECART);
+        updateMinecartRecipe(registry, "hopper_minecart", new ItemStack(Blocks.HOPPER), minecart, Items.HOPPER_MINECART);
+        updateMinecartRecipe(registry, "tnt_minecart", new ItemStack(Blocks.TNT), minecart, Items.TNT_MINECART);
     }
 
-    private static void updateLegacyCarpetDyeRecipe(IForgeRegistry<IRecipe> registry,
-                                                     EnumDyeColor color) {
-        registerCarpetDyeRecipe(registry, color.getName(), color,
-                Ingredient.fromStacks(legacyDye(color)));
-    }
-
-    private static void registerCarpetDyeRecipe(IForgeRegistry<IRecipe> registry, String colorName,
-                                                 EnumDyeColor color, Ingredient dyeIngredient) {
-        ItemStack[] carpetColors = new ItemStack[EnumDyeColor.values().length];
-        for (EnumDyeColor carpetColor : EnumDyeColor.values()) {
-            carpetColors[carpetColor.getMetadata()] = new ItemStack(
-                    Blocks.CARPET, 1, carpetColor.getMetadata());
+    private static void updateChestMinecartRecipe(IForgeRegistry<IRecipe> registry, ItemStack cart) {
+        ResourceLocation id = new ResourceLocation("minecraft", "chest_minecart");
+        IRecipe existing = registry.getValue(id);
+        ItemStack result = new ItemStack(Items.CHEST_MINECART);
+        if (existing == null || existing.getClass() != ShapedRecipes.class
+                || !existing.getGroup().isEmpty() || !ItemStack.areItemStacksEqual(existing.getRecipeOutput(), result)) {
+            return;
         }
-        NonNullList<Ingredient> ingredients = NonNullList.create();
-        ingredients.add(Ingredient.fromStacks(carpetColors));
-        ingredients.add(dyeIngredient);
-        ShapelessRecipes recipe = new ShapelessRecipes("carpet_dye",
-                new ItemStack(Blocks.CARPET, 1, color.getMetadata()), ingredients);
-        registry.register(recipe.setRegistryName(FarmerFutureDelight.MODID,
-                "carpet_dye_" + colorName));
+        ShapedRecipes shaped = (ShapedRecipes) existing;
+        if (shaped.recipeWidth != 1 || shaped.recipeHeight != 2
+                || shaped.getIngredients().size() != 2 || !isSingleItemIngredient(shaped.getIngredients().get(1),
+                        cart.getItem())) {
+            return;
+        }
+        Ingredient chest = shaped.getIngredients().get(0);
+        if (chest.getClass() == OreIngredient.class
+                && sameMatchingStacks(chest, new OreIngredient("chestWood"))) {
+            registry.register(new ShapelessRecipes(shaped.getGroup(), result, shaped.getIngredients()).setRegistryName(id));
+        } else {
+            updateMinecartRecipe(registry, "chest_minecart", new ItemStack(Blocks.CHEST), cart, Items.CHEST_MINECART);
+        }
+    }
+
+    private static boolean sameMatchingStacks(Ingredient first, Ingredient second) {
+        ItemStack[] a = first.getMatchingStacks();
+        ItemStack[] b = second.getMatchingStacks();
+        if (a.length != b.length) return false;
+        for (int i = 0; i < a.length; ++i) {
+            if (!ItemStack.areItemStacksEqual(a[i], b[i])) return false;
+        }
+        return true;
+    }
+
+    private static void updateMinecartRecipe(IForgeRegistry<IRecipe> registry, String id,
+                                             ItemStack block, ItemStack cart, Item output) {
+        ItemStack result = new ItemStack(output);
+        replaceUnchanged(registry, id, shaped(1, 2, result, block, cart), shapeless("", result, block, cart));
+    }
+
+    private static void updateRecoloringRecipes(IForgeRegistry<IRecipe> registry, EnumDyeColor color) {
+        ItemStack legacy = legacyDye(color);
+        ItemStack separated = separatedDyeForLegacy(legacy);
+        Ingredient dye = separated.isEmpty() ? Ingredient.fromStacks(legacy)
+                : separatedDyeIngredient(color, separated.getItem());
+        Item wool = Item.getItemFromBlock(Blocks.WOOL);
+        Item carpet = Item.getItemFromBlock(Blocks.CARPET);
+        IRecipe woolRecipe = recoloringRecipe("wool", wool, color, dye);
+        IRecipe bedRecipe = recoloringRecipe("bed_dye", Items.BED, color, dye);
+        if (color == EnumDyeColor.WHITE) {
+            registry.register(woolRecipe.setRegistryName(new ResourceLocation(FarmerFutureDelight.MODID, "wool_dye_white")));
+            registry.register(bedRecipe.setRegistryName(new ResourceLocation(FarmerFutureDelight.MODID, "bed_dye_white")));
+        } else {
+            String vanillaColor = color == EnumDyeColor.SILVER ? "light_gray" : color.getName();
+            replaceDyeRecipe(registry, vanillaColor + "_wool", shapeless("wool", woolRecipe.getRecipeOutput(),
+                    legacy, new ItemStack(wool)), woolRecipe);
+            replaceDyeRecipe(registry, vanillaColor + "_bed_from_white_bed",
+                    shapeless("dyed_bed", bedRecipe.getRecipeOutput(), new ItemStack(Items.BED), legacy), bedRecipe);
+        }
+        registry.register(recoloringRecipe("carpet_dye", carpet, color, dye)
+                .setRegistryName(new ResourceLocation(FarmerFutureDelight.MODID, "carpet_dye_" + color.getName())));
+    }
+
+    private static IRecipe recoloringRecipe(String group, Item item, EnumDyeColor target, Ingredient dye) {
+        List<ItemStack> colors = new ArrayList<>(15);
+        for (EnumDyeColor source : EnumDyeColor.values()) {
+            if (source != target) colors.add(new ItemStack(item, 1, source.getMetadata()));
+        }
+        NonNullList<Ingredient> inputs = NonNullList.create();
+        inputs.add(dye);
+        inputs.add(Ingredient.fromStacks(colors.toArray(new ItemStack[0])));
+        return new ShapelessRecipes(group, new ItemStack(item, 1, target.getMetadata()), inputs);
     }
 
     private static void updateDarkPrismarineRecipe(IForgeRegistry<IRecipe> registry) {
@@ -270,7 +421,6 @@ public final class FFDVanillaRecipeUpdates {
     private static void updateDyeColorRecipes(IForgeRegistry<IRecipe> registry, String color,
                                                EnumDyeColor dyeColor, Item dyeItem) {
         Ingredient dye = separatedDyeIngredient(dyeColor, dyeItem);
-        Ingredient legacy = legacyIngredient(dyeColor);
         ItemStack stainedGlass = new ItemStack(Blocks.STAINED_GLASS, 8, dyeColor.getMetadata());
         ItemStack stainedClay = new ItemStack(Blocks.STAINED_HARDENED_CLAY, 8,
                 dyeColor.getMetadata());
@@ -294,16 +444,6 @@ public final class FFDVanillaRecipeUpdates {
                 new ItemStack(Blocks.GRAVEL), new ItemStack(Blocks.GRAVEL));
         replaceDyeRecipe(registry, color + "_concrete_powder", expectedConcrete,
                 replaceIngredient((ShapelessRecipes) expectedConcrete, 0, dye));
-        if (dyeColor != EnumDyeColor.WHITE) {
-            IRecipe expectedBed = shapeless("dyed_bed", new ItemStack(Items.BED, 1,
-                    dyeColor.getMetadata()), new ItemStack(Items.BED), legacyDye(dyeColor));
-            replaceDyeRecipe(registry, color + "_bed_from_white_bed", expectedBed,
-                    replaceIngredient((ShapelessRecipes) expectedBed, 1, dye));
-            IRecipe expectedWool = shapeless("wool", new ItemStack(Blocks.WOOL, 1,
-                    dyeColor.getMetadata()), legacyDye(dyeColor), new ItemStack(Blocks.WOOL));
-            replaceDyeRecipe(registry, color + "_wool", expectedWool,
-                    replaceIngredient((ShapelessRecipes) expectedWool, 0, dye));
-        }
     }
 
     private static void updateDyeMixRecipes(IForgeRegistry<IRecipe> registry) {
@@ -457,10 +597,6 @@ public final class FFDVanillaRecipeUpdates {
                     new ItemStack(Items.DYE, 1, legacyMetadata));
         }
         return Ingredient.fromStacks(new ItemStack(dyeItem));
-    }
-
-    private static Ingredient legacyIngredient(EnumDyeColor color) {
-        return Ingredient.fromStacks(legacyDye(color));
     }
 
     private static ItemStack legacyDye(EnumDyeColor color) {

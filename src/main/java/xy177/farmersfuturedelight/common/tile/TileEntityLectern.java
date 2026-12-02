@@ -130,7 +130,7 @@ public class TileEntityLectern extends TileEntity {
                 world.notifyNeighborsOfStateChange(pos.down(), state.getBlock(), false);
                 world.scheduleUpdate(pos, state.getBlock(), 2);
                 world.playSound(null, pos, FFDSounds.BOOK_PAGE_TURN,
-                        net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 1.0F);
+                        net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 0.9F + world.rand.nextFloat() * 0.1F);
                 world.updateComparatorOutputLevel(pos, state.getBlock());
             }
         }

@@ -1,0 +1,7 @@
+{
+  "vertex": "farmers_future_delight:sky_occluder",
+  "fragment": "farmers_future_delight:sky_occluder",
+  "uniforms": [
+    {"name": "OcclusionAngles", "type": "float", "count": 2, "values": [-1.0, -8.0]}
+  ]
+}

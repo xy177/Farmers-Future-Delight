@@ -1,24 +1,43 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockSandStone;
+import net.minecraft.block.BlockAnvil;
+import net.minecraft.block.BlockCarpet;
+import net.minecraft.block.BlockColored;
+import net.minecraft.block.BlockDirt;
+import net.minecraft.block.BlockNewLog;
+import net.minecraft.block.BlockPlanks;
 import net.minecraft.block.BlockRedSandstone;
+import net.minecraft.block.BlockSandStone;
+import net.minecraft.block.BlockSkull;
+import net.minecraft.block.BlockStainedGlass;
+import net.minecraft.block.BlockStoneBrick;
+import net.minecraft.block.BlockStoneSlab;
+import net.minecraft.block.BlockTorch;
 import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
+import xy177.farmersfuturedelight.common.block.BlockFutureSlab;
+import xy177.farmersfuturedelight.common.block.BlockFutureWall;
+import xy177.farmersfuturedelight.common.block.BlockSculkSensor;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDStoneDecor;
@@ -29,40 +48,166 @@ final class FFDStructureBlockStates {
 
     static IBlockState parse(String encoded) {
         int opening = encoded.indexOf('[');
-        ResourceLocation id = materialId(new ResourceLocation(opening < 0 ? encoded : encoded.substring(0, opening)));
-        Block local = FFDItems.localBlock(id);
+        ResourceLocation input = new ResourceLocation(opening < 0 ? encoded : encoded.substring(0, opening));
+        Map<String, String> assignments = new LinkedHashMap<>();
+        if (opening >= 0) {
+            if (!encoded.endsWith("]")) throw new IllegalArgumentException("Invalid final state " + encoded);
+            String contents = encoded.substring(opening + 1, encoded.length() - 1);
+            if (!contents.isEmpty()) for (String assignment : contents.split(",", -1)) {
+                String[] pair = assignment.split("=", -1);
+                if (pair.length != 2 || assignments.put(pair[0], pair[1]) != null) throw new IllegalArgumentException(encoded);
+            }
+        }
+        IBlockState legacy = legacyState(input, assignments);
+        ResourceLocation id = legacy == null ? materialId(input) : legacy.getBlock().getRegistryName();
+        Block local = legacy == null ? FFDItems.localBlock(id) : null;
+        if (local instanceof BlockFutureSlab.Half && assignments.containsKey("type")) {
+            String half = assignments.remove("type");
+            if ("double".equals(half)) {
+                String path = id.getResourcePath();
+                id = new ResourceLocation(id.getResourceDomain(), path.substring(0, path.length() - 5) + "_double_slab");
+                local = FFDItems.localBlock(id);
+            } else {
+                assignments.put("half", half);
+            }
+        }
         boolean registered = Block.REGISTRY.containsKey(id);
         Block source = registered ? Block.REGISTRY.getObject(id) : local;
         if (source == null) throw new IllegalArgumentException("Unknown final block " + id);
-        IBlockState result = registered ? source.getDefaultState() : FFDItems.effectiveBlockState(source);
-        if (result == null) result = fallback(source);
+        IBlockState result = legacy != null ? legacy : registered ? source.getDefaultState() : FFDItems.effectiveBlockState(source);
+        if (result == null) result = fallback(source, assignments);
         if (result == null) throw new IllegalArgumentException("No structure material for " + id);
-        if (opening < 0) return result;
-        if (!encoded.endsWith("]")) throw new IllegalArgumentException("Invalid final state " + encoded);
-        String contents = encoded.substring(opening + 1, encoded.length() - 1);
-        if (contents.isEmpty()) return result;
-        Set<String> assigned = new HashSet<>();
-        for (String assignment : contents.split(",", -1)) {
-            String[] pair = assignment.split("=", -1);
-            if (pair.length != 2 || !assigned.add(pair[0])) throw new IllegalArgumentException(encoded);
-            IProperty<?> original = property(source.getDefaultState(), pair[0]);
-            if (original == null && source instanceof BlockTrapDoor && "powered".equals(pair[0])
-                    && ("false".equals(pair[1]) || "true".equals(pair[1]))) continue;
-            if (original == null) throw new IllegalArgumentException("Unknown property " + assignment);
-            String value = propertyValue(source.getDefaultState(), pair[0], pair[1]);
+        for (Map.Entry<String, String> assignment : assignments.entrySet()) {
+            String key = assignment.getKey();
+            String inputValue = assignment.getValue();
+            IProperty<?> original = property(source.getDefaultState(), key);
+            if (original == null && (source instanceof BlockTrapDoor && "powered".equals(key) && isBoolean(inputValue)
+                    || source instanceof BlockSculkSensor && "power".equals(key) && "0".equals(inputValue)
+                    || "waterlogged".equals(key) && "false".equals(inputValue))) continue;
+            if (original == null) throw new IllegalArgumentException("Unknown property " + assignment + " for " + input);
+            String value = propertyValue(source.getDefaultState(), key, inputValue);
             withProperty(source.getDefaultState(), original, value);
-            if (source != result.getBlock() && "axis".equals(pair[0])
+            if (source != result.getBlock() && "axis".equals(key)
                     && source.getRegistryName().getResourcePath().endsWith("_wood")
                     && (result.getBlock() == Blocks.LOG || result.getBlock() == Blocks.LOG2)) continue;
-            IProperty<?> target = property(result, pair[0]);
-            if (target != null && !(source != result.getBlock() && "variant".equals(pair[0])
-                    && "default".equals(pair[1]))) {
-                value = propertyValue(result, pair[0], pair[1]);
+            IProperty<?> target = property(result, key);
+            if (target == null && source == FFDBlocks.SEA_PICKLE) {
+                if ("pickles".equals(key)) target = property(result, "amount");
+                else if ("waterlogged".equals(key)) target = property(result, "in_water");
+            }
+            if (target != null && !(source != result.getBlock() && "variant".equals(key) && "default".equals(inputValue))) {
+                value = propertyValue(result, key, inputValue);
                 if (target.parseValue(value).isPresent()) result = withProperty(result, target, value);
                 else if (registered) throw new IllegalArgumentException("Invalid property " + assignment);
             }
         }
         return result;
+    }
+
+    private static IBlockState legacyState(ResourceLocation id, Map<String, String> properties) {
+        String path = id.getResourcePath();
+        String namespace = id.getResourceDomain();
+        if ("farmers_future_delight".equals(namespace)
+                && ("smooth_stone_slab".equals(path) || "smooth_stone_double_slab".equals(path))) {
+            String variant = properties.remove("variant");
+            if (variant != null && !"default".equals(variant)) {
+                throw new IllegalArgumentException("Invalid property variant=" + variant + " for " + id);
+            }
+            return "smooth_stone_double_slab".equals(path) ? Blocks.DOUBLE_STONE_SLAB.getStateFromMeta(0)
+                    : legacySlabState(properties, BlockStoneSlab.EnumType.STONE);
+        }
+        if (!"minecraft".equals(namespace)) return null;
+        switch (path) {
+            case "coarse_dirt":
+                return Blocks.DIRT.getDefaultState().withProperty(BlockDirt.VARIANT, BlockDirt.DirtType.COARSE_DIRT);
+            case "stone_bricks":
+                return Blocks.STONEBRICK.getDefaultState();
+            case "cracked_stone_bricks":
+                return Blocks.STONEBRICK.getDefaultState().withProperty(BlockStoneBrick.VARIANT, BlockStoneBrick.EnumType.CRACKED);
+            case "bricks":
+                return Blocks.BRICK_BLOCK.getDefaultState();
+            case "smooth_stone_slab":
+                return legacySlabState(properties, BlockStoneSlab.EnumType.STONE);
+            case "brick_slab":
+                return legacySlabState(properties, BlockStoneSlab.EnumType.BRICK);
+            case "damaged_anvil":
+                return Blocks.ANVIL.getDefaultState().withProperty(BlockAnvil.DAMAGE, 2);
+            case "terracotta":
+                return Blocks.HARDENED_CLAY.getDefaultState();
+            case "furnace":
+                return (takeBoolean(properties, "lit") ? Blocks.LIT_FURNACE : Blocks.FURNACE).getDefaultState();
+            case "redstone_lamp":
+                return (takeBoolean(properties, "lit") ? Blocks.LIT_REDSTONE_LAMP : Blocks.REDSTONE_LAMP).getDefaultState();
+            case "redstone_torch":
+            case "redstone_wall_torch":
+                boolean lit = !properties.containsKey("lit") || takeBoolean(properties, "lit");
+                IBlockState torch = (lit ? Blocks.REDSTONE_TORCH : Blocks.UNLIT_REDSTONE_TORCH).getDefaultState();
+                return torch.withProperty(BlockTorch.FACING, EnumFacing.UP);
+            case "repeater":
+                return (takeBoolean(properties, "powered") ? Blocks.POWERED_REPEATER : Blocks.UNPOWERED_REPEATER).getDefaultState();
+            case "comparator":
+                return Blocks.UNPOWERED_COMPARATOR.getDefaultState();
+            case "lever":
+                String face = properties.remove("face");
+                if ("floor".equals(face) || "ceiling".equals(face)) {
+                    EnumFacing facing = EnumFacing.byName(properties.get("facing"));
+                    if (facing == null || !facing.getAxis().isHorizontal()) throw new IllegalArgumentException("Invalid lever facing");
+                    properties.put("facing", ("floor".equals(face) ? "up_" : "down_") + facing.getAxis().getName());
+                } else if (face != null && !"wall".equals(face)) {
+                    throw new IllegalArgumentException("Invalid lever face " + face);
+                }
+                return Blocks.LEVER.getDefaultState();
+            case "chest":
+                if ("single".equals(properties.get("type"))) properties.remove("type");
+                return null;
+            case "note_block":
+                properties.remove("instrument");
+                properties.remove("note");
+                properties.remove("powered");
+                return Blocks.NOTEBLOCK.getDefaultState();
+            case "skeleton_skull":
+                properties.remove("rotation");
+                properties.remove("powered");
+                return Blocks.SKULL.getDefaultState().withProperty(BlockSkull.FACING, EnumFacing.UP);
+            case "snow":
+                return properties.containsKey("layers") ? Blocks.SNOW_LAYER.getDefaultState() : null;
+            case "dark_oak_log":
+                return Blocks.LOG2.getDefaultState().withProperty(BlockNewLog.VARIANT, BlockPlanks.EnumType.DARK_OAK);
+            case "dark_oak_planks":
+                return Blocks.PLANKS.getDefaultState().withProperty(BlockPlanks.VARIANT, BlockPlanks.EnumType.DARK_OAK);
+            default:
+                EnumDyeColor color = dyeColor(path, "_wool");
+                if (color != null) return Blocks.WOOL.getDefaultState().withProperty(BlockColored.COLOR, color);
+                color = dyeColor(path, "_carpet");
+                if (color != null) return Blocks.CARPET.getDefaultState().withProperty(BlockCarpet.COLOR, color);
+                color = dyeColor(path, "_terracotta");
+                if (color != null) return Blocks.STAINED_HARDENED_CLAY.getDefaultState().withProperty(BlockColored.COLOR, color);
+                color = dyeColor(path, "_stained_glass");
+                return color == null ? null : Blocks.STAINED_GLASS.getDefaultState().withProperty(BlockStainedGlass.COLOR, color);
+        }
+    }
+
+    private static IBlockState legacySlabState(Map<String, String> properties, BlockStoneSlab.EnumType variant) {
+        String type = properties.remove("type");
+        if (type != null && !"double".equals(type)) properties.put("half", type);
+        return ("double".equals(type) ? Blocks.DOUBLE_STONE_SLAB : Blocks.STONE_SLAB).getDefaultState()
+                .withProperty(BlockStoneSlab.VARIANT, variant);
+    }
+
+    private static EnumDyeColor dyeColor(String path, String suffix) {
+        if (!path.endsWith(suffix)) return null;
+        String name = path.substring(0, path.length() - suffix.length());
+        return "light_gray".equals(name) ? EnumDyeColor.SILVER : BlockColored.COLOR.parseValue(name).orNull();
+    }
+
+    private static boolean isBoolean(String value) {
+        return "false".equals(value) || "true".equals(value);
+    }
+
+    private static boolean takeBoolean(Map<String, String> properties, String key) {
+        String value = properties.remove(key);
+        if (value != null && !isBoolean(value)) throw new IllegalArgumentException("Invalid property " + key + "=" + value);
+        return "true".equals(value);
     }
 
     static IProperty<?> property(IBlockState state, String name) {
@@ -76,6 +221,11 @@ final class FFDStructureBlockStates {
     }
 
     private static String propertyValue(IBlockState state, String property, String value) {
+        if (state.getBlock() instanceof BlockFutureWall && ("north".equals(property) || "east".equals(property)
+                || "south".equals(property) || "west".equals(property))) {
+            if ("none".equals(value)) return "false";
+            if ("low".equals(value) || "tall".equals(value)) return "true";
+        }
         if ("variant".equals(property)
                 && (state.getBlock() instanceof BlockSandStone || state.getBlock() instanceof BlockRedSandstone)) {
             String material = state.getBlock() instanceof BlockRedSandstone ? "red_sandstone" : "sandstone";
@@ -88,10 +238,14 @@ final class FFDStructureBlockStates {
     private static ResourceLocation materialId(ResourceLocation id) {
         if (!"minecraft".equals(id.getResourceDomain()) || Block.REGISTRY.containsKey(id)) return id;
         switch (id.getResourcePath()) {
+            case "cave_air": return new ResourceLocation("minecraft:air");
+            case "grass_block": return new ResourceLocation("minecraft:grass");
             case "oak_trapdoor": return new ResourceLocation("minecraft:trapdoor");
             case "oak_door": return new ResourceLocation("minecraft:wooden_door");
             case "oak_fence": return new ResourceLocation("minecraft:fence");
             case "magma_block": return new ResourceLocation("minecraft:magma");
+            case "piston_head": return new ResourceLocation("minecraft:piston_extension");
+            case "light_gray_glazed_terracotta": return new ResourceLocation("minecraft:silver_glazed_terracotta");
             default:
                 ResourceLocation local = new ResourceLocation("farmers_future_delight", id.getResourcePath());
                 return FFDItems.localBlock(local) == null ? id : local;
@@ -104,9 +258,10 @@ final class FFDStructureBlockStates {
         if (tile == null) return null;
         NBTTagCompound result = data.copy();
         result.setString("id", tile.writeToNBT(new NBTTagCompound()).getString("id"));
+        normalizeItems(result);
         tile.readFromNBT(result);
-        if (data.hasKey("Items", 9)) {
-            NBTTagList items = data.getTagList("Items", 10);
+        if (result.hasKey("Items", 9)) {
+            NBTTagList items = result.getTagList("Items", 10);
             IItemHandler handler = tile.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
             for (int index = 0; index < items.tagCount(); index++) {
                 NBTTagCompound entry = items.getCompoundTagAt(index);
@@ -122,12 +277,61 @@ final class FFDStructureBlockStates {
         return tile.writeToNBT(result);
     }
 
+    static NBTTagCompound templateTileData(World world, IBlockState state, NBTTagCompound palette,
+                                           NBTTagCompound data, boolean replaced) {
+        String name = paletteName(palette);
+        NBTTagCompound properties = paletteProperties(palette);
+        if ("minecraft:note_block".equals(name)) {
+            NBTTagCompound result = data == null ? new NBTTagCompound() : data.copy();
+            result.setByte("note", (byte) (properties.hasKey("note", 8) ? Integer.parseInt(properties.getString("note")) : 0));
+            result.setBoolean("powered", "true".equals(properties.getString("powered")));
+            return tileData(world, state, result);
+        }
+        if ("minecraft:skeleton_skull".equals(name)) {
+            NBTTagCompound result = data == null ? new NBTTagCompound() : data.copy();
+            result.setByte("SkullType", (byte) 0);
+            result.setByte("Rot", (byte) (properties.hasKey("rotation", 8) ? Integer.parseInt(properties.getString("rotation")) : 0));
+            return tileData(world, state, result);
+        }
+        if (data != null && "minecraft:furnace".equals(name) && properties.hasKey("lit", 8)) {
+            NBTTagCompound result = data.copy();
+            result.setShort("BurnTime", data.getShort("lit_time_remaining"));
+            result.setShort("CookTime", data.getShort("cooking_time_spent"));
+            result.setShort("CookTimeTotal", data.getShort("cooking_total_time"));
+            return tileData(world, state, result);
+        }
+        return replaced ? tileData(world, state, data) : data;
+    }
+
+    static String paletteName(NBTTagCompound palette) {
+        return palette.hasKey("Name", 8) ? palette.getString("Name") : palette.getString("id");
+    }
+
+    static NBTTagCompound paletteProperties(NBTTagCompound palette) {
+        return palette.hasKey("Properties", 10) ? palette.getCompoundTag("Properties") : palette.getCompoundTag("properties");
+    }
+
+    private static void normalizeItems(NBTTagCompound data) {
+        NBTTagList items = data.getTagList("Items", 10);
+        for (int index = 0; index < items.tagCount(); index++) {
+            NBTTagCompound entry = items.getCompoundTagAt(index);
+            if (!entry.hasKey("Count", 1) && entry.hasKey("count", 3)) {
+                entry.setByte("Count", (byte) Math.min(127, Math.max(0, entry.getInteger("count"))));
+            }
+            ResourceLocation item = new ResourceLocation(entry.getString("id"));
+            if ("minecraft".equals(item.getResourceDomain()) && !Item.REGISTRY.containsKey(item)) {
+                ResourceLocation local = new ResourceLocation("farmers_future_delight", item.getResourcePath());
+                if (Item.REGISTRY.containsKey(local)) entry.setString("id", local.toString());
+            }
+        }
+    }
+
     static Set<IProperty<?>> matchedProperties(String encoded, IBlockState state) {
         Set<IProperty<?>> properties = new HashSet<>();
         int opening = encoded.indexOf('[');
         ResourceLocation id = new ResourceLocation(opening < 0 ? encoded : encoded.substring(0, opening));
         if (!id.equals(state.getBlock().getRegistryName())) {
-            for (String name : new String[] {"variant", "type", "color"}) {
+            for (String name : new String[] {"variant", "type", "color", "damage"}) {
                 IProperty<?> property = property(state, name);
                 if (property != null) properties.add(property);
             }
@@ -135,7 +339,9 @@ final class FFDStructureBlockStates {
         if (opening >= 0) {
             for (String assignment : encoded.substring(opening + 1, encoded.length() - 1).split(",")) {
                 if (assignment.isEmpty()) continue;
-                IProperty<?> property = property(state, assignment.split("=", 2)[0]);
+                String name = assignment.split("=", 2)[0];
+                IProperty<?> property = property(state, "type".equals(name) && state.getBlock() instanceof BlockStoneSlab
+                        ? "half" : name);
                 if (property != null) properties.add(property);
             }
         }
@@ -149,7 +355,7 @@ final class FFDStructureBlockStates {
         return state.withProperty(property, parsed.get());
     }
 
-    private static IBlockState fallback(Block block) {
+    private static IBlockState fallback(Block block, Map<String, String> properties) {
         if (block == FFDStoneDecor.SMOOTH_STONE) return Blocks.DOUBLE_STONE_SLAB.getStateFromMeta(8);
         if (block == FFDStoneDecor.SMOOTH_SANDSTONE) return Blocks.SANDSTONE.getStateFromMeta(2);
         if (block == FFDStoneDecor.SMOOTH_RED_SANDSTONE) return Blocks.RED_SANDSTONE.getStateFromMeta(2);
@@ -189,8 +395,10 @@ final class FFDStructureBlockStates {
                 || block == FFDBlocks.LOOM) return Blocks.CRAFTING_TABLE.getDefaultState();
         if (block == FFDBlocks.BLUE_ICE) return Blocks.PACKED_ICE.getDefaultState();
         if (block == FFDBlocks.PUMPKIN) return Blocks.PUMPKIN.getDefaultState();
-        if (block == FFDBlocks.SEA_PICKLE || block == FFDBlocks.SEAGRASS
-                || block == FFDBlocks.TALL_SEAGRASS || block == FFDBlocks.KELP
+        if (block == FFDBlocks.SEA_PICKLE) {
+            return ("false".equals(properties.get("waterlogged")) ? Blocks.AIR : Blocks.WATER).getDefaultState();
+        }
+        if (block == FFDBlocks.SEAGRASS || block == FFDBlocks.TALL_SEAGRASS || block == FFDBlocks.KELP
                 || block == FFDBlocks.KELP_PLANT || block == FFDBlocks.KELP_YOUNG) return Blocks.WATER.getDefaultState();
         if (block == FFDBlocks.CORNFLOWER || block == FFDBlocks.LILY_OF_THE_VALLEY
                 || block == FFDBlocks.WITHER_ROSE) return Blocks.RED_FLOWER.getDefaultState();

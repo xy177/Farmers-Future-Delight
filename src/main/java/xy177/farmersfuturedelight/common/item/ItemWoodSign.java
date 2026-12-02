@@ -11,6 +11,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemSign;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.server.SPacketBlockChange;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.EnumFacing;
@@ -76,6 +77,9 @@ public class ItemWoodSign extends ItemSign {
         }
         TileEntity tile = world.getTileEntity(pos);
         if (tile instanceof TileEntitySign && !ItemBlock.setTileEntityNBT(world, player, pos, stack)) {
+            if (player instanceof EntityPlayerMP) {
+                ((EntityPlayerMP) player).connection.sendPacket(new SPacketBlockChange(world, pos));
+            }
             player.openEditSign((TileEntitySign) tile);
         }
         if (player instanceof EntityPlayerMP) {

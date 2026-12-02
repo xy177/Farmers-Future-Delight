@@ -2,8 +2,26 @@ package xy177.farmersfuturedelight.common.registry;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.SoundEvents;
 import xy177.farmersfuturedelight.common.block.BlockBlackstone;
 import xy177.farmersfuturedelight.common.block.BlockCryingObsidian;
+import xy177.farmersfuturedelight.common.block.BlockDecoratedPot;
+import xy177.farmersfuturedelight.common.block.BlockReinforcedDeepslate;
+import xy177.farmersfuturedelight.common.block.BlockSculk;
+import xy177.farmersfuturedelight.common.block.BlockSculkCatalyst;
+import xy177.farmersfuturedelight.common.block.BlockSculkSensor;
+import xy177.farmersfuturedelight.common.block.BlockSculkShrieker;
+import xy177.farmersfuturedelight.common.block.BlockSculkVein;
+import xy177.farmersfuturedelight.common.block.BlockSuspiciousSediment;
+import xy177.farmersfuturedelight.common.block.BlockCherryLeaves;
+import xy177.farmersfuturedelight.common.block.BlockCherrySapling;
+import xy177.farmersfuturedelight.common.block.BlockMangroveLeaves;
+import xy177.farmersfuturedelight.common.block.BlockMangrovePropagule;
+import xy177.farmersfuturedelight.common.block.BlockMangroveRoots;
+import xy177.farmersfuturedelight.common.block.BlockPinkPetals;
+import xy177.farmersfuturedelight.common.block.BlockSurfaceLog;
+import xy177.farmersfuturedelight.common.block.BlockSurfacePlanks;
 import xy177.farmersfuturedelight.common.block.BlockFutureFlower;
 import xy177.farmersfuturedelight.common.block.BlockScaffolding;
 import xy177.farmersfuturedelight.common.block.BlockWoodStandingSign;
@@ -85,6 +103,14 @@ import xy177.farmersfuturedelight.common.block.BlockOverworldButton;
 import xy177.farmersfuturedelight.common.block.BlockOverworldPressurePlate;
 import xy177.farmersfuturedelight.common.block.BlockOverworldTrapDoor;
 import xy177.farmersfuturedelight.common.block.BlockRootedDirt;
+import xy177.farmersfuturedelight.common.block.BlockMud;
+import xy177.farmersfuturedelight.common.block.BlockFrogspawn;
+import xy177.farmersfuturedelight.common.block.BlockPitcherCrop;
+import xy177.farmersfuturedelight.common.block.BlockPitcherPlant;
+import xy177.farmersfuturedelight.common.block.BlockSnifferEgg;
+import xy177.farmersfuturedelight.common.block.BlockTorchflowerCrop;
+import xy177.farmersfuturedelight.common.block.BlockFroglight;
+import xy177.farmersfuturedelight.common.block.BlockModernWall;
 import xy177.farmersfuturedelight.common.block.BlockSporeBlossom;
 import xy177.farmersfuturedelight.common.block.BlockStrippedLog;
 import xy177.farmersfuturedelight.common.block.BlockSeagrass;
@@ -125,6 +151,156 @@ public final class FFDBlocks {
             new xy177.farmersfuturedelight.common.block.BlockNetheriteBlock();
     public static final BlockFutureStone QUARTZ_BRICKS = new BlockFutureStone(
             "quartz_bricks", 0.8F, 4.0F, SoundType.STONE).setMapColor(MapColor.QUARTZ);
+    public static final BlockMud MUD = new BlockMud();
+    public static final BlockSuspiciousSediment SUSPICIOUS_SAND = new BlockSuspiciousSediment(
+            "suspicious_sand", Blocks.SAND, MapColor.SAND, FFDSounds.SUSPICIOUS_SAND,
+            FFDSounds.BRUSH_SAND, FFDSounds.BRUSH_SAND_COMPLETE);
+    public static final BlockSuspiciousSediment SUSPICIOUS_GRAVEL = new BlockSuspiciousSediment(
+            "suspicious_gravel", Blocks.GRAVEL, MapColor.STONE, FFDSounds.SUSPICIOUS_GRAVEL,
+            FFDSounds.BRUSH_GRAVEL, FFDSounds.BRUSH_GRAVEL_COMPLETE);
+    public static final BlockSnifferEgg SNIFFER_EGG = new BlockSnifferEgg();
+    public static final BlockDecoratedPot DECORATED_POT = new BlockDecoratedPot();
+    public static final BlockFutureFlower TORCHFLOWER = new BlockFutureFlower("torchflower", false);
+    public static final BlockPottedNetherPlant POTTED_TORCHFLOWER = flowerPot("potted_torchflower", TORCHFLOWER);
+    public static final BlockTorchflowerCrop TORCHFLOWER_CROP = new BlockTorchflowerCrop();
+    public static final BlockPitcherPlant PITCHER_PLANT = new BlockPitcherPlant();
+    public static final BlockPitcherCrop PITCHER_CROP = new BlockPitcherCrop();
+    public static final BlockFrogspawn FROGSPAWN = new BlockFrogspawn();
+    public static final BlockSculk SCULK = new BlockSculk("sculk", MapColor.BLACK, 0.2F, FFDSounds.SCULK, 1);
+    public static final BlockSculkCatalyst SCULK_CATALYST = new BlockSculkCatalyst();
+    public static final BlockSculkVein SCULK_VEIN = new BlockSculkVein(0);
+    public static final BlockSculkVein[] SCULK_VEINS = {
+            SCULK_VEIN, new BlockSculkVein(1), new BlockSculkVein(2), new BlockSculkVein(3)
+    };
+    public static final BlockSculkSensor SCULK_SENSOR = new BlockSculkSensor();
+    public static final BlockSculkShrieker SCULK_SHRIEKER = new BlockSculkShrieker();
+    public static final BlockSculkSensor CALIBRATED_SCULK_SENSOR = new BlockSculkSensor.Calibrated();
+    public static final BlockReinforcedDeepslate REINFORCED_DEEPSLATE = new BlockReinforcedDeepslate();
+    public static final BlockFutureStone CHISELED_SOULSHALE =
+            new BlockFutureStone("chiseled_soulshale", 2.0F, 6.0F, FFDSounds.CHISELED_SOULSHALE);
+    public static final BlockFroglight OCHRE_FROGLIGHT = new BlockFroglight("ochre_froglight", MapColor.SAND);
+    public static final BlockFroglight VERDANT_FROGLIGHT = new BlockFroglight("verdant_froglight", MapColor.LIME);
+    public static final BlockFroglight PEARLESCENT_FROGLIGHT = new BlockFroglight("pearlescent_froglight", MapColor.PINK);
+    public static final BlockSurfaceLog CHERRY_LOG = new BlockSurfaceLog("cherry_log", MapColor.BROWN,
+            FFDSounds.CHERRY_WOOD);
+    public static final BlockSurfaceLog CHERRY_WOOD = new BlockSurfaceLog("cherry_wood", MapColor.BROWN,
+            FFDSounds.CHERRY_WOOD);
+    public static final BlockSurfaceLog STRIPPED_CHERRY_LOG = new BlockSurfaceLog("stripped_cherry_log", MapColor.PINK,
+            FFDSounds.CHERRY_WOOD);
+    public static final BlockSurfaceLog STRIPPED_CHERRY_WOOD = new BlockSurfaceLog("stripped_cherry_wood", MapColor.PINK,
+            FFDSounds.CHERRY_WOOD);
+    public static final BlockSurfacePlanks CHERRY_PLANKS = new BlockSurfacePlanks("cherry_planks", MapColor.PINK,
+            FFDSounds.CHERRY_WOOD);
+    public static final BlockFutureStairs CHERRY_STAIRS = new BlockFutureStairs("cherry_stairs",
+            CHERRY_PLANKS.getDefaultState(), FFDSounds.CHERRY_WOOD, 2.0F, 5.0F, "axe");
+    public static final BlockFutureSlab.Half CHERRY_SLAB = new BlockFutureSlab.Half("cherry_slab",
+            FFDSounds.CHERRY_WOOD, MapColor.PINK);
+    public static final BlockFutureSlab.Double CHERRY_DOUBLE_SLAB = new BlockFutureSlab.Double("cherry_double_slab",
+            FFDSounds.CHERRY_WOOD, CHERRY_SLAB, MapColor.PINK);
+    public static final BlockNetherFence CHERRY_FENCE = new BlockNetherFence("cherry_fence", MapColor.PINK,
+            FFDSounds.CHERRY_WOOD);
+    public static final BlockNetherFenceGate CHERRY_FENCE_GATE = new BlockNetherFenceGate("cherry_fence_gate",
+            FFDSounds.CHERRY_WOOD, FFDSounds.CHERRY_WOOD_FENCE_GATE_OPEN, FFDSounds.CHERRY_WOOD_FENCE_GATE_CLOSE);
+    public static final BlockNetherDoor CHERRY_DOOR = new BlockNetherDoor("cherry_door", FFDSounds.CHERRY_WOOD,
+            FFDSounds.CHERRY_WOOD_DOOR_OPEN, FFDSounds.CHERRY_WOOD_DOOR_CLOSE);
+    public static final BlockNetherTrapDoor CHERRY_TRAPDOOR = cherryTrapdoor(false);
+    public static final BlockNetherTrapDoor CHERRY_TRAPDOOR_WATERLOGGED = cherryTrapdoor(true);
+    public static final BlockNetherButton CHERRY_BUTTON = new BlockNetherButton("cherry_button", FFDSounds.CHERRY_WOOD,
+            FFDSounds.CHERRY_WOOD_BUTTON_CLICK_ON, FFDSounds.CHERRY_WOOD_BUTTON_CLICK_OFF);
+    public static final BlockOverworldPressurePlate CHERRY_PRESSURE_PLATE = new BlockOverworldPressurePlate(
+            "cherry_pressure_plate", FFDSounds.CHERRY_WOOD);
+    public static final BlockWoodStandingSign CHERRY_SIGN = new BlockWoodStandingSign("cherry", FFDSounds.CHERRY_WOOD);
+    public static final BlockWoodWallSign CHERRY_WALL_SIGN = new BlockWoodWallSign("cherry", FFDSounds.CHERRY_WOOD);
+    public static final BlockCherrySapling CHERRY_SAPLING = new BlockCherrySapling();
+    public static final BlockCherryLeaves CHERRY_LEAVES = new BlockCherryLeaves();
+    public static final BlockPinkPetals PINK_PETALS = new BlockPinkPetals();
+    public static final BlockPottedNetherPlant POTTED_CHERRY_SAPLING = flowerPot("potted_cherry_sapling", CHERRY_SAPLING);
+    public static final BlockSurfaceLog MANGROVE_LOG = new BlockSurfaceLog("mangrove_log", MapColor.BROWN);
+    public static final BlockSurfaceLog MANGROVE_WOOD = new BlockSurfaceLog("mangrove_wood", MapColor.BROWN);
+    public static final BlockSurfaceLog STRIPPED_MANGROVE_LOG = new BlockSurfaceLog("stripped_mangrove_log", MapColor.RED);
+    public static final BlockSurfaceLog STRIPPED_MANGROVE_WOOD = new BlockSurfaceLog("stripped_mangrove_wood", MapColor.RED);
+    public static final BlockSurfacePlanks MANGROVE_PLANKS = new BlockSurfacePlanks("mangrove_planks", MapColor.RED,
+            SoundType.WOOD);
+    public static final BlockFutureStairs MANGROVE_STAIRS = new BlockFutureStairs("mangrove_stairs",
+            MANGROVE_PLANKS.getDefaultState(), SoundType.WOOD, 2.0F, 5.0F, "axe");
+    public static final BlockFutureSlab.Half MANGROVE_SLAB = new BlockFutureSlab.Half("mangrove_slab",
+            SoundType.WOOD, MapColor.RED);
+    public static final BlockFutureSlab.Double MANGROVE_DOUBLE_SLAB = new BlockFutureSlab.Double("mangrove_double_slab",
+            SoundType.WOOD, MANGROVE_SLAB, MapColor.RED);
+    public static final BlockNetherFence MANGROVE_FENCE = new BlockNetherFence("mangrove_fence", MapColor.RED,
+            SoundType.WOOD);
+    public static final BlockNetherFenceGate MANGROVE_FENCE_GATE = new BlockNetherFenceGate("mangrove_fence_gate",
+            SoundType.WOOD, SoundEvents.BLOCK_FENCE_GATE_OPEN, SoundEvents.BLOCK_FENCE_GATE_CLOSE);
+    public static final BlockNetherDoor MANGROVE_DOOR = new BlockNetherDoor("mangrove_door", SoundType.WOOD,
+            SoundEvents.BLOCK_WOODEN_DOOR_OPEN, SoundEvents.BLOCK_WOODEN_DOOR_CLOSE);
+    public static final BlockNetherTrapDoor MANGROVE_TRAPDOOR = mangroveTrapdoor(false);
+    public static final BlockNetherTrapDoor MANGROVE_TRAPDOOR_WATERLOGGED = mangroveTrapdoor(true);
+    public static final BlockNetherButton MANGROVE_BUTTON = new BlockNetherButton("mangrove_button", SoundType.WOOD,
+            SoundEvents.BLOCK_WOOD_BUTTON_CLICK_ON, SoundEvents.BLOCK_WOOD_BUTTON_CLICK_OFF);
+    public static final BlockOverworldPressurePlate MANGROVE_PRESSURE_PLATE = new BlockOverworldPressurePlate(
+            "mangrove_pressure_plate", SoundType.WOOD);
+    public static final BlockWoodStandingSign MANGROVE_SIGN = new BlockWoodStandingSign("mangrove");
+    public static final BlockWoodWallSign MANGROVE_WALL_SIGN = new BlockWoodWallSign("mangrove");
+    public static final BlockMangrovePropagule MANGROVE_PROPAGULE = new BlockMangrovePropagule();
+    public static final BlockMangroveLeaves MANGROVE_LEAVES = new BlockMangroveLeaves();
+    public static final BlockMangroveRoots MANGROVE_ROOTS = new BlockMangroveRoots();
+    public static final BlockMangroveRoots.Muddy MUDDY_MANGROVE_ROOTS = new BlockMangroveRoots.Muddy();
+    public static final BlockPottedNetherPlant POTTED_MANGROVE_PROPAGULE =
+            flowerPot("potted_mangrove_propagule", MANGROVE_PROPAGULE);
+    public static final BlockSurfaceLog BAMBOO_BLOCK = new BlockSurfaceLog("bamboo_block", MapColor.YELLOW,
+            FFDSounds.BAMBOO_WOOD);
+    public static final BlockSurfaceLog STRIPPED_BAMBOO_BLOCK = new BlockSurfaceLog("stripped_bamboo_block",
+            MapColor.YELLOW, FFDSounds.BAMBOO_WOOD);
+    public static final BlockSurfacePlanks BAMBOO_PLANKS = new BlockSurfacePlanks("bamboo_planks", MapColor.YELLOW,
+            FFDSounds.BAMBOO_WOOD);
+    public static final BlockSurfacePlanks BAMBOO_MOSAIC = new BlockSurfacePlanks("bamboo_mosaic", MapColor.YELLOW,
+            FFDSounds.BAMBOO_WOOD);
+    public static final BlockFutureStairs BAMBOO_STAIRS = new BlockFutureStairs("bamboo_stairs",
+            BAMBOO_PLANKS.getDefaultState(), FFDSounds.BAMBOO_WOOD, 2.0F, 5.0F, "axe");
+    public static final BlockFutureStairs BAMBOO_MOSAIC_STAIRS = new BlockFutureStairs("bamboo_mosaic_stairs",
+            BAMBOO_MOSAIC.getDefaultState(), FFDSounds.BAMBOO_WOOD, 2.0F, 5.0F, "axe");
+    public static final BlockFutureSlab.Half BAMBOO_SLAB = new BlockFutureSlab.Half("bamboo_slab",
+            FFDSounds.BAMBOO_WOOD, MapColor.YELLOW);
+    public static final BlockFutureSlab.Double BAMBOO_DOUBLE_SLAB = new BlockFutureSlab.Double("bamboo_double_slab",
+            FFDSounds.BAMBOO_WOOD, BAMBOO_SLAB, MapColor.YELLOW);
+    public static final BlockFutureSlab.Half BAMBOO_MOSAIC_SLAB = new BlockFutureSlab.Half("bamboo_mosaic_slab",
+            FFDSounds.BAMBOO_WOOD, MapColor.YELLOW);
+    public static final BlockFutureSlab.Double BAMBOO_MOSAIC_DOUBLE_SLAB = new BlockFutureSlab.Double(
+            "bamboo_mosaic_double_slab", FFDSounds.BAMBOO_WOOD, BAMBOO_MOSAIC_SLAB, MapColor.YELLOW);
+    public static final BlockNetherFence BAMBOO_FENCE = new BlockNetherFence("bamboo_fence", MapColor.YELLOW,
+            FFDSounds.BAMBOO_WOOD);
+    public static final BlockNetherFenceGate BAMBOO_FENCE_GATE = new BlockNetherFenceGate("bamboo_fence_gate",
+            FFDSounds.BAMBOO_WOOD, FFDSounds.BAMBOO_WOOD_FENCE_GATE_OPEN, FFDSounds.BAMBOO_WOOD_FENCE_GATE_CLOSE);
+    public static final BlockNetherDoor BAMBOO_DOOR = new BlockNetherDoor("bamboo_door", FFDSounds.BAMBOO_WOOD,
+            FFDSounds.BAMBOO_WOOD_DOOR_OPEN, FFDSounds.BAMBOO_WOOD_DOOR_CLOSE);
+    public static final BlockNetherTrapDoor BAMBOO_TRAPDOOR = bambooTrapdoor(false);
+    public static final BlockNetherTrapDoor BAMBOO_TRAPDOOR_WATERLOGGED = bambooTrapdoor(true);
+    public static final BlockNetherButton BAMBOO_BUTTON = new BlockNetherButton("bamboo_button", FFDSounds.BAMBOO_WOOD,
+            FFDSounds.BAMBOO_WOOD_BUTTON_CLICK_ON, FFDSounds.BAMBOO_WOOD_BUTTON_CLICK_OFF);
+    public static final BlockNetherPressurePlate BAMBOO_PRESSURE_PLATE = new BlockNetherPressurePlate(
+            "bamboo_pressure_plate", FFDSounds.BAMBOO_WOOD, FFDSounds.BAMBOO_WOOD_PRESSURE_PLATE_CLICK_ON,
+            FFDSounds.BAMBOO_WOOD_PRESSURE_PLATE_CLICK_OFF);
+    public static final BlockWoodStandingSign BAMBOO_SIGN = new BlockWoodStandingSign("bamboo", FFDSounds.BAMBOO_WOOD);
+    public static final BlockWoodWallSign BAMBOO_WALL_SIGN = new BlockWoodWallSign("bamboo", FFDSounds.BAMBOO_WOOD);
+    public static final BlockFutureStone PACKED_MUD = new BlockFutureStone(
+            "packed_mud", 1.0F, 3.0F, SoundType.GROUND).setMapColor(MapColor.DIRT);
+    public static final BlockFutureStone MUD_BRICKS = new BlockFutureStone(
+            "mud_bricks", 1.5F, 3.0F, SoundType.STONE).setMapColor(MapColor.SAND);
+    public static final BlockFutureStairs MUD_BRICK_STAIRS = new BlockFutureStairs(
+            "mud_brick_stairs", MUD_BRICKS.getDefaultState(), SoundType.STONE);
+    public static final BlockFutureSlab.Half MUD_BRICK_SLAB = new BlockFutureSlab.Half("mud_brick_slab", SoundType.STONE);
+    public static final BlockFutureSlab.Double MUD_BRICK_DOUBLE_SLAB = new BlockFutureSlab.Double(
+            "mud_brick_double_slab", SoundType.STONE, MUD_BRICK_SLAB);
+    public static final BlockModernWall MUD_BRICK_WALL = new BlockModernWall(
+            "mud_brick_wall", MUD_BRICKS.getDefaultState(), 1.5F, 3.0F);
+
+    static {
+        MUD_BRICK_STAIRS.setHardness(1.5F).setResistance(1.0F);
+        MUD_BRICK_SLAB.setHardness(1.5F).setResistance(1.0F);
+        MUD_BRICK_SLAB.setMapColor(MapColor.SAND);
+        MUD_BRICK_DOUBLE_SLAB.setHardness(1.5F).setResistance(1.0F);
+        MUD_BRICK_DOUBLE_SLAB.setMapColor(MapColor.SAND);
+    }
     public static final BlockCryingObsidian CRYING_OBSIDIAN = new BlockCryingObsidian();
     public static final BlockFutureStone CHISELED_NETHER_BRICKS = netherBricks("chiseled_nether_bricks");
     public static final BlockFutureStone CRACKED_NETHER_BRICKS = netherBricks("cracked_nether_bricks");
@@ -156,8 +332,18 @@ public final class FFDBlocks {
     public static final String[] WOOD_SIGN_NAMES = {
             "spruce", "birch", "jungle", "acacia", "dark_oak"
     };
+    public static final String[] HANGING_SIGN_NAMES = {
+            "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "crimson", "warped",
+            "mangrove", "cherry", "bamboo"
+    };
+    public static final xy177.farmersfuturedelight.common.block.BlockChiseledBookshelf CHISELED_BOOKSHELF =
+            new xy177.farmersfuturedelight.common.block.BlockChiseledBookshelf();
+    public static final xy177.farmersfuturedelight.common.block.BlockPiglinHead PIGLIN_HEAD =
+            new xy177.farmersfuturedelight.common.block.BlockPiglinHead();
     public static final BlockWoodStandingSign[] WOOD_STANDING_SIGNS = standingWoodSigns();
     public static final BlockWoodWallSign[] WOOD_WALL_SIGNS = wallWoodSigns();
+    public static final xy177.farmersfuturedelight.common.block.BlockHangingSign[] HANGING_SIGNS = hangingSigns(false);
+    public static final xy177.farmersfuturedelight.common.block.BlockHangingSign[] WALL_HANGING_SIGNS = hangingSigns(true);
     public static final BlockWoodStandingSign CRIMSON_SIGN = new BlockWoodStandingSign("crimson");
     public static final BlockWoodWallSign CRIMSON_WALL_SIGN = new BlockWoodWallSign("crimson");
     public static final BlockWoodStandingSign WARPED_SIGN = new BlockWoodStandingSign("warped");
@@ -603,6 +789,35 @@ public final class FFDBlocks {
         registerWaterloggedRenderingArrays(LIGHTNING_RODS, WAXED_LIGHTNING_RODS,
                 LIGHTNING_RODS_WATERLOGGED, WAXED_LIGHTNING_RODS_WATERLOGGED);
         registerWaterloggedRenderingArrays(OVERWORLD_TRAPDOORS, OVERWORLD_TRAPDOORS_WATERLOGGED);
+        registerWaterloggedRendering(CHERRY_STAIRS, CHERRY_SLAB, CHERRY_FENCE,
+                CHERRY_TRAPDOOR, CHERRY_TRAPDOOR_WATERLOGGED);
+        registerWaterloggedRendering(SCULK_SENSOR, SCULK_SHRIEKER, CALIBRATED_SCULK_SENSOR);
+        registerWaterloggedRendering(DECORATED_POT);
+        registerWaterloggedRenderingArrays(HANGING_SIGNS, WALL_HANGING_SIGNS);
+        registerWaterloggedRendering(SCULK_VEINS);
+        registerWaterloggedRendering(MANGROVE_STAIRS, MANGROVE_SLAB, MANGROVE_FENCE,
+                MANGROVE_TRAPDOOR, MANGROVE_TRAPDOOR_WATERLOGGED, MANGROVE_LEAVES,
+                MANGROVE_PROPAGULE, MANGROVE_ROOTS);
+        registerWaterloggedRendering(BAMBOO_STAIRS, BAMBOO_SLAB, BAMBOO_MOSAIC_STAIRS, BAMBOO_MOSAIC_SLAB,
+                BAMBOO_FENCE, BAMBOO_TRAPDOOR, BAMBOO_TRAPDOOR_WATERLOGGED);
+    }
+
+    private static BlockNetherTrapDoor bambooTrapdoor(boolean waterlogged) {
+        return new BlockNetherTrapDoor("bamboo_trapdoor", waterlogged,
+                wet -> wet ? BAMBOO_TRAPDOOR_WATERLOGGED : BAMBOO_TRAPDOOR, FFDSounds.BAMBOO_WOOD,
+                FFDSounds.BAMBOO_WOOD_TRAPDOOR_OPEN, FFDSounds.BAMBOO_WOOD_TRAPDOOR_CLOSE);
+    }
+
+    private static BlockNetherTrapDoor mangroveTrapdoor(boolean waterlogged) {
+        return new BlockNetherTrapDoor("mangrove_trapdoor", waterlogged,
+                wet -> wet ? MANGROVE_TRAPDOOR_WATERLOGGED : MANGROVE_TRAPDOOR, SoundType.WOOD,
+                SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN, SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE);
+    }
+
+    private static BlockNetherTrapDoor cherryTrapdoor(boolean waterlogged) {
+        return new BlockNetherTrapDoor("cherry_trapdoor", waterlogged,
+                wet -> wet ? CHERRY_TRAPDOOR_WATERLOGGED : CHERRY_TRAPDOOR,
+                FFDSounds.CHERRY_WOOD, FFDSounds.CHERRY_WOOD_TRAPDOOR_OPEN, FFDSounds.CHERRY_WOOD_TRAPDOOR_CLOSE);
     }
 
     private static BlockPottedNetherPlant flowerPot(String name, Block flower) {
@@ -717,6 +932,22 @@ public final class FFDBlocks {
         BlockWoodWallSign[] signs = new BlockWoodWallSign[WOOD_SIGN_NAMES.length];
         for (int i = 0; i < signs.length; i++) {
             signs[i] = new BlockWoodWallSign(WOOD_SIGN_NAMES[i]);
+        }
+        return signs;
+    }
+
+    private static xy177.farmersfuturedelight.common.block.BlockHangingSign[] hangingSigns(boolean wall) {
+        xy177.farmersfuturedelight.common.block.BlockHangingSign[] signs =
+                new xy177.farmersfuturedelight.common.block.BlockHangingSign[HANGING_SIGN_NAMES.length];
+        for (int index = 0; index < signs.length; index++) {
+            String wood = HANGING_SIGN_NAMES[index];
+            net.minecraft.block.SoundType sound = "crimson".equals(wood) || "warped".equals(wood)
+                    ? xy177.farmersfuturedelight.common.registry.FFDSounds.NETHER_WOOD_HANGING_SIGN
+                    : "cherry".equals(wood) ? xy177.farmersfuturedelight.common.registry.FFDSounds.CHERRY_WOOD_HANGING_SIGN
+                    : "bamboo".equals(wood) ? xy177.farmersfuturedelight.common.registry.FFDSounds.BAMBOO_WOOD_HANGING_SIGN
+                    : xy177.farmersfuturedelight.common.registry.FFDSounds.HANGING_SIGN;
+            signs[index] = wall ? new xy177.farmersfuturedelight.common.block.BlockHangingSign.Wall(wood, sound)
+                    : new xy177.farmersfuturedelight.common.block.BlockHangingSign(wood, sound);
         }
         return signs;
     }

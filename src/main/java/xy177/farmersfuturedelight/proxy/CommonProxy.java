@@ -5,6 +5,7 @@ import xy177.farmersfuturedelight.common.entity.EntityRavager;
 import net.minecraft.entity.passive.EntitySquid;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -107,6 +108,15 @@ public class CommonProxy {
     public void handleDripstoneParticle(double x, double y, double z, boolean lava) {
     }
 
+    public void handleVibration(int dimension, net.minecraft.util.math.Vec3d origin, BlockPos target, int ticks) {
+    }
+
+    public void handleSculkParticles(int dimension, BlockPos pos, int effect) {
+    }
+
+    public void handleSonicBoom(int dimension, Vec3d start, Vec3d direction) {
+    }
+
     public void handleVerticalBiomes(int dimension, int chunkX, int chunkZ,
                                     xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData biomes) {
     }
@@ -115,6 +125,9 @@ public class CommonProxy {
     }
 
     public void handleImmediateRespawnRule(boolean enabled) {
+    }
+
+    public void handleLastDeathLocation(int dimension, BlockPos pos) {
     }
 
     public void handleRavagerRoar(EntityRavager ravager) {

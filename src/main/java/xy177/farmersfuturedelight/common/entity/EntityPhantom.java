@@ -523,7 +523,7 @@ public class EntityPhantom extends EntityMob {
             if (phantom.getEntityBoundingBox().grow(0.2D)
                     .intersects(target.getEntityBoundingBox())) {
                 if (phantom.attackEntityAsMob(target)) {
-                    phantom.playSound(FFDSounds.PHANTOM_BITE, 1.0F,
+                    phantom.playSound(FFDSounds.PHANTOM_BITE, 0.3F,
                             0.95F + phantom.rand.nextFloat() * 0.1F);
                 }
                 phantom.attackPhase = AttackPhase.CIRCLE;

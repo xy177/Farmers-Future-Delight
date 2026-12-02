@@ -1,0 +1,14 @@
+{
+  "pools": [
+    {
+      "name": "sculk_catalyst",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "farmers_future_delight:sculk_catalyst"
+        }
+      ]
+    }
+  ]
+}

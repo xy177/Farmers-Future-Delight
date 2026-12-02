@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/calibrated_sculk_sensor",
+  "textures": {
+    "tendrils": "farmers_future_delight:block/sculk_sensor_tendril_inactive"
+  }
+}

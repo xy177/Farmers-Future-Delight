@@ -41,6 +41,7 @@ import xy177.farmersfuturedelight.common.worldgen.FFDStructureBeard;
 import xy177.farmersfuturedelight.common.worldgen.FFDModernStructures;
 import xy177.farmersfuturedelight.common.worldgen.FFDLushCaveBlockProvider;
 import xy177.farmersfuturedelight.common.worldgen.FFDModernStoneProvider;
+import xy177.farmersfuturedelight.common.worldgen.MapGenFFDAncientCity;
 import xy177.farmersfuturedelight.common.worldgen.MapGenLushCaves;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
@@ -487,15 +488,12 @@ public final class ChunkGeneratorExtended extends ChunkGeneratorOverworld implem
         Map<Long, IBlockState> decorationOverlay = new HashMap<>();
         Map<Long, FFDVerticalBiomeData> verticalBiomeCache = new HashMap<>();
         verticalBiomeCache.put(chunkKey(chunkX, chunkZ), verticalBiomes);
+        java.util.function.LongFunction<FFDVerticalBiomeData> biomesAt = key -> verticalBiomeCache.computeIfAbsent(
+                key, location -> verticalBiomeSampler.sampleChunk(location.intValue(), (int) (location >> 32)));
         FFDVerticalBiomeZoomer.Source verticalBiomeSource = (quartX, quartY, quartZ) -> {
             int sampleChunkX = Math.floorDiv(quartX, FFDVerticalBiomeData.CELLS_X);
             int sampleChunkZ = Math.floorDiv(quartZ, FFDVerticalBiomeData.CELLS_Z);
-            long key = chunkKey(sampleChunkX, sampleChunkZ);
-            FFDVerticalBiomeData data = verticalBiomeCache.get(key);
-            if (data == null) {
-                data = verticalBiomeSampler.sampleChunk(sampleChunkX, sampleChunkZ);
-                verticalBiomeCache.put(key, data);
-            }
+            FFDVerticalBiomeData data = biomesAt.apply(chunkKey(sampleChunkX, sampleChunkZ));
             return data.get(quartX * FFDVerticalBiomeData.CELL_SIZE,
                     quartY * FFDVerticalBiomeData.CELL_SIZE,
                     quartZ * FFDVerticalBiomeData.CELL_SIZE);
@@ -563,6 +561,11 @@ public final class ChunkGeneratorExtended extends ChunkGeneratorOverworld implem
             public FFDVerticalBiome getBiome(int x, int y, int z) {
                 return FFDVerticalBiomeZoomer.getBiome(
                         biomeZoomSeed, x, y, z, verticalBiomeSource);
+            }
+
+            @Override
+            public boolean containsPlanningBiome(int sourceChunkX, int sourceChunkZ, FFDVerticalBiome biome) {
+                return biomesAt.apply(chunkKey(sourceChunkX, sourceChunkZ)).contains(biome);
             }
 
             @Override
@@ -1272,6 +1275,7 @@ public final class ChunkGeneratorExtended extends ChunkGeneratorOverworld implem
         scheduleFluidUpdates(chunk, x, z);
         scheduleFluidUpdates(chunk, x, z, restoredFluidUpdates);
         validateGeneratedVines(x, z);
+        MapGenFFDAncientCity.populate(world, x, z);
         xy177.farmersfuturedelight.common.worldgen.GlowLichenSupport
                 .validatePopulatedRegion(world, x, z);
     }

@@ -72,6 +72,19 @@ public final class FFDSoulFireTransformer implements IClassTransformer {
                     changed = true;
                 }
             } else if ("net.minecraft.world.World".equals(transformedName)
+                    && ("setBlockState".equals(method.name) || "func_180501_a".equals(method.name))
+                    && "(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;I)Z".equals(method.desc)) {
+                InsnList entry = new InsnList();
+                entry.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                entry.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                entry.add(new VarInsnNode(Opcodes.ALOAD, 2));
+                entry.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "placementState",
+                        "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
+                                + "Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/block/state/IBlockState;", false));
+                entry.add(new VarInsnNode(Opcodes.ASTORE, 2));
+                method.instructions.insert(entry);
+                changed = true;
+            } else if ("net.minecraft.world.World".equals(transformedName)
                     && ("extinguishFire".equals(method.name) || "func_175719_a".equals(method.name))) {
                 LabelNode original = new LabelNode();
                 InsnList entry = new InsnList();

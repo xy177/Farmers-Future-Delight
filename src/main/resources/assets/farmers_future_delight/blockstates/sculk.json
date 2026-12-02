@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "normal": [
+      {
+        "model": "farmers_future_delight:sculk"
+      },
+      {
+        "model": "farmers_future_delight:sculk_mirrored"
+      },
+      {
+        "model": "farmers_future_delight:sculk",
+        "y": 180
+      },
+      {
+        "model": "farmers_future_delight:sculk_mirrored",
+        "y": 180
+      }
+    ]
+  }
+}

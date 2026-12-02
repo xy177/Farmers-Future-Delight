@@ -467,6 +467,11 @@ public final class WaterloggedBlockApi {
 
     public static boolean restoreFluid(World world, BlockPos pos, IBlockState state, int flags) {
         IBlockState replacement = getReplacementState(world, pos, state);
+        Block block = replacement.getBlock();
+        if (block == Blocks.WATER || block == Blocks.LAVA) {
+            replacement = BlockLiquid.getFlowingBlock(replacement.getMaterial()).getDefaultState()
+                    .withProperty(BlockLiquid.LEVEL, replacement.getValue(BlockLiquid.LEVEL));
+        }
         boolean changed = world.setBlockState(pos, replacement, flags);
         if (changed) {
             FFDFluidloggedData.set(world, pos, null);

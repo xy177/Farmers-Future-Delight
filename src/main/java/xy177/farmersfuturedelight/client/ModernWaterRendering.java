@@ -21,7 +21,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.MobEffects;
 import net.minecraft.potion.PotionEffect;
-import net.minecraft.potion.Potion;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
@@ -74,6 +73,12 @@ public final class ModernWaterRendering {
 
     public static boolean usesModernWaterTextures() {
         return modernWaterTextures;
+    }
+
+    public static boolean isThirdPersonCameraUnderwater() {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        return minecraft.gameSettings.thirdPersonView != 0
+                && isCameraInMaterial(minecraft.getRenderViewEntity(), Material.WATER);
     }
 
     public static boolean isCameraInMaterial(Entity entity, Material material) {
@@ -335,11 +340,6 @@ public final class ModernWaterRendering {
         int green = (color >> 8 & 255) * (LEGACY_PERCEIVED_WATER_COLOR >> 8 & 255) / 255;
         int blue = (color & 255) * (LEGACY_PERCEIVED_WATER_COLOR & 255) / 255;
         return red << 16 | green << 8 | blue;
-    }
-
-    public static boolean hasLightmapVision(EntityLivingBase entity, Potion potion) {
-        return entity.isPotionActive(potion)
-                || potion == MobEffects.NIGHT_VISION && conduitLightmapVision(entity) > 0.0F;
     }
 
     public static float conduitLightmapVision(EntityLivingBase entity) {

@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/flowerbed_2",
+  "textures": {
+    "flowerbed": "farmers_future_delight:block/pink_petals",
+    "stem": "farmers_future_delight:block/pink_petals_stem"
+  }
+}

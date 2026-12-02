@@ -61,13 +61,14 @@ public final class FFDAgeLock {
                 && !(entity instanceof EntityVillager)
                 && !(entity instanceof EntityZombieHorse)
                 && !(entity instanceof EntitySkeletonHorse)
-                && (entity instanceof EntityAgeable || entity.getClass() == EntitySquid.class
+                && (entity instanceof EntityAgeable || entity instanceof EntityTadpole || entity.getClass() == EntitySquid.class
                     || entity.getClass() == EntityGlowSquid.class);
     }
 
     public static void setAge(EntityLivingBase entity, int age) {
         if (entity instanceof EntityAgeable) ((EntityAgeable) entity).setGrowingAge(age);
         else if (entity instanceof EntityGlowSquid) ((EntityGlowSquid) entity).setGrowingAge(age);
+        else if (entity instanceof EntityTadpole) ((EntityTadpole) entity).setAge(EntityTadpole.GROWTH_TICKS + age);
         else if (entity.getClass() == EntitySquid.class) FFDSquidAgeHooks.setAge((EntitySquid) entity, age);
     }
 

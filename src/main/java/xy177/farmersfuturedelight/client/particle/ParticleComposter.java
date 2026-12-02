@@ -9,7 +9,7 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 
 public final class ParticleComposter extends Particle {
     private static final ResourceLocation TEXTURE =
-            new ResourceLocation(FarmerFutureDelight.MODID, "particle/generic_0");
+            new ResourceLocation(FarmerFutureDelight.MODID, "particle/glint");
 
     private ParticleComposter(World world, double x, double y, double z,
                               double motionX, double motionY, double motionZ) {

@@ -1,0 +1,35 @@
+{
+  "parent": "farmers_future_delight:husbandry/feed_snifflet",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.husbandry.plant_any_sniffer_seed.description"
+    },
+    "hidden": true,
+    "icon": {
+      "item": "farmers_future_delight:pitcher_pod"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.husbandry.plant_any_sniffer_seed.title"
+    }
+  },
+  "criteria": {
+    "pitcher_pod": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "block": "farmers_future_delight:pitcher_crop"
+      }
+    },
+    "torchflower": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "block": "farmers_future_delight:torchflower_crop"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "torchflower",
+      "pitcher_pod"
+    ]
+  ]
+}

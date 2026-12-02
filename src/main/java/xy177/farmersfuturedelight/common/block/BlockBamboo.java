@@ -186,6 +186,11 @@ public class BlockBamboo extends Block implements IGrowable {
     }
 
     @Override
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+        return getBoundingBox(state, world, pos).offset(pos);
+    }
+
+    @Override
     public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return COLLISION.offset(state.getOffset(world, pos));
     }

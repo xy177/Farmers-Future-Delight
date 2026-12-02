@@ -20,7 +20,7 @@ final class BabyKeyframeAnimation {
 
     BabyKeyframeAnimation(String directory, String name) {
         try (InputStream stream = BabyKeyframeAnimation.class.getResourceAsStream(
-                "/assets/farmers_future_delight/animations/entity/" + directory + "/" + name + ".json")) {
+                "/assets/farmers_future_delight/keyframes/entity/" + directory + "/" + name + ".json")) {
             if (stream == null) throw new IllegalArgumentException("Missing entity animation: " + name);
             JsonObject data = new JsonParser().parse(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
             channels = data.getAsJsonArray("channels");

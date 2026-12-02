@@ -2,11 +2,11 @@ package xy177.farmersfuturedelight.client;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 import net.minecraft.client.renderer.block.model.IBakedModel;
-import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -21,23 +21,32 @@ import net.minecraft.client.gui.GuiGameOver;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.multiplayer.PlayerControllerMP;
+import net.minecraft.client.renderer.ItemRenderer;
 import net.minecraft.client.gui.inventory.GuiEditSign;
+import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.gui.GuiSleepMP;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntityHorse;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumHandSide;
+import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Timer;
 import net.minecraft.network.play.client.CPacketClientStatus;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeColorHelper;
 import net.minecraftforge.client.event.ColorHandlerEvent;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.FOVUpdateEvent;
@@ -89,6 +98,10 @@ import xy177.farmersfuturedelight.common.FFDSignText;
 import xy177.farmersfuturedelight.common.FFDPowderSnowEvents;
 import xy177.farmersfuturedelight.common.FFDRiptide;
 import xy177.farmersfuturedelight.common.entity.EntityBee;
+import xy177.farmersfuturedelight.common.entity.EntityCamel;
+import xy177.farmersfuturedelight.common.entity.EntityChestBoat;
+import xy177.farmersfuturedelight.common.network.FFDNetwork;
+import xy177.farmersfuturedelight.common.item.ItemBrush;
 import xy177.farmersfuturedelight.common.item.ItemCrossbow;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDCustomRawOres;
@@ -99,10 +112,19 @@ import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
+import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
+import xy177.farmersfuturedelight.core.FFDCoreCompat;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class ClientEventHandler {
+    private static final int MANGROVE_LEAF_ITEM_COLOR = 0x92C648;
+    private static final ResourceLocation CAMEL_JUMP_BACKGROUND = new ResourceLocation(FarmerFutureDelight.MODID,
+            "textures/gui/sprites/hud/jump_bar_background.png");
+    private static final ResourceLocation CAMEL_JUMP_PROGRESS = new ResourceLocation(FarmerFutureDelight.MODID,
+            "textures/gui/sprites/hud/jump_bar_progress.png");
+    private static final ResourceLocation CAMEL_JUMP_COOLDOWN = new ResourceLocation(FarmerFutureDelight.MODID,
+            "textures/gui/sprites/hud/jump_bar_cooldown.png");
     private static final ResourceLocation SPYGLASS_SCOPE =
             id("textures/misc/spyglass_scope.png");
     private static final ResourceLocation POWDER_SNOW_OUTLINE =
@@ -165,10 +187,19 @@ public final class ClientEventHandler {
             return;
         }
         Minecraft minecraft = Minecraft.getMinecraft();
-        if (event.getGui() != null && (event.getGui().getClass()
-                == net.minecraft.client.gui.GuiDownloadTerrain.class
-                || (event.getGui().getClass() == net.minecraft.client.gui.GuiScreenWorking.class
-                && minecraft.loadingScreen instanceof FFDLoadingScreenRenderer))) {
+        GuiScreen next = event.getGui();
+        if (next != null && next.getClass() == net.minecraft.client.gui.GuiScreenWorking.class
+                && minecraft.loadingScreen instanceof FFDLoadingScreenRenderer) {
+            FFDLoadingScreenRenderer renderer = (FFDLoadingScreenRenderer) minecraft.loadingScreen;
+            event.setGui(renderer.createTerrainScreen());
+            return;
+        }
+        if (next != null && next.getClass() == net.minecraft.client.gui.GuiDownloadTerrain.class) {
+            if (minecraft.currentScreen instanceof FFDDownloadTerrainScreen
+                    && ((FFDDownloadTerrainScreen) minecraft.currentScreen).beginTerrainWait()) {
+                event.setCanceled(true);
+                return;
+            }
             event.setGui(new FFDDownloadTerrainScreen());
             return;
         }
@@ -184,9 +215,10 @@ public final class ClientEventHandler {
     }
 
     @SubscribeEvent
-    public static void hideTerrainLoadingOverlay(RenderGameOverlayEvent.Pre event) {
+    public static void hideScreenOverlay(RenderGameOverlayEvent.Pre event) {
         GuiScreen screen = Minecraft.getMinecraft().currentScreen;
-        if (event.getType() == RenderGameOverlayEvent.ElementType.ALL && (screen instanceof FFDDownloadTerrainScreen
+        if (event.getType() == RenderGameOverlayEvent.ElementType.ALL && (screen instanceof GuiSignEditor
+                || screen instanceof FFDDownloadTerrainScreen
                 || FFDConfig.modernMenuVisuals && screen instanceof net.minecraft.client.gui.GuiDownloadTerrain)) {
             event.setCanceled(true);
         }
@@ -205,6 +237,16 @@ public final class ClientEventHandler {
             event.setGui(new FFDSleepChatScreen());
         } else if (screen instanceof GuiChat) {
             event.setGui(new FFDChatScreen((GuiChat) screen));
+        }
+    }
+
+    @SubscribeEvent
+    public static void openRiddenChestBoat(GuiOpenEvent event) {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        if (event.getGui() instanceof GuiInventory && minecraft.currentScreen == null && minecraft.player != null
+                && minecraft.player.getRidingEntity() instanceof EntityChestBoat) {
+            event.setCanceled(true);
+            FFDNetwork.openChestBoatInventory();
         }
     }
 
@@ -258,6 +300,8 @@ public final class ClientEventHandler {
 
     @SubscribeEvent
     public static void stitchParticles(TextureStitchEvent.Pre event) {
+        xy177.farmersfuturedelight.client.particle.ParticleVibration.stitchSprites(event.getMap());
+        xy177.farmersfuturedelight.client.particle.ParticleSculk.stitchSprites(event.getMap());
         event.getMap().registerSprite(id("block/powder_snow"));
         event.getMap().registerSprite(id("particle/glow"));
         event.getMap().registerSprite(id("particle/soul_fire_flame"));
@@ -265,6 +309,8 @@ public final class ClientEventHandler {
         event.getMap().registerSprite(id("particle/drip_hang"));
         event.getMap().registerSprite(id("particle/drip_fall"));
         event.getMap().registerSprite(id("particle/age_lock_glint"));
+        xy177.farmersfuturedelight.client.particle.ParticleCherryLeaf.stitchSprites(event.getMap());
+        event.getMap().registerSprite(id("particle/glint"));
         event.getMap().registerSprite(id("particle/drip_land"));
         event.getMap().registerSprite(id("particle/bubble"));
         for (int index = 0; index < 12; index++) {
@@ -365,6 +411,13 @@ public final class ClientEventHandler {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void registerWaterColors(ColorHandlerEvent.Block event) {
         ModernWaterRendering.registerWaterBlockColors(event);
+        if (FFDItems.isBlockRegistered(FFDBlocks.MANGROVE_LEAVES)) {
+            event.getBlockColors().registerBlockColorHandler((state, world, pos, tintIndex) -> {
+                if (tintIndex != 0) return 0xFFFFFF;
+                return world == null || pos == null ? MANGROVE_LEAF_ITEM_COLOR
+                        : BiomeColorHelper.getFoliageColorAtPos(world, pos);
+            }, FFDBlocks.MANGROVE_LEAVES);
+        }
         registerWaterColor(event, ForgeRegistries.BLOCKS.getValuesCollection()
                 .toArray(new net.minecraft.block.Block[0]));
         ArrayList<net.minecraft.block.Block> customBlocks = new ArrayList<>();
@@ -417,6 +470,10 @@ public final class ClientEventHandler {
 
     @SubscribeEvent
     public static void registerCustomRawOreItemColors(ColorHandlerEvent.Item event) {
+        if (FFDItems.isItemRegistered(FFDItems.MANGROVE_LEAVES)) {
+            event.getItemColors().registerItemColorHandler((stack, tintIndex) ->
+                    tintIndex == 0 ? MANGROVE_LEAF_ITEM_COLOR : 0xFFFFFF, FFDItems.MANGROVE_LEAVES);
+        }
         if (FFDItems.isItemRegistered(FFDItems.LEATHER_HORSE_ARMOR)) {
             event.getItemColors().registerItemColorHandler((stack, tintIndex) ->
                     tintIndex == 0
@@ -561,6 +618,53 @@ public final class ClientEventHandler {
                 !right);
         GlStateManager.popMatrix();
         event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void renderBrushing(RenderSpecificHandEvent event) {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        ItemStack brush = event.getItemStack();
+        if (minecraft.player == null || brush.getItem() != FFDItems.BRUSH || !minecraft.player.isHandActive()
+                || minecraft.player.getActiveHand() != event.getHand()
+                || minecraft.player.getItemInUseCount() <= 0 || minecraft.objectMouseOver == null
+                || minecraft.objectMouseOver.typeOfHit != RayTraceResult.Type.BLOCK) return;
+        EnumHandSide side = event.getHand() == EnumHand.MAIN_HAND
+                ? minecraft.player.getPrimaryHand() : minecraft.player.getPrimaryHand().opposite();
+        boolean right = side == EnumHandSide.RIGHT;
+        int sign = right ? 1 : -1;
+        float cycle = (minecraft.player.getItemInUseCount() % ItemBrush.CYCLE + 1.0F - event.getPartialTicks())
+                / ItemBrush.CYCLE;
+        float sweep = -15.0F + 75.0F * MathHelper.cos((1.0F - cycle) * (float) (2.0D * Math.PI));
+        GlStateManager.pushMatrix();
+        try {
+            GlStateManager.translate(sign * 0.56F, -0.52F - event.getEquipProgress() * 0.6F, -0.72F);
+            GlStateManager.translate(right ? -0.25D : 0.1D, right ? 0.22D : 0.83D, 0.35D);
+            GlStateManager.rotate(-80.0F, 1.0F, 0.0F, 0.0F);
+            GlStateManager.rotate(sign * 90.0F, 0.0F, 1.0F, 0.0F);
+            GlStateManager.rotate(sweep, 1.0F, 0.0F, 0.0F);
+            if (!right) GlStateManager.translate(-0.3D, 0.22D, 0.35D);
+            minecraft.getItemRenderer().renderItemSide(minecraft.player, brush,
+                    right ? ItemCameraTransforms.TransformType.FIRST_PERSON_RIGHT_HAND
+                            : ItemCameraTransforms.TransformType.FIRST_PERSON_LEFT_HAND, !right);
+        } finally {
+            GlStateManager.popMatrix();
+        }
+        event.setCanceled(true);
+    }
+
+    public static EnumActionResult useItemInAir(PlayerControllerMP controller, EntityPlayer player, World world,
+                                               EnumHand hand) {
+        return player.getHeldItem(hand).getItem() == FFDItems.BRUSH ? EnumActionResult.PASS
+                : controller.processRightClick(player, world, hand);
+    }
+
+    public static void swingRightClick(net.minecraft.client.entity.EntityPlayerSP player, EnumHand hand) {
+        if (player.getHeldItem(hand).getItem() != FFDItems.BRUSH) player.swingArm(hand);
+    }
+
+    public static void resetRightClickEquipProgress(ItemRenderer renderer, EnumHand hand) {
+        ItemStack stack = Minecraft.getMinecraft().player.getHeldItem(hand);
+        if (stack.getItem() != FFDItems.BRUSH) renderer.resetEquippedProgress(hand);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -737,9 +841,27 @@ public final class ClientEventHandler {
 
     @SubscribeEvent
     public static void renderSpyglassScope(RenderGameOverlayEvent.Post event) {
-        if (event.getType() != RenderGameOverlayEvent.ElementType.ALL) {
+        if (event.getType() == RenderGameOverlayEvent.ElementType.ALL && !useLiveSpyglassOverlay()) {
+            drawSpyglassScope(event.getResolution());
+        }
+    }
+
+    public static void renderSpyglassAfterCachedHud() {
+        if (!useLiveSpyglassOverlay()) return;
+        Minecraft minecraft = Minecraft.getMinecraft();
+        if (minecraft.currentScreen instanceof GuiSignEditor
+                || minecraft.currentScreen instanceof net.minecraft.client.gui.GuiDownloadTerrain) {
+            scopeScale = 0.5F;
             return;
         }
+        drawSpyglassScope(null);
+    }
+
+    private static boolean useLiveSpyglassOverlay() {
+        return FFDCoreCompat.isGnetumSpyglassHookInstalled() && Loader.isModLoaded("gnetum");
+    }
+
+    private static void drawSpyglassScope(ScaledResolution resolution) {
         if (!isUsingSpyglass() || Minecraft.getMinecraft().gameSettings.thirdPersonView != 0) {
             scopeScale = 0.5F;
             return;
@@ -749,7 +871,7 @@ public final class ClientEventHandler {
                 Minecraft.getMinecraft(), "timer", "field_71428_T");
         scopeScale += (1.125F - scopeScale)
                 * MathHelper.clamp(0.5F * timer.elapsedPartialTicks, 0.0F, 1.0F);
-        ScaledResolution resolution = event.getResolution();
+        if (resolution == null) resolution = new ScaledResolution(Minecraft.getMinecraft());
         int screenWidth = resolution.getScaledWidth();
         int screenHeight = resolution.getScaledHeight();
         int size = (int) (Math.min(screenWidth, screenHeight) * scopeScale);
@@ -792,6 +914,29 @@ public final class ClientEventHandler {
                 resolution.getScaledWidth(), resolution.getScaledHeight(), 256.0F, 256.0F);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.enableDepth();
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void renderCamelJumpBar(RenderGameOverlayEvent.Pre event) {
+        if (event.getType() != RenderGameOverlayEvent.ElementType.JUMPBAR) return;
+        Minecraft minecraft = Minecraft.getMinecraft();
+        if (minecraft.player == null || !(minecraft.player.getRidingEntity() instanceof EntityCamel)) return;
+        EntityCamel camel = (EntityCamel) minecraft.player.getRidingEntity();
+        if (camel.getControllingPassenger() != minecraft.player) return;
+        int width = 182;
+        int left = (event.getResolution().getScaledWidth() - width) / 2;
+        int top = event.getResolution().getScaledHeight() - 29;
+        boolean cooling = camel.getDashCooldown() > 0;
+        minecraft.getTextureManager().bindTexture(cooling ? CAMEL_JUMP_COOLDOWN : CAMEL_JUMP_BACKGROUND);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        Gui.drawModalRectWithCustomSizedTexture(left, top, 0, 0, width, 5, width, 5);
+        int filled = MathHelper.clamp(MathHelper.floor(minecraft.player.getHorseJumpPower() * width), 0, width);
+        if (!cooling && filled > 0) {
+            minecraft.getTextureManager().bindTexture(CAMEL_JUMP_PROGRESS);
+            Gui.drawModalRectWithCustomSizedTexture(left, top, 0, 0, filled, 5, width, 5);
+        }
+        minecraft.getTextureManager().bindTexture(Gui.ICONS);
+        event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -889,37 +1034,40 @@ public final class ClientEventHandler {
         ILLAGER_HEAD_RENDERERS.put(renderer, Boolean.TRUE);
     }
 
-    @SubscribeEvent
-    public static void renderVerticalBiomeDebug(RenderGameOverlayEvent.Text event) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void updateVerticalBiomeDebug(RenderGameOverlayEvent.Text event) {
         Minecraft minecraft = Minecraft.getMinecraft();
         if (!minecraft.gameSettings.showDebugInfo || minecraft.world == null
-                || minecraft.player == null || !FFDHeightHooks.isExtended(minecraft.world)) {
-            return;
-        }
-        BlockPos pos = new BlockPos(minecraft.player.posX,
-                minecraft.player.getEntityBoundingBox().minY, minecraft.player.posZ);
+                || minecraft.player == null || minecraft.isReducedDebug()) return;
+        Entity camera = minecraft.getRenderViewEntity();
+        if (camera == null) return;
+        BlockPos pos = new BlockPos(camera.posX, camera.getEntityBoundingBox().minY, camera.posZ);
+        if (!minecraft.world.isBlockLoaded(pos)) return;
         FFDVerticalBiome vertical = FFDVerticalBiomeManager.getBiome(minecraft.world, pos);
-        if (vertical == FFDVerticalBiome.NONE || vertical.registryPath() == null) {
-            return;
+        if (vertical == FFDVerticalBiome.NONE && minecraft.world.provider.getDimension() == -1) {
+            vertical = NetherApiCompat.verticalBiome(minecraft.world, pos);
+            if (vertical == FFDVerticalBiome.NETHER_WASTES) return;
         }
+        if (vertical == FFDVerticalBiome.NONE) return;
 
+        List<String> lines = event.getLeft();
         String verticalId = vertical.registryName().toString();
         String verticalName = I18n.format(vertical.definition().getTranslationKey());
         String line = I18n.format("debug.farmers_future_delight.biome",
                 verticalName, verticalId);
-        int biomeLine = findBiomeLine(event.getLeft());
+        int biomeLine = findBiomeLine(lines);
         if (biomeLine >= 0) {
-            event.getLeft().set(biomeLine, line);
+            lines.set(biomeLine, line);
         } else {
-            event.getLeft().add(line);
-            biomeLine = event.getLeft().size() - 1;
+            lines.add(line);
+            biomeLine = lines.size() - 1;
         }
 
         if (vertical.isCave()) {
             Biome surface = minecraft.world.getBiome(pos);
             ResourceLocation surfaceId = surface.getRegistryName();
             String surfaceName = surface.getBiomeName();
-            event.getLeft().add(biomeLine + 1,
+            lines.add(biomeLine + 1,
                     I18n.format("debug.farmers_future_delight.biome_2d", surfaceName,
                             surfaceId == null ? "unknown" : surfaceId.toString()));
         }
@@ -958,7 +1106,8 @@ public final class ClientEventHandler {
 
     private static int findBiomeLine(java.util.List<String> lines) {
         for (int index = 0; index < lines.size(); index++) {
-            if (lines.get(index).startsWith("Biome:")) {
+            String line = lines.get(index);
+            if (line != null && line.startsWith("Biome: ")) {
                 return index;
             }
         }

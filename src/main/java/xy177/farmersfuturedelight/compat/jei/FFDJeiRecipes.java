@@ -22,9 +22,11 @@ import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession;
+import xy177.farmersfuturedelight.api.ArmorTrims;
 import xy177.farmersfuturedelight.api.CompostingRules;
 import xy177.farmersfuturedelight.api.WorkstationRecipes;
 import xy177.farmersfuturedelight.common.item.ItemBannerPattern;
+import xy177.farmersfuturedelight.common.registry.FFDArmorTrims;
 import xy177.farmersfuturedelight.common.registry.FFDBannerPatterns;
 import xy177.farmersfuturedelight.common.registry.FFDModernVillagerTrades;
 import xy177.farmersfuturedelight.common.registry.FFDProfessionWorkstations;
@@ -39,6 +41,10 @@ final class FFDJeiRecipes {
     static List<FFDJeiRecipe> workstation(WorkstationRecipes.Type type, mezz.jei.api.recipe.IStackHelper helper) {
         List<FFDJeiRecipe> result = new ArrayList<>();
         for (WorkstationRecipes.Recipe source : WorkstationRecipes.getRecipes(type)) {
+            if (FFDArmorTrims.isTrimRecipe(source)) {
+                trimPreviews(result, source, helper);
+                continue;
+            }
             FFDJeiRecipe display = new FFDJeiRecipe();
             List<ItemStack> representative = new ArrayList<>();
             boolean available = true;
@@ -72,6 +78,39 @@ final class FFDJeiRecipes {
             result.add(display);
         }
         return result;
+    }
+
+    private static void trimPreviews(List<FFDJeiRecipe> result, WorkstationRecipes.Recipe source,
+                                     mezz.jei.api.recipe.IStackHelper helper) {
+        ItemStack template = source.getIngredients().get(0).getMatchingStacks()[0];
+        List<ItemStack> bases = helper.getAllSubtypes(Arrays.asList(source.getIngredients().get(1).getMatchingStacks()));
+        for (ArmorTrims.Material material : ArmorTrims.getMaterials()) {
+            List<ItemStack> additions = new ArrayList<>();
+            for (ItemStack stack : helper.getAllSubtypes(Arrays.asList(material.input.getMatchingStacks()))) {
+                if (ArmorTrims.findMaterial(stack) == material
+                        && additions.stream().noneMatch(existing -> ItemStack.areItemsEqual(existing, stack))) {
+                    additions.add(stack);
+                }
+            }
+            if (additions.isEmpty()) continue;
+            List<ItemStack> validBases = new ArrayList<>();
+            List<ItemStack> outputs = new ArrayList<>();
+            for (ItemStack base : bases) {
+                List<ItemStack> inputs = Arrays.asList(template, base, additions.get(0));
+                if (WorkstationRecipes.find(WorkstationRecipes.Type.SMITHING, inputs) != source) continue;
+                ItemStack output = source.assemble(inputs);
+                if (output.isEmpty()) continue;
+                validBases.add(base);
+                outputs.add(output);
+            }
+            if (outputs.isEmpty()) continue;
+            FFDJeiRecipe display = new FFDJeiRecipe().input(template);
+            display.inputs.add(validBases);
+            display.inputs.add(additions);
+            display.outputs.add(outputs);
+            display.armorTrim = true;
+            result.add(display);
+        }
     }
 
     static List<FFDJeiRecipe> composting() {

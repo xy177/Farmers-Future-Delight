@@ -309,7 +309,7 @@ public class BlockPointedDripstone extends BlockFalling {
             world.spawnEntity(entityItem);
         }
         world.playSound(null, pos, FFDSounds.POINTED_DRIPSTONE_LAND,
-                SoundCategory.BLOCKS, 1.0F, 1.0F);
+                SoundCategory.BLOCKS, 2.0F, 1.0F);
     }
 
     @Override
@@ -326,6 +326,17 @@ public class BlockPointedDripstone extends BlockFalling {
 
     private void maybeScheduleFluidTransfer(World world, BlockPos start, IBlockState state,
                                             float roll) {
+        BlockPos source = start.up(2);
+        if (world.getBlockState(source).getBlock() == FFDBlocks.MUD && !world.provider.doesWaterVaporize()) {
+            if (roll < FFDConfig.dripstoneWaterTransferChance) {
+                BlockPos tip = findTip(world, start, EnumFacing.DOWN, MAX_DRIP_SEARCH, false);
+                if (tip != null && world.setBlockState(source, Blocks.CLAY.getDefaultState(), 3)) {
+                    spawnDripParticle(world, tip, FluidKind.WATER);
+                    world.playEvent(2001, source, Block.getStateId(Blocks.CLAY.getDefaultState()));
+                }
+            }
+            return;
+        }
         if (!FFDConfig.modernCauldronFeatures) {
             return;
         }
@@ -384,7 +395,7 @@ public class BlockPointedDripstone extends BlockFalling {
         world.playSound(null, cauldron,
                 fluid == FluidKind.WATER ? FFDSounds.POINTED_DRIPSTONE_DRIP_WATER_CAULDRON
                         : FFDSounds.POINTED_DRIPSTONE_DRIP_LAVA_CAULDRON,
-                SoundCategory.BLOCKS, 1.0F, 1.0F);
+                SoundCategory.BLOCKS, 2.0F, 1.0F);
     }
 
     @Nullable

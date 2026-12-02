@@ -110,12 +110,12 @@ public final class FFDPatrolSpawner {
             EntityLiving member = (EntityLiving) created;
             leader &= FFDRaidCaptains.canLead(member);
             member.setLocationAndAngles(position.getX(), position.getY(), position.getZ(), 0.0F, 0.0F);
+            FFDRaidCaptains.prepareSpawn(member, "patrol");
             if (!world.getCollisionBoxes(member, member.getEntityBoundingBox()).isEmpty()
                     || !world.checkNoEntityCollision(member.getEntityBoundingBox())
                     || world.containsAnyLiquid(member.getEntityBoundingBox())
                     || ForgeEventFactory.canEntitySpawn(member, world, (float) member.posX,
                     (float) member.posY, (float) member.posZ, false) == Event.Result.DENY) return null;
-            FFDRaidCaptains.prepareSpawn(member, "patrol");
             FFDRaidCaptains.setLeader(member, leader);
             member.onInitialSpawn(world.getDifficultyForLocation(position), null);
             if (!entry.nbt.hasNoTags()) {
@@ -134,6 +134,7 @@ public final class FFDPatrolSpawner {
             FFDRaidCaptains.setLeader(member, leader);
             if (target == null) EntityAIPillagerPatrol.findPatrolTarget(member);
             else EntityAIPillagerPatrol.setPatrolTarget(member, target);
+            FFDRaidCaptains.markToroQuestRaidOrPatrol(member);
             return world.spawnEntity(member) ? member : null;
         } catch (RuntimeException exception) {
             org.apache.logging.log4j.LogManager.getLogger("FFD Raider Spawning")

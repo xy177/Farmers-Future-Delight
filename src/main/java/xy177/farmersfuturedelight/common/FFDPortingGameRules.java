@@ -22,6 +22,7 @@ import xy177.farmersfuturedelight.common.network.FFDNetwork;
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDPortingGameRules {
     public static final String SPAWN_PHANTOMS = "minecraft:spawn_phantoms";
+    public static final String SPAWN_WARDENS = "minecraft:spawn_wardens";
     public static final String IMMEDIATE_RESPAWN = "minecraft:immediate_respawn";
     public static final String DROWNING_DAMAGE = "minecraft:drowning_damage";
     public static final String FALL_DAMAGE = "minecraft:fall_damage";
@@ -35,6 +36,7 @@ public final class FFDPortingGameRules {
 
     public static void ensure(GameRules rules) {
         ensureBoolean(rules, SPAWN_PHANTOMS, true, "doInsomnia");
+        ensureBoolean(rules, SPAWN_WARDENS, true, "doWardenSpawning");
         ensureBoolean(rules, IMMEDIATE_RESPAWN, false, "doImmediateRespawn");
         ensureBoolean(rules, DROWNING_DAMAGE, true, "drowningDamage");
         ensureBoolean(rules, FALL_DAMAGE, true, "fallDamage");

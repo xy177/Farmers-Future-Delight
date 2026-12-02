@@ -2,6 +2,7 @@ package xy177.farmersfuturedelight.common.block;
 
 import net.minecraft.block.BlockFence;
 import net.minecraft.block.SoundType;
+import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
@@ -27,13 +28,17 @@ public class BlockNetherFence extends BlockFence implements IWaterloggableBlock 
     public static final PropertyBool WATERLOGGED = PropertyBool.create("waterlogged");
 
     public BlockNetherFence(String name) {
-        super(Material.WOOD, Material.WOOD.getMaterialMapColor());
+        this(name, Material.WOOD.getMaterialMapColor(), FFDSounds.NETHER_WOOD);
+    }
+
+    public BlockNetherFence(String name, MapColor color, SoundType sound) {
+        super(Material.WOOD, color);
         setRegistryName(FarmerFutureDelight.MODID, name);
         setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
         setCreativeTab(FFDCreativeTab.INSTANCE);
         setHardness(2.0F);
         setResistance(3.0F);
-        setSoundType(FFDSounds.NETHER_WOOD);
+        setSoundType(sound);
         setDefaultState(getDefaultState().withProperty(WATERLOGGED, false));
     }
 

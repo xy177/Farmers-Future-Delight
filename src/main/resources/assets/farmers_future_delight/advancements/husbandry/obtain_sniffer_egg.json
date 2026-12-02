@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:husbandry/root",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.husbandry.obtain_sniffer_egg.description"
+    },
+    "hidden": true,
+    "icon": {
+      "item": "farmers_future_delight:sniffer_egg"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.husbandry.obtain_sniffer_egg.title"
+    }
+  },
+  "criteria": {
+    "obtain_sniffer_egg": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "farmers_future_delight:sniffer_egg"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtain_sniffer_egg"
+    ]
+  ]
+}

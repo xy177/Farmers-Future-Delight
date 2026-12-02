@@ -92,6 +92,13 @@ public final class FFDVerticalBiomeData {
         return result;
     }
 
+    public boolean contains(FFDVerticalBiome biome) {
+        for (FFDVerticalBiome entry : palette) {
+            if (entry == biome) return true;
+        }
+        return false;
+    }
+
     public NBTTagCompound toNBT() {
         NBTTagCompound result = new NBTTagCompound();
         if (zoomSeed != null) result.setLong("ZoomSeed", zoomSeed);

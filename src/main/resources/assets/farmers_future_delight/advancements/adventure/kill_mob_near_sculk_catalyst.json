@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:adventure/kill_a_mob",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.adventure.kill_mob_near_sculk_catalyst.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "item": "farmers_future_delight:sculk_catalyst"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.adventure.kill_mob_near_sculk_catalyst.title"
+    }
+  },
+  "criteria": {
+    "kill_mob_near_sculk_catalyst": {
+      "trigger": "farmers_future_delight:kill_mob_near_sculk_catalyst"
+    }
+  },
+  "requirements": [
+    [
+      "kill_mob_near_sculk_catalyst"
+    ]
+  ]
+}

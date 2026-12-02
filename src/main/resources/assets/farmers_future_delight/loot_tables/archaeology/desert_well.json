@@ -1,0 +1,83 @@
+{
+  "pools": [
+    {
+      "name": "find",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "farmers_future_delight:arms_up_pottery_sherd",
+          "weight": 2,
+          "entryName": "find_0"
+        },
+        {
+          "type": "item",
+          "name": "farmers_future_delight:brewer_pottery_sherd",
+          "weight": 2,
+          "entryName": "find_1"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:brick",
+          "weight": 1,
+          "entryName": "find_2"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:emerald",
+          "weight": 1,
+          "entryName": "find_3"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "weight": 1,
+          "entryName": "find_4"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:bowl",
+          "weight": 1,
+          "entryName": "find_5",
+          "functions": [
+            {
+              "function": "farmers_future_delight:suspicious_stew_effect",
+              "effects": [
+                {
+                  "id": "minecraft:night_vision",
+                  "min": 7,
+                  "max": 10
+                },
+                {
+                  "id": "minecraft:jump_boost",
+                  "min": 7,
+                  "max": 10
+                },
+                {
+                  "id": "minecraft:weakness",
+                  "min": 6,
+                  "max": 8
+                },
+                {
+                  "id": "minecraft:blindness",
+                  "min": 5,
+                  "max": 7
+                },
+                {
+                  "id": "minecraft:poison",
+                  "min": 10,
+                  "max": 20
+                },
+                {
+                  "id": "minecraft:saturation",
+                  "min": 7,
+                  "max": 10
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

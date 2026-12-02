@@ -139,7 +139,10 @@ public final class BlockModernWall extends BlockFutureStone implements IWaterlog
     private IBlockState connectedState(IBlockState state, IBlockAccess world, BlockPos pos,
                                        IBlockState above) {
         BlockPos abovePos = pos.up();
-        List<AxisAlignedBB> boxes = bottomShape(above, world, abovePos);
+        int legacyLayout = FFDLegacyWall.isLegacyWall(above.getBlock())
+                ? FFDLegacyWall.layout(above, world, abovePos) : 0;
+        List<AxisAlignedBB> boxes = legacyLayout != 0
+                ? FFDLegacyWall.boxes(legacyLayout, true) : bottomShape(above, world, abovePos);
         for (EnumFacing direction : EnumFacing.HORIZONTALS) {
             Side side = connects(world, pos, direction)
                     ? covered(boxes, arm(direction, 7.0 / 16, 9.0 / 16, 9.0 / 16, 1))
@@ -150,9 +153,9 @@ public final class BlockModernWall extends BlockFutureStone implements IWaterlog
         boolean south = state.getValue(SOUTH) == Side.NONE;
         boolean east = state.getValue(EAST) == Side.NONE;
         boolean west = state.getValue(WEST) == Side.NONE;
-        boolean postAbove = above.getBlock() instanceof BlockModernWall
-                && above.getValue(UP)
-                || above.getBlock() instanceof BlockWall && above.getValue(BlockWall.UP);
+        boolean postAbove = legacyLayout != 0 ? FFDLegacyWall.hasPost(legacyLayout)
+                : above.getBlock() instanceof BlockModernWall && above.getValue(UP)
+                    || above.getBlock() instanceof BlockWall && above.getValue(BlockWall.UP);
         boolean corner = north && south && east && west || north != south || east != west;
         boolean tallPair = state.getValue(NORTH) == Side.TALL && state.getValue(SOUTH) == Side.TALL
                 || state.getValue(EAST) == Side.TALL && state.getValue(WEST) == Side.TALL;
@@ -164,7 +167,7 @@ public final class BlockModernWall extends BlockFutureStone implements IWaterlog
         return state.withProperty(UP, post);
     }
 
-    private static List<AxisAlignedBB> bottomShape(IBlockState state, IBlockAccess world, BlockPos pos) {
+    static List<AxisAlignedBB> bottomShape(IBlockState state, IBlockAccess world, BlockPos pos) {
         List<AxisAlignedBB> boxes = new ArrayList<>();
         if (state.getBlock() instanceof BlockModernWall) {
             return shape(state, true);
@@ -208,7 +211,7 @@ public final class BlockModernWall extends BlockFutureStone implements IWaterlog
         return boxes;
     }
 
-    private static boolean covered(List<AxisAlignedBB> boxes, AxisAlignedBB test) {
+    static boolean covered(List<AxisAlignedBB> boxes, AxisAlignedBB test) {
         List<AxisAlignedBB> remaining = new ArrayList<>();
         remaining.add(test);
         for (AxisAlignedBB box : boxes) {
@@ -236,7 +239,7 @@ public final class BlockModernWall extends BlockFutureStone implements IWaterlog
         return false;
     }
 
-    private static AxisAlignedBB arm(EnumFacing facing, double min, double max, double reach, double height) {
+    static AxisAlignedBB arm(EnumFacing facing, double min, double max, double reach, double height) {
         switch (facing) {
             case NORTH: return new AxisAlignedBB(min, 0, 0, max, height, reach);
             case SOUTH: return new AxisAlignedBB(min, 0, 1 - reach, max, height, 1);

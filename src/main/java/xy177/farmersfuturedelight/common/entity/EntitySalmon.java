@@ -67,12 +67,8 @@ public class EntitySalmon extends EntitySchoolingFish {
     @Override
     public void readFromBucket(ItemStack bucket) {
         super.readFromBucket(bucket);
-        if (bucket.hasTagCompound() && bucket.getTagCompound().hasKey("EntityTag", 10)) {
-            NBTTagCompound entityTag = bucket.getTagCompound().getCompoundTag("EntityTag");
-            if (entityTag.hasKey("type", 8)) {
-                setVariant(Variant.byName(entityTag.getString("type")));
-            }
-        }
+        NBTTagCompound entityTag = bucket.getSubCompound("EntityTag");
+        setVariant(entityTag == null ? Variant.MEDIUM : Variant.byName(entityTag.getString("type")));
     }
 
     @Override

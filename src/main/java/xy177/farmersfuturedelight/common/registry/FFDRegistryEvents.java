@@ -4,9 +4,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import net.minecraft.block.Block;
 import net.minecraft.init.Items;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.item.crafting.Ingredient;
@@ -33,6 +35,9 @@ import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.block.CopperWeathering;
+import xy177.farmersfuturedelight.common.entity.EntityChestBoat;
+import xy177.farmersfuturedelight.common.entity.EntityFutureBoat;
+import xy177.farmersfuturedelight.common.entity.EntityFutureBoat.Wood;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDRegistryEvents {
@@ -327,6 +332,44 @@ public final class FFDRegistryEvents {
         if (FFDItems.isQuartzBricksEnabled()) {
             blocks.add(FFDBlocks.QUARTZ_BRICKS);
         }
+        Collections.addAll(blocks, FFDBlocks.MUD, FFDBlocks.PACKED_MUD, FFDBlocks.MUD_BRICKS,
+                FFDBlocks.MUD_BRICK_STAIRS, FFDBlocks.MUD_BRICK_SLAB,
+                FFDBlocks.MUD_BRICK_DOUBLE_SLAB, FFDBlocks.MUD_BRICK_WALL);
+        Collections.addAll(blocks, FFDBlocks.FROGSPAWN, FFDBlocks.OCHRE_FROGLIGHT,
+                FFDBlocks.VERDANT_FROGLIGHT, FFDBlocks.PEARLESCENT_FROGLIGHT);
+        Collections.addAll(blocks, FFDBlocks.SCULK, FFDBlocks.SCULK_SENSOR, FFDBlocks.SCULK_SHRIEKER,
+                FFDBlocks.CALIBRATED_SCULK_SENSOR, FFDBlocks.REINFORCED_DEEPSLATE,
+                FFDBlocks.CHISELED_SOULSHALE, FFDBlocks.SCULK_CATALYST);
+        Collections.addAll(blocks, FFDBlocks.SCULK_VEINS);
+        Collections.addAll(blocks, FFDBlocks.SUSPICIOUS_SAND, FFDBlocks.SUSPICIOUS_GRAVEL);
+        Collections.addAll(blocks, FFDBlocks.SNIFFER_EGG, FFDBlocks.TORCHFLOWER, FFDBlocks.POTTED_TORCHFLOWER,
+                FFDBlocks.TORCHFLOWER_CROP, FFDBlocks.PITCHER_PLANT, FFDBlocks.PITCHER_CROP, FFDBlocks.DECORATED_POT);
+        Collections.addAll(blocks, FFDBlocks.CHISELED_BOOKSHELF, FFDBlocks.PIGLIN_HEAD);
+        Collections.addAll(blocks, FFDBlocks.HANGING_SIGNS);
+        Collections.addAll(blocks, FFDBlocks.WALL_HANGING_SIGNS);
+        Collections.addAll(blocks, FFDBlocks.CHERRY_LOG, FFDBlocks.CHERRY_WOOD, FFDBlocks.STRIPPED_CHERRY_LOG,
+                FFDBlocks.STRIPPED_CHERRY_WOOD, FFDBlocks.CHERRY_PLANKS, FFDBlocks.CHERRY_SAPLING,
+                FFDBlocks.CHERRY_LEAVES, FFDBlocks.PINK_PETALS, FFDBlocks.POTTED_CHERRY_SAPLING,
+                FFDBlocks.CHERRY_STAIRS, FFDBlocks.CHERRY_SLAB, FFDBlocks.CHERRY_DOUBLE_SLAB,
+                FFDBlocks.CHERRY_FENCE, FFDBlocks.CHERRY_FENCE_GATE, FFDBlocks.CHERRY_DOOR,
+                FFDBlocks.CHERRY_TRAPDOOR, FFDBlocks.CHERRY_TRAPDOOR_WATERLOGGED,
+                FFDBlocks.CHERRY_BUTTON, FFDBlocks.CHERRY_PRESSURE_PLATE, FFDBlocks.CHERRY_SIGN,
+                FFDBlocks.CHERRY_WALL_SIGN);
+        Collections.addAll(blocks, FFDBlocks.MANGROVE_LOG, FFDBlocks.MANGROVE_WOOD, FFDBlocks.STRIPPED_MANGROVE_LOG,
+                FFDBlocks.STRIPPED_MANGROVE_WOOD, FFDBlocks.MANGROVE_PLANKS, FFDBlocks.MANGROVE_PROPAGULE,
+                FFDBlocks.MANGROVE_LEAVES, FFDBlocks.MANGROVE_ROOTS, FFDBlocks.MUDDY_MANGROVE_ROOTS,
+                FFDBlocks.POTTED_MANGROVE_PROPAGULE, FFDBlocks.MANGROVE_STAIRS, FFDBlocks.MANGROVE_SLAB,
+                FFDBlocks.MANGROVE_DOUBLE_SLAB, FFDBlocks.MANGROVE_FENCE, FFDBlocks.MANGROVE_FENCE_GATE,
+                FFDBlocks.MANGROVE_DOOR, FFDBlocks.MANGROVE_TRAPDOOR, FFDBlocks.MANGROVE_TRAPDOOR_WATERLOGGED,
+                FFDBlocks.MANGROVE_BUTTON, FFDBlocks.MANGROVE_PRESSURE_PLATE, FFDBlocks.MANGROVE_SIGN,
+                FFDBlocks.MANGROVE_WALL_SIGN);
+        Collections.addAll(blocks, FFDBlocks.BAMBOO_BLOCK, FFDBlocks.STRIPPED_BAMBOO_BLOCK,
+                FFDBlocks.BAMBOO_PLANKS, FFDBlocks.BAMBOO_MOSAIC, FFDBlocks.BAMBOO_STAIRS, FFDBlocks.BAMBOO_MOSAIC_STAIRS,
+                FFDBlocks.BAMBOO_SLAB, FFDBlocks.BAMBOO_DOUBLE_SLAB, FFDBlocks.BAMBOO_MOSAIC_SLAB,
+                FFDBlocks.BAMBOO_MOSAIC_DOUBLE_SLAB, FFDBlocks.BAMBOO_FENCE, FFDBlocks.BAMBOO_FENCE_GATE,
+                FFDBlocks.BAMBOO_DOOR, FFDBlocks.BAMBOO_TRAPDOOR, FFDBlocks.BAMBOO_TRAPDOOR_WATERLOGGED,
+                FFDBlocks.BAMBOO_BUTTON, FFDBlocks.BAMBOO_PRESSURE_PLATE, FFDBlocks.BAMBOO_SIGN,
+                FFDBlocks.BAMBOO_WALL_SIGN);
         if (FFDItems.isCryingObsidianEnabled()) {
             blocks.add(FFDBlocks.CRYING_OBSIDIAN);
         }
@@ -478,6 +521,11 @@ public final class FFDRegistryEvents {
             entities.add(entity(FFDEntities.PHANTOM_ID,
                     xy177.farmersfuturedelight.common.entity.EntityPhantom.class,
                     "phantom", 3, 80, 1, 0x43518A, 0x88FF00));
+        }
+        if (FFDEntities.isLocalAllayEnabled()) {
+            entities.add(entity(FFDEntities.ALLAY_ID,
+                    xy177.farmersfuturedelight.common.entity.EntityAllay.class,
+                    "allay", 35, 64, 3, 0xA9F3F3, 0x7054A4));
         }
         if (FFDEntities.isLocalGlowItemFrameEnabled()) {
             entities.add(entity(FFDEntities.GLOW_ITEM_FRAME_ID,
@@ -636,6 +684,20 @@ public final class FFDRegistryEvents {
                     .tracker(64, 20, false)
                     .build());
         }
+        entities.add(entity(new ResourceLocation(FarmerFutureDelight.MODID, "boat"), EntityFutureBoat.class,
+                "boat", 28, 80, 3));
+        entities.add(entity(new ResourceLocation(FarmerFutureDelight.MODID, "chest_boat"), EntityChestBoat.class,
+                "chest_boat", 29, 80, 3));
+        entities.add(entity(FFDEntities.FROG_ID, xy177.farmersfuturedelight.common.entity.EntityFrog.class,
+                "frog", 30, 80, 3, 0xD07444, 0xFFC77C));
+        entities.add(entity(FFDEntities.TADPOLE_ID, xy177.farmersfuturedelight.common.entity.EntityTadpole.class,
+                "tadpole", 31, 80, 3, 0x6D533D, 0x160A00));
+        entities.add(entity(FFDEntities.WARDEN_ID, xy177.farmersfuturedelight.common.entity.EntityWarden.class,
+                "warden", 32, 80, 3, 0x0F4649, 0x39D6E0));
+        entities.add(entity(FFDEntities.SNIFFER_ID, xy177.farmersfuturedelight.common.entity.EntitySniffer.class,
+                "sniffer", 33, 80, 3, 0x871E09, 0x25A498));
+        entities.add(entity(FFDEntities.CAMEL_ID, xy177.farmersfuturedelight.common.entity.EntityCamel.class,
+                "camel", 34, 80, 3, 0xFCC369, 0xCB9337));
         event.getRegistry().registerAll(entities.toArray(new EntityEntry[0]));
     }
 
@@ -699,6 +761,37 @@ public final class FFDRegistryEvents {
     }
 
     private static void registerFlammability() {
+        setFireInfoIfRegistered(FFDBlocks.CHERRY_LOG, 5, 5);
+        setFireInfoIfRegistered(FFDBlocks.CHERRY_WOOD, 5, 5);
+        setFireInfoIfRegistered(FFDBlocks.STRIPPED_CHERRY_LOG, 5, 5);
+        setFireInfoIfRegistered(FFDBlocks.STRIPPED_CHERRY_WOOD, 5, 5);
+        setFireInfoIfRegistered(FFDBlocks.CHERRY_PLANKS, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.CHERRY_STAIRS, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.CHERRY_SLAB, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.CHERRY_DOUBLE_SLAB, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.CHERRY_FENCE, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.CHERRY_FENCE_GATE, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.CHERRY_LEAVES, 30, 60);
+        setFireInfoIfRegistered(FFDBlocks.MANGROVE_LOG, 5, 5);
+        setFireInfoIfRegistered(FFDBlocks.MANGROVE_WOOD, 5, 5);
+        setFireInfoIfRegistered(FFDBlocks.STRIPPED_MANGROVE_LOG, 5, 5);
+        setFireInfoIfRegistered(FFDBlocks.STRIPPED_MANGROVE_WOOD, 5, 5);
+        setFireInfoIfRegistered(FFDBlocks.MANGROVE_PLANKS, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.MANGROVE_STAIRS, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.MANGROVE_SLAB, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.MANGROVE_DOUBLE_SLAB, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.MANGROVE_FENCE, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.MANGROVE_FENCE_GATE, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.MANGROVE_LEAVES, 30, 60);
+        setFireInfoIfRegistered(FFDBlocks.MANGROVE_ROOTS, 5, 20);
+        setFireInfoIfRegistered(FFDBlocks.BAMBOO_BLOCK, 5, 5);
+        setFireInfoIfRegistered(FFDBlocks.STRIPPED_BAMBOO_BLOCK, 5, 5);
+        for (Block block : new Block[] {FFDBlocks.BAMBOO_PLANKS, FFDBlocks.BAMBOO_MOSAIC, FFDBlocks.BAMBOO_STAIRS,
+                FFDBlocks.BAMBOO_MOSAIC_STAIRS, FFDBlocks.BAMBOO_SLAB, FFDBlocks.BAMBOO_DOUBLE_SLAB,
+                FFDBlocks.BAMBOO_MOSAIC_SLAB, FFDBlocks.BAMBOO_MOSAIC_DOUBLE_SLAB,
+                FFDBlocks.BAMBOO_FENCE, FFDBlocks.BAMBOO_FENCE_GATE}) {
+            setFireInfoIfRegistered(block, 5, 20);
+        }
         setFireInfoIfRegistered(FFDBlocks.SWEET_BERRY_BUSH, 60, 100);
         setFireInfoIfRegistered(FFDBlocks.CAVE_VINES, 15, 60);
         setFireInfoIfRegistered(FFDBlocks.CAVE_VINES_PLANT, 15, 60);
@@ -743,11 +836,17 @@ public final class FFDRegistryEvents {
     @SubscribeEvent
     public static void registerBiomes(RegistryEvent.Register<Biome> event) {
         event.getRegistry().register(FFDBiomes.BAMBOO_JUNGLE);
+        event.getRegistry().register(FFDBiomes.CHERRY_GROVE);
+        event.getRegistry().register(FFDBiomes.MANGROVE_SWAMP);
+        BiomeDictionary.addTypes(FFDBiomes.MANGROVE_SWAMP, BiomeDictionary.Type.SWAMP,
+                BiomeDictionary.Type.HOT, BiomeDictionary.Type.WET);
         event.getRegistry().registerAll(FFDBiomes.MOUNTAIN_BIOMES);
         event.getRegistry().registerAll(FFDBiomes.OCEAN_BIOMES);
         BiomeDictionary.addTypes(FFDBiomes.BAMBOO_JUNGLE, BiomeDictionary.Type.JUNGLE,
                 BiomeDictionary.Type.FOREST, BiomeDictionary.Type.HOT,
                 BiomeDictionary.Type.WET);
+        BiomeDictionary.addTypes(FFDBiomes.CHERRY_GROVE, BiomeDictionary.Type.FOREST,
+                BiomeDictionary.Type.HILLS, BiomeDictionary.Type.LUSH);
         BiomeDictionary.addTypes(FFDBiomes.MEADOW, BiomeDictionary.Type.MOUNTAIN,
                 BiomeDictionary.Type.PLAINS, BiomeDictionary.Type.LUSH);
         BiomeDictionary.addTypes(FFDBiomes.GROVE, BiomeDictionary.Type.MOUNTAIN,
@@ -785,6 +884,11 @@ public final class FFDRegistryEvents {
             BiomeDictionary.addTypes(FFDBiomes.WARPED_FOREST, BiomeDictionary.Type.NETHER,
                     BiomeDictionary.Type.HOT, BiomeDictionary.Type.DRY, BiomeDictionary.Type.SPOOKY);
         }
+        event.getRegistry().registerAll(FFDBiomes.SOUL_SAND_VALLEY, FFDBiomes.BASALT_DELTAS);
+        BiomeDictionary.addTypes(FFDBiomes.SOUL_SAND_VALLEY, BiomeDictionary.Type.NETHER,
+                BiomeDictionary.Type.HOT, BiomeDictionary.Type.DRY, BiomeDictionary.Type.SPARSE);
+        BiomeDictionary.addTypes(FFDBiomes.BASALT_DELTAS, BiomeDictionary.Type.NETHER,
+                BiomeDictionary.Type.HOT, BiomeDictionary.Type.DRY, BiomeDictionary.Type.SPARSE);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -799,6 +903,7 @@ public final class FFDRegistryEvents {
         Collections.addAll(items, FFDItems.WHITE_DYE, FFDItems.BLACK_DYE,
                 FFDItems.BLUE_DYE, FFDItems.BROWN_DYE);
         items.add(FFDItems.SUSPICIOUS_STEW);
+        items.add(FFDItems.BUNDLE);
         items.add(FFDItems.WARPED_FUNGUS_ON_A_STICK);
         items.add(FFDItems.LEATHER_HORSE_ARMOR);
         if (FFDItems.isBambooEnabled()) {
@@ -1082,16 +1187,88 @@ public final class FFDRegistryEvents {
         if (FFDItems.isQuartzBricksEnabled()) {
             items.add(FFDItems.QUARTZ_BRICKS);
         }
+        Collections.addAll(items, FFDItems.MUD, FFDItems.PACKED_MUD, FFDItems.MUD_BRICKS,
+                FFDItems.MUD_BRICK_STAIRS, FFDItems.MUD_BRICK_SLAB, FFDItems.MUD_BRICK_WALL);
+        Collections.addAll(items, FFDItems.FROGSPAWN, FFDItems.TADPOLE_BUCKET, FFDItems.OCHRE_FROGLIGHT,
+                FFDItems.VERDANT_FROGLIGHT, FFDItems.PEARLESCENT_FROGLIGHT);
+        Collections.addAll(items, FFDItems.SCULK, FFDItems.SCULK_SENSOR, FFDItems.SCULK_SHRIEKER,
+                FFDItems.CALIBRATED_SCULK_SENSOR, FFDItems.REINFORCED_DEEPSLATE, FFDItems.CHISELED_SOULSHALE,
+                FFDItems.SCULK_CATALYST, FFDItems.SCULK_VEIN, FFDItems.ECHO_SHARD, FFDItems.RECOVERY_COMPASS);
+        Collections.addAll(items, FFDItems.BRUSH, FFDItems.SUSPICIOUS_SAND, FFDItems.SUSPICIOUS_GRAVEL);
+        Collections.addAll(items, FFDItems.SNIFFER_EGG, FFDItems.TORCHFLOWER, FFDItems.TORCHFLOWER_SEEDS,
+                FFDItems.PITCHER_PLANT, FFDItems.PITCHER_POD, FFDItems.DECORATED_POT);
+        Collections.addAll(items, FFDItems.POTTERY_SHERDS);
+        Collections.addAll(items, FFDItems.VANILLA_SPAWN_EGGS);
+        Collections.addAll(items, FFDArmorTrims.items());
+        Collections.addAll(items, FFDItems.CHISELED_BOOKSHELF, FFDItems.PIGLIN_HEAD);
+        Collections.addAll(items, FFDItems.HANGING_SIGNS);
+        Collections.addAll(items, FFDItems.CHERRY_LOG, FFDItems.CHERRY_WOOD, FFDItems.STRIPPED_CHERRY_LOG,
+                FFDItems.STRIPPED_CHERRY_WOOD, FFDItems.CHERRY_PLANKS, FFDItems.CHERRY_SAPLING,
+                FFDItems.CHERRY_LEAVES, FFDItems.PINK_PETALS, FFDItems.CHERRY_STAIRS, FFDItems.CHERRY_SLAB,
+                FFDItems.CHERRY_FENCE, FFDItems.CHERRY_FENCE_GATE, FFDItems.CHERRY_DOOR, FFDItems.CHERRY_TRAPDOOR,
+                FFDItems.CHERRY_BUTTON, FFDItems.CHERRY_PRESSURE_PLATE, FFDItems.CHERRY_SIGN);
+        Collections.addAll(items, FFDItems.MANGROVE_LOG, FFDItems.MANGROVE_WOOD, FFDItems.STRIPPED_MANGROVE_LOG,
+                FFDItems.STRIPPED_MANGROVE_WOOD, FFDItems.MANGROVE_PLANKS, FFDItems.MANGROVE_PROPAGULE,
+                FFDItems.MANGROVE_LEAVES, FFDItems.MANGROVE_ROOTS, FFDItems.MUDDY_MANGROVE_ROOTS,
+                FFDItems.MANGROVE_STAIRS, FFDItems.MANGROVE_SLAB, FFDItems.MANGROVE_FENCE, FFDItems.MANGROVE_FENCE_GATE,
+                FFDItems.MANGROVE_DOOR, FFDItems.MANGROVE_TRAPDOOR, FFDItems.MANGROVE_BUTTON,
+                FFDItems.MANGROVE_PRESSURE_PLATE, FFDItems.MANGROVE_SIGN);
+        Collections.addAll(items, FFDItems.BAMBOO_BLOCK, FFDItems.STRIPPED_BAMBOO_BLOCK, FFDItems.BAMBOO_PLANKS,
+                FFDItems.BAMBOO_MOSAIC, FFDItems.BAMBOO_STAIRS, FFDItems.BAMBOO_MOSAIC_STAIRS, FFDItems.BAMBOO_SLAB,
+                FFDItems.BAMBOO_MOSAIC_SLAB, FFDItems.BAMBOO_FENCE, FFDItems.BAMBOO_FENCE_GATE, FFDItems.BAMBOO_DOOR,
+                FFDItems.BAMBOO_TRAPDOOR, FFDItems.BAMBOO_BUTTON, FFDItems.BAMBOO_PRESSURE_PLATE, FFDItems.BAMBOO_SIGN);
+        Collections.addAll(items, FFDItems.FUTURE_BOATS);
         if (FFDItems.isCryingObsidianEnabled()) {
             items.add(FFDItems.CRYING_OBSIDIAN);
         }
         Collections.addAll(items,FFDItems.BASALT,FFDItems.POLISHED_BASALT,FFDItems.NETHER_GOLD_ORE);
         Collections.addAll(items, FFDItems.CHISELED_NETHER_BRICKS, FFDItems.CRACKED_NETHER_BRICKS,
-                FFDItems.MUSIC_DISC_PIGSTEP);
+                FFDItems.MUSIC_DISC_PIGSTEP, FFDItems.MUSIC_DISC_5, FFDItems.MUSIC_DISC_RELIC, FFDItems.DISC_FRAGMENT_5);
         Collections.addAll(items, FFDItems.TARGET, FFDItems.LODESTONE, FFDItems.RESPAWN_ANCHOR);
         items.removeIf(item -> !FFDItems.shouldRegisterItem(item));
         event.getRegistry().registerAll(items.toArray(new net.minecraft.item.Item[0]));
         FFDDeepslateOreCompat.registerOreDictionary();
+        registerOre("logWood", FFDItems.CHERRY_LOG);
+        registerOre("logWood", FFDItems.CHERRY_WOOD);
+        registerOre("logWood", FFDItems.STRIPPED_CHERRY_LOG);
+        registerOre("logWood", FFDItems.STRIPPED_CHERRY_WOOD);
+        registerOre("plankWood", FFDItems.CHERRY_PLANKS);
+        registerOre("stairWood", FFDItems.CHERRY_STAIRS);
+        registerOre("slabWood", FFDItems.CHERRY_SLAB);
+        registerOre("fenceWood", FFDItems.CHERRY_FENCE);
+        registerOre("fenceGateWood", FFDItems.CHERRY_FENCE_GATE);
+        registerOre("doorWood", FFDItems.CHERRY_DOOR);
+        registerOre("trapdoorWood", FFDItems.CHERRY_TRAPDOOR);
+        registerOre("buttonWood", FFDItems.CHERRY_BUTTON);
+        registerOre("pressurePlateWood", FFDItems.CHERRY_PRESSURE_PLATE);
+        registerOre("treeSapling", FFDItems.CHERRY_SAPLING);
+        registerOre("treeLeaves", FFDItems.CHERRY_LEAVES);
+        registerOre("logWood", FFDItems.MANGROVE_LOG);
+        registerOre("logWood", FFDItems.MANGROVE_WOOD);
+        registerOre("logWood", FFDItems.STRIPPED_MANGROVE_LOG);
+        registerOre("logWood", FFDItems.STRIPPED_MANGROVE_WOOD);
+        registerOre("plankWood", FFDItems.MANGROVE_PLANKS);
+        registerOre("stairWood", FFDItems.MANGROVE_STAIRS);
+        registerOre("slabWood", FFDItems.MANGROVE_SLAB);
+        registerOre("fenceWood", FFDItems.MANGROVE_FENCE);
+        registerOre("fenceGateWood", FFDItems.MANGROVE_FENCE_GATE);
+        registerOre("doorWood", FFDItems.MANGROVE_DOOR);
+        registerOre("trapdoorWood", FFDItems.MANGROVE_TRAPDOOR);
+        registerOre("buttonWood", FFDItems.MANGROVE_BUTTON);
+        registerOre("pressurePlateWood", FFDItems.MANGROVE_PRESSURE_PLATE);
+        registerOre("treeSapling", FFDItems.MANGROVE_PROPAGULE);
+        registerOre("treeLeaves", FFDItems.MANGROVE_LEAVES);
+        registerOre("logWood", FFDItems.BAMBOO_BLOCK);
+        registerOre("logWood", FFDItems.STRIPPED_BAMBOO_BLOCK);
+        registerOre("plankWood", FFDItems.BAMBOO_PLANKS);
+        registerOre("stairWood", FFDItems.BAMBOO_STAIRS);
+        registerOre("slabWood", FFDItems.BAMBOO_SLAB);
+        registerOre("fenceWood", FFDItems.BAMBOO_FENCE);
+        registerOre("fenceGateWood", FFDItems.BAMBOO_FENCE_GATE);
+        registerOre("doorWood", FFDItems.BAMBOO_DOOR);
+        registerOre("trapdoorWood", FFDItems.BAMBOO_TRAPDOOR);
+        registerOre("buttonWood", FFDItems.BAMBOO_BUTTON);
+        registerOre("pressurePlateWood", FFDItems.BAMBOO_PRESSURE_PLATE);
         registerOre("stoneBasalt",FFDItems.BASALT);
         registerOre("stoneBasalt",FFDItems.POLISHED_BASALT);
         registerOre("oreGold",FFDItems.NETHER_GOLD_ORE);
@@ -1309,11 +1486,46 @@ public final class FFDRegistryEvents {
         FFDWorkstationDefaults.register();
     }
 
+    private static void addHangingSignRecipes(List<IRecipe> recipes) {
+        ItemStack chain = FFDItems.effectiveStack(FFDItems.IRON_CHAIN);
+        if (chain.isEmpty()) return;
+        ResourceLocation group = new ResourceLocation(FarmerFutureDelight.MODID, "wooden_hanging_sign");
+        for (int index = 0; index < FFDItems.HANGING_SIGNS.length; index++) {
+            Item sign = FFDItems.HANGING_SIGNS[index];
+            Item log;
+            switch (FFDBlocks.HANGING_SIGN_NAMES[index]) {
+                case "crimson": log = FFDItems.STRIPPED_CRIMSON_STEM; break;
+                case "warped": log = FFDItems.STRIPPED_WARPED_STEM; break;
+                case "mangrove": log = FFDItems.STRIPPED_MANGROVE_LOG; break;
+                case "cherry": log = FFDItems.STRIPPED_CHERRY_LOG; break;
+                case "bamboo": log = FFDItems.STRIPPED_BAMBOO_BLOCK; break;
+                default: log = FFDItems.STRIPPED_LOG_ITEMS[index]; break;
+            }
+            ItemStack stripped = FFDItems.effectiveStack(log);
+            if (stripped.isEmpty()) continue;
+            recipes.add(new ShapedOreRecipe(group, new ItemStack(sign, 6), "C C", "LLL", "LLL",
+                    'C', chain, 'L', stripped).setRegistryName(sign.getRegistryName()));
+        }
+    }
+
     @SubscribeEvent
     public static void registerRecipes(RegistryEvent.Register<IRecipe> event) {
         FFDCompat.registerHoneycombCompatibility();
         FFDCompat.registerGlowInkCompatibility();
         List<IRecipe> recipes = new ArrayList<>();
+        recipes.add(new RecipeDecoratedPot());
+        for (EnumDyeColor color : EnumDyeColor.values()) recipes.add(new RecipeBundleDyeing(color));
+        recipes.add(new ShapedOreRecipe(null, new ItemStack(FFDItems.BUNDLE), "S", "L",
+                'S', Items.STRING, 'L', Items.LEATHER).setRegistryName(FFDItems.BUNDLE.getRegistryName()));
+        FFDArmorTrims.addCopyRecipes(recipes);
+        recipes.add(new ShapedOreRecipe(null, new ItemStack(FFDItems.CHISELED_BOOKSHELF),
+                "PPP", "SSS", "PPP", 'P', "plankWood", 'S', "slabWood")
+                .setRegistryName(FFDItems.CHISELED_BOOKSHELF.getRegistryName()));
+        addHangingSignRecipes(recipes);
+        recipes.add(new ShapelessOreRecipe(null, new ItemStack(Items.DYE, 1, EnumDyeColor.ORANGE.getDyeDamage()),
+                FFDItems.TORCHFLOWER).setRegistryName(FarmerFutureDelight.MODID, "orange_dye_from_torchflower"));
+        recipes.add(new ShapelessOreRecipe(null, new ItemStack(Items.DYE, 2, EnumDyeColor.CYAN.getDyeDamage()),
+                FFDItems.PITCHER_PLANT).setRegistryName(FarmerFutureDelight.MODID, "cyan_dye_from_pitcher_plant"));
         ItemStack warpedFungus = FFDItems.effectiveStack(FFDItems.WARPED_FUNGUS);
         if (FFDItems.isItemRegistered(FFDItems.WARPED_FUNGUS_ON_A_STICK) && !warpedFungus.isEmpty()) {
             recipes.add(new ShapedOreRecipe(null, new ItemStack(FFDItems.WARPED_FUNGUS_ON_A_STICK),
@@ -1558,6 +1770,11 @@ public final class FFDRegistryEvents {
         if (FFDItems.isQuartzBricksEnabled()) {
             addQuartzBricksRecipes(recipes);
         }
+        addMudRecipes(recipes);
+        addCherryRecipes(recipes);
+        addMangroveRecipes(recipes);
+        addBambooWoodRecipes(recipes);
+        addBoatRecipes(recipes);
         if (FFDItems.isItemRegistered(FFDItems.CHISELED_NETHER_BRICKS)) {
             recipes.add(new ShapedOreRecipe(new ResourceLocation(FarmerFutureDelight.MODID, "nether_bricks"),
                     new ItemStack(FFDItems.CHISELED_NETHER_BRICKS), "#", "#",
@@ -1901,6 +2118,10 @@ public final class FFDRegistryEvents {
         return new ItemStack(Items.DYE, 1, color.getDyeDamage());
     }
 
+    static Ingredient dyeIngredient(EnumDyeColor color) {
+        return Ingredient.fromStacks(dyeStack(color), legacyDyeStack(color));
+    }
+
     private static ItemStack legacyDyeStack(EnumDyeColor color) {
         if (!FFDConfig.legacyDyeCompatibility) return ItemStack.EMPTY;
         if (color == EnumDyeColor.WHITE) return new ItemStack(Items.DYE, 1, color.getDyeDamage());
@@ -1962,6 +2183,100 @@ public final class FFDRegistryEvents {
         recipes.add(new ShapedOreRecipe(group, new ItemStack(Items.BREWING_STAND),
                 " B ", "###", '#', material, 'B', Items.BLAZE_ROD)
                 .setRegistryName(FarmerFutureDelight.MODID, "brewing_stand_from_blackstone"));
+    }
+
+    private static void addCherryRecipes(List<IRecipe> recipes) {
+        addSurfaceWoodRecipes(recipes, "cherry", FFDItems.CHERRY_PLANKS, FFDItems.CHERRY_LOG, FFDItems.CHERRY_WOOD,
+                FFDItems.STRIPPED_CHERRY_LOG, FFDItems.STRIPPED_CHERRY_WOOD, FFDItems.CHERRY_SIGN,
+                FFDItems.CHERRY_STAIRS, FFDItems.CHERRY_SLAB, FFDItems.CHERRY_FENCE,
+                FFDItems.CHERRY_FENCE_GATE, FFDItems.CHERRY_DOOR, FFDItems.CHERRY_TRAPDOOR,
+                FFDItems.CHERRY_BUTTON, FFDItems.CHERRY_PRESSURE_PLATE);
+        recipes.add(new ShapelessOreRecipe(new ResourceLocation(FarmerFutureDelight.MODID, "cherry_wood"), new ItemStack(Items.DYE, 1,
+                net.minecraft.item.EnumDyeColor.PINK.getDyeDamage()), FFDItems.PINK_PETALS)
+                .setRegistryName(FarmerFutureDelight.MODID, "pink_dye_from_petals"));
+    }
+
+    private static void addMangroveRecipes(List<IRecipe> recipes) {
+        addSurfaceWoodRecipes(recipes, "mangrove", FFDItems.MANGROVE_PLANKS, FFDItems.MANGROVE_LOG, FFDItems.MANGROVE_WOOD,
+                FFDItems.STRIPPED_MANGROVE_LOG, FFDItems.STRIPPED_MANGROVE_WOOD, FFDItems.MANGROVE_SIGN,
+                FFDItems.MANGROVE_STAIRS, FFDItems.MANGROVE_SLAB, FFDItems.MANGROVE_FENCE,
+                FFDItems.MANGROVE_FENCE_GATE, FFDItems.MANGROVE_DOOR, FFDItems.MANGROVE_TRAPDOOR,
+                FFDItems.MANGROVE_BUTTON, FFDItems.MANGROVE_PRESSURE_PLATE);
+        recipes.add(new ShapelessOreRecipe(null, new ItemStack(FFDItems.MUDDY_MANGROVE_ROOTS), FFDItems.MANGROVE_ROOTS,
+                FFDItems.MUD).setRegistryName(FarmerFutureDelight.MODID, "muddy_mangrove_roots"));
+    }
+
+    private static void addBoatRecipes(List<IRecipe> recipes) {
+        ResourceLocation boatGroup = new ResourceLocation(FarmerFutureDelight.MODID, "boat");
+        ResourceLocation chestGroup = new ResourceLocation(FarmerFutureDelight.MODID, "chest_boat");
+        for (Wood wood : Wood.values()) {
+            if (wood.legacyBoat == null) {
+                Item planks = wood == Wood.MANGROVE ? FFDItems.MANGROVE_PLANKS
+                        : wood == Wood.CHERRY ? FFDItems.CHERRY_PLANKS : FFDItems.BAMBOO_PLANKS;
+                recipes.add(new ShapedOreRecipe(boatGroup, new ItemStack(wood.item(false)), "P P", "PPP", 'P', planks)
+                        .setRegistryName(FarmerFutureDelight.MODID, wood.path(false)));
+            }
+            recipes.add(new ShapelessOreRecipe(chestGroup, new ItemStack(wood.item(true)), wood.item(false), Blocks.CHEST)
+                    .setRegistryName(FarmerFutureDelight.MODID, wood.path(true)));
+        }
+    }
+
+    private static void addBambooWoodRecipes(List<IRecipe> recipes) {
+        ResourceLocation group = new ResourceLocation(FarmerFutureDelight.MODID, "bamboo_wood");
+        ItemStack bamboo = FFDItems.effectiveStack(FFDItems.BAMBOO);
+        if (!bamboo.isEmpty()) {
+            recipes.add(new ShapelessOreRecipe(group, new ItemStack(FFDItems.BAMBOO_BLOCK),
+                    bamboo, bamboo, bamboo, bamboo, bamboo, bamboo, bamboo, bamboo, bamboo)
+                    .setRegistryName(FarmerFutureDelight.MODID, "bamboo_block"));
+        }
+        addShapelessConversion(recipes, group, FFDItems.BAMBOO_PLANKS, 2, new ItemStack(FFDItems.BAMBOO_BLOCK),
+                "bamboo_planks");
+        addShapelessConversion(recipes, group, FFDItems.BAMBOO_PLANKS, 2, new ItemStack(FFDItems.STRIPPED_BAMBOO_BLOCK),
+                "bamboo_planks_from_stripped_block");
+        ItemStack planks = new ItemStack(FFDItems.BAMBOO_PLANKS);
+        addWoodShapeRecipes(recipes, group, "bamboo", planks, FFDItems.BAMBOO_STAIRS, FFDItems.BAMBOO_SLAB,
+                FFDItems.BAMBOO_FENCE, FFDItems.BAMBOO_FENCE_GATE, FFDItems.BAMBOO_DOOR, FFDItems.BAMBOO_TRAPDOOR,
+                FFDItems.BAMBOO_BUTTON, FFDItems.BAMBOO_PRESSURE_PLATE);
+        recipes.add(new ShapedOreRecipe(group, new ItemStack(FFDItems.BAMBOO_SIGN, 3),
+                "PPP", "PPP", " S ", 'P', planks, 'S', Items.STICK)
+                .setRegistryName(FarmerFutureDelight.MODID, "bamboo_sign"));
+        recipes.add(new ShapedOreRecipe(group, new ItemStack(FFDItems.BAMBOO_MOSAIC),
+                "S", "S", 'S', FFDItems.BAMBOO_SLAB)
+                .setRegistryName(FarmerFutureDelight.MODID, "bamboo_mosaic"));
+        ItemStack mosaic = new ItemStack(FFDItems.BAMBOO_MOSAIC);
+        recipes.add(new ShapedOreRecipe(group, new ItemStack(FFDItems.BAMBOO_MOSAIC_STAIRS, 4),
+                "M  ", "MM ", "MMM", 'M', mosaic)
+                .setRegistryName(FarmerFutureDelight.MODID, "bamboo_mosaic_stairs"));
+        recipes.add(new ShapedOreRecipe(group, new ItemStack(FFDItems.BAMBOO_MOSAIC_SLAB, 6), "MMM", 'M', mosaic)
+                .setRegistryName(FarmerFutureDelight.MODID, "bamboo_mosaic_slab"));
+    }
+
+    private static void addSurfaceWoodRecipes(List<IRecipe> recipes, String name, Item plankItem,
+                                               Item log, Item wood, Item strippedLog, Item strippedWood, Item sign,
+                                               Item stairs, Item slab, Item fence, Item gate, Item door, Item trapdoor,
+                                               Item button, Item pressurePlate) {
+        ResourceLocation group = new ResourceLocation(FarmerFutureDelight.MODID, name + "_wood");
+        ItemStack planks = new ItemStack(plankItem);
+        addWoodShapeRecipes(recipes, group, name, planks, stairs, slab, fence, gate, door, trapdoor, button, pressurePlate);
+        recipes.add(new ShapedOreRecipe(group, new ItemStack(sign, 3), "PPP", "PPP", " S ", 'P', planks, 'S', Items.STICK)
+                .setRegistryName(FarmerFutureDelight.MODID, name + "_sign"));
+        addShapelessConversion(recipes, group, plankItem, 4, new ItemStack(log), name + "_planks_from_log");
+        addShapelessConversion(recipes, group, plankItem, 4, new ItemStack(wood), name + "_planks_from_wood");
+        addShapelessConversion(recipes, group, plankItem, 4, new ItemStack(strippedLog), name + "_planks_from_stripped_log");
+        addShapelessConversion(recipes, group, plankItem, 4, new ItemStack(strippedWood), name + "_planks_from_stripped_wood");
+        recipes.add(new ShapedOreRecipe(group, new ItemStack(wood, 3), "LL", "LL", 'L', log)
+                .setRegistryName(FarmerFutureDelight.MODID, name + "_wood"));
+        recipes.add(new ShapedOreRecipe(group, new ItemStack(strippedWood, 3), "LL", "LL", 'L', strippedLog)
+                .setRegistryName(FarmerFutureDelight.MODID, "stripped_" + name + "_wood"));
+    }
+
+    private static void addMudRecipes(List<IRecipe> recipes) {
+        ResourceLocation group = new ResourceLocation(FarmerFutureDelight.MODID, "mud_bricks");
+        recipes.add(new ShapelessOreRecipe(group, new ItemStack(FFDItems.PACKED_MUD), FFDItems.MUD, Items.WHEAT)
+                .setRegistryName(FarmerFutureDelight.MODID, "packed_mud"));
+        addTwoByTwoRecipe(recipes, group, "mud_bricks", FFDItems.PACKED_MUD, FFDItems.MUD_BRICKS);
+        addStoneFamilyRecipes(recipes, group, "mud_brick", FFDItems.MUD_BRICKS,
+                FFDItems.MUD_BRICK_STAIRS, FFDItems.MUD_BRICK_SLAB, FFDItems.MUD_BRICK_WALL);
     }
 
     private static void addQuartzBricksRecipes(List<IRecipe> recipes) {

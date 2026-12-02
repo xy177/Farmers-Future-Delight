@@ -44,16 +44,17 @@ public final class FFDLodestoneCompass {
         return true;
     }
 
-    public static boolean isBound(ItemStack stack) {
-        return stack.getItem() == Items.COMPASS && stack.getTagCompound() != null
+    public static boolean isBound(@Nullable ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.getItem() == Items.COMPASS
+                && stack.getTagCompound() != null
                 && stack.getTagCompound().hasKey(KEY, 10);
     }
 
-    public static String name(String original, ItemStack stack) {
+    public static String name(String original, @Nullable ItemStack stack) {
         return isBound(stack) ? "item.farmers_future_delight.lodestone_compass" : original;
     }
 
-    public static boolean foil(boolean original, ItemStack stack) {
+    public static boolean foil(boolean original, @Nullable ItemStack stack) {
         return original || isBound(stack);
     }
 

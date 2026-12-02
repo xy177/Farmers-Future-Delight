@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.block.statemap.StateMap;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.BlockLiquid;
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -29,6 +30,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.block.BlockSculkSensor;
 import xy177.farmersfuturedelight.client.particle.ParticleGlowSquid;
 import xy177.farmersfuturedelight.client.model.CustomRawOreModelLoader;
 import xy177.farmersfuturedelight.client.model.CustomDeepslateOreModelLoader;
@@ -51,6 +53,7 @@ import xy177.farmersfuturedelight.client.render.RenderGlowItemFrame;
 import xy177.farmersfuturedelight.client.render.RenderGoat;
 import xy177.farmersfuturedelight.client.render.RenderCat;
 import xy177.farmersfuturedelight.client.render.RenderFox;
+import xy177.farmersfuturedelight.client.render.RenderFutureBoat;
 import xy177.farmersfuturedelight.client.render.RenderPanda;
 import xy177.farmersfuturedelight.client.render.RenderPillager;
 import xy177.farmersfuturedelight.client.render.RenderRavager;
@@ -75,6 +78,8 @@ import xy177.farmersfuturedelight.common.entity.EntityGlowItemFrame;
 import xy177.farmersfuturedelight.common.entity.EntityGoat;
 import xy177.farmersfuturedelight.common.entity.EntityCat;
 import xy177.farmersfuturedelight.common.entity.EntityFox;
+import xy177.farmersfuturedelight.common.entity.EntityChestBoat;
+import xy177.farmersfuturedelight.common.entity.EntityFutureBoat;
 import xy177.farmersfuturedelight.common.entity.EntityPanda;
 import xy177.farmersfuturedelight.common.entity.EntityPillager;
 import xy177.farmersfuturedelight.common.entity.EntityRavager;
@@ -283,6 +288,95 @@ public class ClientProxy extends CommonProxy {
         registerModel(FFDItems.AZALEA, "azalea");
         registerModel(FFDItems.FLOWERING_AZALEA, "flowering_azalea");
         registerModel(FFDItems.AZALEA_LEAVES, "azalea_leaves");
+        registerModel(FFDItems.CHERRY_LOG, "cherry_log");
+        registerModel(FFDItems.CHERRY_WOOD, "cherry_wood");
+        registerModel(FFDItems.STRIPPED_CHERRY_LOG, "stripped_cherry_log");
+        registerModel(FFDItems.STRIPPED_CHERRY_WOOD, "stripped_cherry_wood");
+        registerModel(FFDItems.CHERRY_PLANKS, "cherry_planks");
+        registerModels(new net.minecraft.item.Item[] {FFDItems.CHERRY_STAIRS, FFDItems.CHERRY_SLAB, FFDItems.CHERRY_FENCE,
+                FFDItems.CHERRY_FENCE_GATE, FFDItems.CHERRY_DOOR, FFDItems.CHERRY_TRAPDOOR,
+                FFDItems.CHERRY_BUTTON, FFDItems.CHERRY_PRESSURE_PLATE, FFDItems.CHERRY_SIGN});
+        registerWaterloggedShapeMappers(FFDBlocks.CHERRY_STAIRS, FFDBlocks.CHERRY_SLAB, FFDBlocks.CHERRY_DOUBLE_SLAB);
+        registerMirroredStateMapper(FFDBlocks.CHERRY_TRAPDOOR_WATERLOGGED, FFDBlocks.CHERRY_TRAPDOOR);
+        registerStateMapper(FFDBlocks.CHERRY_FENCE,
+                new StateMap.Builder().ignore(BlockNetherFence.WATERLOGGED).build());
+        registerStateMapper(FFDBlocks.CHERRY_DOOR, new StateMap.Builder().ignore(BlockDoor.POWERED).build());
+        registerStateMapper(FFDBlocks.CHERRY_FENCE_GATE,
+                new StateMap.Builder().ignore(BlockFenceGate.POWERED).build());
+        registerModel(FFDItems.CHERRY_SAPLING, "cherry_sapling");
+        registerModel(FFDItems.CHERRY_LEAVES, "cherry_leaves");
+        registerModel(FFDItems.PINK_PETALS, "pink_petals");
+        registerModels(new net.minecraft.item.Item[] {FFDItems.FROGSPAWN, FFDItems.TADPOLE_BUCKET,
+                FFDItems.OCHRE_FROGLIGHT, FFDItems.VERDANT_FROGLIGHT, FFDItems.PEARLESCENT_FROGLIGHT});
+        registerModels(new net.minecraft.item.Item[] {FFDItems.SCULK, FFDItems.SCULK_SENSOR,
+                FFDItems.CALIBRATED_SCULK_SENSOR, FFDItems.REINFORCED_DEEPSLATE, FFDItems.CHISELED_SOULSHALE,
+                FFDItems.SCULK_CATALYST, FFDItems.SCULK_VEIN, FFDItems.SCULK_SHRIEKER,
+                FFDItems.ECHO_SHARD, FFDItems.DISC_FRAGMENT_5});
+        registerModels(new net.minecraft.item.Item[] {FFDItems.BRUSH, FFDItems.SUSPICIOUS_SAND,
+                FFDItems.SUSPICIOUS_GRAVEL});
+        registerModels(FFDItems.POTTERY_SHERDS);
+        registerModels(FFDItems.VANILLA_SPAWN_EGGS);
+        for (int metadata = 0; metadata <= 16; metadata++) {
+            ModelLoader.setCustomModelResourceLocation(FFDItems.BUNDLE, metadata,
+                    new ModelResourceLocation(FarmerFutureDelight.MODID + ":"
+                            + xy177.farmersfuturedelight.client.BundleClientEvents.modelName(metadata), "inventory"));
+        }
+        registerModels(xy177.farmersfuturedelight.common.registry.FFDArmorTrims.items());
+        registerModels(new net.minecraft.item.Item[] {FFDItems.SNIFFER_EGG, FFDItems.TORCHFLOWER,
+                FFDItems.TORCHFLOWER_SEEDS, FFDItems.PITCHER_PLANT, FFDItems.PITCHER_POD, FFDItems.DECORATED_POT});
+        registerStateMapper(FFDBlocks.DECORATED_POT, new StateMap.Builder().ignore(
+                xy177.farmersfuturedelight.common.block.BlockDecoratedPot.FACING,
+                xy177.farmersfuturedelight.common.block.BlockDecoratedPot.CRACKED,
+                xy177.farmersfuturedelight.common.block.BlockDecoratedPot.WATERLOGGED).build());
+        ModelLoader.setCustomModelResourceLocation(FFDItems.RECOVERY_COMPASS, 0,
+                new ModelResourceLocation(FarmerFutureDelight.MODID + ":recovery_compass", "inventory"));
+        registerSculkSensorModels(FFDBlocks.SCULK_SENSOR, FFDBlocks.CALIBRATED_SCULK_SENSOR);
+        registerStateMapper(FFDBlocks.SCULK_SHRIEKER, new StateMap.Builder()
+                .ignore(xy177.farmersfuturedelight.common.block.BlockSculkShrieker.SHRIEKING,
+                        WaterloggedBlockApi.UNIVERSAL_WATERLOGGED).build());
+        registerSculkVeinModels();
+        registerStateMapper(FFDBlocks.CHERRY_LEAVES,
+                new StateMap.Builder().ignore(BlockLeaves.DECAYABLE, BlockLeaves.CHECK_DECAY,
+                        BlockAzaleaLeaves.WATERLOGGED).build());
+        registerStateMapper(FFDBlocks.CHERRY_SAPLING, new StateMap.Builder()
+                .ignore(xy177.farmersfuturedelight.common.block.BlockCherrySapling.READY).build());
+        registerModels(new net.minecraft.item.Item[] {FFDItems.MANGROVE_LOG, FFDItems.MANGROVE_WOOD,
+                FFDItems.STRIPPED_MANGROVE_LOG, FFDItems.STRIPPED_MANGROVE_WOOD, FFDItems.MANGROVE_PLANKS,
+                FFDItems.MANGROVE_STAIRS, FFDItems.MANGROVE_SLAB, FFDItems.MANGROVE_FENCE,
+                FFDItems.MANGROVE_FENCE_GATE, FFDItems.MANGROVE_DOOR, FFDItems.MANGROVE_TRAPDOOR,
+                FFDItems.MANGROVE_BUTTON, FFDItems.MANGROVE_PRESSURE_PLATE, FFDItems.MANGROVE_SIGN,
+                FFDItems.MANGROVE_PROPAGULE, FFDItems.MANGROVE_LEAVES, FFDItems.MANGROVE_ROOTS,
+                FFDItems.MUDDY_MANGROVE_ROOTS});
+        registerModels(new net.minecraft.item.Item[] {FFDItems.MUD, FFDItems.PACKED_MUD, FFDItems.MUD_BRICKS,
+                FFDItems.MUD_BRICK_SLAB, FFDItems.MUD_BRICK_STAIRS, FFDItems.MUD_BRICK_WALL});
+        registerWaterloggedShapeMappers(FFDBlocks.MANGROVE_STAIRS, FFDBlocks.MANGROVE_SLAB,
+                FFDBlocks.MANGROVE_DOUBLE_SLAB);
+        registerMirroredStateMapper(FFDBlocks.MANGROVE_TRAPDOOR_WATERLOGGED, FFDBlocks.MANGROVE_TRAPDOOR);
+        registerStateMapper(FFDBlocks.MANGROVE_FENCE, new StateMap.Builder().ignore(BlockNetherFence.WATERLOGGED).build());
+        registerStateMapper(FFDBlocks.MANGROVE_DOOR, new StateMap.Builder().ignore(BlockDoor.POWERED).build());
+        registerStateMapper(FFDBlocks.MANGROVE_FENCE_GATE, new StateMap.Builder().ignore(BlockFenceGate.POWERED).build());
+        registerStateMapper(FFDBlocks.MANGROVE_LEAVES, new StateMap.Builder().ignore(BlockLeaves.DECAYABLE,
+                BlockLeaves.CHECK_DECAY, BlockAzaleaLeaves.WATERLOGGED).build());
+        registerStateMapper(FFDBlocks.MANGROVE_PROPAGULE, new StateMap.Builder()
+                .ignore(xy177.farmersfuturedelight.common.block.BlockMangrovePropagule.WATERLOGGED).build());
+        registerStateMapper(FFDBlocks.MANGROVE_ROOTS, new StateMap.Builder()
+                .ignore(xy177.farmersfuturedelight.common.block.BlockMangroveRoots.WATERLOGGED).build());
+        registerModels(new net.minecraft.item.Item[] {FFDItems.BAMBOO_BLOCK, FFDItems.STRIPPED_BAMBOO_BLOCK,
+                FFDItems.BAMBOO_PLANKS, FFDItems.BAMBOO_MOSAIC, FFDItems.BAMBOO_STAIRS, FFDItems.BAMBOO_MOSAIC_STAIRS,
+                FFDItems.BAMBOO_SLAB, FFDItems.BAMBOO_MOSAIC_SLAB, FFDItems.BAMBOO_FENCE, FFDItems.BAMBOO_FENCE_GATE,
+                FFDItems.BAMBOO_DOOR, FFDItems.BAMBOO_TRAPDOOR, FFDItems.BAMBOO_BUTTON, FFDItems.BAMBOO_PRESSURE_PLATE,
+                FFDItems.BAMBOO_SIGN});
+        registerModels(FFDItems.FUTURE_BOATS);
+        registerModel(FFDItems.CHISELED_BOOKSHELF, "chiseled_bookshelf");
+        registerModel(FFDItems.PIGLIN_HEAD, "piglin_head");
+        registerModels(FFDItems.HANGING_SIGNS);
+        registerWaterloggedShapeMappers(FFDBlocks.BAMBOO_STAIRS, FFDBlocks.BAMBOO_SLAB, FFDBlocks.BAMBOO_DOUBLE_SLAB);
+        registerWaterloggedShapeMappers(FFDBlocks.BAMBOO_MOSAIC_STAIRS, FFDBlocks.BAMBOO_MOSAIC_SLAB,
+                FFDBlocks.BAMBOO_MOSAIC_DOUBLE_SLAB);
+        registerMirroredStateMapper(FFDBlocks.BAMBOO_TRAPDOOR_WATERLOGGED, FFDBlocks.BAMBOO_TRAPDOOR);
+        registerStateMapper(FFDBlocks.BAMBOO_FENCE, new StateMap.Builder().ignore(BlockNetherFence.WATERLOGGED).build());
+        registerStateMapper(FFDBlocks.BAMBOO_DOOR, new StateMap.Builder().ignore(BlockDoor.POWERED).build());
+        registerStateMapper(FFDBlocks.BAMBOO_FENCE_GATE, new StateMap.Builder().ignore(BlockFenceGate.POWERED).build());
         registerModel(FFDItems.FLOWERING_AZALEA_LEAVES, "flowering_azalea_leaves");
         registerModel(FFDItems.SMALL_DRIPLEAF, "small_dripleaf");
         registerModel(FFDItems.BIG_DRIPLEAF, "big_dripleaf");
@@ -680,6 +774,8 @@ public class ClientProxy extends CommonProxy {
                 new StateMap.Builder().ignore(BlockFutureWall.WATERLOGGED).build());
         registerStateMapper(FFDBlocks.DEEPSLATE_TILE_WALL,
                 new StateMap.Builder().ignore(BlockFutureWall.WATERLOGGED).build());
+        registerStateMapper(FFDBlocks.MUD_BRICK_WALL,
+                new StateMap.Builder().ignore(BlockModernWall.WATERLOGGED).build());
         for (BlockCandle candle : FFDBlocks.CANDLES) {
             registerStateMapper(candle,
                     new StateMap.Builder().ignore(BlockCandle.WATERLOGGED).build());
@@ -688,15 +784,18 @@ public class ClientProxy extends CommonProxy {
         registerWaterloggedShapeMappers(FFDBlocks.PRISMARINE_SLABS);
         registerWaterloggedShapeMappers(FFDBlocks.PRISMARINE_DOUBLE_SLABS);
         registerWaterloggedShapeMappers(FFDBlocks.COBBLED_DEEPSLATE_STAIRS,
+                FFDBlocks.MUD_BRICK_STAIRS,
                 FFDBlocks.POLISHED_DEEPSLATE_STAIRS,
                 FFDBlocks.DEEPSLATE_BRICK_STAIRS,
                 FFDBlocks.DEEPSLATE_TILE_STAIRS);
         registerWaterloggedShapeMappers(FFDBlocks.CRIMSON_STAIRS, FFDBlocks.WARPED_STAIRS);
         registerWaterloggedShapeMappers(FFDBlocks.COBBLED_DEEPSLATE_SLAB,
+                FFDBlocks.MUD_BRICK_SLAB,
                 FFDBlocks.POLISHED_DEEPSLATE_SLAB,
                 FFDBlocks.DEEPSLATE_BRICK_SLAB,
                 FFDBlocks.DEEPSLATE_TILE_SLAB,
                 FFDBlocks.COBBLED_DEEPSLATE_DOUBLE_SLAB,
+                FFDBlocks.MUD_BRICK_DOUBLE_SLAB,
                 FFDBlocks.POLISHED_DEEPSLATE_DOUBLE_SLAB,
                 FFDBlocks.DEEPSLATE_BRICK_DOUBLE_SLAB,
                 FFDBlocks.DEEPSLATE_TILE_DOUBLE_SLAB);
@@ -714,6 +813,8 @@ public class ClientProxy extends CommonProxy {
         registerModel(FFDItems.CHISELED_NETHER_BRICKS, "chiseled_nether_bricks");
         registerModel(FFDItems.CRACKED_NETHER_BRICKS, "cracked_nether_bricks");
         registerModel(FFDItems.MUSIC_DISC_PIGSTEP, "music_disc_pigstep");
+        registerModel(FFDItems.MUSIC_DISC_5, "music_disc_5");
+        registerModel(FFDItems.MUSIC_DISC_RELIC, "music_disc_relic");
         registerModel(FFDItems.TARGET, "target");
         registerModel(FFDItems.LODESTONE, "lodestone");
         registerModel(FFDItems.RESPAWN_ANCHOR, "respawn_anchor");
@@ -859,6 +960,18 @@ public class ClientProxy extends CommonProxy {
         }
     }
 
+    private static void registerSculkSensorModels(BlockSculkSensor... sensors) {
+        for (BlockSculkSensor sensor : sensors) {
+            registerStateMapper(sensor, new StateMap.Builder().ignore(WaterloggedBlockApi.UNIVERSAL_WATERLOGGED).build());
+        }
+    }
+
+    private static void registerSculkVeinModels() {
+        for (xy177.farmersfuturedelight.common.block.BlockSculkVein vein : FFDBlocks.SCULK_VEINS) {
+            registerStateMapper(vein, new StateMap.Builder().ignore(WaterloggedBlockApi.UNIVERSAL_WATERLOGGED).build());
+        }
+    }
+
     private static void registerWaterloggedShapeMappers(net.minecraft.block.Block... blocks) {
         for (net.minecraft.block.Block block : blocks) {
             if (block instanceof BlockFutureStairs) {
@@ -893,11 +1006,37 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(
                 net.minecraft.entity.passive.EntitySquid.class, RenderAgeableSquid::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityGlowSquid.class, RenderGlowSquid::new);
+        RenderingRegistry.registerEntityRenderingHandler(net.minecraft.entity.passive.EntityBat.class,
+                xy177.farmersfuturedelight.client.render.RenderCaveBat::new);
+        RenderingRegistry.registerEntityRenderingHandler(net.minecraft.entity.monster.EntityVex.class,
+                xy177.farmersfuturedelight.client.render.RenderModernVex::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityTurtle.class, RenderTurtle::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityAxolotl.class, RenderAxolotl::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityGoat.class, RenderGoat::new);
+        RenderingRegistry.registerEntityRenderingHandler(
+                xy177.farmersfuturedelight.common.entity.EntityFrog.class,
+                xy177.farmersfuturedelight.client.render.RenderFrog::new);
+        RenderingRegistry.registerEntityRenderingHandler(
+                xy177.farmersfuturedelight.common.entity.EntityTadpole.class,
+                xy177.farmersfuturedelight.client.render.RenderTadpole::new);
+        RenderingRegistry.registerEntityRenderingHandler(
+                xy177.farmersfuturedelight.common.entity.EntityWarden.class,
+                xy177.farmersfuturedelight.client.render.RenderWarden::new);
+        RenderingRegistry.registerEntityRenderingHandler(
+                xy177.farmersfuturedelight.common.entity.EntitySniffer.class,
+                xy177.farmersfuturedelight.client.render.RenderSniffer::new);
+        RenderingRegistry.registerEntityRenderingHandler(
+                xy177.farmersfuturedelight.common.entity.EntityCamel.class,
+                xy177.farmersfuturedelight.client.render.RenderCamel::new);
+        if (xy177.farmersfuturedelight.common.registry.FFDEntities.isLocalAllayEnabled()) {
+            RenderingRegistry.registerEntityRenderingHandler(
+                    xy177.farmersfuturedelight.common.entity.EntityAllay.class,
+                    xy177.farmersfuturedelight.client.render.RenderAllay::new);
+        }
         RenderingRegistry.registerEntityRenderingHandler(EntityCat.class, RenderCat::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityFox.class, RenderFox::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityFutureBoat.class, RenderFutureBoat::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityChestBoat.class, RenderFutureBoat::new);
         RenderingRegistry.registerEntityRenderingHandler(
                 xy177.farmersfuturedelight.common.entity.EntityPiglin.class, xy177.farmersfuturedelight.client.render.RenderPiglin::new);
         RenderingRegistry.registerEntityRenderingHandler(
@@ -943,6 +1082,16 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityCrossbowArrow.class,
                 xy177.farmersfuturedelight.client.render.RenderCrossbowArrow::new);
         FFDItems.TRIDENT.setTileEntityItemStackRenderer(new RenderTridentItem());
+        FFDItems.DECORATED_POT.setTileEntityItemStackRenderer(
+                new xy177.farmersfuturedelight.client.render.RenderDecoratedPot.ItemRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(xy177.farmersfuturedelight.common.tile.TileEntityDecoratedPot.class,
+                new xy177.farmersfuturedelight.client.render.RenderDecoratedPot());
+        FFDItems.PIGLIN_HEAD.setTileEntityItemStackRenderer(
+                new xy177.farmersfuturedelight.client.render.RenderPiglinHead.ItemRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(xy177.farmersfuturedelight.common.tile.TileEntityPiglinHead.class,
+                new xy177.farmersfuturedelight.client.render.RenderPiglinHead());
+        ClientRegistry.bindTileEntitySpecialRenderer(xy177.farmersfuturedelight.common.tile.TileEntityHangingSign.class,
+                new RenderSign());
         if (FFDItems.isSignTextEnabled()) {
             ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySign.class, new RenderSign());
         }
@@ -950,9 +1099,8 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void init() {
-        if (FFDItems.isBlockRegistered(FFDBlocks.LODESTONE)) {
-            xy177.farmersfuturedelight.client.FFDLodestoneNeedle.install();
-        }
+        xy177.farmersfuturedelight.client.FFDLodestoneNeedle.install(
+                FFDItems.isBlockRegistered(FFDBlocks.LODESTONE));
         xy177.farmersfuturedelight.client.FFDCreativeInventory.refreshTabSnapshot();
         xy177.farmersfuturedelight.client.FFDModernMenus.install();
         xy177.farmersfuturedelight.client.friends.FFDFriendsMenu.install();
@@ -964,6 +1112,8 @@ public class ClientProxy extends CommonProxy {
         }
         ClientRegistry.bindTileEntitySpecialRenderer(xy177.farmersfuturedelight.common.tile.TileEntityCampfire.class,
                 new xy177.farmersfuturedelight.client.render.RenderCampfireContents());
+        ClientRegistry.bindTileEntitySpecialRenderer(xy177.farmersfuturedelight.common.tile.TileEntityBrushable.class,
+                new xy177.farmersfuturedelight.client.render.RenderBrushableContents());
         ClientRegistry.bindTileEntitySpecialRenderer(
                 xy177.farmersfuturedelight.common.tile.TileEntityBell.class,
                 new xy177.farmersfuturedelight.client.render.RenderBell());
@@ -1180,6 +1330,37 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void handleVibration(int dimension, net.minecraft.util.math.Vec3d origin, BlockPos target, int ticks) {
+        Minecraft client = Minecraft.getMinecraft();
+        client.addScheduledTask(() -> {
+            if (client.world != null && client.world.provider.getDimension() == dimension) {
+                client.effectRenderer.addEffect(new xy177.farmersfuturedelight.client.particle.ParticleVibration(client.world,
+                        origin, xy177.farmersfuturedelight.common.vibration.FFDVibrations.center(target), ticks));
+            }
+        });
+    }
+
+    @Override
+    public void handleSculkParticles(int dimension, BlockPos pos, int effect) {
+        Minecraft client = Minecraft.getMinecraft();
+        client.addScheduledTask(() -> {
+            if (client.world != null && client.world.provider.getDimension() == dimension) {
+                xy177.farmersfuturedelight.client.particle.ParticleSculk.spawn(client, pos, effect);
+            }
+        });
+    }
+
+    @Override
+    public void handleSonicBoom(int dimension, Vec3d start, Vec3d direction) {
+        Minecraft client = Minecraft.getMinecraft();
+        client.addScheduledTask(() -> {
+            if (client.world != null && client.world.provider.getDimension() == dimension) {
+                xy177.farmersfuturedelight.client.particle.ParticleSculk.spawnSonicBoom(client, start, direction);
+            }
+        });
+    }
+
+    @Override
     public void handleVerticalBiomes(int dimension, int chunkX, int chunkZ,
                                     xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData biomes) {
         Minecraft.getMinecraft().addScheduledTask(() -> {
@@ -1201,6 +1382,16 @@ public class ClientProxy extends CommonProxy {
             if (entity instanceof net.minecraft.entity.player.EntityPlayer) {
                 xy177.farmersfuturedelight.common.FFDRiptide.setClientTicks(
                         (net.minecraft.entity.player.EntityPlayer) entity, ticks);
+            }
+        });
+    }
+
+    @Override
+    public void handleLastDeathLocation(int dimension, BlockPos pos) {
+        Minecraft client = Minecraft.getMinecraft();
+        client.addScheduledTask(() -> {
+            if (client.player != null) {
+                xy177.farmersfuturedelight.common.FFDLastDeathLocation.set(client.player, dimension, pos);
             }
         });
     }

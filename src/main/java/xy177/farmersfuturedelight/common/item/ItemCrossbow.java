@@ -23,6 +23,7 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.core.FFDCrossbowArrowHooks;
 import xy177.farmersfuturedelight.common.registry.FFDEnchantments;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
@@ -170,7 +171,22 @@ public class ItemCrossbow extends Item {
             user.world.playSound(null, user.posX, user.posY, user.posZ,
                     FFDSounds.CROSSBOW_LOADING_MIDDLE, SoundCategory.PLAYERS, 0.5F, 1.0F);
         }
-        if (elapsed >= duration && loadProjectiles(stack, user)) {
+        if (!FFDConfig.crossbowLoadOnRelease && elapsed >= duration) {
+            completeLoading(stack, user);
+        }
+    }
+
+    @Override
+    public void onPlayerStoppedUsing(ItemStack stack, World world, EntityLivingBase user, int timeLeft) {
+        int elapsed = getMaxItemUseDuration(stack) - timeLeft;
+        if (FFDConfig.crossbowLoadOnRelease && !world.isRemote && !isCharged(stack)
+                && elapsed >= getChargeDuration(stack)) {
+            completeLoading(stack, user);
+        }
+    }
+
+    private void completeLoading(ItemStack stack, EntityLivingBase user) {
+        if (loadProjectiles(stack, user)) {
             playSound(user, FFDSounds.CROSSBOW_LOADING_END, 1.0F,
                     1.0F / (user.world.rand.nextFloat() * 0.5F + 1.0F) + 0.2F);
         }
@@ -297,10 +313,11 @@ public class ItemCrossbow extends Item {
         float uncertainty = shooter instanceof xy177.farmersfuturedelight.common.entity.EntityPillager
                 ? 14 - world.getDifficulty().getDifficultyId() * 4 : 1.0F;
         arrow.shoot(direction.x, direction.y, direction.z, power, uncertainty);
-        if (multishotSideArrow || intangible) {
+        if (!(shooter instanceof EntityPlayer)) {
+            arrow.pickupStatus = EntityArrow.PickupStatus.DISALLOWED;
+        } else if (multishotSideArrow || intangible) {
             arrow.pickupStatus = EntityArrow.PickupStatus.CREATIVE_ONLY;
-        } else if (!(shooter instanceof EntityPlayer)
-                || !((EntityPlayer) shooter).capabilities.isCreativeMode) {
+        } else if (!((EntityPlayer) shooter).capabilities.isCreativeMode) {
             arrow.pickupStatus = EntityArrow.PickupStatus.ALLOWED;
         } else {
             arrow.pickupStatus = EntityArrow.PickupStatus.CREATIVE_ONLY;

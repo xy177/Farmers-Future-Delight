@@ -38,7 +38,7 @@ public abstract class BlockFutureSlab extends BlockSlab implements IWaterloggabl
     public static final PropertyBool WATERLOGGED = PropertyBool.create("waterlogged");
 
     private final BlockSlab itemSlab;
-    private MapColor mapColor = MapColor.STONE;
+    private MapColor mapColor;
 
     public void setMapColor(MapColor color) {
         this.mapColor = color;
@@ -50,7 +50,13 @@ public abstract class BlockFutureSlab extends BlockSlab implements IWaterloggabl
     }
 
     protected BlockFutureSlab(String name, SoundType sound, BlockSlab itemSlab) {
-        super(Material.ROCK);
+        this(name, sound, itemSlab, Material.ROCK, MapColor.STONE);
+    }
+
+    protected BlockFutureSlab(String name, SoundType sound, BlockSlab itemSlab,
+                              Material material, MapColor mapColor) {
+        super(material, mapColor);
+        this.mapColor = mapColor;
         this.useNeighborBrightness = true;
         this.itemSlab = itemSlab == null ? this : itemSlab;
         IBlockState state = blockState.getBaseState().withProperty(VARIANT, Variant.DEFAULT);
@@ -64,10 +70,11 @@ public abstract class BlockFutureSlab extends BlockSlab implements IWaterloggabl
         if (!isDouble()) {
             setCreativeTab(FFDCreativeTab.INSTANCE);
         }
-        setHardness(3.5F);
-        setResistance(6.0F / 3.0F);
+        boolean wood = material == Material.WOOD;
+        setHardness(wood ? 2.0F : 3.5F);
+        setResistance(wood ? 5.0F : 6.0F / 3.0F);
         setSoundType(sound);
-        setHarvestLevel("pickaxe", 0);
+        setHarvestLevel(wood ? "axe" : "pickaxe", 0);
     }
 
     @Override
@@ -232,6 +239,10 @@ public abstract class BlockFutureSlab extends BlockSlab implements IWaterloggabl
             super(name, sound, null);
         }
 
+        public Half(String name, SoundType sound, MapColor woodColor) {
+            super(name, sound, null, Material.WOOD, woodColor);
+        }
+
         @Override
         public boolean isDouble() {
             return false;
@@ -241,6 +252,10 @@ public abstract class BlockFutureSlab extends BlockSlab implements IWaterloggabl
     public static final class Double extends BlockFutureSlab {
         public Double(String name, SoundType sound, BlockSlab itemSlab) {
             super(name, sound, itemSlab);
+        }
+
+        public Double(String name, SoundType sound, BlockSlab itemSlab, MapColor woodColor) {
+            super(name, sound, itemSlab, Material.WOOD, woodColor);
         }
 
         @Override

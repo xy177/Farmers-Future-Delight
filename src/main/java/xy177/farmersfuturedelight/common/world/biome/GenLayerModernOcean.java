@@ -6,8 +6,6 @@ import net.minecraft.init.Biomes;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.NoiseGeneratorImproved;
 import net.minecraft.world.gen.layer.GenLayer;
-import net.minecraft.world.gen.layer.GenLayerVoronoiZoom;
-import net.minecraft.world.gen.layer.GenLayerZoom;
 import net.minecraft.world.gen.layer.IntCache;
 import net.minecraftforge.common.BiomeDictionary;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
@@ -19,7 +17,13 @@ public final class GenLayerModernOcean extends GenLayer {
     private static final int COLD = 3;
     private static final int FROZEN = 4;
 
-    private final GenLayer temperatureLayer;
+    private static final int TEMPERATURE_GRID_SHIFT = 5;
+    private static final int TEMPERATURE_GRID_SIZE = 1 << TEMPERATURE_GRID_SHIFT;
+    private static final int TEMPERATURE_GRID_MASK = TEMPERATURE_GRID_SIZE - 1;
+    private static final double TEMPERATURE_FREQUENCY = 1.0D / 2048.0D;
+    private static final int[] NO_COAST = new int[0];
+
+    private final NoiseGeneratorImproved temperatureNoise;
     private final int coordinateScale;
 
     public GenLayerModernOcean(long layerSeed, long worldSeed, GenLayer parent, int coordinateScale) {
@@ -29,72 +33,77 @@ public final class GenLayerModernOcean extends GenLayer {
         }
         this.parent = parent;
         this.coordinateScale = coordinateScale;
-        GenLayer temperatures = GenLayerZoom.magnify(2001L, new OceanTemperatureLayer(worldSeed), 6);
-        this.temperatureLayer = coordinateScale == 1
-                ? new GenLayerVoronoiZoom(10L, temperatures) : temperatures;
-    }
-
-    @Override
-    public void initWorldGenSeed(long seed) {
-        super.initWorldGenSeed(seed);
-        temperatureLayer.initWorldGenSeed(seed);
+        this.temperatureNoise = new NoiseGeneratorImproved(new Random(worldSeed ^ 0x6A09E667F3BCC909L));
     }
 
     @Override
     public int[] getInts(int areaX, int areaZ, int areaWidth, int areaHeight) {
         int coastRadius = Math.max(1, 32 / coordinateScale);
+        int radiusSquared = coastRadius * coastRadius;
         int parentX = areaX - coastRadius;
         int parentZ = areaZ - coastRadius;
         int parentWidth = areaWidth + coastRadius * 2;
         int parentHeight = areaHeight + coastRadius * 2;
         int[] parentBiomes = parent.getInts(parentX, parentZ, parentWidth, parentHeight);
-        int temperatureWidth = areaWidth + (coordinateScale == 1 ? 3 : 0);
-        int temperatureHeight = areaHeight + (coordinateScale == 1 ? 3 : 0);
-        int[] temperatures = temperatureLayer.getInts(areaX, areaZ, temperatureWidth, temperatureHeight);
+        int startX = areaX * coordinateScale;
+        int startZ = areaZ * coordinateScale;
+        int gridX = startX >> TEMPERATURE_GRID_SHIFT;
+        int gridZ = startZ >> TEMPERATURE_GRID_SHIFT;
+        int gridWidth = ((startX + (areaWidth - 1) * coordinateScale) >> TEMPERATURE_GRID_SHIFT) - gridX + 2;
+        int gridHeight = ((startZ + (areaHeight - 1) * coordinateScale) >> TEMPERATURE_GRID_SHIFT) - gridZ + 2;
+        double[] temperatures = null;
+        int[] coastDistances = null;
         int[] result = IntCache.getIntCache(areaWidth * areaHeight);
+        int oceanId = Biome.getIdForBiome(Biomes.OCEAN);
+        int deepOceanId = Biome.getIdForBiome(Biomes.DEEP_OCEAN);
+        int frozenOceanId = Biome.getIdForBiome(Biomes.FROZEN_OCEAN);
 
         for (int z = 0; z < areaHeight; z++) {
+            int blockZ = startZ + z * coordinateScale;
+            int sampleZ = (blockZ >> TEMPERATURE_GRID_SHIFT) - gridZ;
+            double fractionZ = (blockZ & TEMPERATURE_GRID_MASK) / (double) TEMPERATURE_GRID_SIZE;
             for (int x = 0; x < areaWidth; x++) {
                 int parentIndex = x + coastRadius + (z + coastRadius) * parentWidth;
                 int original = parentBiomes[parentIndex];
-                if (!isVanillaOcean(original)) {
+                if (original != oceanId && original != deepOceanId && original != frozenOceanId) {
                     result[x + z * areaWidth] = original;
                     continue;
                 }
-                int temperature = temperatures[x + z * temperatureWidth];
-                if ((temperature == WARM || temperature == FROZEN)
-                        && hasNearbyLand(parentBiomes, parentWidth, parentHeight,
-                        x + coastRadius, z + coastRadius, coastRadius)) {
-                    temperature = temperature == WARM ? LUKEWARM : COLD;
+                if (temperatures == null) {
+                    temperatures = new double[gridWidth * gridHeight];
+                    double gridFrequency = TEMPERATURE_GRID_SIZE * TEMPERATURE_FREQUENCY;
+                    temperatureNoise.populateNoiseArray(temperatures, gridX * gridFrequency, 0.0D,
+                            gridZ * gridFrequency, gridWidth, 1, gridHeight, gridFrequency, 1.0D,
+                            gridFrequency, 1.0D);
                 }
-                boolean deep = original == Biome.getIdForBiome(Biomes.DEEP_OCEAN);
-                result[x + z * areaWidth] = biomeId(temperature, deep);
+                int blockX = startX + x * coordinateScale;
+                int sampleX = (blockX >> TEMPERATURE_GRID_SHIFT) - gridX;
+                double fractionX = (blockX & TEMPERATURE_GRID_MASK) / (double) TEMPERATURE_GRID_SIZE;
+                int west = sampleX * gridHeight + sampleZ;
+                int east = west + gridHeight;
+                double north = lerp(temperatures[west], temperatures[east], fractionX);
+                double south = lerp(temperatures[west + 1], temperatures[east + 1], fractionX);
+                double value = lerp(north, south, fractionZ);
+                if (Math.abs(value) > 0.4D) {
+                    if (coastDistances == null) {
+                        coastDistances = horizontalCoastDistances(parentBiomes, parentWidth, parentHeight,
+                                coastRadius, oceanId, deepOceanId, frozenOceanId);
+                    }
+                    if (coastDistances != NO_COAST) {
+                        int distanceSquared = closestCoastSquared(coastDistances, parentWidth,
+                                x + coastRadius, z + coastRadius, coastRadius, radiusSquared);
+                        double magnitude = lerp(0.3D, Math.abs(value), distanceSquared / (double) radiusSquared);
+                        value = Math.copySign(magnitude, value);
+                    }
+                }
+                result[x + z * areaWidth] = biomeId(classify(value), original == deepOceanId);
             }
         }
         return result;
     }
 
-    private static final class OceanTemperatureLayer extends GenLayer {
-        private final NoiseGeneratorImproved noise;
-
-        private OceanTemperatureLayer(long worldSeed) {
-            super(2L);
-            noise = new NoiseGeneratorImproved(new Random(worldSeed ^ 0x6A09E667F3BCC909L));
-        }
-
-        @Override
-        public int[] getInts(int areaX, int areaZ, int areaWidth, int areaHeight) {
-            double[] values = new double[areaWidth * areaHeight];
-            noise.populateNoiseArray(values, areaX / 8.0D, 0.0D, areaZ / 8.0D,
-                    areaWidth, 1, areaHeight, 0.125D, 1.0D, 0.125D, 1.0D);
-            int[] result = IntCache.getIntCache(areaWidth * areaHeight);
-            for (int z = 0; z < areaHeight; z++) {
-                for (int x = 0; x < areaWidth; x++) {
-                    result[x + z * areaWidth] = classify(values[x * areaHeight + z]);
-                }
-            }
-            return result;
-        }
+    private static double lerp(double first, double second, double fraction) {
+        return first + (second - first) * fraction;
     }
 
     private static int classify(double value) {
@@ -129,30 +138,55 @@ public final class GenLayerModernOcean extends GenLayer {
         return Biome.getIdForBiome(deep ? Biomes.DEEP_OCEAN : Biomes.OCEAN);
     }
 
-    private static boolean hasNearbyLand(int[] biomes, int width, int height,
-                                         int centerX, int centerZ, int radius) {
-        for (int z = Math.max(0, centerZ - radius);
-             z <= Math.min(height - 1, centerZ + radius); z += Math.max(1, radius / 2)) {
-            for (int x = Math.max(0, centerX - radius);
-                 x <= Math.min(width - 1, centerX + radius); x += Math.max(1, radius / 2)) {
-                if (!isAnyOcean(biomes[x + z * width])) {
-                    return true;
+    private static int[] horizontalCoastDistances(int[] biomes, int width, int height, int radius,
+                                                  int oceanId, int deepOceanId, int frozenOceanId) {
+        int[] distances = IntCache.getIntCache(width * height);
+        boolean hasCoast = false;
+        for (int z = 0; z < height; z++) {
+            int row = z * width;
+            int distance = radius;
+            boolean hasLand = false;
+            for (int x = 0; x < width; x++) {
+                int id = biomes[row + x];
+                if (id != oceanId && id != deepOceanId && id != frozenOceanId && !isAnyOcean(id)) {
+                    distance = 0;
+                    hasLand = true;
+                } else if (distance < radius) {
+                    distance++;
+                }
+                distances[row + x] = distance;
+            }
+            if (hasLand) {
+                hasCoast = true;
+                distance = radius;
+                for (int x = width - 1; x >= 0; x--) {
+                    int previous = distances[row + x];
+                    distance = Math.min(previous, distance + 1);
+                    distances[row + x] = distance;
                 }
             }
         }
-        return false;
+        return hasCoast ? distances : NO_COAST;
     }
 
-    private static boolean isVanillaOcean(int id) {
-        return id == Biome.getIdForBiome(Biomes.OCEAN)
-                || id == Biome.getIdForBiome(Biomes.DEEP_OCEAN)
-                || id == Biome.getIdForBiome(Biomes.FROZEN_OCEAN);
+    private static int closestCoastSquared(int[] distances, int width, int x, int z,
+                                           int radius, int radiusSquared) {
+        int center = x + z * width;
+        int horizontal = distances[center];
+        int best = horizontal * horizontal;
+        for (int offset = 1; offset < radius; offset++) {
+            int verticalSquared = offset * offset;
+            if (verticalSquared >= best) {
+                break;
+            }
+            horizontal = Math.min(distances[center - offset * width], distances[center + offset * width]);
+            best = Math.min(best, horizontal * horizontal + verticalSquared);
+        }
+        return Math.min(best, radiusSquared);
     }
 
     private static boolean isAnyOcean(int id) {
         Biome biome = Biome.getBiome(id);
-        return biome != null && (biome == Biomes.OCEAN || biome == Biomes.DEEP_OCEAN
-                || biome == Biomes.FROZEN_OCEAN
-                || BiomeDictionary.hasType(biome, BiomeDictionary.Type.OCEAN));
+        return biome != null && BiomeDictionary.hasType(biome, BiomeDictionary.Type.OCEAN);
     }
 }

@@ -106,7 +106,7 @@ public final class RenderModernZombieVillager extends RenderLiving<EntityZombieV
         List<LayerRenderer<?>> layers = ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class,
                 event.getRenderer(), "field_177097_h");
         if (!renderer.externalLayers.synchronize(renderer, layers, renderer.layerRenderers)) return;
-        event.setCanceled(true);
+        if (!FFDRenderLayerBridge.cancelOriginalRender(event)) return;
         boolean outlines = ObfuscationReflectionHelper.getPrivateValue(Render.class,
                 event.getRenderer(), "field_188301_f");
         renderer.setRenderOutlines(outlines);

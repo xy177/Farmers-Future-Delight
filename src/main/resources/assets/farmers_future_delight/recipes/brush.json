@@ -1,0 +1,10 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": ["F", "C", "S"],
+  "key": {
+    "F": {"item": "minecraft:feather"},
+    "C": {"type": "forge:ore_dict", "ore": "ingotCopper"},
+    "S": {"item": "minecraft:stick"}
+  },
+  "result": {"item": "farmers_future_delight:brush"}
+}

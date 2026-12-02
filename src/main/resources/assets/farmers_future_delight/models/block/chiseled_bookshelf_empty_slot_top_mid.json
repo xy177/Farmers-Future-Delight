@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/template_chiseled_bookshelf_slot_top_mid",
+  "textures": {
+    "texture": "farmers_future_delight:block/chiseled_bookshelf_empty"
+  }
+}

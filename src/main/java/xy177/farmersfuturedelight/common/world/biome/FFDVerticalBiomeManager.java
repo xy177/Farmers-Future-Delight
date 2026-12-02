@@ -20,6 +20,8 @@ import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
+import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
+import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
 
 public final class FFDVerticalBiomeManager {
     private static final String NBT_VERSION = "FFDVerticalBiomeVersion";
@@ -36,25 +38,39 @@ public final class FFDVerticalBiomeManager {
     }
 
     private static boolean supported(World world) {
-        return FFDHeightHooks.isExtended(world) || NetherGeneration.isModern(world);
+        return FFDHeightHooks.isExtended(world) || NetherGeneration.isModern(world) || DeepCaves.isDeepCaves(world);
     }
 
     public static void put(World world, int chunkX, int chunkZ,
                            FFDVerticalBiomeData data) {
         synchronized (LOCK) {
             if (world.isRemote && data.getZoomSeed() != null) ZOOM_SEEDS.put(world, data.getZoomSeed());
-            else if (!world.isRemote && NetherGeneration.isModern(world)) data.setZoomSeed(zoomSeed(world));
+            else if (!world.isRemote && (NetherGeneration.isModern(world) || DeepCaves.isDeepCaves(world))) {
+                data.setZoomSeed(zoomSeed(world));
+            }
             dataFor(world, true).put(chunkKey(chunkX, chunkZ), data);
         }
     }
 
     public static FFDVerticalBiome getBiome(World world, BlockPos pos) {
+        if (NetherApiCompat.isWorld(world)) {
+            return NetherApiCompat.verticalBiome(world, pos);
+        }
         if (!supported(world)) {
             return FFDVerticalBiome.NONE;
         }
-        return FFDVerticalBiomeZoomer.getBiome(zoomSeed(world),
-                pos.getX(), pos.getY(), pos.getZ(),
+        int height = pos.getY();
+        if (DeepCaves.isDeepCaves(world)) {
+            if (height < 0 || height >= DeepCaves.ROOF) return FFDVerticalBiome.NONE;
+            height -= DeepCaves.OFFSET;
+        }
+        FFDVerticalBiome biome = FFDVerticalBiomeZoomer.getBiome(zoomSeed(world),
+                pos.getX(), height, pos.getZ(),
                 (quartX, quartY, quartZ) -> rawBiome(world, quartX, quartY, quartZ));
+        if (biome == FFDVerticalBiome.NONE && world.isRemote && NetherGeneration.isModern(world)) {
+            return rawBiome(world, pos.getX() >> 2, height >> 2, pos.getZ() >> 2);
+        }
+        return biome;
     }
 
     public static boolean isBiome(World world, BlockPos pos, FFDVerticalBiome biome) {
@@ -175,6 +191,7 @@ public final class FFDVerticalBiomeManager {
                 SAMPLERS.put(world, sampler);
             }
             FFDVerticalBiomeData generated = sampler.sampleChunk(chunkX, chunkZ);
+            if (DeepCaves.isDeepCaves(world)) generated.setZoomSeed(zoomSeed(world));
             worldData.put(key, generated);
             return generated;
         }
@@ -218,7 +235,9 @@ public final class FFDVerticalBiomeManager {
             if (world.isRemote) {
                 return FFDVerticalBiome.NONE;
             }
-            if (NetherGeneration.isModern(world)) return NetherGeneration.source(world).sample(quartX, quartY, quartZ);
+            if (NetherGeneration.isModern(world)) {
+                return NetherGeneration.source(world).sample(quartX, quartY, quartZ);
+            }
             sampler = SAMPLERS.get(world);
             if (sampler == null) {
                 sampler = new FFDVerticalBiomeSampler(new FFDModernWorldgenData(world.getSeed()));
@@ -236,3 +255,4 @@ public final class FFDVerticalBiomeManager {
         return chunkX & 0xFFFFFFFFL | (long) chunkZ << 32;
     }
 }
+

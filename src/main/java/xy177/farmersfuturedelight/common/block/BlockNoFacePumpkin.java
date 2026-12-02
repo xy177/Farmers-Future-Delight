@@ -29,6 +29,7 @@ public class BlockNoFacePumpkin extends Block {
         setUnlocalizedName(FarmerFutureDelight.MODID + ".pumpkin");
         setCreativeTab(FFDCreativeTab.INSTANCE);
         setHardness(1.0F);
+        setHarvestLevel("axe", 0);
         setSoundType(SoundType.WOOD);
     }
 

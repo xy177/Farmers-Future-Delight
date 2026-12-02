@@ -14,6 +14,12 @@ public final class FFDHorseSounds {
     private FFDHorseSounds() {
     }
 
+    public static boolean skipSpawnAmbientAnimation(AbstractHorse horse) {
+        Class clippedType = horse.getClass();
+        return horse.ticksExisted == 0 && (clippedType == EntityHorse.class
+                || clippedType == EntitySkeletonHorse.class || clippedType == EntityZombieHorse.class);
+    }
+
     public static void armorChanged(EntityHorse horse, HorseArmorType previous) {
         if (horse.getClass() == EntityHorse.class && !horse.world.isRemote && horse.ticksExisted > 20
                 && previous != HorseArmorType.NONE && horse.getHorseArmorType() == HorseArmorType.NONE) {
@@ -26,14 +32,25 @@ public final class FFDHorseSounds {
         return horse.getClass() == EntityZombieHorse.class ? FFDSounds.ZOMBIE_HORSE_ANGRY : sound;
     }
 
+    public static boolean useSwimSound(boolean inWater, net.minecraft.entity.Entity entity, net.minecraft.block.Block support) {
+        if (!inWater || !entity.onGround || entity.getClass() != EntitySkeletonHorse.class) return inWater;
+        return support.getDefaultState().getMaterial().isLiquid();
+    }
+
+    public static float volume(float volume, SoundEvent sound, AbstractHorse horse) {
+        if (sound == SoundEvents.ENTITY_GENERIC_SWIM && horse.getClass() == EntitySkeletonHorse.class
+                && horse.isInWater()) {
+            return horse.onGround ? 0.3F : Math.min(0.1F, volume * 25.0F);
+        }
+        return volume;
+    }
+
     public static SoundEvent adapt(SoundEvent sound, AbstractHorse horse) {
         Class<?> type = horse.getClass();
         if (type != EntityHorse.class && type != EntitySkeletonHorse.class && type != EntityZombieHorse.class) return sound;
         boolean baby = type == EntityHorse.class && horse.isChild();
         if (type == EntitySkeletonHorse.class && horse.isInWater()) {
-            if (sound == SoundEvents.ENTITY_HORSE_GALLOP) return FFDSounds.SKELETON_HORSE_GALLOP_WATER;
             if (sound == SoundEvents.ENTITY_HORSE_JUMP) return FFDSounds.SKELETON_HORSE_JUMP_WATER;
-            if (sound == SoundEvents.ENTITY_HORSE_STEP || sound == SoundEvents.ENTITY_HORSE_STEP_WOOD) return FFDSounds.SKELETON_HORSE_STEP_WATER;
         }
         if (sound == SoundEvents.ENTITY_HORSE_ARMOR) return FFDSounds.HORSE_ARMOR;
         if (sound == SoundEvents.ENTITY_HORSE_SADDLE) return FFDSounds.HORSE_SADDLE;

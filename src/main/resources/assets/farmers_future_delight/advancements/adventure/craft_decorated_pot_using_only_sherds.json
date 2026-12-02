@@ -1,0 +1,25 @@
+{
+  "parent": "farmers_future_delight:adventure/salvage_sherd",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.adventure.craft_decorated_pot_using_only_sherds.description"
+    },
+    "icon": {
+      "item": "farmers_future_delight:decorated_pot",
+      "nbt": "{BlockEntityTag:{Sherds:[{id:\"minecraft:brick\",Count:1b,Damage:0s},{id:\"farmers_future_delight:heart_pottery_sherd\",Count:1b,Damage:0s},{id:\"minecraft:brick\",Count:1b,Damage:0s},{id:\"farmers_future_delight:explorer_pottery_sherd\",Count:1b,Damage:0s}]}}"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.adventure.craft_decorated_pot_using_only_sherds.title"
+    }
+  },
+  "criteria": {
+    "pot_crafted_using_only_sherds": {
+      "trigger": "farmers_future_delight:craft_sherd_pot"
+    }
+  },
+  "requirements": [
+    [
+      "pot_crafted_using_only_sherds"
+    ]
+  ]
+}

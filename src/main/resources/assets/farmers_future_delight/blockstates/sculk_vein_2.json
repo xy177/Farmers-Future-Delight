@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {"apply": {"model": "farmers_future_delight:sculk_vein"}, "when": {"north": "true"}},
+    {"apply": {"model": "farmers_future_delight:sculk_vein", "uvlock": true, "y": 90}},
+    {"apply": {"model": "farmers_future_delight:sculk_vein", "uvlock": true, "y": 180}, "when": {"south": "true"}},
+    {"apply": {"model": "farmers_future_delight:sculk_vein", "uvlock": true, "x": 270}, "when": {"up": "true"}},
+    {"apply": {"model": "farmers_future_delight:sculk_vein", "uvlock": true, "x": 90}, "when": {"down": "true"}}
+  ]
+}

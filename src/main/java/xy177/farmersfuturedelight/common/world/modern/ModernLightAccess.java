@@ -30,7 +30,7 @@ public final class ModernLightAccess implements AutoCloseable {
         world = (WorldServer) center.getWorld();
         minimumY = FFDHeightHooks.minY(world);
         maximumY = FFDHeightHooks.maxYExclusive(world);
-        sectionIndices = new int[(maximumY - minimumY) >> 4];
+        sectionIndices = new int[FFDHeightHooks.maxSectionYExclusive(world) - FFDHeightHooks.minSectionY(world)];
         for (int section = 0; section < sectionIndices.length; section++) {
             sectionIndices[section] = FFDHeightHooks.storageIndex(minimumY + (section << 4), world);
         }

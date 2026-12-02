@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:husbandry/root",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.husbandry.tadpole_in_a_bucket.description"
+    },
+    "icon": {
+      "item": "farmers_future_delight:tadpole_bucket"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.husbandry.tadpole_in_a_bucket.title"
+    }
+  },
+  "criteria": {
+    "tadpole_bucket": {
+      "trigger": "farmers_future_delight:tadpole_in_a_bucket"
+    }
+  },
+  "requirements": [
+    [
+      "tadpole_bucket"
+    ]
+  ]
+}

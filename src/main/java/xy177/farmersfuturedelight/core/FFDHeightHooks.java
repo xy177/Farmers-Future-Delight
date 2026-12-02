@@ -67,7 +67,7 @@ public final class FFDHeightHooks {
             new ThreadLocal<>();
     private static volatile World voxelMapWorld;
     private static final String WATER_LIGHTING_TAG = "FFDWaterLightingVersion";
-    private static final int WATER_LIGHTING_VERSION = 2;
+    private static final int WATER_LIGHTING_VERSION = 3;
     private static final Set<Chunk> PENDING_WATER_RELIGHT = Collections.synchronizedSet(
             Collections.newSetFromMap(new WeakHashMap<Chunk, Boolean>()));
     private static final Map<Chunk, Integer> PENDING_WATER_LIGHT_SYNC = new WeakHashMap<>();
@@ -232,6 +232,9 @@ public final class FFDHeightHooks {
     }
 
     public static int maxYExclusive(World world) {
+        if (xy177.farmersfuturedelight.common.world.deep.DeepCaves.isDeepCaves(world)) {
+            return xy177.farmersfuturedelight.common.world.deep.DeepCaves.TOP + 1;
+        }
         return usesExtendedHeight(world) && !usesLegacyWorldgenHeight() ? MAX_Y_EXCLUSIVE : 256;
     }
 
@@ -249,8 +252,7 @@ public final class FFDHeightHooks {
     }
 
     public static int netherApiGenerationHeight(World world) {
-        return world != null && world.provider != null && world.provider.getDimension() == -1
-                ? 128 : world.getActualHeight();
+        return world.provider.getActualHeight();
     }
 
     public static int hbmBedrockY(World world, int relativeY) {
@@ -399,6 +401,8 @@ public final class FFDHeightHooks {
 
     public static boolean isOutsideBuildHeight(World world, BlockPos pos) {
         int y = pos.getY();
+        if (y > xy177.farmersfuturedelight.common.world.deep.DeepCaves.TOP
+                && xy177.farmersfuturedelight.common.world.deep.DeepCaves.isDeepCaves(world)) return true;
         return (y < 0 || y >= 256) && (y < MIN_Y || y >= MAX_Y_EXCLUSIVE
                 || !usesExtendedHeight(world) || usesLegacyWorldgenHeight());
     }
@@ -553,7 +557,7 @@ public final class FFDHeightHooks {
     }
 
     public static int maxSectionYExclusive(World world) {
-        return maxYExclusive(world) >> 4;
+        return (maxYExclusive(world) + 15) >> 4;
     }
 
     public static int maxYInclusive(World world) {
@@ -1448,12 +1452,31 @@ public final class FFDHeightHooks {
 
     public static void loadWaterLighting(Chunk chunk, NBTTagCompound data) {
         if (!chunk.getWorld().isRemote && data.getInteger(WATER_LIGHTING_TAG) < WATER_LIGHTING_VERSION) {
+            boolean repairedBubbleColumns = repairBubbleColumnHeightMap(chunk);
+            if (data.getInteger(WATER_LIGHTING_TAG) >= 2 && !repairedBubbleColumns) {
+                return;
+            }
             PENDING_WATER_RELIGHT.add(chunk);
             synchronized (PENDING_WATER_LIGHT_SYNC) {
                 PENDING_WATER_LIGHT_SYNC.remove(chunk);
             }
             chunk.resetRelightChecks();
         }
+    }
+
+    private static boolean repairBubbleColumnHeightMap(Chunk chunk) {
+        int[] heights = chunk.getHeightMap();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int column = 0; column < heights.length; column++) {
+            pos.setPos((chunk.x << 4) + (column & 15), heights[column],
+                    (chunk.z << 4) + (column >> 4));
+            if (chunk.getBlockState(pos).getBlock()
+                    == xy177.farmersfuturedelight.common.registry.FFDBlocks.BUBBLE_COLUMN) {
+                chunk.generateSkylightMap();
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void saveWaterLighting(Chunk chunk, NBTTagCompound data) {

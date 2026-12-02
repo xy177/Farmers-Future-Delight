@@ -1,7 +1,12 @@
 package xy177.farmersfuturedelight.common.registry;
 
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeHell;
 
+import xy177.farmersfuturedelight.FarmerFutureDelight;
+
+import xy177.farmersfuturedelight.common.biome.BiomeModernCherryGrove;
+import xy177.farmersfuturedelight.common.biome.BiomeModernMangroveSwamp;
 import xy177.farmersfuturedelight.common.biome.BiomeCrimsonForest;
 import xy177.farmersfuturedelight.common.biome.BiomeModernMountain;
 import xy177.farmersfuturedelight.common.biome.BiomeModernOcean;
@@ -12,8 +17,12 @@ import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 
 public final class FFDBiomes {
     public static final Biome BAMBOO_JUNGLE = new BiomeBambooJungle();
+    public static final Biome CHERRY_GROVE = new BiomeModernCherryGrove();
+    public static final Biome MANGROVE_SWAMP = new BiomeModernMangroveSwamp();
     public static final Biome CRIMSON_FOREST = new BiomeCrimsonForest();
     public static final Biome WARPED_FOREST = new BiomeWarpedForest();
+    public static final Biome SOUL_SAND_VALLEY = netherBiome("soul_sand_valley", "Soul Sand Valley");
+    public static final Biome BASALT_DELTAS = netherBiome("basalt_deltas", "Basalt Deltas");
     public static final Biome MEADOW = new BiomeModernMountain(
             "meadow", "Meadow", 0.5F, 0.8F, 0x7BA4FF, 0x0E4ECF, false,
             BiomeModernMountain.SpawnProfile.MEADOW);
@@ -60,15 +69,26 @@ public final class FFDBiomes {
             DEEP_LUKEWARM_OCEAN, DEEP_COLD_OCEAN, DEEP_FROZEN_OCEAN
     };
     public static final Biome[] MODERN_WATER_BIOMES = {
+            CHERRY_GROVE, MANGROVE_SWAMP,
             MEADOW, GROVE, SNOWY_SLOPES, JAGGED_PEAKS, FROZEN_PEAKS, STONY_PEAKS,
             WARM_OCEAN, LUKEWARM_OCEAN, COLD_OCEAN, FROZEN_OCEAN,
             DEEP_LUKEWARM_OCEAN, DEEP_COLD_OCEAN, DEEP_FROZEN_OCEAN
     };
 
+    private static Biome netherBiome(String path, String name) {
+        Biome biome = new BiomeHell(new Biome.BiomeProperties(name).setTemperature(2.0F)
+                .setRainfall(0.0F).setRainDisabled());
+        return biome.setRegistryName(FarmerFutureDelight.MODID, path);
+    }
+
     public static Biome forModernBiome(FFDModernBiomeResolver.ModernBiome biome) {
         switch (biome) {
             case BAMBOO_JUNGLE:
                 return BAMBOO_JUNGLE;
+            case CHERRY_GROVE:
+                return CHERRY_GROVE;
+            case MANGROVE_SWAMP:
+                return MANGROVE_SWAMP;
             case WARM_OCEAN:
                 return WARM_OCEAN;
             case LUKEWARM_OCEAN:

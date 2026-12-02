@@ -20,6 +20,7 @@ import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.potion.PotionSlowFalling;
 import xy177.farmersfuturedelight.common.potion.PotionConduitPower;
 import xy177.farmersfuturedelight.common.potion.PotionDolphinsGrace;
+import xy177.farmersfuturedelight.common.potion.PotionDarkness;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDPotions {
@@ -41,6 +42,8 @@ public final class FFDPotions {
             .setRegistryName(FarmerFutureDelight.MODID, "conduit_power");
     public static final Potion DOLPHINS_GRACE = new PotionDolphinsGrace()
             .setRegistryName(FarmerFutureDelight.MODID, "dolphins_grace");
+    public static final Potion DARKNESS = new PotionDarkness()
+            .setRegistryName(FarmerFutureDelight.MODID, "darkness");
     public static final PotionType SLOW_FALLING_TYPE = slowFalling("slow_falling", 90 * 20);
     public static final PotionType LONG_SLOW_FALLING = slowFalling("long_slow_falling", 240 * 20);
     public static final PotionType TURTLE_MASTER = turtleMaster("turtle_master", 20 * 20, 3, 2);
@@ -52,6 +55,7 @@ public final class FFDPotions {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void registerPotions(RegistryEvent.Register<Potion> event) {
+        event.getRegistry().register(DARKNESS);
         if (shouldRegisterLocalSlowFalling(
                 event.getRegistry().containsKey(PHANTOMS_SLOW_FALLING))) {
             event.getRegistry().register(SLOW_FALLING);

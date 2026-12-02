@@ -11,6 +11,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.inventory.ContainerCookingFurnace;
 import xy177.farmersfuturedelight.common.tile.TileEntityCookingFurnace;
 
@@ -26,7 +27,7 @@ public class GuiCookingFurnace extends GuiContainer {
         super(new ContainerCookingFurnace(inventory, furnace));
         playerInventory = inventory;
         this.furnace = furnace;
-        recipeBook = new CookingRecipeBook(furnace);
+        recipeBook = FFDConfig.cookingRecipeBook ? new CookingRecipeBook(furnace) : null;
         String name = furnace.isSmoking() ? "smoker" : "blast_furnace";
         background = texture("container/" + name + ".png");
         flame = texture("sprites/container/" + name + "/lit_progress.png");
@@ -36,18 +37,21 @@ public class GuiCookingFurnace extends GuiContainer {
     @Override
     public void initGui() {
         super.initGui();
+        if (recipeBook == null) return;
         recipeBook.init(width, height, inventorySlots.windowId);
         guiLeft = recipeBook.left(width, xSize);
         recipeBook.request();
     }
 
     public static void receiveBook(NBTTagCompound data) {
+        if (!FFDConfig.cookingRecipeBook) return;
         if ("unlock".equals(data.getString("Action"))) {
             CookingRecipeToast.receive(data);
             return;
         }
         if (Minecraft.getMinecraft().currentScreen instanceof GuiCookingFurnace) {
             GuiCookingFurnace screen = (GuiCookingFurnace) Minecraft.getMinecraft().currentScreen;
+            if (screen.recipeBook == null) return;
             screen.recipeBook.setWindow(screen.inventorySlots.windowId);
             screen.recipeBook.apply(data);
             screen.guiLeft = screen.recipeBook.left(screen.width, screen.xSize);
@@ -57,6 +61,7 @@ public class GuiCookingFurnace extends GuiContainer {
     @Override
     public void updateScreen() {
         super.updateScreen();
+        if (recipeBook == null) return;
         recipeBook.setWindow(inventorySlots.windowId);
         recipeBook.tick();
     }
@@ -68,6 +73,11 @@ public class GuiCookingFurnace extends GuiContainer {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
+        if (recipeBook == null) {
+            super.drawScreen(mouseX, mouseY, partialTicks);
+            renderHoveredToolTip(mouseX, mouseY);
+            return;
+        }
         if (!recipeBook.hidesContainer()) {
             super.drawScreen(mouseX, mouseY, partialTicks);
             recipeBook.renderGhost(guiLeft, guiTop);
@@ -89,16 +99,16 @@ public class GuiCookingFurnace extends GuiContainer {
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
-        if (recipeBook.click(mouseX, mouseY, button, guiLeft + 20, height / 2 - 49)) {
+        if (recipeBook != null && recipeBook.click(mouseX, mouseY, button, guiLeft + 20, height / 2 - 49)) {
             guiLeft = recipeBook.left(width, xSize);
             return;
         }
-        if (!recipeBook.hidesContainer()) super.mouseClicked(mouseX, mouseY, button);
+        if (recipeBook == null || !recipeBook.hidesContainer()) super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     protected void keyTyped(char character, int key) throws IOException {
-        if (recipeBook.key(character, key)) {
+        if (recipeBook != null && recipeBook.key(character, key)) {
             guiLeft = recipeBook.left(width, xSize);
             return;
         }
@@ -108,17 +118,19 @@ public class GuiCookingFurnace extends GuiContainer {
     @Override
     protected void handleMouseClick(Slot slot, int slotId, int button, ClickType type) {
         super.handleMouseClick(slot, slotId, button, type);
-        if (slot != null && slot.slotNumber < 3) recipeBook.clearGhost();
+        if (recipeBook != null && slot != null && slot.slotNumber < 3) recipeBook.clearGhost();
     }
 
     @Override
     protected boolean hasClickedOutside(int mouseX, int mouseY, int left, int top) {
-        return !recipeBook.contains(mouseX, mouseY) && super.hasClickedOutside(mouseX, mouseY, left, top);
+        return (recipeBook == null || !recipeBook.contains(mouseX, mouseY))
+                && super.hasClickedOutside(mouseX, mouseY, left, top);
     }
 
     @Override
     protected boolean isPointInRegion(int left, int top, int width, int height, int mouseX, int mouseY) {
-        return !recipeBook.hidesContainer() && super.isPointInRegion(left, top, width, height, mouseX, mouseY);
+        return (recipeBook == null || !recipeBook.hidesContainer())
+                && super.isPointInRegion(left, top, width, height, mouseX, mouseY);
     }
 
     @Override

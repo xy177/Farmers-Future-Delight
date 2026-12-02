@@ -1,0 +1,7 @@
+{
+  "parent": "block/door_top",
+  "textures": {
+    "bottom": "farmers_future_delight:block/cherry_door_bottom",
+    "top": "farmers_future_delight:block/cherry_door_top"
+  }
+}

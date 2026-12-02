@@ -24,6 +24,7 @@ import net.minecraft.world.gen.structure.template.Template;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import xy177.farmersfuturedelight.common.FFDCompat;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.entity.EntityPiglin;
 import xy177.farmersfuturedelight.common.entity.EntityHoglin;
 import xy177.farmersfuturedelight.common.registry.FFDEntities;
@@ -51,10 +52,13 @@ final class FFDJigsawEntities {
                               Rotation rotation, Entity mount, int depth) {
         if (depth > 16) throw new IllegalArgumentException("Structure entity passenger limit exceeded");
         String identifier = data.getString("id");
+        boolean allay = FFDEntities.ALLAY_ID.toString().equals(identifier);
+        if (allay && FFDConfig.allayMode == FFDConfig.FeatureMode.DISABLED) return;
         boolean piglin = FFDEntities.PIGLIN_ID.toString().equals(identifier);
         boolean brute = FFDEntities.PIGLIN_BRUTE_ID.toString().equals(identifier);
         boolean hoglin = FFDEntities.HOGLIN_ID.toString().equals(identifier);
-        FFDCompat.Feature provider = piglin && !FFDEntities.isLocalPiglinEnabled() ? FFDCompat.Feature.PIGLIN
+        FFDCompat.Feature provider = allay && !FFDEntities.isLocalAllayEnabled() ? FFDCompat.Feature.ALLAY
+                : piglin && !FFDEntities.isLocalPiglinEnabled() ? FFDCompat.Feature.PIGLIN
                 : brute && !FFDEntities.isLocalPiglinBruteEnabled() ? FFDCompat.Feature.PIGLIN_BRUTE
                 : hoglin && !FFDEntities.isLocalHoglinEnabled() ? FFDCompat.Feature.HOGLIN
                 : FFDEntities.CAT_ID.toString().equals(identifier) && !FFDEntities.isLocalCatEnabled()

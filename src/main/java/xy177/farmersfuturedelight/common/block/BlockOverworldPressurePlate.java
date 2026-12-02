@@ -9,11 +9,15 @@ import xy177.farmersfuturedelight.common.FFDCreativeTab;
 
 public class BlockOverworldPressurePlate extends BlockPressurePlate {
     public BlockOverworldPressurePlate(String name) {
+        this(name, SoundType.WOOD);
+    }
+
+    public BlockOverworldPressurePlate(String name, SoundType sound) {
         super(Material.WOOD, Sensitivity.EVERYTHING);
         setRegistryName(FarmerFutureDelight.MODID, name);
         setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
         setCreativeTab(FFDCreativeTab.INSTANCE);
         setHardness(0.5F);
-        setSoundType(SoundType.WOOD);
+        setSoundType(sound);
     }
 }

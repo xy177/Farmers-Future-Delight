@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.adventure.avoid_vibration.description"
+    },
+    "icon": {
+      "item": "farmers_future_delight:sculk_sensor"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.adventure.avoid_vibration.title"
+    }
+  },
+  "criteria": {
+    "avoid_vibration": {
+      "trigger": "farmers_future_delight:avoid_vibration"
+    }
+  },
+  "requirements": [
+    [
+      "avoid_vibration"
+    ]
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "parent": "farmers_future_delight:husbandry/obtain_sniffer_egg",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.husbandry.feed_snifflet.description"
+    },
+    "hidden": true,
+    "icon": {
+      "item": "farmers_future_delight:torchflower_seeds"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.husbandry.feed_snifflet.title"
+    }
+  },
+  "criteria": {
+    "feed_snifflet": {
+      "trigger": "farmers_future_delight:feed_snifflet"
+    }
+  },
+  "requirements": [
+    [
+      "feed_snifflet"
+    ]
+  ]
+}

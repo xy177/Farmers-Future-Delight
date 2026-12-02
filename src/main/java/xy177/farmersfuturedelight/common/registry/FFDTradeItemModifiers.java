@@ -31,6 +31,7 @@ import net.minecraft.potion.PotionType;
 import net.minecraft.potion.PotionUtils;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.WeightedRandom;
+import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.village.MerchantRecipe;
@@ -38,9 +39,11 @@ import net.minecraft.world.storage.MapData;
 import net.minecraft.world.storage.MapDecoration;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.oredict.OreDictionary;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import xy177.farmersfuturedelight.common.item.ItemSuspiciousStew;
+import xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor;
 import xy177.farmersfuturedelight.common.worldgen.FFDExplorationMaps;
 
 final class FFDTradeItemModifiers {
@@ -60,7 +63,7 @@ final class FFDTradeItemModifiers {
     }
 
     static ItemStack stack(JsonObject definition, Random random) {
-        ItemStack stack = FFDModernItemLookup.resolve(definition.get("id").getAsString());
+        ItemStack stack = resolveBase(definition, random);
         if (stack.isEmpty()) return stack;
         int count = chooseInt(definition, "count", random, 1);
         int metadata = chooseInt(definition, "meta", random, stack.getMetadata());
@@ -78,6 +81,53 @@ final class FFDTradeItemModifiers {
             }
         }
         return stack;
+    }
+
+    private static ItemStack resolveBase(JsonObject definition, Random random) {
+        List<ItemStack> candidates = new ArrayList<>();
+        if (definition.has("items")) {
+            for (JsonElement element : definition.getAsJsonArray("items")) {
+                if (element.isJsonPrimitive()) {
+                    candidates.add(FFDModernItemLookup.resolve(element.getAsString()));
+                } else if (element.isJsonObject()) {
+                    JsonObject candidate = element.getAsJsonObject();
+                    if (candidate.has("id")) candidates.add(resolveCandidate(candidate, random));
+                }
+            }
+        } else if (definition.has("ore")) {
+            JsonElement ores = definition.get("ore");
+            if (ores.isJsonArray()) {
+                for (JsonElement element : ores.getAsJsonArray()) addOreCandidates(candidates, element.getAsString());
+            } else {
+                addOreCandidates(candidates, ores.getAsString());
+            }
+        } else if (definition.has("id")) {
+            JsonElement id = definition.get("id");
+            if (id.isJsonArray()) {
+                for (JsonElement element : id.getAsJsonArray()) {
+                    if (element.isJsonPrimitive()) candidates.add(FFDModernItemLookup.resolve(element.getAsString()));
+                }
+            } else {
+                candidates.add(FFDModernItemLookup.resolve(id.getAsString()));
+            }
+        }
+        candidates.removeIf(ItemStack::isEmpty);
+        return candidates.isEmpty() ? ItemStack.EMPTY : candidates.get(random.nextInt(candidates.size())).copy();
+    }
+
+    private static ItemStack resolveCandidate(JsonObject candidate, Random random) {
+        ItemStack stack = FFDModernItemLookup.resolve(candidate.get("id").getAsString());
+        if (stack.isEmpty()) return stack;
+        int metadata = candidate.has("meta") ? chooseIntValue(candidate.get("meta"), random, stack.getMetadata())
+                : stack.getMetadata();
+        ItemStack result = new ItemStack(stack.getItem(), 1, metadata);
+        if (candidate.has("nbt")) result.setTagCompound(chooseNbt(candidate.get("nbt"), random));
+        return result;
+    }
+
+    private static void addOreCandidates(List<ItemStack> candidates, String oreName) {
+        NonNullList<ItemStack> ores = OreDictionary.getOres(oreName, false);
+        for (ItemStack stack : ores) if (!stack.isEmpty()) candidates.add(stack.copy());
     }
 
     @Nullable
@@ -149,7 +199,9 @@ final class FFDTradeItemModifiers {
                     entries.appendTag(entry);
                     output.setTagInfo("Effects", entries);
                 } else if ("minecraft:set_random_dyes".equals(type)) {
-                    if (!(output.getItem() instanceof ItemArmor)) return null;
+                    if (!(output.getItem() instanceof ItemLeatherHorseArmor)
+                            && (!(output.getItem() instanceof ItemArmor)
+                            || ((ItemArmor) output.getItem()).getArmorMaterial() != ItemArmor.ArmorMaterial.LEATHER)) return null;
                     int dyes = 1 + (random.nextFloat() < 0.75F ? 1 : 0) + (random.nextFloat() < 0.75F ? 1 : 0);
                     dyeArmor(output, random, dyes);
                 } else if ("minecraft:exploration_map".equals(type)) {
@@ -172,6 +224,11 @@ final class FFDTradeItemModifiers {
                     } else if (predicates.has("minecraft:enchantments")
                             || predicates.has("minecraft:stored_enchantments")) {
                         if (!output.isItemEnchanted() && ItemEnchantedBook.getEnchantments(output).tagCount() == 0) return null;
+                    } else if (predicates.has("minecraft:dyed_color")) {
+                        if (output.getItem() instanceof ItemLeatherHorseArmor) {
+                            if (!ItemLeatherHorseArmor.hasColor(output)) return null;
+                        } else if (!(output.getItem() instanceof ItemArmor)
+                                || !((ItemArmor) output.getItem()).hasColor(output)) return null;
                     } else {
                         if (REPORTED.add(rule.toString())) LOGGER.warn("Unsupported trade item filter {}; affected offer skipped", rule);
                         return null;
@@ -185,12 +242,15 @@ final class FFDTradeItemModifiers {
         int baseCount = input.getCount();
         if (baseCount + additionalCost < 1) return null;
         input.setCount(Math.min(input.getMaxStackSize(), baseCount + additionalCost));
-        int maxUses = definition.has("max_uses") ? definition.get("max_uses").getAsInt() : 4;
+        int maxUses = definition.has("max_uses")
+                ? chooseIntValue(definition.get("max_uses"), random, 4) : 4;
+        if (maxUses < 1 || maxUses > 1000000) return null;
         MerchantRecipe recipe = new MerchantRecipe(input, secondary, output, 0, maxUses);
         if (!modernVillager) return recipe;
         NBTTagCompound compound = recipe.writeToTags();
         NBTTagCompound data = new NBTTagCompound();
-        data.setInteger("experience", definition.has("xp") ? definition.get("xp").getAsInt() : 1);
+        data.setInteger("experience", definition.has("xp")
+                ? chooseIntValue(definition.get("xp"), random, 1) : 1);
         data.setFloat("priceMultiplier", definition.has("reputation_discount") ? definition.get("reputation_discount").getAsFloat() : 0.0F);
         compound.setTag(FFDModernMerchantRecipe.DATA_TAG, data);
         return new FFDModernMerchantRecipe(compound);
@@ -221,6 +281,22 @@ final class FFDTradeItemModifiers {
         }
         if (element.isJsonObject()) {
             JsonObject range = element.getAsJsonObject();
+            if (range.has("type") && "weighted".equals(range.get("type").getAsString())) {
+                JsonArray values = range.getAsJsonArray("values");
+                int total = 0;
+                for (JsonElement value : values) {
+                    JsonObject entry = value.getAsJsonObject();
+                    total += Math.max(0, entry.has("weight") ? entry.get("weight").getAsInt() : 1);
+                }
+                if (total <= 0) throw new IllegalArgumentException("Trade value has no positive weight");
+                int selected = random.nextInt(total);
+                for (JsonElement value : values) {
+                    JsonObject entry = value.getAsJsonObject();
+                    selected -= Math.max(0, entry.has("weight") ? entry.get("weight").getAsInt() : 1);
+                    if (selected < 0) return chooseIntValue(entry.get("value"), random, defaultValue);
+                }
+                throw new IllegalArgumentException("Trade value has no selectable entry");
+            }
             int minimum = range.has("min") ? range.get("min").getAsInt() : defaultValue;
             int maximum = range.has("max") ? range.get("max").getAsInt() : minimum;
             return chooseInt(minimum, maximum, random);
@@ -332,6 +408,8 @@ final class FFDTradeItemModifiers {
         red = (int) (red * intensity / maximum);
         green = (int) (green * intensity / maximum);
         blue = (int) (blue * intensity / maximum);
-        ((ItemArmor) stack.getItem()).setColor(stack, red << 16 | green << 8 | blue);
+        int color = red << 16 | green << 8 | blue;
+        if (stack.getItem() instanceof ItemLeatherHorseArmor) ItemLeatherHorseArmor.setColor(stack, color);
+        else ((ItemArmor) stack.getItem()).setColor(stack, color);
     }
 }

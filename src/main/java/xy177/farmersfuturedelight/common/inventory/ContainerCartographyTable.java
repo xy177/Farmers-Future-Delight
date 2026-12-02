@@ -11,6 +11,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.SPacketMaps;
 import net.minecraft.world.storage.MapData;
+import xy177.farmersfuturedelight.common.item.FFDMapDecorations;
 import xy177.farmersfuturedelight.common.tile.TileEntityCartographyTable;
 
 public class ContainerCartographyTable extends ContainerWorkstation {
@@ -85,11 +86,14 @@ public class ContainerCartographyTable extends ContainerWorkstation {
         }
         ItemStack map = table.getStackInSlot(0);
         data.getMapInfo(viewer);
-        Packet<?> packet = data.getMapPacket(map, table.getWorld(), viewer);
+        Packet<?> packet;
         if (synchronizedMap != map.getMetadata()) {
             packet = new SPacketMaps(map.getMetadata(), data.scale, data.trackingPosition,
                     data.mapDecorations.values(), data.colors, 0, 0, 128, 128);
+            FFDMapDecorations.sync(packet, data, viewer);
             synchronizedMap = map.getMetadata();
+        } else {
+            packet = data.getMapPacket(map, table.getWorld(), viewer);
         }
         if (packet != null) ((EntityPlayerMP) viewer).connection.sendPacket(packet);
     }

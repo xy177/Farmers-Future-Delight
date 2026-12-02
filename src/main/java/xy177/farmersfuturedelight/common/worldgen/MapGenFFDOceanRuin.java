@@ -1,11 +1,16 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.init.Blocks;
@@ -13,11 +18,11 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.structure.MapGenStructure;
@@ -25,11 +30,13 @@ import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureComponentTemplate;
 import net.minecraft.world.gen.structure.StructureStart;
+import net.minecraft.world.gen.structure.template.BlockRotationProcessor;
 import net.minecraft.world.gen.structure.template.PlacementSettings;
 import net.minecraft.world.gen.structure.template.Template;
 import net.minecraft.world.gen.structure.template.TemplateManager;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 
 public final class MapGenFFDOceanRuin extends MapGenStructure {
     private static final int SPACING = 20;
@@ -43,8 +50,14 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
     private static final String[] BIG_BRICK = {"big_brick_1", "big_brick_2", "big_brick_3", "big_brick_8"};
     private static final String[] BIG_CRACKED = {"big_cracked_1", "big_cracked_2", "big_cracked_3", "big_cracked_8"};
     private static final String[] BIG_MOSSY = {"big_mossy_1", "big_mossy_2", "big_mossy_3", "big_mossy_8"};
+    private final Climate climate;
 
     public MapGenFFDOceanRuin() {
+        this(Climate.ANY);
+    }
+
+    private MapGenFFDOceanRuin(Climate climate) {
+        this.climate = climate;
         range = 3;
     }
 
@@ -59,7 +72,8 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             return false;
         }
         Biome biome = world.getBiome(new BlockPos((chunkX << 4) + 9, 0, (chunkZ << 4) + 9));
-        return FFDOceanStructures.isOcean(biome);
+        return FFDOceanStructures.isOcean(biome)
+                && (climate == Climate.ANY || FFDOceanStructures.isWarmOcean(biome) == (climate == Climate.WARM));
     }
 
     @Override
@@ -79,6 +93,39 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
         world = worldIn;
         return findNearestStructurePosBySpacing(worldIn, this, pos, SPACING, SEPARATION,
                 SALT, false, radius, findUnexplored);
+    }
+
+    @Nullable
+    static BlockPos locate(World world, BlockPos pos, boolean unexplored, Climate climate) {
+        if (world.provider.getDimension() != 0 || !world.getWorldInfo().isMapFeaturesEnabled()) {
+            return null;
+        }
+        return new MapGenFFDOceanRuin(climate).getNearestStructurePos(world, pos, unexplored);
+    }
+
+    enum Climate {
+        ANY, COLD, WARM;
+
+        @Nullable
+        static Climate forName(String name) {
+            switch (name) {
+                case "FFDOceanRuin":
+                case "Ocean_Ruin":
+                case "ocean_ruin":
+                case "minecraft:ocean_ruin":
+                    return ANY;
+                case "Ocean_Ruin_Cold":
+                case "ocean_ruin_cold":
+                case "minecraft:ocean_ruin_cold":
+                    return COLD;
+                case "Ocean_Ruin_Warm":
+                case "ocean_ruin_warm":
+                case "minecraft:ocean_ruin_warm":
+                    return WARM;
+                default:
+                    return null;
+            }
+        }
     }
 
     private boolean isCandidate(int chunkX, int chunkZ) {
@@ -215,6 +262,8 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
         private boolean large;
         private boolean primary;
         private boolean heightResolved;
+        private boolean archaeology;
+        private List<BlockPos> buriedFinds;
         private int variantIndex = -1;
 
         public Piece() {
@@ -232,6 +281,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             this.rotation = rotation;
             this.integrity = integrity;
             this.warm = warm;
+            this.archaeology = true;
             this.large = large;
             this.primary = primary;
             this.variantIndex = variantIndex;
@@ -259,6 +309,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             tag.setBoolean("Large", large);
             tag.setBoolean("Primary", primary);
             tag.setBoolean("HeightResolved", heightResolved);
+            tag.setBoolean(warm ? "WarmArchaeology" : "ColdArchaeology", archaeology);
             tag.setInteger("Variant", variantIndex);
         }
 
@@ -272,6 +323,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             large = tag.getBoolean("Large");
             primary = tag.getBoolean("Primary");
             heightResolved = tag.getBoolean("HeightResolved");
+            archaeology = tag.getBoolean(warm ? "WarmArchaeology" : "ColdArchaeology");
             variantIndex = tag.getInteger("Variant");
             loadTemplate(manager);
         }
@@ -282,8 +334,38 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
                 resolveHeight(world);
             }
             boolean placed = super.addComponentParts(world, random, bounds);
+            if (placed && archaeology) {
+                placeArchaeology(world, bounds);
+            }
             FFDOceanStructures.waterlogStructureBlocks(world, boundingBox, bounds, true);
             return placed;
+        }
+
+        private void placeArchaeology(World world, StructureBoundingBox bounds) {
+            Block sediment = warm ? Blocks.SAND : Blocks.GRAVEL;
+            long seed = world.getSeed() ^ templatePosition.toLong() ^ templateName.hashCode();
+            if (buriedFinds == null) {
+                Map<Long, BlockRotationProcessor> decayByPopulationArea = new HashMap<>();
+                List<BlockPos> candidates = new ArrayList<>();
+                for (Template.BlockInfo block : FFDJigsawPlacement.blocks(template)) {
+                    BlockPos target = templatePosition.add(Template.transformedBlockPos(placeSettings, block.pos));
+                    long area = ChunkPos.asLong((target.getX() - 8) >> 4, (target.getZ() - 8) >> 4);
+                    BlockRotationProcessor decay = decayByPopulationArea.computeIfAbsent(area,
+                            ignored -> new BlockRotationProcessor(templatePosition, placeSettings));
+                    if (decay.processBlock(world, target, block) != null && block.blockState.getBlock() == sediment) {
+                        candidates.add(target);
+                    }
+                }
+                Collections.shuffle(candidates, new Random(seed));
+                buriedFinds = new ArrayList<>(candidates.subList(0, Math.min(5, candidates.size())));
+            }
+            IBlockState suspicious = (warm ? FFDBlocks.SUSPICIOUS_SAND : FFDBlocks.SUSPICIOUS_GRAVEL).getDefaultState();
+            ResourceLocation table = warm ? FFDArchaeology.WARM_OCEAN_RUIN_LOOT : FFDArchaeology.COLD_OCEAN_RUIN_LOOT;
+            for (BlockPos pos : buriedFinds) {
+                if (bounds.isVecInside(pos) && world.getBlockState(pos).getBlock() == sediment) {
+                    FFDArchaeology.setBuriedLoot(world, pos, suspicious, table, new Random(seed ^ pos.toLong()).nextLong());
+                }
+            }
         }
 
         @Override

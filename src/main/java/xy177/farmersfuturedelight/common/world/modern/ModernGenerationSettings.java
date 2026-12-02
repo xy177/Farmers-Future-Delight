@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 
 public final class ModernGenerationSettings {
     public static final String ENGINE = "modern_v1";
+    private static final String ENGINE_KEY = "ffdGenerator";
     public final int workers;
     public final int lookahead;
     public final int capacity;
@@ -16,19 +17,22 @@ public final class ModernGenerationSettings {
         this.capacity = capacity;
     }
 
+    static ModernGenerationSettings deepCavesDefaults() {
+        int workers = Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors() - 2));
+        return new ModernGenerationSettings(workers, workers, 8);
+    }
+
+    public static String withDefaultEngine(String options) {
+        JsonObject json = options == null || options.trim().isEmpty() ? new JsonObject() : parseOptions(options);
+        if (json == null || json.has(ENGINE_KEY)) return options;
+        json.addProperty(ENGINE_KEY, ENGINE);
+        return json.toString();
+    }
+
     public static ModernGenerationSettings read(String options) {
-        if (options == null || options.trim().isEmpty()) return null;
-        JsonElement parsed;
-        try {
-            parsed = new JsonParser().parse(options);
-        } catch (com.google.gson.JsonParseException exception) {
-            if (options.contains("ffdGenerator")) throw new IllegalArgumentException("Invalid FFD world generator settings", exception);
-            return null;
-        }
-        if (!parsed.isJsonObject()) return null;
-        JsonObject json = parsed.getAsJsonObject();
-        if (!json.has("ffdGenerator")) return null;
-        String engine = json.get("ffdGenerator").getAsString();
+        JsonObject json = parseOptions(options);
+        if (json == null || !json.has(ENGINE_KEY)) return null;
+        String engine = json.get(ENGINE_KEY).getAsString();
         if ("legacy".equals(engine)) return null;
         if (!ENGINE.equals(engine)) {
             throw new IllegalArgumentException("Unsupported FFD world generator: " + engine);
@@ -44,6 +48,17 @@ public final class ModernGenerationSettings {
             throw new IllegalArgumentException("ffdGenerationLookahead must be smaller than ffdGenerationCapacity");
         }
         return new ModernGenerationSettings(workers, lookahead, capacity);
+    }
+
+    private static JsonObject parseOptions(String options) {
+        if (options == null || options.trim().isEmpty()) return null;
+        try {
+            JsonElement parsed = new JsonParser().parse(options);
+            return parsed.isJsonObject() ? parsed.getAsJsonObject() : null;
+        } catch (com.google.gson.JsonParseException exception) {
+            if (options.contains(ENGINE_KEY)) throw new IllegalArgumentException("Invalid FFD world generator settings", exception);
+            return null;
+        }
     }
 
     private static int integer(JsonObject json, String key, int fallback, int minimum, int maximum) {

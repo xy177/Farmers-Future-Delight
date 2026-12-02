@@ -20,7 +20,8 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
-import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
+import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class NetherForestWorldgenEvents {
@@ -37,7 +38,7 @@ public final class NetherForestWorldgenEvents {
     @SubscribeEvent
     public static void assignForestBiome(PopulateChunkEvent.Pre event) {
         World world = event.getWorld();
-        if (xy177.farmersfuturedelight.common.world.nether.NetherGeneration.isModern(world)) return;
+        if (NetherGeneration.isModern(world) || NetherApiCompat.isWorld(world)) return;
         int chunkX = event.getChunkX();
         int chunkZ = event.getChunkZ();
         ForestColumnMap forestMap = getForestMap(world, chunkX, chunkZ);
@@ -68,7 +69,7 @@ public final class NetherForestWorldgenEvents {
 
     @SubscribeEvent
     public static void generateForest(PopulateChunkEvent.Post event) {
-        if (xy177.farmersfuturedelight.common.world.nether.NetherGeneration.isModern(event.getWorld())) return;
+        if (NetherGeneration.isModern(event.getWorld()) || NetherApiCompat.isWorld(event.getWorld())) return;
         if (Boolean.TRUE.equals(GENERATING_FOREST.get())) {
             return;
         }
@@ -79,18 +80,32 @@ public final class NetherForestWorldgenEvents {
         if (forestMap == null) {
             forestMap = getForestMap(world, chunkX, chunkZ);
         }
-        if (!forestMap.hasForest()) {
-            return;
+        decorate(world, event.getRand(), chunkX, chunkZ, forestMap);
+    }
+
+    public static void decorateNetherApiForests(World world, Random random, int chunkX, int chunkZ) {
+        Chunk chunk = world.getChunkFromChunkCoords(chunkX, chunkZ);
+        ForestColumnMap forestMap = new ForestColumnMap();
+        BlockPos origin = new BlockPos(chunkX << 4, 0, chunkZ << 4);
+        for (int index = 0; index < 256; index++) {
+            Biome biome = chunk.getBiome(origin.add(index & 15, 0, index >> 4), world.getBiomeProvider());
+            if (biome == FFDBiomes.CRIMSON_FOREST) forestMap.set(index, ForestType.CRIMSON, 1.0F);
+            else if (biome == FFDBiomes.WARPED_FOREST) forestMap.set(index, ForestType.WARPED, 1.0F);
         }
+        decorate(world, random, chunkX, chunkZ, forestMap);
+    }
+
+    private static void decorate(World world, Random random, int chunkX, int chunkZ, ForestColumnMap forestMap) {
+        if (!forestMap.hasForest()) return;
         GENERATING_FOREST.set(Boolean.TRUE);
         try {
             removeVanillaFire(world, chunkX, chunkZ, forestMap);
             if (forestMap.hasCrimson()) {
-                NetherForestFeatures.generateForest(world, event.getRand(), chunkX, chunkZ,
+                NetherForestFeatures.generateForest(world, random, chunkX, chunkZ,
                         false, forestMap.getStrengths(false));
             }
             if (forestMap.hasWarped()) {
-                NetherForestFeatures.generateForest(world, event.getRand(), chunkX, chunkZ,
+                NetherForestFeatures.generateForest(world, random, chunkX, chunkZ,
                         true, forestMap.getStrengths(true));
             }
         } finally {
@@ -103,7 +118,7 @@ public final class NetherForestWorldgenEvents {
         Chunk chunk = world.getChunkFromChunkCoords(chunkX, chunkZ);
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
-        int maxY = world.getActualHeight();
+        int maxY = NetherForestFeatures.getNetherTopY(world);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int localZ = 0; localZ < 16; localZ++) {
             for (int localX = 0; localX < 16; localX++) {

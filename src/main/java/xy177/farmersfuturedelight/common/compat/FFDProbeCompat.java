@@ -6,6 +6,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -16,6 +17,7 @@ import xy177.farmersfuturedelight.common.registry.FFDProfessionWorkstations;
 import xy177.farmersfuturedelight.common.registry.FFDVillagerRestocking;
 import xy177.farmersfuturedelight.common.registry.FFDVillagerTypes;
 import xy177.farmersfuturedelight.common.tile.TileEntityCookingFurnace;
+import xy177.farmersfuturedelight.common.tile.TileEntityBeehive;
 
 public final class FFDProbeCompat {
     private FFDProbeCompat() {
@@ -54,6 +56,30 @@ public final class FFDProbeCompat {
         return true;
     }
 
+    public static java.util.List<String> wailaBeehive(java.util.List<String> lines, NBTTagCompound data) {
+        NBTTagCompound hiveData = data.getCompoundTag("FFDProbeHive");
+        int bees = data.hasKey("FFDProbeHive", 10) ? hiveData.getInteger("Bees")
+                : data.getTagList("Bees", 10).tagCount();
+        int honey = data.hasKey("FFDProbeHive", 10) ? hiveData.getInteger("HoneyLevel")
+                : data.getInteger("HoneyLevel");
+        lines.add(new net.minecraft.util.text.TextComponentTranslation("ffd.probe.bees").getUnformattedText()
+                + ": " + bees + "/" + TileEntityBeehive.MAX_BEES);
+        lines.add(new net.minecraft.util.text.TextComponentTranslation("ffd.probe.honey").getUnformattedText()
+                + ": " + honey + "/" + TileEntityBeehive.MAX_HONEY_LEVEL);
+        return lines;
+    }
+
+    public static NBTTagCompound wailaBeehiveData(TileEntity tile, NBTTagCompound data) {
+        if (tile instanceof TileEntityBeehive) {
+            TileEntityBeehive hive = (TileEntityBeehive) tile;
+            NBTTagCompound hiveData = new NBTTagCompound();
+            hiveData.setInteger("Bees", hive.getOccupantCount());
+            hiveData.setInteger("HoneyLevel", hive.getHoneyLevel());
+            data.setTag("FFDProbeHive", hiveData);
+        }
+        return data;
+    }
+
     public static void blockInfo(Object info, World world, IBlockState state, Object hit, boolean nativeCauldronInfo) {
         if (!nativeCauldronInfo) cauldron(info, state);
         if (state.getBlock() instanceof BlockComposter) {
@@ -67,6 +93,12 @@ public final class FFDProbeCompat {
                 TileEntityCookingFurnace furnace = (TileEntityCookingFurnace) tile;
                 text(info, "{*ffd.probe.progress*}: " + furnace.getField(2) + "/" + furnace.getField(3));
                 text(info, "{*ffd.probe.fuel*}: " + furnace.getField(0));
+            } else if (tile instanceof TileEntityBeehive) {
+                TileEntityBeehive hive = (TileEntityBeehive) tile;
+                text(info, "{*ffd.probe.bees*}: " + hive.getOccupantCount()
+                        + "/" + TileEntityBeehive.MAX_BEES);
+                text(info, "{*ffd.probe.honey*}: " + hive.getHoneyLevel()
+                        + "/" + TileEntityBeehive.MAX_HONEY_LEVEL);
             }
         } catch (ReflectiveOperationException exception) {
             org.apache.logging.log4j.LogManager.getLogger("FFD Probe Compatibility").debug("Cannot read probe hit", exception);

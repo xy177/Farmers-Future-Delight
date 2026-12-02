@@ -9,6 +9,7 @@ import mezz.jei.api.IModRegistry;
 import mezz.jei.api.JEIPlugin;
 import mezz.jei.api.recipe.IRecipeCategoryRegistration;
 import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
+import mezz.jei.api.ingredients.VanillaTypes;
 import net.minecraft.block.Block;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Slot;
@@ -18,6 +19,8 @@ import xy177.farmersfuturedelight.client.GuiLoom;
 import xy177.farmersfuturedelight.client.GuiSmithingTable;
 import xy177.farmersfuturedelight.common.inventory.ContainerCookingFurnace;
 import xy177.farmersfuturedelight.common.inventory.ContainerSmithingTable;
+import xy177.farmersfuturedelight.common.item.ItemArmorTrimTemplate;
+import xy177.farmersfuturedelight.common.registry.FFDArmorTrims;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 
@@ -69,6 +72,11 @@ public final class FFDJeiPlugin implements IModPlugin {
         register(registry, "loom", FFDJeiRecipes.loom(), FFDBlocks.LOOM);
         register(registry, "trades", FFDJeiRecipes.trades(), null);
         register(registry, "professions", FFDJeiRecipes.professions(), null);
+        for (ItemArmorTrimTemplate item : FFDArmorTrims.items()) {
+            FFDArmorTrims.Template template = FFDArmorTrims.getTemplate(item.pattern);
+            registry.addIngredientInfo(new ItemStack(item), VanillaTypes.ITEM,
+                    "jei.farmers_future_delight.armor_trim.source." + template.source);
+        }
         if (categories.containsKey("smoking")) {
             registry.getRecipeTransferRegistry().addRecipeTransferHandler(new CookingTransfer(true, false));
             registry.addRecipeCatalyst(new ItemStack(FFDBlocks.SMOKER), "minecraft.fuel");

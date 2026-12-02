@@ -111,6 +111,11 @@ public class BlockBambooSapling extends BlockBush implements IGrowable {
     }
 
     @Override
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+        return getBoundingBox(state, world, pos).offset(pos);
+    }
+
+    @Override
     public EnumOffsetType getOffsetType() {
         return EnumOffsetType.XZ;
     }

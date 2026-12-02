@@ -1,8 +1,11 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
+import net.minecraft.command.CommandBase;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.ChunkGeneratorFlat;
 import net.minecraft.world.gen.ChunkGeneratorOverworld;
@@ -23,6 +26,7 @@ import net.minecraftforge.fml.common.Loader;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.world.ChunkGeneratorExtended;
 import xy177.farmersfuturedelight.common.world.FFDWorldgenTerrain;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
@@ -121,22 +125,42 @@ public final class FFDStructureHooks {
     }
 
     public static BlockPos locate(BlockPos original, World world, String name, BlockPos origin, boolean unexplored) {
+        if (MapGenFFDAncientCity.matches(name)) return MapGenFFDAncientCity.locate(world, origin, unexplored);
+        if (MapGenFFDTrailRuins.matches(name)) return MapGenFFDTrailRuins.locate(world, origin, unexplored);
+        MapGenFFDOceanRuin.Climate oceanRuin = MapGenFFDOceanRuin.Climate.forName(name);
+        if (oceanRuin != null) return MapGenFFDOceanRuin.locate(world, origin, unexplored, oceanRuin);
         if (MapGenFFDRuinedPortal.matches(name)) return MapGenFFDRuinedPortal.locate(world, origin, unexplored);
         if (FFDNetherStructures.isBastion(name)) return FFDNetherStructures.locate(world, origin, unexplored);
         return FFDModernStructures.isOutpost(name) ? FFDModernStructures.locateOutpost(world, origin, unexplored) : original;
     }
 
-    public static java.util.List<String> completeLocate(java.util.List<String> original, String[] arguments) {
+    public static String[] locateArguments(String[] arguments) {
+        return arguments.length == 2 && "structure".equals(arguments[0]) && (MapGenFFDAncientCity.matches(arguments[1])
+                || MapGenFFDTrailRuins.matches(arguments[1]) || MapGenFFDOceanRuin.Climate.forName(arguments[1]) != null)
+                ? new String[] {arguments[1]} : arguments;
+    }
+
+    public static BlockPos locateFromCommand(World world, String name, BlockPos origin, boolean unexplored) {
+        MapGenFFDOceanRuin.Climate oceanRuin = MapGenFFDOceanRuin.Climate.forName(name);
+        if (oceanRuin != null) return MapGenFFDOceanRuin.locate(world, origin, unexplored, oceanRuin);
+        return MapGenFFDAncientCity.matches(name) ? MapGenFFDAncientCity.locate(world, origin, unexplored)
+                : world.findNearestStructure(name, origin, unexplored);
+    }
+
+    public static List<String> completeLocate(List<String> original, String[] arguments) {
         if (arguments.length != 1) return original;
-        java.util.List<String> result = new java.util.ArrayList<>(original);
-        for (String name : net.minecraft.command.CommandBase.getListOfStringsMatchingLastWord(
-                arguments, "Pillager_Outpost", "Bastion_Remnant", "Ruined_Portal")) {
+        List<String> result = new ArrayList<>(original);
+        for (String name : CommandBase.getListOfStringsMatchingLastWord(arguments,
+                "Pillager_Outpost", "Bastion_Remnant", "Ruined_Portal", "Ancient_City",
+                "Trail_Ruins", "Ocean_Ruin", "Ocean_Ruin_Cold", "Ocean_Ruin_Warm")) {
             if (!result.contains(name)) result.add(name);
         }
         return result;
     }
 
     public static boolean isInside(boolean original, World world, String name, BlockPos position) {
+        if (MapGenFFDAncientCity.matches(name)) return MapGenFFDAncientCity.inside(world, position);
+        if (MapGenFFDTrailRuins.matches(name)) return MapGenFFDTrailRuins.inside(world, position);
         if (MapGenFFDRuinedPortal.matches(name)) return MapGenFFDRuinedPortal.inside(world, position);
         if (FFDNetherStructures.isBastion(name)) return FFDNetherStructures.inside(world, position);
         return FFDModernStructures.isOutpost(name) ? FFDModernStructures.insideOutpost(world, position) : original;
@@ -156,9 +180,11 @@ public final class FFDStructureHooks {
         boolean mineshaftInstalled = replaceGenerator(generator, MapGenMineshaft.class,
                 new FFDModernMineshaftGenerator(extendedGenerator));
         boolean scatteredFeatureInstalled = replaceScatteredFeatureGenerator(generator);
-        if (villageInstalled || mineshaftInstalled || scatteredFeatureInstalled) {
-            LOGGER.info("Installed 26.3 structure placement for village spacing {}, mineshaft heights, and mountain biome structures",
-                    xy177.farmersfuturedelight.common.FFDConfig.modernVillageSpacing);
+        if (villageInstalled) {
+            LOGGER.info("Installed 26.3 village placement with spacing {}", FFDConfig.modernVillageSpacing);
+        }
+        if (mineshaftInstalled || scatteredFeatureInstalled) {
+            LOGGER.info("Installed 26.3 structure placement for mineshaft heights and mountain biome structures");
         }
     }
 
@@ -167,6 +193,7 @@ public final class FFDStructureHooks {
     }
 
     static boolean installModernVillage(IChunkGenerator generator) {
+        if (!FFDConfig.modernVillageGeneration) return false;
         if (Loader.isModLoaded("villagenames")) {
             LOGGER.info("Keeping Village Names village layout");
             return false;

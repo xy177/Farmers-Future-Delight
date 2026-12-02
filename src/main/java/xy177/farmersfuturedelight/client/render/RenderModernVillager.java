@@ -63,7 +63,7 @@ public final class RenderModernVillager extends RenderLiving<EntityVillager> {
             adultRenderer = new RenderModernVillager(Minecraft.getMinecraft().getRenderManager(), false);
             babyRenderer = new RenderModernVillager(Minecraft.getMinecraft().getRenderManager(), true);
         }
-        event.setCanceled(true);
+        if (!FFDRenderLayerBridge.cancelOriginalRender(event)) return;
         (villager.isChild() ? babyRenderer : adultRenderer).doRender(villager, event.getX(), event.getY(),
                 event.getZ(), villager.rotationYaw, event.getPartialRenderTick());
     }
@@ -138,19 +138,19 @@ public final class RenderModernVillager extends RenderLiving<EntityVillager> {
                     || "partial".equals(professionHat) && !"full".equals(typeHat);
             GlStateManager.enablePolygonOffset();
             try {
-                GlStateManager.doPolygonOffset(-1.0F, -1.0F);
+                GlStateManager.doPolygonOffset(0.0F, -1.0F);
                 model.villagerHead.showModel = showTypeHead;
                 bindTexture(typeTexture);
                 GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
                 model.render(villager, limbSwing, limbAmount, age, yaw, pitch, scale);
                 model.villagerHead.showModel = true;
                 if (villager.isChild() || "none".equals(profession)) return;
-                GlStateManager.doPolygonOffset(-2.0F, -2.0F);
+                GlStateManager.doPolygonOffset(0.0F, -2.0F);
                 bindTexture(professionTexture);
                 model.render(villager, limbSwing, limbAmount, age, yaw, pitch, scale);
                 if ("nitwit".equals(profession)) return;
                 int level = Math.max(1, Math.min(5, state.getInteger("level")));
-                GlStateManager.doPolygonOffset(-3.0F, -3.0F);
+                GlStateManager.doPolygonOffset(0.0F, -3.0F);
                 bindTexture(texture("profession_level/" + BADGES[level - 1]));
                 model.render(villager, limbSwing, limbAmount, age, yaw, pitch, scale);
             } finally {

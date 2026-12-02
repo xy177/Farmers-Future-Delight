@@ -46,6 +46,7 @@ import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 public final class MapGenLushCaves extends MapGenBase {
     private static final int REGION_SIZE_CHUNKS = 6;
+    private static final int VINE_DENSITY_DIVISOR = 4;
     private static final long CAVERN_SALT = 0x4C55534843415645L;
     private static final long DECORATION_SALT = 0x4445434F52415445L;
     private static final long GLOW_LICHEN_SALT = 0x474C4F574C494348L;
@@ -201,7 +202,9 @@ public final class MapGenLushCaves extends MapGenBase {
         }
 
         if (lushBlocks.hasCaveVines()) {
-            for (int attempt = 0; attempt < FFDConfig.lushCaveVineAttempts; attempt++) {
+            int vineAttempts = (FFDConfig.lushCaveVineAttempts + VINE_DENSITY_DIVISOR - 1)
+                    / VINE_DENSITY_DIVISOR;
+            for (int attempt = 0; attempt < vineAttempts; attempt++) {
                 int localX = random.nextInt(16);
                 int localZ = random.nextInt(16);
                 int vineY = findCeiling(primer, caverns, chunkX, chunkZ, localX, localZ, sampleY(random));
@@ -536,7 +539,8 @@ public final class MapGenLushCaves extends MapGenBase {
                     placedGround = true;
                 }
                 if (placedGround && lushBlocks().hasCaveVines()
-                        && random.nextFloat() < FFDConfig.lushCaveMossCeilingVineChance) {
+                        && random.nextFloat() < FFDConfig.lushCaveMossCeilingVineChance
+                                / VINE_DENSITY_DIVISOR) {
                     placeCaveVinesInMoss(primer, x, surfaceY, z, random);
                 }
             }

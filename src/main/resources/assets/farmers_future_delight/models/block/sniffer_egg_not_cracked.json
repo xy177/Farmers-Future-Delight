@@ -1,0 +1,11 @@
+{
+  "parent": "farmers_future_delight:block/sniffer_egg",
+  "textures": {
+    "bottom": "farmers_future_delight:block/sniffer_egg_not_cracked_bottom",
+    "east": "farmers_future_delight:block/sniffer_egg_not_cracked_east",
+    "north": "farmers_future_delight:block/sniffer_egg_not_cracked_north",
+    "south": "farmers_future_delight:block/sniffer_egg_not_cracked_south",
+    "top": "farmers_future_delight:block/sniffer_egg_not_cracked_top",
+    "west": "farmers_future_delight:block/sniffer_egg_not_cracked_west"
+  }
+}

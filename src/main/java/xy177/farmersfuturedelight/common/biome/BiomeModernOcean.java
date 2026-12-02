@@ -55,6 +55,8 @@ public final class BiomeModernOcean extends BiomeOcean implements ModernWaterBio
         int seaLevel = world.getSeaLevel();
         int localX = x & 15;
         int localZ = z & 15;
+        int worldX = x - localX + localZ;
+        int worldZ = z - localZ + localX;
         IBlockState top = topState();
         IBlockState filler = fillerState();
         IBlockState underwater = underwaterState();
@@ -68,13 +70,13 @@ public final class BiomeModernOcean extends BiomeOcean implements ModernWaterBio
         int snowCapMinimumY = 0;
         if (type.isFrozen()) {
             double iceNoise = Math.min(Math.abs(noiseValue),
-                    frozenIceNoise.getValue(x * 0.1D, z * 0.1D));
+                    frozenIceNoise.getValue(worldX * 0.1D, worldZ * 0.1D));
             if (iceNoise > 1.8D) {
                 double pillarNoise = Math.abs(frozenPillarNoise.getValue(
-                        x * 0.09765625D, z * 0.09765625D));
+                        worldX * 0.09765625D, worldZ * 0.09765625D));
                 upperIce = iceNoise * iceNoise * 1.2D;
                 upperIce = Math.min(upperIce, Math.ceil(pillarNoise * 40.0D) + 14.0D);
-                if (getTemperature(new BlockPos(x, 63, z)) > 0.1F) {
+                if (getTemperature(new BlockPos(worldX, 63, worldZ)) > 0.1F) {
                     upperIce -= 2.0D;
                 }
                 if (upperIce > 2.0D) {
@@ -89,6 +91,10 @@ public final class BiomeModernOcean extends BiomeOcean implements ModernWaterBio
         }
 
         for (int y = Math.max(255, (int) upperIce + 1); y >= 0; y--) {
+            if (y <= 4 && y <= random.nextInt(5)) {
+                primer.setBlockState(localZ, y, localX, Blocks.BEDROCK.getDefaultState());
+                continue;
+            }
             IBlockState state = primer.getBlockState(localZ, y, localX);
             if (type.isFrozen()) {
                 if (state.getMaterial() == Material.AIR && y < (int) upperIce
@@ -132,7 +138,7 @@ public final class BiomeModernOcean extends BiomeOcean implements ModernWaterBio
                     currentFiller = filler;
                 }
                 if (y < seaLevel && currentTop.getMaterial() == Material.AIR) {
-                    currentTop = getTemperature(new BlockPos(x, y, z)) < 0.15F
+                    currentTop = getTemperature(new BlockPos(worldX, y, worldZ)) < 0.15F
                             ? Blocks.ICE.getDefaultState() : Blocks.WATER.getDefaultState();
                 }
                 remainingDepth = surfaceDepth;

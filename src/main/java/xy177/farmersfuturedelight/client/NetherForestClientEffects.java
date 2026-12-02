@@ -34,6 +34,7 @@ import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
+import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class NetherForestClientEffects {
@@ -200,7 +201,7 @@ public final class NetherForestClientEffects {
     }
 
     private static Environment environment(World world, BlockPos pos) {
-        if (NetherGeneration.isModern(world)) {
+        if (NetherGeneration.isModern(world) || NetherApiCompat.isWorld(world)) {
             FFDVerticalBiome biome = FFDVerticalBiomeManager.getBiome(world, pos);
             for (Environment candidate : Environment.values()) if (candidate.biome == biome) return candidate;
             return null;

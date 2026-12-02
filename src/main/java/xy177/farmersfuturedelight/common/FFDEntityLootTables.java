@@ -9,6 +9,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.monster.EntityMagmaCube;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.JsonUtils;
@@ -29,11 +31,13 @@ import net.minecraft.world.storage.loot.functions.SetCount;
 import net.minecraft.world.storage.loot.functions.SetMetadata;
 import net.minecraft.world.storage.loot.functions.SetNBT;
 import net.minecraftforge.event.LootTableLoadEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.entity.EntityFrog;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
@@ -48,6 +52,10 @@ public final class FFDEntityLootTables {
     public static final ResourceLocation DOLPHIN = table("dolphin");
     public static final ResourceLocation PHANTOM = table("phantom");
     public static final ResourceLocation TURTLE = table("turtle");
+    public static final ResourceLocation FROG = table("frog");
+    public static final ResourceLocation TADPOLE = table("tadpole");
+    public static final ResourceLocation WARDEN = table("warden");
+    public static final ResourceLocation FROGLIGHTS = table("magma_cube_frog");
     public static final ResourceLocation GLOW_SQUID = table("glow_squid");
     public static final ResourceLocation PANDA = table("panda");
     public static final ResourceLocation CAT = table("cat");
@@ -61,6 +69,8 @@ public final class FFDEntityLootTables {
             new ResourceLocation(FarmerFutureDelight.MODID, "gameplay/cat_morning_gift");
     public static final ResourceLocation PANDA_SNEEZE =
             new ResourceLocation(FarmerFutureDelight.MODID, "gameplay/panda_sneeze");
+    public static final ResourceLocation SNIFFER_DIGGING =
+            new ResourceLocation(FarmerFutureDelight.MODID, "gameplay/sniffer_digging");
     public static final ResourceLocation RAID_CAPTAIN =
             new ResourceLocation(FarmerFutureDelight.MODID, "gameplay/raid_captain");
     public static final ResourceLocation CREEPER_MUSIC_DISCS =
@@ -74,13 +84,32 @@ public final class FFDEntityLootTables {
 
     public static void register() {
         for (ResourceLocation name : new ResourceLocation[]{DROWNED, COD, SALMON, PUFFERFISH,
-                TROPICAL_FISH, DOLPHIN, PHANTOM, TURTLE, GLOW_SQUID, PANDA, CAT, CAT_MORNING_GIFT,
-                PANDA_SNEEZE, RAID_CAPTAIN, CREEPER_MUSIC_DISCS, table("pillager"), table("ravager"),
+                TROPICAL_FISH, DOLPHIN, PHANTOM, TURTLE, FROG, TADPOLE, WARDEN, FROGLIGHTS, GLOW_SQUID, PANDA, CAT, CAT_MORNING_GIFT,
+                PANDA_SNEEZE, SNIFFER_DIGGING, RAID_CAPTAIN, CREEPER_MUSIC_DISCS, table("pillager"), table("ravager"), table("camel"),
                 HOGLIN, ZOGLIN, STRIDER, PIGLIN, PIGLIN_BRUTE, PIGLIN_BARTERING}) {
             if (!LootTableList.getAll().contains(name)) LootTableList.register(name);
         }
         LootConditionManager.registerCondition(new DamageType.Serializer());
         LootConditionManager.registerCondition(new PlayerCredit.Serializer());
+        LootConditionManager.registerCondition(new FrogVariant.Serializer());
+    }
+
+    @SubscribeEvent
+    public static void onFrogKill(LivingDropsEvent event) {
+        EntityLivingBase victim = event.getEntityLiving();
+        if (!(victim instanceof EntityMagmaCube) || ((EntityMagmaCube) victim).getSlimeSize() != 1
+                || !(event.getSource().getTrueSource() instanceof EntityFrog)
+                || !(victim.world instanceof WorldServer) || !victim.world.getGameRules().getBoolean("doMobLoot")) {
+            return;
+        }
+        WorldServer world = (WorldServer) victim.world;
+        LootContext context = deathContext(world, victim, event.getSource(), event.isRecentlyHit());
+        for (ItemStack stack : world.getLootTableManager().getLootTableFromLocation(FROGLIGHTS)
+                .generateLootForPools(victim.getRNG(), context)) {
+            EntityItem drop = new EntityItem(world, victim.posX, victim.posY, victim.posZ, stack);
+            drop.setDefaultPickupDelay();
+            event.getDrops().add(drop);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -178,6 +207,36 @@ public final class FFDEntityLootTables {
             @Override
             public PlayerCredit deserialize(JsonObject json, JsonDeserializationContext context) {
                 return new PlayerCredit();
+            }
+        }
+    }
+
+    private static final class FrogVariant implements LootCondition {
+        private final String variant;
+
+        private FrogVariant(String variant) {
+            this.variant = variant;
+        }
+
+        @Override
+        public boolean testCondition(Random random, LootContext context) {
+            net.minecraft.entity.Entity killer = context.getKiller();
+            return killer instanceof EntityFrog && ((EntityFrog) killer).getVariant().id.equals(variant);
+        }
+
+        private static final class Serializer extends LootCondition.Serializer<FrogVariant> {
+            private Serializer() {
+                super(new ResourceLocation(FarmerFutureDelight.MODID, "frog_variant"), FrogVariant.class);
+            }
+
+            @Override
+            public void serialize(JsonObject json, FrogVariant condition, JsonSerializationContext context) {
+                json.addProperty("variant", condition.variant);
+            }
+
+            @Override
+            public FrogVariant deserialize(JsonObject json, JsonDeserializationContext context) {
+                return new FrogVariant(JsonUtils.getString(json, "variant"));
             }
         }
     }

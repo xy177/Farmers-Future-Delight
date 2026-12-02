@@ -1,7 +1,10 @@
 package xy177.farmersfuturedelight.client.render;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLiving;
@@ -9,7 +12,9 @@ import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.entity.passive.AbstractHorse;
+import net.minecraft.entity.passive.EntityDonkey;
 import net.minecraft.entity.passive.EntityHorse;
+import net.minecraft.entity.passive.EntityMule;
 import net.minecraft.entity.passive.EntitySkeletonHorse;
 import net.minecraft.entity.passive.EntityZombieHorse;
 import net.minecraft.init.Items;
@@ -23,6 +28,7 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.client.model.ModelModernDonkey;
 import xy177.farmersfuturedelight.client.model.ModelModernHorse;
 import xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
@@ -31,20 +37,30 @@ import xy177.farmersfuturedelight.common.registry.FFDItems;
 public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
     private static final DataParameter<ItemStack> ARMOR_STACK = ObfuscationReflectionHelper.getPrivateValue(
             EntityHorse.class, null, "HORSE_ARMOR_STACK");
-    private static RenderModernHorse renderer;
+    private static final Map<String, RenderModernHorse> RENDERERS = new HashMap<>();
     private final FFDRenderLayerBridge<AbstractHorse> externalLayers = new FFDRenderLayerBridge<>();
+    private final ResourceLocation bodyTexture;
 
-    private RenderModernHorse(RenderManager manager) {
-        super(manager, new ModelModernHorse(0, false), 0.75F);
-        addLayer(new Equipment());
+    private RenderModernHorse(RenderManager manager, String variant) {
+        super(manager, "horse".equals(variant) ? new ModelModernHorse(0, false)
+                : new ModelModernDonkey(variant, false), 0.75F);
+        boolean donkeyModel = !"horse".equals(variant);
+        bodyTexture = donkeyModel ? texture(variant) : null;
+        addLayer(new Equipment(donkeyModel ? new ModelModernDonkey(variant, true) : new ModelModernHorse(0, true),
+                texture(donkeyModel ? "equipment/" + variant + "_saddle" : "equipment/saddle")));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void renderHorse(RenderLivingEvent.Pre<?> event) {
         Class<?> type = event.getEntity().getClass();
         if (event.getEntity().isChild() || event.getRenderer() instanceof RenderModernHorse
-                || (type != EntityHorse.class && type != EntitySkeletonHorse.class && type != EntityZombieHorse.class)
                 || !event.getRenderer().getClass().getName().startsWith("net.minecraft.client.renderer.entity.")) return;
+        String variant;
+        if (type == EntityDonkey.class) variant = "donkey";
+        else if (type == EntityMule.class) variant = "mule";
+        else if (type == EntityHorse.class || type == EntitySkeletonHorse.class || type == EntityZombieHorse.class) {
+            variant = "horse";
+        } else return;
         AbstractHorse horse = (AbstractHorse) event.getEntity();
         if (horse instanceof EntityHorse && armorName(armor((EntityHorse) horse)) == null) return;
         List<LayerRenderer<?>> layers = ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class,
@@ -54,9 +70,10 @@ public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
                     && layer.getClass() != LayerLeatherHorseArmor.class
                     && !FFDRenderLayerBridge.supports(layer)) return;
         }
-        if (renderer == null) renderer = new RenderModernHorse(Minecraft.getMinecraft().getRenderManager());
+        RenderModernHorse renderer = RENDERERS.computeIfAbsent(variant,
+                key -> new RenderModernHorse(Minecraft.getMinecraft().getRenderManager(), key));
         if (!renderer.externalLayers.synchronize(renderer, layers, renderer.layerRenderers)) return;
-        event.setCanceled(true);
+        if (!FFDRenderLayerBridge.cancelOriginalRender(event)) return;
         boolean outlines = ObfuscationReflectionHelper.getPrivateValue(Render.class, event.getRenderer(), "field_188301_f");
         renderer.setRenderOutlines(outlines);
         try {
@@ -86,6 +103,7 @@ public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
 
     @Override
     protected ResourceLocation getEntityTexture(AbstractHorse horse) {
+        if (bodyTexture != null) return bodyTexture;
         if (horse instanceof EntitySkeletonHorse) return texture("horse_skeleton");
         if (horse instanceof EntityZombieHorse) return texture("horse_zombie");
         return FFDModernHorseTextures.get((EntityHorse) horse, false);
@@ -100,7 +118,13 @@ public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
 
     private final class Equipment implements LayerRenderer<AbstractHorse> {
         private final ModelModernHorse armorModel = new ModelModernHorse(0.1F, false);
-        private final ModelModernHorse saddleModel = new ModelModernHorse(0, true);
+        private final ModelBase saddleModel;
+        private final ResourceLocation saddleTexture;
+
+        private Equipment(ModelBase saddleModel, ResourceLocation saddleTexture) {
+            this.saddleModel = saddleModel;
+            this.saddleTexture = saddleTexture;
+        }
 
         @Override
         public void doRenderLayer(AbstractHorse horse, float swing, float amount, float partial, float age,
@@ -131,7 +155,7 @@ public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
             if (horse.isHorseSaddled()) {
                 saddleModel.setModelAttributes(mainModel);
                 saddleModel.setLivingAnimations(horse, swing, amount, partial);
-                bindTexture(texture("equipment/saddle"));
+                bindTexture(saddleTexture);
                 saddleModel.render(horse, swing, amount, age, yaw, pitch, scale);
             }
             GlStateManager.disableBlend();

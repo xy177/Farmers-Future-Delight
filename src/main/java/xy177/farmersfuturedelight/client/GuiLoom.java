@@ -7,6 +7,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.renderer.BannerTextures;
 import net.minecraft.client.renderer.GlStateManager;
@@ -19,6 +20,7 @@ import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Mouse;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.inventory.ContainerLoom;
+import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public class GuiLoom extends GuiContainer {
     private static final ResourceLocation BACKGROUND =
@@ -200,7 +202,9 @@ public class GuiLoom extends GuiContainer {
         if (displaysPatterns() && mouseButton == 0 && listX >= 0 && listX < 56 && listY >= 0 && listY < 56) {
             int visibleIndex = listY / 14 * 4 + listX / 14;
             int patternIndex = patternOffset + visibleIndex;
-            if (patternIndex < container.getSelectablePatterns().size()) {
+            if (container.enchantItem(mc.player, patternIndex)) {
+                mc.getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord(
+                        FFDSounds.LOOM_SELECT_PATTERN, 1.0F));
                 mc.playerController.sendEnchantPacket(container.windowId, patternIndex);
             }
             return;

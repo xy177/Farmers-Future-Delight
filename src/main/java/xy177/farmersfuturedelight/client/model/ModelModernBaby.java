@@ -361,10 +361,10 @@ public class ModelModernBaby extends ModelBiped {
         }
     }
 
-    private static final class BakedBox extends ModelBox {
+    static final class BakedBox extends ModelBox {
         private final TexturedQuad[] faces;
 
-        private BakedBox(ModelRenderer renderer, JsonArray data) {
+        BakedBox(ModelRenderer renderer, JsonArray data) {
             super(renderer, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             faces = new TexturedQuad[data.size()];
             for (int faceIndex = 0; faceIndex < data.size(); faceIndex++) {

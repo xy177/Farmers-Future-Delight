@@ -19,15 +19,17 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.block.BlockSculkShrieker;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.vibration.SculkSpread;
 import xy177.farmersfuturedelight.common.world.noise.FFDFlowerNoise;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 final class FFDJigsawFeatures {
     private static final Set<String> FEATURES = new HashSet<>(Arrays.asList("acacia", "oak", "pine", "spruce",
             "flower_plain", "patch_berry_bush", "patch_cactus", "patch_taiga_grass", "pile_hay", "pile_ice",
-            "pile_melon", "pile_pumpkin", "pile_snow"));
+            "pile_melon", "pile_pumpkin", "pile_snow", "sculk_patch_ancient_city"));
     private static final FFDFlowerNoise FLOWER_NOISE = new FFDFlowerNoise(2345L);
     private static final String[] LOW_FLOWERS = {"orange_tulip", "red_tulip", "pink_tulip", "white_tulip"};
     private static final String[] HIGH_FLOWERS = {"poppy", "houstonia", "oxeye_daisy", "cornflower"};
@@ -42,15 +44,17 @@ final class FFDJigsawFeatures {
         }
     }
 
-    static boolean isAreaLoaded(World world, BlockPos position) {
-        return world.isAreaLoaded(new BlockPos(position.getX() - 8, FFDHeightHooks.minY(world), position.getZ() - 8),
-                new BlockPos(position.getX() + 8, FFDHeightHooks.maxYExclusive(world) - 1, position.getZ() + 8));
+    static boolean isAreaLoaded(World world, ResourceLocation feature, BlockPos position) {
+        int radius = "sculk_patch_ancient_city".equals(feature.getResourcePath()) ? 14 : 8;
+        return world.isAreaLoaded(new BlockPos(position.getX() - radius, FFDHeightHooks.minY(world), position.getZ() - radius),
+                new BlockPos(position.getX() + radius, FFDHeightHooks.maxYExclusive(world) - 1, position.getZ() + radius));
     }
 
     static boolean place(World world, ResourceLocation feature, BlockPos origin, Random random) {
         requireSupported(feature);
-        if (!isAreaLoaded(world, origin)) throw new IllegalArgumentException("Jigsaw feature requires loaded chunks");
+        if (!isAreaLoaded(world, feature, origin)) throw new IllegalArgumentException("Jigsaw feature requires loaded chunks");
         String name = feature.getResourcePath();
+        if ("sculk_patch_ancient_city".equals(name)) return ancientCitySculkPatch(world, origin, random);
         if (name.startsWith("pile_")) return pile(world, origin, random, name);
         if (name.equals("oak") || name.equals("acacia") || name.equals("spruce") || name.equals("pine")) {
             return tree(world, origin, random, name);
@@ -89,6 +93,27 @@ final class FFDJigsawFeatures {
             placed = true;
         }
         return placed;
+    }
+
+    private static boolean ancientCitySculkPatch(World world, BlockPos origin, Random random) {
+        if (!SculkSpread.generatePatch(world, origin, random)) return false;
+        if (random.nextFloat() < 0.5F && hasSturdyTop(world, origin.down())) {
+            world.setBlockState(origin, FFDBlocks.SCULK_CATALYST.getDefaultState(), 2);
+        }
+        int shriekers = random.nextInt(3) + 1;
+        for (int index = 0; index < shriekers; index++) {
+            BlockPos position = origin.add(random.nextInt(5) - 2, random.nextInt(5) - 2, random.nextInt(5) - 2);
+            if (!withinHeight(world, position) || !world.isAirBlock(position) || !hasSturdyTop(world, position.down())) continue;
+            IBlockState state = FFDBlocks.SCULK_SHRIEKER.getDefaultState()
+                    .withProperty(BlockSculkShrieker.CAN_SUMMON, true);
+            world.setBlockState(position, state, 2);
+        }
+        return true;
+    }
+
+    private static boolean hasSturdyTop(World world, BlockPos position) {
+        IBlockState state = world.getBlockState(position);
+        return state.isSideSolid(world, position, EnumFacing.UP);
     }
 
     private static int offset(Random random, int spread) {

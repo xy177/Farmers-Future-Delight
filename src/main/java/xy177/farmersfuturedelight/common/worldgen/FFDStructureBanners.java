@@ -24,8 +24,12 @@ public final class FFDStructureBanners {
                 components.getCompoundTag("minecraft:item_name").getString("translate"));
     }
 
+    public static boolean isOminous(ItemStack stack) {
+        return ominous(components(stack));
+    }
+
     public static String itemName(String original, ItemStack stack) {
-        return !stack.hasDisplayName() && ominous(components(stack))
+        return !stack.hasDisplayName() && isOminous(stack)
                 ? new TextComponentTranslation(NAME).getUnformattedText() : original;
     }
 

@@ -17,9 +17,12 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.MovementInput;
 import net.minecraftforge.client.event.InputUpdateEvent;
 
 import xy177.farmersfuturedelight.common.FFDRiptide;
+import xy177.farmersfuturedelight.common.compat.FFDWingsCompat;
+import xy177.farmersfuturedelight.common.enchantment.EnchantmentSwiftSneak;
 import xy177.farmersfuturedelight.common.item.ItemCrossbow;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.core.FFDGameplayHooks;
@@ -35,20 +38,25 @@ public final class FFDClientSwimmingHooks {
     }
 
     public static void updateSwimmingInput(InputUpdateEvent event) {
-        if (!FFDGameplayHooks.isSwimmingSystemEnabled()
-                || !(event.getEntityPlayer() instanceof EntityPlayerSP)) {
+        if (!(event.getEntityPlayer() instanceof EntityPlayerSP)) return;
+        EntityPlayerSP player = (EntityPlayerSP) event.getEntityPlayer();
+        MovementInput input = event.getMovementInput();
+        boolean modernMovement = FFDGameplayHooks.isSwimmingSystemEnabled();
+        if (modernMovement && FFDGameplayHooks.isSwimming(player)) {
+            if (input.sneak) {
+                input.moveStrafe /= 0.3F;
+                input.moveForward /= 0.3F;
+            }
             return;
         }
-        EntityPlayerSP player = (EntityPlayerSP) event.getEntityPlayer();
-        if (FFDGameplayHooks.isSwimming(player) && event.getMovementInput().sneak) {
-            event.getMovementInput().moveStrafe /= 0.3F;
-            event.getMovementInput().moveForward /= 0.3F;
-        } else if (!event.getMovementInput().sneak && !player.capabilities.isFlying
-                && (player.height == 1.5F || FFDGameplayHooks.hasSwimmingPose(player)
-                && !player.isInWater())) {
-            event.getMovementInput().moveStrafe *= 0.3F;
-            event.getMovementInput().moveForward *= 0.3F;
-        }
+        if (player.capabilities.isFlying) return;
+        boolean forcedLowPose = modernMovement && (player.height == 1.5F
+                || FFDGameplayHooks.hasSwimmingPose(player) && !player.isInWater());
+        if (!input.sneak && !forcedLowPose) return;
+        float multiplier = EnchantmentSwiftSneak.sneakingSpeed(player);
+        if (input.sneak) multiplier /= 0.3F;
+        input.moveStrafe *= multiplier;
+        input.moveForward *= multiplier;
     }
 
     public static void updateLocalPlayer(EntityPlayerSP player) {
@@ -104,7 +112,8 @@ public final class FFDClientSwimmingHooks {
 
     public static void applyModelPose(ModelBiped model, float limbSwing, float limbSwingAmount,
                                       float ageInTicks, Entity entity) {
-        if (!(entity instanceof EntityPlayer) || SUPPRESSED_MODELS.get().intValue() > 0) {
+        if (!(entity instanceof EntityPlayer) || SUPPRESSED_MODELS.get().intValue() > 0
+                || FFDMoBendsCompat.hasMutatedModel(model)) {
             return;
         }
         EntityPlayer player = (EntityPlayer) entity;
@@ -160,6 +169,9 @@ public final class FFDClientSwimmingHooks {
 
     private static void applyCrossbowPose(ModelBiped model, EntityPlayer player) {
         ItemStack activeStack = player.isHandActive() ? player.getActiveItemStack() : ItemStack.EMPTY;
+        if (!activeStack.isEmpty() && activeStack.getItem() != FFDItems.CROSSBOW) {
+            return;
+        }
         if (!activeStack.isEmpty() && activeStack.getItem() == FFDItems.CROSSBOW) {
             boolean holdingRight = activeHandSide(player) == EnumHandSide.RIGHT;
             if (ItemCrossbow.isCharged(activeStack)) {
@@ -280,7 +292,9 @@ public final class FFDClientSwimmingHooks {
 
     public static void applyPlayerRotations(AbstractClientPlayer player, float partialTicks) {
         if (player == null
-                || player.isElytraFlying()) {
+                || FFDGameplayHooks.shouldUseElytraPose(player)
+                || FFDMoBendsCompat.hasMutatedPlayerModel(player)
+                && !FFDMoBendsCompat.hasBodyPose(player)) {
             return;
         }
         if (FFDRiptide.isActive(player)) {
@@ -306,6 +320,10 @@ public final class FFDClientSwimmingHooks {
             return eyeHeight;
         }
         EntityPlayer player = (EntityPlayer) entity;
+        if (FFDWingsCompat.hasFlightPose(player)) {
+            CAMERAS.remove(player);
+            return eyeHeight;
+        }
         CameraState state = CAMERAS.computeIfAbsent(player,
                 key -> new CameraState(player.ticksExisted, eyeHeight));
         int elapsed = Math.max(0, player.ticksExisted - state.lastTick);
@@ -333,6 +351,10 @@ public final class FFDClientSwimmingHooks {
     }
 
     private static float getSwimAnimation(EntityPlayer player, float partialTicks) {
+        if (FFDWingsCompat.hasFlightPose(player)) {
+            ANIMATIONS.remove(player);
+            return 0.0F;
+        }
         AnimationState state = ANIMATIONS.computeIfAbsent(player,
                 key -> new AnimationState(player.ticksExisted));
         int elapsed = Math.max(0, player.ticksExisted - state.lastTick);

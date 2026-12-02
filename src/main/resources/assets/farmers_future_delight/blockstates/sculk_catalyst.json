@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "bloom=false": {
+      "model": "farmers_future_delight:sculk_catalyst"
+    },
+    "bloom=true": {
+      "model": "farmers_future_delight:sculk_catalyst_bloom"
+    }
+  }
+}

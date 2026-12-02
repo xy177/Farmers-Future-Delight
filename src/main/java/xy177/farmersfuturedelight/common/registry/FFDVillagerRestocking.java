@@ -36,13 +36,19 @@ public final class FFDVillagerRestocking {
         NBTTagCompound state = state(villager);
         state.setBoolean("enabled", true);
         if (!state.hasKey("level", 99)) state.setInteger("level", 1);
+        MerchantRecipeList recipes = currentOffers(villager);
+        if (recipes != null && !recipes.isEmpty() && FFDModernVillagerTrades.canManage(villager)
+                && !state.hasKey("generatedLevel", 99)) {
+            state.setInteger("generatedLevel", getLevel(villager));
+            state.setString("profileKey", FFDTradeConfiguration.getVillagerProfileKey(villager));
+        }
         villager.getEntityData().setTag(STATE_TAG, state);
-        wrapOffers(villager, currentOffers(villager));
+        wrapOffers(villager, recipes);
     }
 
     public static boolean isManaged(EntityVillager villager) {
         if (!FFDConfig.modernVillagerSystem || !supportsOffers(villager)) return false;
-        if (!state(villager).getBoolean("enabled") && !FFDModernVillagerTrades.canManage(villager)) {
+        if (!state(villager).getBoolean("enabled")) {
             enable(villager);
         }
         return state(villager).getBoolean("enabled");
@@ -80,12 +86,6 @@ public final class FFDVillagerRestocking {
     @Nullable
     public static MerchantRecipeList wrapOffers(EntityVillager villager, @Nullable MerchantRecipeList recipes) {
         if (!FFDConfig.modernVillagerSystem) return recipes;
-        if (recipes != null && !recipes.isEmpty() && supportsOffers(villager)
-                && !FFDModernVillagerTrades.canManage(villager) && !state(villager).getBoolean("enabled")) {
-            NBTTagCompound state = state(villager);
-            state.setBoolean("enabled", true);
-            villager.getEntityData().setTag(STATE_TAG, state);
-        }
         if (recipes == null || !isManaged(villager)) return recipes;
         MerchantRecipeList stored = currentOffers(villager);
         Map<MerchantRecipe, MerchantRecipe> replacements = new IdentityHashMap<>();

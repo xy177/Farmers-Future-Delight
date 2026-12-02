@@ -3,14 +3,19 @@ package xy177.farmersfuturedelight.common.worldgen;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.BitSet;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.BiFunction;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.BlockLiquid;
@@ -26,11 +31,14 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
+import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
 import xy177.farmersfuturedelight.common.block.BlockPointedDripstone;
+import xy177.farmersfuturedelight.common.block.BlockSculkVein;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.vibration.SculkSpread;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeGeneration;
@@ -44,6 +52,8 @@ public final class WorldGenVerticalCaveBiomes {
             Boolean.getBoolean("ffd.worldgen.traceLargeDripstone");
     private static final EnumFacing[] DIRECTIONS = EnumFacing.values();
     private static final EnumFacing[] LICHEN_DIRECTIONS = createLichenDirections();
+    private static final EnumFacing[] SCULK_VEIN_DIRECTIONS = {EnumFacing.UP, EnumFacing.DOWN,
+            EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST};
     private static final int MIN_Y = FFDModernWorldgenData.MIN_Y;
     private static final int MAX_Y = FFDModernWorldgenData.MIN_Y
             + FFDModernWorldgenData.HEIGHT - 1;
@@ -52,6 +62,11 @@ public final class WorldGenVerticalCaveBiomes {
     private static final int LARGE_DRIPSTONE_HORIZONTAL_REACH = 16;
     private static final int DRIPSTONE_CLUSTER_HORIZONTAL_REACH = 8;
     private static final int POINTED_DRIPSTONE_HORIZONTAL_REACH = 13;
+    private static final int SCULK_PATCH_CURSOR_COUNT = 10;
+    private static final int SCULK_PATCH_CHARGE = 32;
+    private static final int SCULK_PATCH_ATTEMPTS = 64;
+    private static final int SCULK_PATCH_RADIUS = 12;
+    private static final int SCULK_FEATURE_REACH = SCULK_PATCH_RADIUS + 3;
 
     private static final int LOCAL_MODIFICATIONS_STEP = 2;
     private static final int UNDERGROUND_DECORATION_STEP = 7;
@@ -126,6 +141,552 @@ public final class WorldGenVerticalCaveBiomes {
                                    FFDVerticalBiomeData biomes, Access access) {
         FFDVerticalBiomeGeneration.generate(this, worldSeed, chunkX, chunkZ,
                 biomes, access, Stage.VEGETATION);
+    }
+
+    public void generateDeepDarkSculk(int chunkX, int chunkZ, Access access,
+                                     BiFunction<Integer, Integer, Random> sourceRandom) {
+        int sourceRadius = sourceChunkRadius(SCULK_FEATURE_REACH + 1);
+        int minX = (chunkX << 4) - 1;
+        int minZ = (chunkZ << 4) - 1;
+        SculkPlanningAccess planning = null;
+        Long2ObjectOpenHashMap<IBlockState> placements = null;
+        for (int sourceX = chunkX - sourceRadius; sourceX <= chunkX + sourceRadius; sourceX++) {
+            for (int sourceZ = chunkZ - sourceRadius; sourceZ <= chunkZ + sourceRadius; sourceZ++) {
+                if (!access.containsPlanningBiome(sourceX, sourceZ, FFDVerticalBiome.DEEP_DARK)) continue;
+                if (planning == null) {
+                    planning = new SculkPlanningAccess(access);
+                    placements = new Long2ObjectOpenHashMap<>();
+                }
+                placeSculkFeatures(sourceX, sourceZ, planning, sourceRandom.apply(sourceX, sourceZ));
+                for (Long2ObjectMap.Entry<IBlockState> change : planning.changes.long2ObjectEntrySet()) {
+                    IBlockState state = change.getValue();
+                    if (isPlantSpace(state)) continue;
+                    long key = change.getLongKey();
+                    BlockPos pos = BlockPos.fromLong(key);
+                    if (pos.getX() < minX || pos.getX() > minX + 17
+                            || pos.getZ() < minZ || pos.getZ() > minZ + 17) continue;
+                    IBlockState previous = placements.get(key);
+                    if (previous == null) {
+                        placements.put(key, state);
+                    } else if (previous.getBlock() instanceof BlockSculkVein) {
+                        int mask = BlockSculkVein.mask(state);
+                        placements.put(key, mask == 0 ? state : BlockSculkVein.stateFor(
+                                BlockSculkVein.mask(previous) | mask, false));
+                    }
+                }
+                planning.changes.clear();
+            }
+        }
+        if (placements != null) applySculkPlacements(access, placements);
+    }
+
+    private void applySculkPlacements(Access access, Long2ObjectOpenHashMap<IBlockState> placements) {
+        for (Long2ObjectMap.Entry<IBlockState> entry : placements.long2ObjectEntrySet()) {
+            if (entry.getValue().getBlock() != FFDBlocks.SCULK) continue;
+            BlockPos pos = BlockPos.fromLong(entry.getLongKey());
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            if (access.isTargetChunk(x, z) && isSculkSubstrate(access.getState(x, y, z))) {
+                access.setState(x, y, z, entry.getValue());
+            }
+        }
+        for (Long2ObjectMap.Entry<IBlockState> entry : placements.long2ObjectEntrySet()) {
+            IBlockState state = entry.getValue();
+            Block block = state.getBlock();
+            if (block == FFDBlocks.SCULK) continue;
+            BlockPos pos = BlockPos.fromLong(entry.getLongKey());
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            if (!access.isTargetChunk(x, z)) continue;
+            IBlockState existing = access.getState(x, y, z);
+            boolean sourceWater = isSourceWater(existing);
+            boolean wet = sourceWater || WaterloggedBlockApi.isWaterlogged(existing);
+            if (block instanceof BlockSculkVein) {
+                if (!canSpreadSculkVeinInto(existing)) continue;
+                int mask = BlockSculkVein.mask(state);
+                int faces = BlockSculkVein.mask(existing);
+                for (EnumFacing face : DIRECTIONS) {
+                    if ((mask & BlockSculkVein.bit(face)) == 0) continue;
+                    BlockPos support = pos.offset(face);
+                    int sx = support.getX(), sy = support.getY(), sz = support.getZ();
+                    IBlockState neighbor = access.isTargetChunk(sx, sz) ? null : placements.get(support.toLong());
+                    Block supportBlock = (neighbor == null ? access.getState(sx, sy, sz) : neighbor).getBlock();
+                    if (supportBlock != FFDBlocks.SCULK && supportBlock != FFDBlocks.SCULK_CATALYST
+                            && supportBlock != Blocks.PISTON_EXTENSION
+                            && access.getFaceShape(sx, sy, sz, face.getOpposite()) == BlockFaceShape.SOLID) {
+                        faces |= BlockSculkVein.bit(face);
+                    }
+                }
+                if (faces == BlockSculkVein.mask(existing)) continue;
+                state = BlockSculkVein.stateFor(faces, wet);
+            } else {
+                if (!canSculkVeinOccupy(existing)) continue;
+                if (block == FFDBlocks.SCULK_CATALYST) {
+                    if (access.getFaceShape(x, y - 1, z, EnumFacing.UP) != BlockFaceShape.SOLID) continue;
+                } else {
+                    if (access.getState(x, y - 1, z).getBlock() != FFDBlocks.SCULK) continue;
+                    state = state.withProperty(WaterloggedBlockApi.UNIVERSAL_WATERLOGGED, wet);
+                }
+            }
+            access.setState(x, y, z, state);
+            if (sourceWater && block != FFDBlocks.SCULK_CATALYST) access.markFluidUpdate(x, y, z);
+        }
+    }
+
+    private void placeSculkFeatures(int chunkX, int chunkZ, SculkPlanningAccess access, Random random) {
+        int startX = chunkX << 4;
+        int startZ = chunkZ << 4;
+        Random veinRandom = new Random(random.nextLong());
+        Random patchRandom = new Random(random.nextLong());
+        int veinAttempts = between(veinRandom, 204, 250);
+        for (int attempt = 0; attempt < veinAttempts; attempt++) {
+            int targetX = startX + veinRandom.nextInt(16);
+            int targetZ = startZ + veinRandom.nextInt(16);
+            int targetY = sampleFeatureY(veinRandom);
+            if (access.getBiome(targetX, targetY, targetZ) == FFDVerticalBiome.DEEP_DARK
+                    && isPlantSpace(access.getState(targetX, targetY, targetZ))) {
+                placeSculkVeinFeature(access, targetX, targetY, targetZ, veinRandom);
+            }
+        }
+
+        for (int attempt = 0; attempt < 256; attempt++) {
+            int originX = startX + patchRandom.nextInt(16);
+            int originZ = startZ + patchRandom.nextInt(16);
+            int originY = sampleFeatureY(patchRandom);
+            seedSculkPatch(access, originX, originY, originZ, patchRandom);
+        }
+    }
+
+    private void placeSculkVeinFeature(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
+        EnumFacing[] searchDirections = SCULK_VEIN_DIRECTIONS.clone();
+        shuffle(searchDirections, searchDirections.length, random);
+        if (attachSculkVein(access, originX, originY, originZ, searchDirections, random)) return;
+
+        for (EnumFacing search : searchDirections) {
+            EnumFacing[] placementDirections = shuffledDirectionsExcept(search.getOpposite(), random);
+            int targetX = originX + search.getFrontOffsetX();
+            int targetY = originY + search.getFrontOffsetY();
+            int targetZ = originZ + search.getFrontOffsetZ();
+            if (attachSculkVein(access, targetX, targetY, targetZ, placementDirections, random)) return;
+        }
+    }
+
+    private boolean attachSculkVein(SculkPlanningAccess access, int blockX, int blockY, int blockZ,
+                                   EnumFacing[] directions, Random random) {
+        if (!validY(blockY)) return false;
+        IBlockState existing = access.getState(blockX, blockY, blockZ);
+        if (!canSculkVeinOccupy(existing)) return false;
+        for (EnumFacing face : directions) {
+            if (!isSculkVeinSupport(access.getState(blockX + face.getFrontOffsetX(),
+                    blockY + face.getFrontOffsetY(), blockZ + face.getFrontOffsetZ()))) continue;
+            if (!addSculkVeinFace(access, blockX, blockY, blockZ, face, existing)) return false;
+            if (random.nextFloat() < 1.0F) {
+                int faces = BlockSculkVein.mask(access.getState(blockX, blockY, blockZ));
+                EnumFacing[] spreadDirections = DIRECTIONS.clone();
+                shuffle(spreadDirections, spreadDirections.length, random);
+                for (EnumFacing direction : spreadDirections) {
+                    if (spreadSculkVein(access, blockX, blockY, blockZ, face, direction, faces)) break;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void spreadSculkVeins(SculkPlanningAccess access, int blockX, int blockY, int blockZ, int sourceFaces) {
+        for (EnumFacing startingFace : DIRECTIONS) {
+            if (sourceFaces >= 0 && (sourceFaces & BlockSculkVein.bit(startingFace)) == 0) continue;
+            for (EnumFacing direction : DIRECTIONS) {
+                spreadSculkVein(access, blockX, blockY, blockZ, startingFace, direction, sourceFaces);
+            }
+        }
+    }
+
+    private boolean spreadSculkVein(SculkPlanningAccess access, int blockX, int blockY, int blockZ,
+                                    EnumFacing startingFace, EnumFacing direction, int sourceFaces) {
+        if (direction.getAxis() == startingFace.getAxis()
+                || sourceFaces >= 0 && (sourceFaces & BlockSculkVein.bit(direction)) != 0) return false;
+        if (spreadSculkVeinFace(access, blockX, blockY, blockZ, direction, blockX, blockY, blockZ)) return true;
+
+        int neighborX = blockX + direction.getFrontOffsetX();
+        int neighborY = blockY + direction.getFrontOffsetY();
+        int neighborZ = blockZ + direction.getFrontOffsetZ();
+        return spreadSculkVeinFace(access, blockX, blockY, blockZ, startingFace, neighborX, neighborY, neighborZ)
+                || spreadSculkVeinFace(access, blockX, blockY, blockZ, direction.getOpposite(),
+                neighborX + startingFace.getFrontOffsetX(), neighborY + startingFace.getFrontOffsetY(),
+                neighborZ + startingFace.getFrontOffsetZ());
+    }
+
+    private boolean spreadSculkVeinFace(SculkPlanningAccess access, int sourceX, int sourceY, int sourceZ,
+                                        EnumFacing face, int blockX, int blockY, int blockZ) {
+        if (!validY(blockY)) return false;
+        IBlockState existing = access.getState(blockX, blockY, blockZ);
+        if (!canSpreadSculkVeinInto(existing)) return false;
+        Block support = access.getState(blockX + face.getFrontOffsetX(), blockY + face.getFrontOffsetY(),
+                blockZ + face.getFrontOffsetZ()).getBlock();
+        if (support == FFDBlocks.SCULK || support == FFDBlocks.SCULK_CATALYST
+                || support == Blocks.PISTON_EXTENSION) return false;
+        if (Math.abs(sourceX - blockX) + Math.abs(sourceY - blockY) + Math.abs(sourceZ - blockZ) == 2) {
+            int obstructionX = sourceX - face.getFrontOffsetX();
+            int obstructionY = sourceY - face.getFrontOffsetY();
+            int obstructionZ = sourceZ - face.getFrontOffsetZ();
+            if (access.isSolid(obstructionX, obstructionY, obstructionZ)) {
+                return false;
+            }
+        }
+        return addSculkVeinFace(access, blockX, blockY, blockZ, face, existing);
+    }
+
+    private static EnumFacing[] shuffledDirectionsExcept(EnumFacing excluded, Random random) {
+        EnumFacing[] directions = new EnumFacing[SCULK_VEIN_DIRECTIONS.length - 1];
+        int index = 0;
+        for (EnumFacing direction : SCULK_VEIN_DIRECTIONS) {
+            if (direction != excluded) directions[index++] = direction;
+        }
+        shuffle(directions, directions.length, random);
+        return directions;
+    }
+
+    private boolean addSculkVeinFace(SculkPlanningAccess access, int blockX, int blockY, int blockZ,
+                                    EnumFacing face, IBlockState existing) {
+        int faces = BlockSculkVein.mask(existing);
+        int nextFace = BlockSculkVein.bit(face);
+        int supportX = blockX + face.getFrontOffsetX();
+        int supportY = blockY + face.getFrontOffsetY();
+        int supportZ = blockZ + face.getFrontOffsetZ();
+        if ((faces & nextFace) != 0
+                || !access.isSolid(supportX, supportY, supportZ)) return false;
+
+        access.setState(blockX, blockY, blockZ, BlockSculkVein.stateFor(faces | nextFace,
+                isSourceWater(existing) || WaterloggedBlockApi.isWaterlogged(existing)));
+        return true;
+    }
+
+    private static boolean canSculkVeinOccupy(IBlockState state) {
+        return isPlantSpace(state) || state.getBlock() instanceof BlockSculkVein;
+    }
+
+    private static boolean canSpreadSculkVeinInto(IBlockState state) {
+        Material material = state.getMaterial();
+        return canSculkVeinOccupy(state) || material.isReplaceable() && !material.isLiquid()
+                && material != Material.FIRE && !WaterloggedBlockApi.isWaterlogged(state);
+    }
+
+    private void seedSculkPatch(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
+        if (access.getBiome(originX, originY, originZ) != FFDVerticalBiome.DEEP_DARK) return;
+        if (!canSpreadSculkFrom(access, originX, originY, originZ)) return;
+
+        List<SculkWorldgenCursor> cursors = new ArrayList<>(SCULK_PATCH_CURSOR_COUNT);
+        for (int index = 0; index < SCULK_PATCH_CURSOR_COUNT; index++) {
+            cursors.add(new SculkWorldgenCursor(originX, originY, originZ, SCULK_PATCH_CHARGE));
+        }
+        for (int attempt = 0; attempt < SCULK_PATCH_ATTEMPTS && !cursors.isEmpty(); attempt++) {
+            Iterator<SculkWorldgenCursor> iterator = cursors.iterator();
+            while (iterator.hasNext()) {
+                SculkWorldgenCursor cursor = iterator.next();
+                cursor.update(access, originX, originY, originZ, random);
+                if (cursor.charge <= 0) iterator.remove();
+            }
+        }
+        placeSculkCatalyst(access, originX, originY, originZ, random);
+    }
+
+    private void placeSculkCatalyst(SculkPlanningAccess access, int x, int y, int z, Random random) {
+        if (random.nextFloat() < 0.5F && validY(y) && validY(y - 1)
+                && access.isSolid(x, y - 1, z)) {
+            access.setState(x, y, z, FFDBlocks.SCULK_CATALYST.getDefaultState());
+        }
+    }
+
+    private boolean canSpreadSculkFrom(SculkPlanningAccess access, int x, int y, int z) {
+        IBlockState state = access.getState(x, y, z);
+        if (isSculkBehavior(state)) return true;
+        if (!isPlantSpace(state)) return false;
+        for (EnumFacing direction : DIRECTIONS) {
+            int supportX = x + direction.getFrontOffsetX();
+            int supportY = y + direction.getFrontOffsetY();
+            int supportZ = z + direction.getFrontOffsetZ();
+            if (access.isSolid(supportX, supportY, supportZ)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isSculkBehavior(IBlockState state) {
+        Block block = state.getBlock();
+        return block == FFDBlocks.SCULK || block instanceof BlockSculkVein;
+    }
+
+    private static BlockPos[] sculkMovementOffsets() {
+        List<BlockPos> offsets = new ArrayList<>(18);
+        for (int z = -1; z <= 1; z++) {
+            for (int y = -1; y <= 1; y++) {
+                for (int x = -1; x <= 1; x++) {
+                    int distance = Math.abs(x) + Math.abs(y) + Math.abs(z);
+                    if (distance == 1 || distance == 2) offsets.add(new BlockPos(x, y, z));
+                }
+            }
+        }
+        return offsets.toArray(new BlockPos[0]);
+    }
+
+    private static final BlockPos[] SCULK_MOVEMENT_OFFSETS = sculkMovementOffsets();
+
+    private static final class SculkPlanningAccess {
+        private final Access terrain;
+        private final Long2ObjectOpenHashMap<IBlockState> changes = new Long2ObjectOpenHashMap<>();
+        private final Long2ObjectOpenHashMap<IBlockState> base = new Long2ObjectOpenHashMap<>();
+        private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        private SculkPlanningAccess(Access terrain) {
+            this.terrain = terrain;
+        }
+
+        private IBlockState getState(int x, int y, int z) {
+            if (!validY(y)) return Blocks.AIR.getDefaultState();
+            long key = pos.setPos(x, y, z).toLong();
+            IBlockState state = changes.get(key);
+            if (state == null) {
+                state = base.get(key);
+                if (state == null) {
+                    state = terrain.getPlanningState(x, y, z);
+                    base.put(key, state);
+                }
+            }
+            return state;
+        }
+
+        private boolean isSolid(int x, int y, int z) {
+            return getState(x, y, z).isFullCube();
+        }
+
+        private FFDVerticalBiome getBiome(int x, int y, int z) {
+            return terrain.getBiome(x, y, z);
+        }
+
+        private void setState(int x, int y, int z, IBlockState state) {
+            changes.put(pos.setPos(x, y, z).toLong(), state);
+        }
+    }
+
+    private final class SculkWorldgenCursor {
+        private int x;
+        private int y;
+        private int z;
+        private int charge;
+        private int delay;
+        private int previousFaces = -1;
+
+        private SculkWorldgenCursor(int x, int y, int z, int charge) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.charge = charge;
+        }
+
+        private void update(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
+            if (charge <= 0) return;
+            if (delay > 0) {
+                delay--;
+                return;
+            }
+
+            IBlockState state = access.getState(x, y, z);
+            if (state.getBlock() instanceof BlockSculkVein) {
+                spreadSculkVeins(access, x, y, z, BlockSculkVein.mask(state));
+            } else if (state.getBlock() == FFDBlocks.SCULK || previousFaces == 0) {
+                spreadSculkVeins(access, x, y, z, -1);
+            } else if (isPlantSpace(state)) {
+                for (EnumFacing face : DIRECTIONS) {
+                    if (previousFaces < 0) {
+                        spreadSculkVeinFace(access, x, y, z, face, x, y, z);
+                    } else if ((previousFaces & BlockSculkVein.bit(face)) != 0) {
+                        addSculkVeinFace(access, x, y, z, face, access.getState(x, y, z));
+                    }
+                }
+            }
+
+            state = access.getState(x, y, z);
+            if (state.getBlock() instanceof BlockSculkVein) {
+                if (replaceSculkSubstrate(access, x, y, z, BlockSculkVein.mask(state), random)) charge--;
+                else if (random.nextInt(5) == 0) charge /= 2;
+            } else if (state.getBlock() == FFDBlocks.SCULK) {
+                useSculkCharge(access, originX, originY, originZ, random);
+            }
+            if (charge <= 0) {
+                dischargeSculkVein(access, x, y, z);
+                return;
+            }
+
+            BlockPos target = movementTarget(access, originX, originZ, random);
+            if (target == null) {
+                dischargeSculkVein(access, x, y, z);
+                charge = 0;
+                return;
+            }
+            dischargeSculkVein(access, x, y, z);
+            x = target.getX();
+            y = target.getY();
+            z = target.getZ();
+            previousFaces = BlockSculkVein.mask(access.getState(x, y, z));
+            delay = 1;
+        }
+
+        private boolean replaceSculkSubstrate(SculkPlanningAccess access, int veinX, int veinY, int veinZ,
+                                                int faces, Random random) {
+            EnumFacing[] supportFaces = DIRECTIONS.clone();
+            shuffle(supportFaces, supportFaces.length, random);
+            for (EnumFacing face : supportFaces) {
+                if ((faces & BlockSculkVein.bit(face)) == 0) continue;
+                int supportX = veinX + face.getFrontOffsetX();
+                int supportY = veinY + face.getFrontOffsetY();
+                int supportZ = veinZ + face.getFrontOffsetZ();
+                if (!validY(supportY)
+                        || !isSculkSubstrate(access.getState(supportX, supportY, supportZ))) continue;
+                access.setState(supportX, supportY, supportZ, FFDBlocks.SCULK.getDefaultState());
+                spreadSculkVeins(access, supportX, supportY, supportZ, -1);
+                for (EnumFacing adjacent : DIRECTIONS) {
+                    if (adjacent != face.getOpposite()) {
+                        dischargeSculkVein(access, supportX + adjacent.getFrontOffsetX(),
+                                supportY + adjacent.getFrontOffsetY(), supportZ + adjacent.getFrontOffsetZ());
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
+        private void useSculkCharge(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
+            if (random.nextInt(5) != 0) return;
+            int dx = x - originX;
+            int dy = y - originY;
+            int dz = z - originZ;
+            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (distance < 1.0D || !canPlaceSculkGrowth(access, x, y, z)) {
+                if (random.nextInt(10) != 0) return;
+                if (distance < 1.0D) {
+                    charge--;
+                } else {
+                    double falloff = (distance - 1.0D) / 23.0D;
+                    double factor = Math.min(1.0D, falloff * falloff);
+                    charge -= Math.max(1, (int) (charge * factor * 0.5D));
+                }
+                return;
+            }
+            if (random.nextInt(50) < charge) {
+                int growthY = y + 1;
+                if (!validY(growthY)) {
+                    charge = Math.max(0, charge - 50);
+                    return;
+                }
+                IBlockState above = access.getState(x, growthY, z);
+                boolean waterlogged = isSourceWater(above);
+                IBlockState growth = SculkSpread.growth(random, true, waterlogged);
+                access.setState(x, growthY, z, growth);
+            }
+            charge = Math.max(0, charge - 50);
+        }
+
+        private boolean canPlaceSculkGrowth(SculkPlanningAccess access, int blockX, int blockY, int blockZ) {
+            if (!isPlantSpace(access.getState(blockX, blockY + 1, blockZ))) return false;
+            int inhibitors = 0;
+            for (int xOffset = -4; xOffset <= 4; xOffset++) {
+                for (int yOffset = 0; yOffset <= 2; yOffset++) {
+                    for (int zOffset = -4; zOffset <= 4; zOffset++) {
+                        Block block = access.getState(blockX + xOffset, blockY + yOffset, blockZ + zOffset).getBlock();
+                        if (block == FFDBlocks.SCULK_SENSOR || block == FFDBlocks.SCULK_SHRIEKER) {
+                            if (++inhibitors > 2) return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        private BlockPos movementTarget(SculkPlanningAccess access, int originX, int originZ, Random random) {
+            List<BlockPos> offsets = new ArrayList<>(SCULK_MOVEMENT_OFFSETS.length);
+            Collections.addAll(offsets, SCULK_MOVEMENT_OFFSETS);
+            Collections.shuffle(offsets, random);
+            BlockPos result = null;
+            for (BlockPos offset : offsets) {
+                int targetX = x + offset.getX();
+                int targetY = y + offset.getY();
+                int targetZ = z + offset.getZ();
+                int dx = targetX - originX;
+                int dz = targetZ - originZ;
+                if (!validY(targetY)
+                        || dx * dx + dz * dz > SCULK_PATCH_RADIUS * SCULK_PATCH_RADIUS
+                        || !isSculkBehavior(access.getState(targetX, targetY, targetZ))
+                        || !movementUnobstructed(access, x, y, z, offset)) continue;
+                result = new BlockPos(targetX, targetY, targetZ);
+                if (hasSculkSubstrateAccess(access, result)) break;
+            }
+            return result;
+        }
+    }
+
+    private static boolean movementUnobstructed(SculkPlanningAccess access, int x, int y, int z, BlockPos offset) {
+        if (Math.abs(offset.getX()) + Math.abs(offset.getY()) + Math.abs(offset.getZ()) == 1) return true;
+        EnumFacing first = offset.getX() == 0 ? null
+                : offset.getX() > 0 ? EnumFacing.EAST : EnumFacing.WEST;
+        EnumFacing second = offset.getY() == 0 ? null
+                : offset.getY() > 0 ? EnumFacing.UP : EnumFacing.DOWN;
+        EnumFacing third = offset.getZ() == 0 ? null
+                : offset.getZ() > 0 ? EnumFacing.SOUTH : EnumFacing.NORTH;
+        return isOpenMovementFace(access, x, y, z, first)
+                || isOpenMovementFace(access, x, y, z, second)
+                || isOpenMovementFace(access, x, y, z, third);
+    }
+
+    private static boolean isOpenMovementFace(SculkPlanningAccess access, int x, int y, int z, EnumFacing direction) {
+        if (direction == null) return false;
+        int targetX = x + direction.getFrontOffsetX();
+        int targetY = y + direction.getFrontOffsetY();
+        int targetZ = z + direction.getFrontOffsetZ();
+        return !access.isSolid(targetX, targetY, targetZ);
+    }
+
+    private boolean hasSculkSubstrateAccess(SculkPlanningAccess access, BlockPos pos) {
+        IBlockState state = access.getState(pos.getX(), pos.getY(), pos.getZ());
+        int faces = BlockSculkVein.mask(state);
+        for (EnumFacing face : DIRECTIONS) {
+            if ((faces & BlockSculkVein.bit(face)) == 0) continue;
+            int supportX = pos.getX() + face.getFrontOffsetX();
+            int supportY = pos.getY() + face.getFrontOffsetY();
+            int supportZ = pos.getZ() + face.getFrontOffsetZ();
+            IBlockState support = access.getState(supportX, supportY, supportZ);
+            if (isSculkVeinSupport(support) || SculkSpread.isReplaceableSubstrate(support)) return true;
+        }
+        return false;
+    }
+
+    private void dischargeSculkVein(SculkPlanningAccess access, int x, int y, int z) {
+        if (!validY(y)) return;
+        IBlockState state = access.getState(x, y, z);
+        int mask = BlockSculkVein.mask(state);
+        int remaining = mask;
+        for (EnumFacing face : DIRECTIONS) {
+            if ((remaining & BlockSculkVein.bit(face)) != 0
+                    && access.getState(x + face.getFrontOffsetX(), y + face.getFrontOffsetY(),
+                    z + face.getFrontOffsetZ()).getBlock() == FFDBlocks.SCULK) {
+                remaining &= ~BlockSculkVein.bit(face);
+            }
+        }
+        if (remaining == mask) return;
+        if (remaining == 0) {
+            boolean wet = WaterloggedBlockApi.isWaterlogged(state);
+            access.setState(x, y, z, wet ? Blocks.WATER.getDefaultState() : Blocks.AIR.getDefaultState());
+        } else {
+            access.setState(x, y, z, BlockSculkVein.stateFor(remaining, WaterloggedBlockApi.isWaterlogged(state)));
+        }
+    }
+
+    private boolean isSculkSubstrate(IBlockState state) {
+        return isSculkVeinSupport(state) || SculkSpread.isWorldgenSubstrate(state);
+    }
+
+    private boolean isSculkVeinSupport(IBlockState state) {
+        Block block = state.getBlock();
+        return SculkSpread.isNaturalStone(state) || stones.isDeepBase(state) || stones.isDripstoneBlock(state)
+                || block == FFDBlocks.DEEPSLATE || block == FFDBlocks.CALCITE || block == FFDBlocks.TUFF
+                || block == FFDBlocks.DRIPSTONE_BLOCK;
     }
 
     public void generateLushVegetation(int chunkX, int chunkZ,
@@ -1882,6 +2443,10 @@ public final class WorldGenVerticalCaveBiomes {
         boolean isTargetChunk(int x, int z);
 
         FFDVerticalBiome getBiome(int x, int y, int z);
+
+        default boolean containsPlanningBiome(int chunkX, int chunkZ, FFDVerticalBiome biome) {
+            return true;
+        }
 
         void setState(int x, int y, int z, IBlockState state);
 

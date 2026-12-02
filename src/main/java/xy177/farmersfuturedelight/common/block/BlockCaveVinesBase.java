@@ -25,8 +25,10 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
@@ -101,7 +103,9 @@ public abstract class BlockCaveVinesBase extends Block implements IGrowable {
             return false;
         }
         if (!world.isRemote) {
-            spawnAsEntity(world, pos, FFDItems.effectiveStack(FFDItems.GLOW_BERRIES));
+            ItemStack berries = FFDItems.effectiveStack(FFDItems.GLOW_BERRIES);
+            if (FFDConfig.berryHarvestToInventory) ItemHandlerHelper.giveItemToPlayer(player, berries);
+            else spawnAsEntity(world, pos, berries);
             world.setBlockState(pos, stateWithBerries(false), 2);
             world.playSound(null, pos, FFDSounds.CAVE_VINES_PICK_BERRIES,
                     SoundCategory.BLOCKS, 1.0F, 0.8F + world.rand.nextFloat() * 0.4F);

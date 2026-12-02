@@ -80,6 +80,8 @@ public class ItemGoatHorn extends Item {
             world.playSound(null, player.posX, player.posY, player.posZ,
                     FFDSounds.GOAT_HORN_SOUNDS[instrument], SoundCategory.RECORDS,
                     16.0F, 1.0F);
+            xy177.farmersfuturedelight.common.vibration.FFDVibrationEvents.emit(player,
+                    xy177.farmersfuturedelight.common.vibration.FFDVibrations.Event.INSTRUMENT_PLAY);
             player.getCooldownTracker().setCooldown(this, USE_TICKS);
             player.addStat(StatList.getObjectUseStats(this));
         }

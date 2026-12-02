@@ -29,6 +29,7 @@ public final class FFDModernItemLookup {
         map("mossy_cobblestone", new ItemStack(Blocks.MOSSY_COBBLESTONE));
         map("cobblestone_wall", new ItemStack(Blocks.COBBLESTONE_WALL));
         map("mossy_cobblestone_wall", new ItemStack(Blocks.COBBLESTONE_WALL, 1, 1));
+        map("smooth_stone_slab", new ItemStack(Blocks.STONE_SLAB, 1, 0));
         map("sandstone_slab", new ItemStack(Blocks.STONE_SLAB, 1, 1));
         map("cobblestone_slab", new ItemStack(Blocks.STONE_SLAB, 1, 3));
         map("brick_slab", new ItemStack(Blocks.STONE_SLAB, 1, 4));
@@ -104,6 +105,7 @@ public final class FFDModernItemLookup {
             map(name + "_wool", new ItemStack(Blocks.WOOL, 1, color.getMetadata()));
             map(name + "_carpet", new ItemStack(Blocks.CARPET, 1, color.getMetadata()));
             map(name + "_terracotta", new ItemStack(Blocks.STAINED_HARDENED_CLAY, 1, color.getMetadata()));
+            map(name + "_stained_glass_pane", new ItemStack(Blocks.STAINED_GLASS_PANE, 1, color.getMetadata()));
             if (color != EnumDyeColor.WHITE && color != EnumDyeColor.BLUE
                     && color != EnumDyeColor.BROWN && color != EnumDyeColor.BLACK) {
                 map(name + "_dye", new ItemStack(Items.DYE, 1, color.getDyeDamage()));
@@ -145,6 +147,7 @@ public final class FFDModernItemLookup {
         if ("dried_kelp".equals(path)) return FFDItems.effectiveStack(FFDItems.DRIED_KELP);
         if ("sweet_berries".equals(path)) return FFDItems.effectiveStack(FFDItems.SWEET_BERRIES);
         if ("glow_berries".equals(path)) return FFDItems.effectiveStack(FFDItems.GLOW_BERRIES);
+        if ("music_disc_otherside".equals(path)) return FFDItems.effectiveStack(FFDItems.MUSIC_DISC_OTHERSIDE);
         if ("raw_gold".equals(path)) return FFDItems.effectiveStack(FFDItems.RAW_GOLD);
         if ("raw_iron".equals(path)) return FFDItems.effectiveStack(FFDItems.RAW_IRON);
         if ("raw_copper".equals(path)) return FFDItems.effectiveStack(FFDItems.RAW_COPPER);

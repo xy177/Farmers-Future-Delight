@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_column",
+  "textures": {
+    "side": "farmers_future_delight:block/bamboo_block",
+    "end": "farmers_future_delight:block/bamboo_block_top"
+  }
+}

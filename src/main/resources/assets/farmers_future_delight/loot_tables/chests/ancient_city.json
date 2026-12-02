@@ -1,0 +1,134 @@
+{
+  "pools": [
+    {
+      "name": "city_supplies",
+      "rolls": {"min": 5, "max": 10},
+      "entries": [
+        {
+          "type": "item", "name": "minecraft:golden_apple", "weight": 1,
+          "functions": [
+            {"function": "minecraft:set_data", "data": 1},
+            {"function": "minecraft:set_count", "count": {"min": 1, "max": 2}}
+          ]
+        },
+        {
+          "type": "item", "name": "minecraft:stone", "entryName": "otherside", "weight": 1,
+          "functions": [{"function": "farmers_future_delight:modern_structure_item", "item": "minecraft:music_disc_otherside"}]
+        },
+        {"type": "item", "name": "minecraft:compass", "weight": 2},
+        {
+          "type": "item", "name": "minecraft:stone", "entryName": "sculk_catalyst", "weight": 2,
+          "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 1, "max": 2}},
+            {"function": "farmers_future_delight:modern_structure_item", "item": "minecraft:sculk_catalyst"}
+          ]
+        },
+        {
+          "type": "item", "name": "minecraft:diamond_hoe", "weight": 2,
+          "functions": [
+            {"function": "minecraft:set_damage", "damage": {"min": 0.8, "max": 1.0}},
+            {"function": "minecraft:enchant_with_levels", "levels": {"min": 30, "max": 50}, "treasure": true}
+          ]
+        },
+        {"type": "item", "name": "minecraft:lead", "weight": 2},
+        {"type": "item", "name": "minecraft:diamond_horse_armor", "weight": 2},
+        {
+          "type": "item", "name": "minecraft:leather", "weight": 2,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 5}}]
+        },
+        {"type": "item", "name": "minecraft:record_13", "weight": 2},
+        {"type": "item", "name": "minecraft:record_cat", "weight": 2},
+        {
+          "type": "item", "name": "minecraft:diamond_leggings", "weight": 2,
+          "functions": [{"function": "minecraft:enchant_with_levels", "levels": {"min": 30, "max": 50}, "treasure": true}]
+        },
+        {
+          "type": "item", "name": "minecraft:book", "entryName": "swift_sneak", "weight": 3,
+          "functions": [{"function": "minecraft:enchant_randomly", "enchantments": ["farmers_future_delight:swift_sneak"]}]
+        },
+        {
+          "type": "item", "name": "minecraft:stone", "entryName": "sculk", "weight": 3,
+          "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 4, "max": 10}},
+            {"function": "farmers_future_delight:modern_structure_item", "item": "minecraft:sculk"}
+          ]
+        },
+        {
+          "type": "item", "name": "minecraft:stone", "entryName": "sculk_sensor", "weight": 3,
+          "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 1, "max": 3}},
+            {"function": "farmers_future_delight:modern_structure_item", "item": "minecraft:sculk_sensor"}
+          ]
+        },
+        {
+          "type": "item", "name": "minecraft:stone", "entryName": "candle", "weight": 3,
+          "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 1, "max": 4}},
+            {"function": "farmers_future_delight:modern_structure_item", "item": "minecraft:candle"}
+          ]
+        },
+        {
+          "type": "item", "name": "minecraft:stone", "entryName": "amethyst_shard", "weight": 3,
+          "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 1, "max": 15}},
+            {"function": "farmers_future_delight:modern_structure_item", "item": "minecraft:amethyst_shard"}
+          ]
+        },
+        {
+          "type": "item", "name": "minecraft:experience_bottle", "weight": 3,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 3}}]
+        },
+        {
+          "type": "item", "name": "minecraft:stone", "entryName": "glow_berries", "weight": 3,
+          "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 1, "max": 15}},
+            {"function": "farmers_future_delight:modern_structure_item", "item": "minecraft:glow_berries"}
+          ]
+        },
+        {
+          "type": "item", "name": "minecraft:iron_leggings", "weight": 3,
+          "functions": [{"function": "minecraft:enchant_with_levels", "levels": {"min": 20, "max": 39}, "treasure": true}]
+        },
+        {"type": "item", "name": "farmers_future_delight:chiseled_soulshale", "weight": 3},
+        {
+          "type": "item", "name": "farmers_future_delight:echo_shard", "weight": 4,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 3}}]
+        },
+        {
+          "type": "item", "name": "farmers_future_delight:disc_fragment_5", "weight": 4,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 3}}]
+        },
+        {
+          "type": "item", "name": "minecraft:potion", "weight": 5,
+          "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 1, "max": 3}},
+            {"function": "minecraft:set_nbt", "tag": "{Potion:\"minecraft:strong_regeneration\"}"}
+          ]
+        },
+        {
+          "type": "item", "name": "minecraft:book", "entryName": "enchanted_book", "weight": 5,
+          "functions": [{"function": "minecraft:enchant_randomly"}]
+        },
+        {
+          "type": "item", "name": "minecraft:book", "entryName": "plain_book", "weight": 5,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 3, "max": 10}}]
+        },
+        {
+          "type": "item", "name": "minecraft:bone", "weight": 5,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 15}}]
+        },
+        {
+          "type": "item", "name": "minecraft:stone", "entryName": "soul_torch", "weight": 5,
+          "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 1, "max": 15}},
+            {"function": "farmers_future_delight:modern_structure_item", "item": "minecraft:soul_torch"}
+          ]
+        },
+        {
+          "type": "item", "name": "minecraft:coal", "weight": 7,
+          "functions": [{"function": "minecraft:set_count", "count": {"min": 6, "max": 15}}]
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,7 @@
 package xy177.farmersfuturedelight.common.world.modern;
 
-import java.util.IdentityHashMap;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.server.management.PlayerChunkMapEntry;
@@ -22,23 +20,30 @@ import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
 
 @Mod.EventBusSubscriber(modid = "farmers_future_delight")
 public final class ModernGenerationLifecycle {
-    private static final Map<World, ModernGenerationScheduler> SCHEDULERS = new IdentityHashMap<>();
+    public interface ScheduledGenerator {
+        ModernGenerationScheduler generationScheduler();
+    }
 
     private ModernGenerationLifecycle() {
     }
 
-    public static void attach(World world, ModernGenerationScheduler scheduler) {
-        ModernGenerationScheduler previous = SCHEDULERS.put(world, scheduler);
-        if (previous != null && previous != scheduler) previous.close();
+    public static boolean isActive(World world) {
+        return schedulerFor(world) != null;
     }
 
-    public static boolean isActive(World world) {
-        return !world.isRemote && SCHEDULERS.containsKey(world);
+    public static ModernGenerationScheduler schedulerFor(World world) {
+        return world instanceof WorldServer ? schedulerFor(((WorldServer) world).getChunkProvider()) : null;
+    }
+
+    private static ModernGenerationScheduler schedulerFor(ChunkProviderServer provider) {
+        if (provider == null || !(provider.chunkGenerator instanceof ScheduledGenerator)) return null;
+        ModernGenerationScheduler scheduler = ((ScheduledGenerator) provider.chunkGenerator).generationScheduler();
+        return scheduler.isClosed() ? null : scheduler;
     }
 
     public static void beginPlayerTick(WorldServer world, List<PlayerChunkMapEntry> missing,
                                        List<PlayerChunkMapEntry> sending) {
-        ModernGenerationScheduler scheduler = SCHEDULERS.get(world);
+        ModernGenerationScheduler scheduler = schedulerFor(world);
         if (scheduler == null) {
             NetherGeneration.beginPlayerTick(world);
             return;
@@ -63,25 +68,29 @@ public final class ModernGenerationLifecycle {
     }
 
     public static Chunk providePlayerChunk(ChunkProviderServer provider, int chunkX, int chunkZ) {
-        ModernGenerationScheduler scheduler = SCHEDULERS.get(provider.world);
+        ModernGenerationScheduler scheduler = schedulerFor(provider);
         if (scheduler == null) {
             return NetherGeneration.canPreparePlayerChunk(provider.world) ? provider.provideChunk(chunkX, chunkZ)
                     : provider.getLoadedChunk(chunkX, chunkZ);
         }
-        Chunk loaded = provider.getLoadedChunk(chunkX, chunkZ);
-        if (loaded != null) return loaded;
-        if (!scheduler.canPreparePlayerChunk()) return null;
-        if (!provider.isChunkGeneratedAt(chunkX, chunkZ) && !scheduler.requestReady(chunkX, chunkZ)) return null;
-        scheduler.beginPlayerGeneration();
-        try {
-            return provider.provideChunk(chunkX, chunkZ);
-        } finally {
-            scheduler.endPlayerGeneration();
+        Chunk chunk = provider.getLoadedChunk(chunkX, chunkZ);
+        if (chunk == null) {
+            if (!scheduler.canPreparePlayerChunk()) return null;
+            if (!provider.isChunkGeneratedAt(chunkX, chunkZ) && !scheduler.requestReady(chunkX, chunkZ)) return null;
+            scheduler.beginExplicitGeneration();
+            try {
+                chunk = provider.provideChunk(chunkX, chunkZ);
+            } finally {
+                scheduler.endExplicitGeneration();
+            }
         }
+        FFDChunkLoadProgress progress = scheduler.loadingProgress();
+        if (progress != null) progress.recordLoadedChunk(chunk);
+        return chunk;
     }
 
     public static boolean deferFluidTick(World world, BlockPos pos, Block block) {
-        if (!SCHEDULERS.containsKey(world)
+        if (!isActive(world)
                 || world.isAreaLoaded(pos.add(-1, 0, -1), pos.add(1, 0, 1))) return false;
         world.scheduleUpdate(pos, block, Math.max(1, block.tickRate(world)));
         return true;
@@ -93,7 +102,7 @@ public final class ModernGenerationLifecycle {
     }
 
     public static void requestChunk(WorldServer world, int chunkX, int chunkZ) {
-        ModernGenerationScheduler scheduler = SCHEDULERS.get(world);
+        ModernGenerationScheduler scheduler = schedulerFor(world);
         if (scheduler != null && !world.getChunkProvider().isChunkGeneratedAt(chunkX, chunkZ)) {
             scheduler.requestReady(chunkX, chunkZ);
         }
@@ -101,7 +110,7 @@ public final class ModernGenerationLifecycle {
 
     @SubscribeEvent
     public static void unload(WorldEvent.Unload event) {
-        ModernGenerationScheduler scheduler = SCHEDULERS.remove(event.getWorld());
+        ModernGenerationScheduler scheduler = schedulerFor(event.getWorld());
         if (scheduler == null) return;
         try {
             LogManager.getLogger("FFD Modern Worldgen").info("World generation statistics: {}", scheduler.statistics());

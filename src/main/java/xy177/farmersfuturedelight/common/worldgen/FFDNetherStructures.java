@@ -11,6 +11,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.structure.MapGenNetherBridge;
 import net.minecraft.world.gen.structure.MapGenStructure;
 import net.minecraft.world.gen.structure.StructureStart;
@@ -24,9 +25,11 @@ import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
+import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDNetherStructures {
+    public static final String BASTION_NAME = "FFDBastionRemnant";
     private static final int SPACING = 27;
     private static final int SEPARATION = 4;
     private static final int SALT = 30084232;
@@ -44,14 +47,14 @@ public final class FFDNetherStructures {
 
     public static boolean isLootTable(ResourceLocation id) { return LOOT_TABLES.contains(id); }
 
-    private static boolean bastionsEnabled() {
+    public static boolean bastionsEnabled() {
         return FFDConfig.bastionRemnantMode != FFDConfig.FeatureMode.DISABLED
                 && FFDItems.effectiveBlockState(FFDBlocks.BLACKSTONE) != null
                 && FFDItems.effectiveBlockState(FFDBlocks.BASALT) != null;
     }
 
     public static boolean generatesBastions(World world) {
-        return world instanceof WorldServer && NetherGeneration.isModern(world) && bastionsEnabled()
+        return world instanceof WorldServer && (NetherGeneration.isModern(world) || NetherApiCompat.isWorld(world)) && bastionsEnabled()
                 && world.getWorldInfo().isMapFeaturesEnabled();
     }
 
@@ -72,10 +75,16 @@ public final class FFDNetherStructures {
     }
 
     private static boolean bastionBiome(World world, int chunkX, int chunkZ) {
-        return NetherGeneration.source(world).get(chunkX * 16 + 8, 33, chunkZ * 16 + 8) != FFDVerticalBiome.BASALT_DELTAS;
+        if (NetherGeneration.isModern(world)) {
+            return NetherGeneration.source(world).get(chunkX * 16 + 8, 33, chunkZ * 16 + 8) != FFDVerticalBiome.BASALT_DELTAS;
+        }
+        Biome biome = world.getBiomeProvider().getBiome(new BlockPos(chunkX * 16 + 8, 33, chunkZ * 16 + 8));
+        return NetherApiCompat.verticalBiome(biome) != FFDVerticalBiome.BASALT_DELTAS;
     }
 
     public static MapGenNetherBridge fortress() { return new Fortress(); }
+
+    public static MapGenStructure bastion() { return new Bastion(); }
 
     public static void prepare(World world, int chunkX, int chunkZ) {
         if (bastionsEnabled()) BASTIONS.computeIfAbsent(world, ignored -> new Bastion()).generate(world, chunkX, chunkZ, null);
@@ -87,17 +96,24 @@ public final class FFDNetherStructures {
     }
 
     public static boolean isBastion(String name) {
-        return "Bastion_Remnant".equals(name) || "FFDBastionRemnant".equals(name)
+        return "Bastion_Remnant".equals(name) || BASTION_NAME.equals(name)
                 || "bastion_remnant".equals(name) || "farmers_future_delight:bastion_remnant".equals(name);
     }
 
     @Nullable public static BlockPos locate(World world, BlockPos pos, boolean unexplored) {
         if (!generatesBastions(world)) return null;
+        if (NetherApiCompat.isWorld(world)) {
+            return ((WorldServer) world).getChunkProvider().chunkGenerator
+                    .getNearestStructurePos(world, BASTION_NAME, pos, unexplored);
+        }
         return BASTIONS.computeIfAbsent(world, ignored -> new Bastion()).getNearestStructurePos(world, pos, unexplored);
     }
 
     public static boolean inside(World world, BlockPos pos) {
         if (!generatesBastions(world)) return false;
+        if (NetherApiCompat.isWorld(world)) {
+            return ((WorldServer) world).getChunkProvider().chunkGenerator.isInsideStructure(world, BASTION_NAME, pos);
+        }
         Bastion bastion = BASTIONS.computeIfAbsent(world, ignored -> new Bastion());
         bastion.generate(world, pos.getX() >> 4, pos.getZ() >> 4, null);
         return bastion.isInsideStructure(pos);
@@ -118,7 +134,7 @@ public final class FFDNetherStructures {
     }
 
     private static final class Bastion extends MapGenStructure {
-        @Override public String getStructureName() { return "FFDBastionRemnant"; }
+        @Override public String getStructureName() { return BASTION_NAME; }
         @Override protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
             return candidate(world, chunkX, chunkZ) && firstChoice(world, chunkX, chunkZ) >= 2 && bastionBiome(world, chunkX, chunkZ);
         }
@@ -132,3 +148,4 @@ public final class FFDNetherStructures {
         }
     }
 }
+

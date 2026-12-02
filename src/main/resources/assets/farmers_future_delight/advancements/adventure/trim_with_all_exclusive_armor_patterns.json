@@ -1,0 +1,94 @@
+{
+  "parent": "farmers_future_delight:adventure/trim_with_any_armor_pattern",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.adventure.trim_with_all_exclusive_armor_patterns.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "item": "farmers_future_delight:silence_armor_trim_smithing_template"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.adventure.trim_with_all_exclusive_armor_patterns.title"
+    }
+  },
+  "criteria": {
+    "armor_trimmed_minecraft:rib_armor_trim_smithing_template_smithing_trim": {
+      "trigger": "farmers_future_delight:smithing_recipe_crafted",
+      "conditions": {
+        "value": "farmers_future_delight:rib_armor_trim_smithing_template_smithing_trim"
+      }
+    },
+    "armor_trimmed_minecraft:silence_armor_trim_smithing_template_smithing_trim": {
+      "trigger": "farmers_future_delight:smithing_recipe_crafted",
+      "conditions": {
+        "value": "farmers_future_delight:silence_armor_trim_smithing_template_smithing_trim"
+      }
+    },
+    "armor_trimmed_minecraft:snout_armor_trim_smithing_template_smithing_trim": {
+      "trigger": "farmers_future_delight:smithing_recipe_crafted",
+      "conditions": {
+        "value": "farmers_future_delight:snout_armor_trim_smithing_template_smithing_trim"
+      }
+    },
+    "armor_trimmed_minecraft:spire_armor_trim_smithing_template_smithing_trim": {
+      "trigger": "farmers_future_delight:smithing_recipe_crafted",
+      "conditions": {
+        "value": "farmers_future_delight:spire_armor_trim_smithing_template_smithing_trim"
+      }
+    },
+    "armor_trimmed_minecraft:tide_armor_trim_smithing_template_smithing_trim": {
+      "trigger": "farmers_future_delight:smithing_recipe_crafted",
+      "conditions": {
+        "value": "farmers_future_delight:tide_armor_trim_smithing_template_smithing_trim"
+      }
+    },
+    "armor_trimmed_minecraft:vex_armor_trim_smithing_template_smithing_trim": {
+      "trigger": "farmers_future_delight:smithing_recipe_crafted",
+      "conditions": {
+        "value": "farmers_future_delight:vex_armor_trim_smithing_template_smithing_trim"
+      }
+    },
+    "armor_trimmed_minecraft:ward_armor_trim_smithing_template_smithing_trim": {
+      "trigger": "farmers_future_delight:smithing_recipe_crafted",
+      "conditions": {
+        "value": "farmers_future_delight:ward_armor_trim_smithing_template_smithing_trim"
+      }
+    },
+    "armor_trimmed_minecraft:wayfinder_armor_trim_smithing_template_smithing_trim": {
+      "trigger": "farmers_future_delight:smithing_recipe_crafted",
+      "conditions": {
+        "value": "farmers_future_delight:wayfinder_armor_trim_smithing_template_smithing_trim"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "armor_trimmed_minecraft:rib_armor_trim_smithing_template_smithing_trim"
+    ],
+    [
+      "armor_trimmed_minecraft:silence_armor_trim_smithing_template_smithing_trim"
+    ],
+    [
+      "armor_trimmed_minecraft:snout_armor_trim_smithing_template_smithing_trim"
+    ],
+    [
+      "armor_trimmed_minecraft:spire_armor_trim_smithing_template_smithing_trim"
+    ],
+    [
+      "armor_trimmed_minecraft:tide_armor_trim_smithing_template_smithing_trim"
+    ],
+    [
+      "armor_trimmed_minecraft:vex_armor_trim_smithing_template_smithing_trim"
+    ],
+    [
+      "armor_trimmed_minecraft:ward_armor_trim_smithing_template_smithing_trim"
+    ],
+    [
+      "armor_trimmed_minecraft:wayfinder_armor_trim_smithing_template_smithing_trim"
+    ]
+  ],
+  "rewards": {
+    "experience": 150
+  }
+}

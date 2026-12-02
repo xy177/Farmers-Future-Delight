@@ -16,6 +16,7 @@ import net.minecraftforge.registries.IForgeRegistry;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.enchantment.EnchantmentSwiftSneak;
 
 public final class FFDEnchantments {
     private static final EnumEnchantmentType TRIDENT_TYPE = EnumHelper.addEnchantmentType(
@@ -25,6 +26,7 @@ public final class FFDEnchantments {
 
     public static final Enchantment LOYALTY = new LoyaltyEnchantment();
     public static final Enchantment SOUL_SPEED = new xy177.farmersfuturedelight.common.enchantment.EnchantmentSoulSpeed();
+    public static final Enchantment SWIFT_SNEAK = new EnchantmentSwiftSneak();
     public static final Enchantment IMPALING = new ImpalingEnchantment();
     public static final Enchantment RIPTIDE = new RiptideEnchantment();
     public static final Enchantment CHANNELING = new ChannelingEnchantment();
@@ -39,6 +41,7 @@ public final class FFDEnchantments {
     }
 
     public static void register(IForgeRegistry<Enchantment> registry) {
+        registry.register(SWIFT_SNEAK);
         if (FFDCompat.isLocalEnchantmentEnabled(FFDConfig.soulSpeedMode,FFDCompat.Feature.SOUL_SPEED,SOUL_SPEED,"soul_speed")) registry.register(SOUL_SPEED);
         if (isLocalEnabled(LOYALTY)) {
             registry.register(LOYALTY);

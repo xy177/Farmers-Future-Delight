@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "can_summon=false": {
+      "model": "farmers_future_delight:sculk_shrieker"
+    },
+    "can_summon=true": {
+      "model": "farmers_future_delight:sculk_shrieker_can_summon"
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.adventure.salvage_sherd.description"
+    },
+    "icon": {
+      "item": "farmers_future_delight:brush"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.adventure.salvage_sherd.title"
+    }
+  },
+  "criteria": {
+    "desert_pyramid": {
+      "trigger": "farmers_future_delight:brush_loot",
+      "conditions": {
+        "value": "farmers_future_delight:archaeology/desert_pyramid"
+      }
+    },
+    "desert_well": {
+      "trigger": "farmers_future_delight:brush_loot",
+      "conditions": {
+        "value": "farmers_future_delight:archaeology/desert_well"
+      }
+    },
+    "has_sherd": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "type": "farmers_future_delight:pottery_sherd"
+          }
+        ]
+      }
+    },
+    "ocean_ruin_cold": {
+      "trigger": "farmers_future_delight:brush_loot",
+      "conditions": {
+        "value": "farmers_future_delight:archaeology/ocean_ruin_cold"
+      }
+    },
+    "ocean_ruin_warm": {
+      "trigger": "farmers_future_delight:brush_loot",
+      "conditions": {
+        "value": "farmers_future_delight:archaeology/ocean_ruin_warm"
+      }
+    },
+    "trail_ruins_common": {
+      "trigger": "farmers_future_delight:brush_loot",
+      "conditions": {
+        "value": "minecraft:archaeology/trail_ruins_common"
+      }
+    },
+    "trail_ruins_rare": {
+      "trigger": "farmers_future_delight:brush_loot",
+      "conditions": {
+        "value": "minecraft:archaeology/trail_ruins_rare"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "desert_pyramid",
+      "desert_well",
+      "ocean_ruin_cold",
+      "ocean_ruin_warm",
+      "trail_ruins_rare",
+      "trail_ruins_common"
+    ],
+    [
+      "has_sherd"
+    ]
+  ]
+}

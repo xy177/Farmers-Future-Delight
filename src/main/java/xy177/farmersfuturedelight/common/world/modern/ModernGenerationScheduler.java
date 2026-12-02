@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
 import xy177.farmersfuturedelight.common.worldgen.FFDModernStoneProvider;
+import xy177.farmersfuturedelight.common.worldgen.FFDStructureBeard;
 
 public final class ModernGenerationScheduler implements AutoCloseable {
     private final ModernGenerationSettings settings;
@@ -32,6 +33,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
             return size() > 4096;
         }
     };
+    private volatile FFDChunkLoadProgress loadingProgress;
     private final AtomicLong completed = new AtomicLong();
     private final AtomicLong calculationNanos = new AtomicLong();
     private final AtomicLong calculationCpuNanos = new AtomicLong();
@@ -50,7 +52,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     private int focusX;
     private int focusZ;
     private long playerDeadline = Long.MAX_VALUE;
-    private int playerPreparationDepth;
+    private int explicitGenerationDepth;
 
     public ModernGenerationScheduler(long seed, boolean skylight, FFDModernStoneProvider stones,
                                      ModernGenerationSettings settings) {
@@ -60,12 +62,26 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     public ModernGenerationScheduler(long seed, boolean skylight, FFDModernStoneProvider stones,
                                      ModernGenerationSettings settings,
                                      java.util.function.BiFunction<Integer, Integer, ModernGenerationInput> inputs) {
+        this(seed, skylight, stones, settings, inputs, false);
+    }
+
+    public static ModernGenerationScheduler deepCaves(long seed, FFDModernStoneProvider stones,
+            java.util.function.BiFunction<Integer, Integer, FFDStructureBeard> terrain) {
+        return new ModernGenerationScheduler(seed, false, stones, ModernGenerationSettings.deepCavesDefaults(),
+                (chunkX, chunkZ) -> new ModernGenerationInput(chunkX, chunkZ, net.minecraft.init.Biomes.PLAINS,
+                        terrain.apply(chunkX, chunkZ)), true);
+    }
+
+    private ModernGenerationScheduler(long seed, boolean skylight, FFDModernStoneProvider stones,
+                                     ModernGenerationSettings settings,
+                                     java.util.function.BiFunction<Integer, Integer, ModernGenerationInput> inputs,
+                                     boolean deepCaves) {
         this.seed = seed;
         this.inputs = inputs;
         this.skylight = skylight;
         this.settings = settings;
-        synchronousContext = settings.workers == 0 ? new ModernNoiseContext(seed, stones, cache) : null;
-        contexts = ThreadLocal.withInitial(() -> new ModernNoiseContext(seed, stones, cache));
+        synchronousContext = settings.workers == 0 ? new ModernNoiseContext(seed, stones, cache, deepCaves) : null;
+        contexts = ThreadLocal.withInitial(() -> new ModernNoiseContext(seed, stones, cache, deepCaves));
         if (settings.workers == 0) {
             executor = null;
         } else {
@@ -132,14 +148,14 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         return System.nanoTime() < playerDeadline;
     }
 
-    public void beginPlayerGeneration() {
+    void beginExplicitGeneration() {
         checkOwner();
-        playerPreparationDepth++;
+        explicitGenerationDepth++;
     }
 
-    public void endPlayerGeneration() {
+    void endExplicitGeneration() {
         checkOwner();
-        playerPreparationDepth--;
+        explicitGenerationDepth--;
     }
 
     public boolean requestReady(int chunkX, int chunkZ) {
@@ -180,7 +196,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
 
     public void prefetch(int chunkX, int chunkZ) {
         checkOwner();
-        if (executor == null || playerPreparationDepth != 0) return;
+        if (executor == null || explicitGenerationDepth != 0) return;
         focusX = chunkX;
         focusZ = chunkZ;
         int directionX = 0;
@@ -270,6 +286,10 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         return result;
     }
 
+    boolean isClosed() {
+        return closed;
+    }
+
     @Override
     public void close() {
         if (closed) return;
@@ -291,7 +311,18 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         return (long) chunkX << 32 ^ chunkZ & 0xffffffffL;
     }
 
+    public void setLoadingProgress(FFDChunkLoadProgress progress) {
+        loadingProgress = progress;
+    }
+
+    public FFDChunkLoadProgress loadingProgress() {
+        return loadingProgress;
+    }
+
     private Task createTask(int chunkX, int chunkZ, int priority) {
+        FFDChunkLoadProgress progress = loadingProgress;
+        int progressIndex = progress == null ? -1 : progress.index(chunkX, chunkZ);
+        if (progressIndex >= 0) progress.advance(progressIndex, FFDChunkLoadProgress.QUEUED);
         long inputStart = System.nanoTime();
         ModernGenerationInput input = inputs == null ? null : inputs.apply(chunkX, chunkZ);
         inputNanos += System.nanoTime() - inputStart;
@@ -300,9 +331,10 @@ public final class ModernGenerationScheduler implements AutoCloseable {
             long cpuStart = threadMetrics.isCurrentThreadCpuTimeSupported()
                     && threadMetrics.isThreadCpuTimeEnabled() ? threadMetrics.getCurrentThreadCpuTime() : -1L;
             ModernNoiseContext context = executor == null ? synchronousContext : contexts.get();
-            ModernProtoChunk result = ModernProtoChunk.generate(context, chunkX, chunkZ, skylight);
+            FFDStructureBeard terrain = input == null ? FFDStructureBeard.EMPTY : input.structureTerrain;
+            ModernProtoChunk result = ModernProtoChunk.generate(context, chunkX, chunkZ, skylight, terrain);
             baseNanos.addAndGet(System.nanoTime() - start);
-            if (input != null) context.finish(result, input, skylight);
+            if (input != null) context.finish(result, input, skylight, progress, progressIndex);
             calculationNanos.addAndGet(System.nanoTime() - start);
             if (cpuStart >= 0L) calculationCpuNanos.addAndGet(threadMetrics.getCurrentThreadCpuTime() - cpuStart);
             completed.incrementAndGet();

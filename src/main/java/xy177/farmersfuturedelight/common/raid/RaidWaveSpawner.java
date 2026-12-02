@@ -36,8 +36,17 @@ final class RaidWaveSpawner {
         private ObstructedSpawn() { super("Raid spawn position is obstructed"); }
     }
 
+    static final class RejectedSpawn extends IllegalStateException {
+        private RejectedSpawn(String message) { super(message); }
+    }
+
     @Nullable
     static BlockPos findPosition(RaidInstance instance, int attempts) {
+        return findPosition(instance, attempts, instance.cooldown() / 20);
+    }
+
+    @Nullable
+    static BlockPos findPosition(RaidInstance instance, int attempts, int seconds) {
         WorldServer world = instance.world();
         xy177.farmersfuturedelight.api.raid.RaidScriptRules rules = instance.definition.getScriptRules();
         if (rules != null && rules.hasGeometry()) {
@@ -54,25 +63,30 @@ final class RaidWaveSpawner {
             }
             return null;
         }
-        int seconds = instance.cooldown() / 20;
-        float distance = 0.22F * seconds - 0.24F;
+        float distance = Math.max(0.0F, 0.22F * seconds - 0.24F);
         float start = world.rand.nextFloat() * ((float) Math.PI * 2.0F);
         for (int attempt = 0; attempt < attempts; attempt++) {
             float angle = start + (float) Math.PI * attempt / 8.0F;
+            int spread = seconds <= 2 ? 8 : 1 + MathHelper.ceil(distance * 2);
             int horizontalX = instance.center.getX() + MathHelper.floor(MathHelper.cos(angle) * 32.0F * distance)
-                    + world.rand.nextInt(3) * MathHelper.floor(distance);
+                    + world.rand.nextInt(spread * 2 + 1) - spread;
             int horizontalZ = instance.center.getZ() + MathHelper.floor(MathHelper.sin(angle) * 32.0F * distance)
-                    + world.rand.nextInt(3) * MathHelper.floor(distance);
+                    + world.rand.nextInt(spread * 2 + 1) - spread;
             BlockPos column = new BlockPos(horizontalX, instance.center.getY(), horizontalZ);
             if (!world.isAreaLoaded(column.add(-10, 0, -10), column.add(10, 0, 10))) continue;
             BlockPos position = new BlockPos(horizontalX, world.getHeight(horizontalX, horizontalZ), horizontalZ);
-            if (Math.abs(position.getY() - instance.center.getY()) > 96 || !world.getWorldBorder().contains(position)
-                    || !FFDRaidManager.isTicking(world, position)
-                    || seconds > 7 && RaidVillages.isVillage(world, position)) continue;
-            if (WorldEntitySpawner.canCreatureTypeSpawnAtLocation(EntityLiving.SpawnPlacementType.ON_GROUND, world, position)
-                    || world.getBlockState(position.down()).getBlock() == Blocks.SNOW_LAYER && world.isAirBlock(position)) return position;
+            if (seconds > 7 && RaidVillages.isVillage(world, position)) continue;
+            if (validVillagePosition(instance, position)) return position;
         }
         return null;
+    }
+
+    static boolean validVillagePosition(RaidInstance instance, BlockPos position) {
+        WorldServer world = instance.world();
+        return Math.abs(position.getY() - instance.center.getY()) <= 96
+                && world.getWorldBorder().contains(position) && FFDRaidManager.isTicking(world, position)
+                && (WorldEntitySpawner.canCreatureTypeSpawnAtLocation(EntityLiving.SpawnPlacementType.ON_GROUND, world, position)
+                || world.getBlockState(position.down()).getBlock() == Blocks.SNOW_LAYER && world.isAirBlock(position));
     }
 
     static List<Spawned> spawn(RaidInstance instance, Wave wave, BlockPos position) {
@@ -81,9 +95,10 @@ final class RaidWaveSpawner {
         try {
             for (Participant participant : wave.getParticipants()) create(instance, participant, position, null, entities);
             for (Spawned spawned : entities) {
-                if (instance.manager.owns(spawned.entity.getUniqueID()) || !world.spawnEntity(spawned.entity)) {
-                    throw new IllegalStateException("Raid wave entity spawn was rejected");
-                }
+                if (instance.manager.owns(spawned.entity.getUniqueID())) throw new IllegalStateException("Duplicate raid participant UUID");
+                FFDRaidCaptains.markToroQuestRaidOrPatrol(spawned.entity);
+                if (!world.spawnEntity(spawned.entity)) throw new RejectedSpawn("Raid entity join was rejected: "
+                        + EntityList.getKey(spawned.entity) + " at " + position);
             }
             return entities;
         } catch (RuntimeException exception) {
@@ -108,7 +123,7 @@ final class RaidWaveSpawner {
             FFDRaidCaptains.prepareSpawn(entity, "event");
             Event.Result allowed = ForgeEventFactory.canEntitySpawn(entity, world, (float) entity.posX, (float) entity.posY, (float) entity.posZ, null);
             if (allowed == Event.Result.DENY) {
-                throw new IllegalStateException("Raid spawn rejected by spawn rules");
+                throw new RejectedSpawn("Raid spawn rejected by spawn rules: " + participant.getEntity() + " at " + position);
             }
             if (!ForgeEventFactory.doSpecialSpawn(entity, world, (float) entity.posX, (float) entity.posY, (float) entity.posZ, null)) {
                 entity.onInitialSpawn(world.getDifficultyForLocation(position), null);

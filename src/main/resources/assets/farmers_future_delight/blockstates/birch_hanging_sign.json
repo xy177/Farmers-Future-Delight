@@ -1,0 +1,325 @@
+{
+  "forge_marker": 1,
+  "variants": {
+    "attached=false,rotation=0": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -0.0
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=1": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -22.5
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=2": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -45.0
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=3": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -67.5
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=4": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -90.0
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=5": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -112.5
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=6": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -135.0
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=7": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -157.5
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=8": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -180.0
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=9": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -202.5
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=10": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -225.0
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=11": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -247.5
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=12": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -270.0
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=13": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -292.5
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=14": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -315.0
+          }
+        }
+      }
+    ],
+    "attached=false,rotation=15": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -337.5
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=0": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -0.0
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=1": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -22.5
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=2": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -45.0
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=3": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -67.5
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=4": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -90.0
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=5": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -112.5
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=6": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -135.0
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=7": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -157.5
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=8": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -180.0
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=9": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -202.5
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=10": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -225.0
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=11": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -247.5
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=12": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -270.0
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=13": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -292.5
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=14": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -315.0
+          }
+        }
+      }
+    ],
+    "attached=true,rotation=15": [
+      {
+        "model": "farmers_future_delight:birch_hanging_sign_attached_rot_0",
+        "transform": {
+          "rotation": {
+            "y": -337.5
+          }
+        }
+      }
+    ]
+  }
+}

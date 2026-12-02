@@ -1,11 +1,18 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import xy177.farmersfuturedelight.common.block.BlockBubbleColumn;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
+import xy177.farmersfuturedelight.common.registry.FFDBlocks;
+import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 
 public final class WorldGenUnderwaterMagma {
@@ -23,15 +30,23 @@ public final class WorldGenUnderwaterMagma {
     }
 
     public void generateChunk(int chunkX, int chunkZ, Access access) {
+        List<BlockPos> magmaPositions = FFDItems.isBlockRegistered(FFDBlocks.BUBBLE_COLUMN)
+                ? new ArrayList<>() : null;
         for (int originChunkX = chunkX - 1; originChunkX <= chunkX + 1; originChunkX++) {
             for (int originChunkZ = chunkZ - 1; originChunkZ <= chunkZ + 1; originChunkZ++) {
-                generateFromOrigin(originChunkX, originChunkZ, chunkX, chunkZ, access);
+                generateFromOrigin(originChunkX, originChunkZ, chunkX, chunkZ, access, magmaPositions);
+            }
+        }
+        if (magmaPositions != null) {
+            for (BlockPos pos : magmaPositions) {
+                createBubbleColumn(pos, access);
             }
         }
     }
 
     private void generateFromOrigin(int originChunkX, int originChunkZ,
-                                    int targetChunkX, int targetChunkZ, Access access) {
+                                    int targetChunkX, int targetChunkZ, Access access,
+                                    List<BlockPos> magmaPositions) {
         FFDXoroshiroRandom random = random(originChunkX, originChunkZ);
         int count = 44 + random.nextInt(9);
         int startX = originChunkX << 4;
@@ -43,12 +58,13 @@ public final class WorldGenUnderwaterMagma {
             if (!access.isBelowSurface(x, y, z)) {
                 continue;
             }
-            placeAt(x, y, z, targetChunkX, targetChunkZ, access, random);
+            placeAt(x, y, z, targetChunkX, targetChunkZ, access, random, magmaPositions);
         }
     }
 
     private void placeAt(int x, int y, int z, int targetChunkX, int targetChunkZ,
-                         Access access, FFDXoroshiroRandom random) {
+                         Access access, FFDXoroshiroRandom random,
+                         List<BlockPos> magmaPositions) {
         if (!isWater(access.getState(x, y, z))) {
             return;
         }
@@ -71,9 +87,32 @@ public final class WorldGenUnderwaterMagma {
                         continue;
                     }
                     access.setState(targetX, targetY, targetZ, Blocks.MAGMA.getDefaultState());
+                    if (magmaPositions != null) {
+                        magmaPositions.add(new BlockPos(targetX, targetY, targetZ));
+                    }
                 }
             }
         }
+    }
+
+    private static void createBubbleColumn(BlockPos magmaPos, Access access) {
+        int x = magmaPos.getX();
+        int z = magmaPos.getZ();
+        IBlockState columnState = FFDBlocks.BUBBLE_COLUMN.getDefaultState()
+                .withProperty(BlockBubbleColumn.DRAG, true);
+        for (int y = magmaPos.getY() + 1; y <= MAX_Y; y++) {
+            IBlockState state = access.getState(x, y, z);
+            if (!isWaterSource(state)) {
+                break;
+            }
+            access.setState(x, y, z, columnState);
+        }
+    }
+
+    private static boolean isWaterSource(IBlockState state) {
+        return (state.getBlock() == Blocks.WATER || state.getBlock() == Blocks.FLOWING_WATER)
+                && state.getPropertyKeys().contains(BlockLiquid.LEVEL)
+                && state.getValue(BlockLiquid.LEVEL) == 0;
     }
 
     private int scanFloor(int x, int y, int z, Access access) {

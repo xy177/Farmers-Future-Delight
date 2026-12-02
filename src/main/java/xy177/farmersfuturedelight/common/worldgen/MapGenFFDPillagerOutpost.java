@@ -63,12 +63,13 @@ public final class MapGenFFDPillagerOutpost extends MapGenStructure {
         return findNearestStructurePosBySpacing(level, this, position, SPACING, SEPARATION, SALT, false, 100, unexplored);
     }
 
-    void addTerrain(int chunkX, int chunkZ, FFDStructureBeard.Builder builder) {
+    int addTerrain(int chunkX, int chunkZ, FFDStructureBeard.Builder builder) {
         for (int nearbyX = chunkX - range; nearbyX <= chunkX + range; nearbyX++) {
             for (int nearbyZ = chunkZ - range; nearbyZ <= chunkZ + range; nearbyZ++) {
                 StructureStart start = structureMap.get(ChunkPos.asLong(nearbyX, nearbyZ));
                 if (start instanceof FFDJigsawStructureStart) ((FFDJigsawStructureStart) start).addTerrain(builder);
             }
         }
+        return range;
     }
 }

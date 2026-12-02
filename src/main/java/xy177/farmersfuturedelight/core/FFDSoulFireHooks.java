@@ -97,6 +97,11 @@ public final class FFDSoulFireHooks {
         return true;
     }
 
+    public static IBlockState placementState(World world, BlockPos pos, IBlockState state) {
+        return state.getBlock() == Blocks.FIRE && canPlaceFire(world, pos)
+                ? FFDBlocks.SOUL_FIRE.getDefaultState() : state;
+    }
+
     public static Predicate<IBlockState> witherBase(Predicate<IBlockState> original) {
         return state -> original.apply(state) || state != null
                 && state.getBlock() == FFDItems.effectiveBlock(FFDBlocks.SOUL_SOIL);

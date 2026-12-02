@@ -38,8 +38,9 @@ public final class RaidVillages {
             totalZ += position.getZ();
             count++;
         }
-        return count == 0 ? origin.toImmutable()
-                : new BlockPos((double) totalX / count, (double) totalY / count, (double) totalZ / count);
+        if (count == 0) return origin.toImmutable();
+        BlockPos center = new BlockPos((double) totalX / count, (double) totalY / count, (double) totalZ / count);
+        return isVillage(world, center) ? center : origin.toImmutable();
     }
 
     public static List<BlockPos> occupied(WorldServer world, BlockPos origin, int sectionRadius) {

@@ -45,7 +45,9 @@ import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.pathfinding.PathNavigateFlying;
 import net.minecraft.pathfinding.PathNodeType;
+import net.minecraft.pathfinding.FlyingNodeProcessor;
 import net.minecraft.pathfinding.Path;
+import net.minecraft.pathfinding.PathFinder;
 import net.minecraft.pathfinding.PathPoint;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.tileentity.TileEntity;
@@ -144,10 +146,13 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
 
     @Override
     protected PathNavigate createNavigator(World worldIn) {
-        PathNavigateFlying navigator = new PathNavigateFlying(this, worldIn);
-        navigator.setCanOpenDoors(false);
-        navigator.setCanEnterDoors(false);
-        return navigator;
+        return new PathNavigateFlying(this, worldIn) {
+            @Override
+            protected PathFinder getPathFinder() {
+                nodeProcessor = new BeeFlyingNodeProcessor();
+                return new PathFinder(nodeProcessor);
+            }
+        };
     }
 
     @Override
@@ -609,9 +614,12 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
     }
 
     private boolean canReach(BlockPos target) {
+        if (world.collidesWithAnyBlock(getEntityBoundingBox().offset(target.getX() + 0.5D - posX,
+                target.getY() + 0.6D - posY, target.getZ() + 0.5D - posZ))) return false;
+        if (target.equals(getPosition())) return true;
         Path path = getNavigator().getPathToPos(target);
         PathPoint end = path == null ? null : path.getFinalPathPoint();
-        return end != null && target.distanceSq(new BlockPos(end.x, end.y, end.z)) <= 1.0D;
+        return end != null && end.x == target.getX() && end.y == target.getY() && end.z == target.getZ();
     }
 
     @Nullable
@@ -736,6 +744,25 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
     public static EntityDamageSource causeBeeDamage(EntityBee bee) {
         EntityDamageSource damage = new EntityDamageSource("bee_sting", bee);
         return damage;
+    }
+
+    private static final class BeeFlyingNodeProcessor extends FlyingNodeProcessor {
+        @Override
+        public int findPathOptions(PathPoint[] options, PathPoint current, PathPoint target, float maxDistance) {
+            int count = super.findPathOptions(options, current, target, maxDistance);
+            int valid = 0;
+            for (int index = 0; index < count; index++) {
+                PathPoint next = options[index];
+                int steps = Math.abs(current.x - next.x) + Math.abs(current.y - next.y)
+                        + Math.abs(current.z - next.z);
+                if (steps > 1 && entity.world.collidesWithAnyBlock(entity.getEntityBoundingBox().offset(
+                        (current.x + next.x + 1) * 0.5D - entity.posX,
+                        (current.y + next.y) * 0.5D - entity.posY,
+                        (current.z + next.z + 1) * 0.5D - entity.posZ))) continue;
+                options[valid++] = next;
+            }
+            return valid;
+        }
     }
 
     private static final class BeeMoveHelper extends EntityFlyHelper {

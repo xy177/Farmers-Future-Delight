@@ -487,7 +487,7 @@ public final class NetherForestFeatures {
     }
 
     static int getNetherTopY(World world) {
-        return Math.min(128, world.getActualHeight());
+        return world.provider.getActualHeight();
     }
 
     private static FFDNetherBlockProvider blocks() {

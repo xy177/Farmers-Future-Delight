@@ -39,7 +39,11 @@ import xy177.farmersfuturedelight.common.worldgen.WorldGenModernFlowers;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenLegacyAmethystGeodes;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenAncientDebris;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenBlackstoneOre;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenCherryGrove;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenMangroveSwamp;
 import xy177.farmersfuturedelight.common.worldgen.FFDOceanStructures;
+import xy177.farmersfuturedelight.common.worldgen.MapGenFFDRuinedPortal;
+import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
 import xy177.farmersfuturedelight.common.worldgen.BeeNestLeaves;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
@@ -55,6 +59,9 @@ public class FFDWorldGenerator implements IWorldGenerator {
     public void generate(Random random, int chunkX, int chunkZ, World world,
                          net.minecraft.world.gen.IChunkGenerator chunkGenerator,
                          net.minecraft.world.chunk.IChunkProvider chunkProvider) {
+        if (NetherApiCompat.isWorld(world)) {
+            NetherApiCompat.decorate(world, random, chunkX, chunkZ);
+        }
         if (world.provider.getDimension() == -1 && FFDItems.isNetheriteEnabled()
                 && FFDItems.isBlockRegistered(FFDBlocks.ANCIENT_DEBRIS)) {
             ancientDebris.generate(world, chunkX, chunkZ);
@@ -71,12 +78,14 @@ public class FFDWorldGenerator implements IWorldGenerator {
              WaterloggedPlantFluid.WorldgenScope ignoredFluid = WaterloggedPlantFluid.enterWorldgen()) {
             BlockPos chunkOrigin = new BlockPos(chunkX * 16, 0, chunkZ * 16);
             Biome biome = world.getBiome(chunkOrigin);
+            WorldGenCherryGrove.generate(world, chunkX, chunkZ);
+            WorldGenMangroveSwamp.generate(world, chunkX, chunkZ);
             Random flowerRandom = new Random(world.getSeed()
                     ^ ((long) chunkX * 341873128712L) ^ ((long) chunkZ * 132897987541L));
             WorldGenModernFlowers.generate(flowerRandom, chunkX, chunkZ, world,
                     world.getBiome(chunkOrigin.add(8, 0, 8)));
             FFDOceanStructures.generate(world, chunkX, chunkZ);
-            xy177.farmersfuturedelight.common.worldgen.MapGenFFDRuinedPortal.generate(world, chunkX, chunkZ);
+            MapGenFFDRuinedPortal.generate(world, chunkX, chunkZ);
             xy177.farmersfuturedelight.common.worldgen.FFDModernStructures.generate(world, chunkX, chunkZ);
             if (!FFDHeightHooks.isExtended(world)) {
                 new WorldGenModernIcebergs(world.getSeed()).generate(world, chunkX, chunkZ);

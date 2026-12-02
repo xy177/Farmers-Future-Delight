@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/cube_mirrored_all",
+  "textures": {
+    "all": "farmers_future_delight:block/sculk"
+  }
+}

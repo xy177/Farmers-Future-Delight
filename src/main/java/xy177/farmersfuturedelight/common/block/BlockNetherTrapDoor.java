@@ -1,8 +1,11 @@
 package xy177.farmersfuturedelight.common.block;
 
+import java.util.function.Function;
+
 import javax.annotation.Nullable;
 
 import net.minecraft.block.BlockTrapDoor;
+import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -15,6 +18,7 @@ import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
@@ -29,17 +33,29 @@ import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public class BlockNetherTrapDoor extends BlockTrapDoor implements IWaterloggableBlock {
-    private final boolean crimson;
     private final boolean waterlogged;
+    private final Function<Boolean, BlockNetherTrapDoor> variants;
+    private final SoundEvent openSound;
+    private final SoundEvent closeSound;
 
     public BlockNetherTrapDoor(String name) {
         this(name, false);
     }
 
     public BlockNetherTrapDoor(String name, boolean waterlogged) {
+        this(name, waterlogged, wet -> name.startsWith("crimson_")
+                        ? (wet ? FFDBlocks.CRIMSON_TRAPDOOR_WATERLOGGED : FFDBlocks.CRIMSON_TRAPDOOR)
+                        : (wet ? FFDBlocks.WARPED_TRAPDOOR_WATERLOGGED : FFDBlocks.WARPED_TRAPDOOR),
+                FFDSounds.NETHER_WOOD, FFDSounds.NETHER_WOOD_TRAPDOOR_OPEN, FFDSounds.NETHER_WOOD_TRAPDOOR_CLOSE);
+    }
+
+    public BlockNetherTrapDoor(String name, boolean waterlogged, Function<Boolean, BlockNetherTrapDoor> variants,
+                               SoundType sound, SoundEvent openSound, SoundEvent closeSound) {
         super(Material.WOOD);
-        this.crimson = name.startsWith("crimson_");
         this.waterlogged = waterlogged;
+        this.variants = variants;
+        this.openSound = openSound;
+        this.closeSound = closeSound;
         setRegistryName(FarmerFutureDelight.MODID,
                 waterlogged ? name + "_waterlogged" : name);
         setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
@@ -48,7 +64,7 @@ public class BlockNetherTrapDoor extends BlockTrapDoor implements IWaterloggable
         }
         setHardness(3.0F);
         setResistance(3.0F);
-        setSoundType(FFDSounds.NETHER_WOOD);
+        setSoundType(sound);
     }
 
     @Override
@@ -62,9 +78,7 @@ public class BlockNetherTrapDoor extends BlockTrapDoor implements IWaterloggable
 
     @Override
     protected void playSound(@Nullable EntityPlayer player, World world, BlockPos pos, boolean open) {
-        world.playSound(player, pos,
-                open ? FFDSounds.NETHER_WOOD_TRAPDOOR_OPEN
-                        : FFDSounds.NETHER_WOOD_TRAPDOOR_CLOSE,
+        world.playSound(player, pos, open ? openSound : closeSound,
                 SoundCategory.BLOCKS, 1.0F, world.rand.nextFloat() * 0.1F + 0.9F);
     }
 
@@ -92,15 +106,7 @@ public class BlockNetherTrapDoor extends BlockTrapDoor implements IWaterloggable
 
     @Override
     public IBlockState setWaterloggedState(IBlockState state, boolean waterlogged) {
-        BlockNetherTrapDoor target;
-        if (crimson) {
-            target = waterlogged ? FFDBlocks.CRIMSON_TRAPDOOR_WATERLOGGED
-                    : FFDBlocks.CRIMSON_TRAPDOOR;
-        } else {
-            target = waterlogged ? FFDBlocks.WARPED_TRAPDOOR_WATERLOGGED
-                    : FFDBlocks.WARPED_TRAPDOOR;
-        }
-        return target.getDefaultState()
+        return variants.apply(waterlogged).getDefaultState()
                 .withProperty(FACING, state.getValue(FACING))
                 .withProperty(OPEN, state.getValue(OPEN))
                 .withProperty(HALF, state.getValue(HALF));
@@ -128,8 +134,7 @@ public class BlockNetherTrapDoor extends BlockTrapDoor implements IWaterloggable
 
     @Override
     public Item getItemDropped(IBlockState state, java.util.Random random, int fortune) {
-        return Item.getItemFromBlock(crimson
-                ? FFDBlocks.CRIMSON_TRAPDOOR : FFDBlocks.WARPED_TRAPDOOR);
+        return Item.getItemFromBlock(variants.apply(false));
     }
 
     @Override

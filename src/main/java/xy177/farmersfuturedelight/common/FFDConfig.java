@@ -119,7 +119,31 @@ public final class FFDConfig {
     private static final String CATEGORY_INTERNAL = "internal";
     private static final String CATEGORY_COMPATIBILITY = "compatibility";
     private static final String CATEGORY_COMMANDS = "commands";
-    private static final int CURRENT_CONFIG_VERSION = 21;
+    private static final int CURRENT_CONFIG_VERSION = 24;
+    private static final String[] DEFAULT_BEE_NEST_LEAVES = {"minecraft:leaves[variant=oak]",
+            "minecraft:leaves[variant=birch]", "farmers_future_delight:cherry_leaves",
+            "farmers_future_delight:mangrove_leaves"};
+    private static final String[] DEFAULT_TURTLE_EGG_DESTROYING_MOBS = {
+        "minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager",
+        "farmers_future_delight:drowned", "minecraft:zombie_pigman"
+    };
+    private static final String[] DEFAULT_SUSPICIOUS_STEW_INGREDIENTS = {
+        "minecraft:yellow_flower;0;minecraft:saturation;7",
+        "farmers_future_delight:golden_dandelion;0;minecraft:saturation;7",
+        "minecraft:red_flower;0;minecraft:night_vision;100",
+        "minecraft:red_flower;1;minecraft:saturation;7",
+        "minecraft:red_flower;2;minecraft:fire_resistance;60",
+        "minecraft:red_flower;3;minecraft:blindness;220",
+        "minecraft:red_flower;4;minecraft:weakness;140",
+        "minecraft:red_flower;5;minecraft:weakness;140",
+        "minecraft:red_flower;6;minecraft:weakness;140",
+        "minecraft:red_flower;7;minecraft:weakness;140",
+        "minecraft:red_flower;8;minecraft:regeneration;140",
+        "farmers_future_delight:cornflower;0;minecraft:jump_boost;100",
+        "farmers_future_delight:lily_of_the_valley;0;minecraft:poison;220",
+        "farmers_future_delight:wither_rose;0;minecraft:wither;140",
+        "farmers_future_delight:torchflower;0;minecraft:night_vision;100"
+    };
     private static final String AUTO_COMPATIBILITY_COMMENT = "逐个控制 AUTO 自动避让的外部模组。仅当对应内容开关为 AUTO 时生效。每行格式为 内容注册名@外部模组ID=true或false：true 表示该模组提供对应内容时让位给它，false 表示忽略该模组并继续使用未世之乐内容。默认全部为 true，名单包含所有已支持的内容与模组组合，即使对应模组未安装也会保留；未列出的组合继续使用 AUTO 的正常判定。使用 /ffd_compat preset 可用内置的约定预设覆盖此名单。修改后需重启游戏或服务端。";
 
     public static FeatureMode sweetBerryMode;
@@ -175,6 +199,7 @@ public final class FFDConfig {
     public static int wanderingTraderLlamaRadius;
     public static FeatureMode goatMode;
     public static FeatureMode phantomMode;
+    public static FeatureMode allayMode;
     public static FeatureMode othersideMode;
     public static FeatureMode amethystMode;
     public static FeatureMode netheriteMode;
@@ -252,11 +277,13 @@ public final class FFDConfig {
     public static boolean hostileMobsRequireZeroBlockLight;
     public static CloudHeightMode cloudHeightMode;
     public static boolean smoothBiomeSkyColors;
+    public static boolean modernSkyOcclusion;
     public static CreativeInventoryMode creativeInventoryMode = CreativeInventoryMode.MODERN;
     public static WaterVisualMode waterVisualMode;
     public static boolean modernWorldLoadingScreen;
     public static boolean modernMenuVisuals;
     public static boolean modernCreateWorldScreen;
+    public static boolean cookingRecipeBook = true;
     public static boolean modernVillagerSystem = true;
     public static boolean mainMenuBackgroundBlur;
     public static String menuPanorama = "RESOURCE_PACK";
@@ -265,6 +292,7 @@ public final class FFDConfig {
     public static boolean cavesAndCliffsBackgroundMusic;
     public static boolean shovelCreatesDirtPath;
     public static boolean shearsStopPlantGrowth;
+    public static boolean berryHarvestToInventory;
     public static boolean oresDropRawMaterials;
     public static int rawOreDropAmount;
     public static boolean denseRawOreDrop;
@@ -310,6 +338,7 @@ public final class FFDConfig {
     public static boolean illagersIgnoreBabyVillagers;
     public static boolean villagerWorkstationLossParticles;
     public static boolean legacyDyeCompatibility;
+    public static boolean crossbowLoadOnRelease;
     public static boolean logAutoCompatibilityDecisions;
     public static String[] beeAdditionalPollinationTargets;
     public static String[] powderSnowMobTransformations;
@@ -375,9 +404,11 @@ public final class FFDConfig {
     public static float amethystGeodeBuddingChance;
     public static float amethystGeodeBudPlacementChance;
     public static int deepslateTransitionMinY;
+    public static int deepCavesDimensionId;
     public static int deepslateTransitionMaxY;
     public static int modernOreVeinSizePercent;
     public static int modernFossilRarity;
+    public static boolean modernVillageGeneration = true;
     public static int modernVillageSpacing;
     public static String[] cavesAndCliffsAdditionalBiomeCandidates;
     public static int modernCoalUpperCount;
@@ -465,6 +496,9 @@ public final class FFDConfig {
     public static float beeNestFlowerForestChance;
     public static float beeNestForestChance;
     public static String[] beeNestAllowedLeaves;
+    public static boolean legacyCherryGroveGeneration;
+    public static boolean legacyMangroveSwampGeneration;
+    public static boolean legacyTrailRuinsGeneration;
     public static int beeNestMinBees;
     public static int beeNestMaxBees;
     public static int lushCaveMinY;
@@ -638,6 +672,7 @@ public final class FFDConfig {
                 4, 1, 16, "行商羊驼围绕流浪商人的生成半径，单位为方块。默认 4。");
         goatMode = readMode(config, "goatMode", "山羊与山羊角内容开关");
         phantomMode = readMode(config, "phantomMode", "幻翼与幻翼膜内容开关");
+        allayMode = readMode(config, "allayMode", "悦灵内容开关");
         othersideMode = readMode(config, "othersideMode", "《otherside》音乐唱片内容开关");
         amethystMode = readMode(config, "amethystMode", "紫水晶与紫水晶晶洞内容开关");
         netheriteMode = readMode(config, "netheriteMode", "远古残骸与下界合金内容开关");
@@ -778,7 +813,7 @@ public final class FFDConfig {
                 "sporeBlossomMode", "glowLichenMode", "kelpMode", "seagrassMode", "seaPickleMode",
                 "coralMode", "blueIceMode", "strippedWoodMode", "pumpkinMode", "prismarineDecorMode", "conduitMode",
                 "bubbleColumnMode", "fishMode", "dolphinMode", "drownedMode", "tridentMode", "crossbowMode",
-                "turtleMode", "axolotlMode", "catMode", "foxMode", "goatMode", "phantomMode", "othersideMode",
+                "turtleMode", "axolotlMode", "catMode", "foxMode", "goatMode", "phantomMode", "allayMode", "othersideMode",
                 "pillagerMode",
                 "ravagerMode",
                 "wanderingTraderMode",
@@ -800,6 +835,8 @@ public final class FFDConfig {
                 new String[]{"DISABLED", "CAVES_CLIFFS_ONLY", "ALL_WORLDS"}));
         smoothBiomeSkyColors = config.getBoolean("smoothBiomeSkyColors", CATEGORY_GAMEPLAY,
                 true, "是否在群系边界平滑混合天空颜色。关闭时直接使用玩家所在位置群系的天空颜色。仅影响客户端显示。");
+        modernSkyOcclusion = config.getBoolean("modernSkyOcclusion", CATEGORY_GAMEPLAY,
+                true, "是否使用新版主世界雾色天空遮罩。仅影响客户端显示，修改后需重启游戏。");
         creativeInventoryMode = CreativeInventoryMode.parse(config.getString("creativeInventoryMode",
                 CATEGORY_GAMEPLAY, "MODERN",
                 "创造模式物品栏分类。MOD_TAB 使用未世之乐专属页签；CLASSIC 按旧版原版分类放入对应页签；MODERN 使用新版分类与排列。特殊内容保留在未世之乐页签。修改后需重启游戏。",
@@ -815,6 +852,8 @@ public final class FFDConfig {
                 "是否使用新版菜单背景、布局和维度过渡画面。修改后需重启游戏。");
         modernCreateWorldScreen = config.getBoolean("modernCreateWorldScreen", CATEGORY_GAMEPLAY, false,
                 "是否使用新版创建世界页面和游戏规则编辑页面。修改后需重启游戏。");
+        cookingRecipeBook = config.getBoolean("cookingRecipeBook", CATEGORY_GAMEPLAY, true,
+                "是否显示高炉和烟熏炉的配方书及配方解锁提示。修改后需重启游戏。");
         modernVillagerSystem = config.getBoolean("modernVillagerSystem", CATEGORY_GAMEPLAY, true,
                 "是否使用现代村民职业系统。开启后村民职业跟随工作方块绑定与变化；关闭后村民使用出生时职业。修改后需重启游戏。");
         mainMenuBackgroundBlur = config.getBoolean("mainMenuBackgroundBlur", CATEGORY_GAMEPLAY, true,
@@ -833,6 +872,8 @@ public final class FFDConfig {
                 true, "是否允许使用锹将泥土、砂土、灰化土和菌丝转化为土径。");
         shearsStopPlantGrowth = config.getBoolean("shearsStopPlantGrowth", CATEGORY_GAMEPLAY,
                 true, "是否允许使用剪刀停止海带、洞穴藤蔓、垂泪藤和缠怨藤继续生长。");
+        berryHarvestToInventory = config.getBoolean("berryHarvestToInventory", CATEGORY_GAMEPLAY,
+                false, "采收甜浆果和发光浆果时优先将产物放入背包，剩余物品掉落在玩家附近。");
         oresDropRawMaterials = config.getBoolean("oresDropRawMaterials", CATEGORY_GAMEPLAY,
                 true, "是否让可识别的矿石掉落对应粗矿并支持时运；精准采集仍获得矿石方块，自动冶炼后的产物保持不变。对所有世界类型生效。");
         rawOreDropAmount = config.getInt("rawOreDropAmount", CATEGORY_COMPATIBILITY,
@@ -950,11 +991,13 @@ public final class FFDConfig {
         experienceOrbMerging = config.getBoolean("experienceOrbMerging", CATEGORY_GAMEPLAY,
                 true, "是否允许相同经验值的经验球按高版本规则合并，且拾取时不损失经验。对所有世界类型生效。");
         illagersIgnoreBabyVillagers = config.getBoolean("illagersIgnoreBabyVillagers", CATEGORY_GAMEPLAY,
-                true, "是否让灾厄村民不再主动攻击或伤害幼年村民。对所有世界类型生效。");
+                true, "是否让灾厄村民在选择攻击目标时跳过幼年村民。对所有世界类型生效。");
         villagerWorkstationLossParticles = config.getBoolean("villagerWorkstationLossParticles", CATEGORY_GAMEPLAY,
                 true, "村民失去工作方块时显示生气粒子。");
         legacyDyeCompatibility = config.getBoolean("legacyDyeCompatibility", CATEGORY_GAMEPLAY,
                 false, "是否允许骨粉、墨囊、青金石和可可豆作为对应白、黑、蓝、棕色染料使用。");
+        crossbowLoadOnRelease = config.getBoolean("crossbowLoadOnRelease", CATEGORY_GAMEPLAY,
+                false, "弩的装填时机。false（默认）为按住右键蓄满时装填，true 为蓄满后松开右键时装填。重启生效。");
         beeAdditionalPollinationTargets = config.getStringList(
                 "beeAdditionalPollinationTargets", CATEGORY_GAMEPLAY, new String[0],
                 "蜜蜂可额外用于授粉的方块或方块状态。支持 模组ID:方块ID、模组ID:方块ID@metadata、模组ID:方块ID[属性=值,属性=值] 三种格式。");
@@ -981,9 +1024,8 @@ public final class FFDConfig {
                 "powderSnowFreezingArmor", CATEGORY_GAMEPLAY, new String[0],
                 "穿戴后可免疫细雪冻结的盔甲物品注册名列表。任意装备栏中有一件匹配装备即可生效；原版皮革盔甲仍始终有效，例如 twilightforest:yeti_chestplate。");
         turtleEggDestroyingMobs = config.getStringList(
-                "turtleEggDestroyingMobs", CATEGORY_GAMEPLAY,
-                new String[]{"minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"},
-                "会主动寻找并破坏海龟蛋的生物注册名列表。默认保持僵尸、尸壳和僵尸村民行为；受 mobGriefing 规则影响，海龟和蝙蝠始终排除。");
+                "turtleEggDestroyingMobs", CATEGORY_GAMEPLAY, DEFAULT_TURTLE_EGG_DESTROYING_MOBS.clone(),
+                "会主动寻找并踩碎海龟蛋的生物注册名列表。默认包含僵尸、尸壳、僵尸村民、溺尸和僵尸猪灵，受 mobGriefing 规则控制。");
         turtleBabyPredatorMobs = config.getStringList(
                 "turtleBabyPredatorMobs", CATEGORY_GAMEPLAY,
                 new String[]{"minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"},
@@ -1013,20 +1055,7 @@ public final class FFDConfig {
         reloadDrownedTransformationRules();
         suspiciousStewIngredients = config.getStringList(
                 "suspiciousStewIngredients", CATEGORY_GAMEPLAY,
-                new String[]{"minecraft:yellow_flower;0;minecraft:saturation;7",
-                        "farmers_future_delight:golden_dandelion;0;minecraft:saturation;7",
-                        "minecraft:red_flower;0;minecraft:night_vision;100",
-                        "minecraft:red_flower;1;minecraft:saturation;7",
-                        "minecraft:red_flower;2;minecraft:fire_resistance;60",
-                        "minecraft:red_flower;3;minecraft:blindness;220",
-                        "minecraft:red_flower;4;minecraft:weakness;140",
-                        "minecraft:red_flower;5;minecraft:weakness;140",
-                        "minecraft:red_flower;6;minecraft:weakness;140",
-                        "minecraft:red_flower;7;minecraft:weakness;140",
-                        "minecraft:red_flower;8;minecraft:regeneration;140",
-                        "farmers_future_delight:cornflower;0;minecraft:jump_boost;100",
-                        "farmers_future_delight:lily_of_the_valley;0;minecraft:poison;220",
-                        "farmers_future_delight:wither_rose;0;minecraft:wither;140"},
+                DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.clone(),
                 "谜之炖菜的原料与效果，每行填写 物品注册名;元数据;药水效果注册名;持续刻数。20 刻为 1 秒；瞬时效果也填写正整数刻数。元数据可填写 * 匹配所有变种，精确元数据优先。同一规则同时用于合成和喂食棕色哞菇；删除条目可禁用对应原料，空名单禁用全部原料。支持模组物品和效果，未世之乐原料会按避让设置采用有效物品。无效或重复条目会跳过并记录日志，修改后重启游戏生效。");
         impalingDamageMobs = config.getStringList(
                 "impalingDamageMobs", CATEGORY_GAMEPLAY,
@@ -1157,6 +1186,8 @@ public final class FFDConfig {
 
         deepslateTransitionMinY = config.getInt("deepslateTransitionMinY", CATEGORY_WORLDGEN,
                 0, -64, 319, "石头完全替换为深板岩的最高高度；默认在 Y=0 及以下全部使用深板岩。");
+        deepCavesDimensionId = config.getInt("deepCavesDimensionId", CATEGORY_WORLDGEN,
+                7452, 2, 32767, "深洞的维度 ID。客户端和服务端使用相同值，重启后生效。");
         deepslateTransitionMaxY = config.getInt("deepslateTransitionMaxY", CATEGORY_WORLDGEN,
                 8, -64, 319, "石头与深板岩渐变过渡的最高高度；默认 Y=0 至 Y=8 逐渐减少深板岩。");
         deepslateTransitionMaxY = Math.max(deepslateTransitionMinY, deepslateTransitionMaxY);
@@ -1164,6 +1195,8 @@ public final class FFDConfig {
                 100, 1, 1000, "现代矿脉和地下石材团簇尺寸的百分比；100 为 26.3 默认尺寸。");
         modernFossilRarity = config.getInt("modernFossilRarity", CATEGORY_WORLDGEN,
                 64, 1, 100000, "ffd_cac 深层化石的区块触发分母；26.3 默认值为 64。");
+        modernVillageGeneration = config.getBoolean("modernVillageGeneration", CATEGORY_WORLDGEN, true,
+                "是否使用新版村庄布局。关闭后，新区块使用 1.12.2 或其他模组提供的村庄生成器。重启后生效。");
         modernVillageSpacing = config.getInt("modernVillageSpacing", CATEGORY_WORLDGEN,
                 34, 9, 256, "ffd_cac 村庄随机扩散间距（区块）；26.3 默认值为 34，分离距离固定为 8。");
         cavesAndCliffsAdditionalBiomeCandidates = config.getStringList(
@@ -1312,9 +1345,15 @@ public final class FFDConfig {
                 "goatMaxGroupSize", CATEGORY_WORLDGEN, 3, 1, 64,
                 "山羊自然生成群体的最大数量，26.3 默认值为 3。"));
 
+        legacyCherryGroveGeneration = config.getBoolean("legacyCherryGroveGeneration", CATEGORY_WORLDGEN, true,
+                "在非洞穴与山崖主世界的适宜山地生成樱花树林。修改后重启生效。");
+        legacyMangroveSwampGeneration = config.getBoolean("legacyMangroveSwampGeneration", CATEGORY_WORLDGEN, true,
+                "在普通主世界的温暖沼泽区域生成红树林沼泽。修改后重启生效。");
+        legacyTrailRuinsGeneration = config.getBoolean("legacyTrailRuinsGeneration", CATEGORY_WORLDGEN, true,
+                "在普通主世界的适宜群系生成古迹废墟。修改后重启生效。");
         beeNestAllowedLeaves = config.getStringList("beeNestAllowedLeaves", CATEGORY_WORLDGEN,
-                new String[]{"minecraft:leaves[variant=oak]", "minecraft:leaves[variant=birch]"},
-                "允许自然蜂巢生成的树叶列表，默认仅橡树和白桦树叶。支持 模组ID:方块ID、模组ID:方块ID@metadata、模组ID:方块ID[属性=值,属性=值]；不限定衰变状态，除非显式指定。空列表禁用自然蜂巢，包括草甸树木。模组方块仍需通过 Forge 树叶/木材识别，修改后重启生效。");
+                DEFAULT_BEE_NEST_LEAVES.clone(),
+                "允许生成天然蜂巢的树叶。支持 模组ID:方块ID、模组ID:方块ID@metadata、模组ID:方块ID[属性=值,属性=值]。修改后重启生效。");
         beeNestPlainsChance = config.getFloat("beeNestPlainsChance", CATEGORY_WORLDGEN,
                 0.05F, 0.0F, 1.0F, "平原和向日葵平原中每棵合适树木生成蜂巢的概率，26.3 默认值为 0.05。");
         beeNestFlowerForestChance = config.getFloat("beeNestFlowerForestChance", CATEGORY_WORLDGEN,
@@ -1528,6 +1567,21 @@ public final class FFDConfig {
     }
 
     private static void migrateLegacyDefaults(Configuration config, int loadedConfigVersion) {
+        if (loadedConfigVersion < 24 && Arrays.equals(suspiciousStewIngredients,
+                Arrays.copyOf(DEFAULT_SUSPICIOUS_STEW_INGREDIENTS, DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.length - 1))) {
+            suspiciousStewIngredients = DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.clone();
+            config.getCategory(CATEGORY_GAMEPLAY).get("suspiciousStewIngredients").set(suspiciousStewIngredients);
+        }
+        if (loadedConfigVersion < 23 && (Arrays.equals(beeNestAllowedLeaves, Arrays.copyOf(DEFAULT_BEE_NEST_LEAVES, 2))
+                || Arrays.equals(beeNestAllowedLeaves, Arrays.copyOf(DEFAULT_BEE_NEST_LEAVES, 3)))) {
+            beeNestAllowedLeaves = DEFAULT_BEE_NEST_LEAVES.clone();
+            config.getCategory(CATEGORY_WORLDGEN).get("beeNestAllowedLeaves").set(beeNestAllowedLeaves);
+        }
+        if (loadedConfigVersion < 22 && Arrays.equals(turtleEggDestroyingMobs,
+                new String[]{"minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"})) {
+            turtleEggDestroyingMobs = DEFAULT_TURTLE_EGG_DESTROYING_MOBS.clone();
+            config.getCategory(CATEGORY_GAMEPLAY).get("turtleEggDestroyingMobs").set(turtleEggDestroyingMobs);
+        }
         if (loadedConfigVersion < 12 && drownedRiverSpawnWeight == 1) {
             drownedRiverSpawnWeight = 100;
             config.get(CATEGORY_WORLDGEN, "drownedRiverSpawnWeight", 100).set(100);
@@ -1705,6 +1759,9 @@ public final class FFDConfig {
     }
 
     private static String englishDescription(String category, String key) {
+        if ("crossbowLoadOnRelease".equals(key)) {
+            return "Crossbow loading timing. False (default) loads as soon as the crossbow is fully drawn while held. True loads on release after a full draw. Restart required.";
+        }
         if ("soulFireMode".equals(key)) {
             return "Feature mode for soul fire, soul soil, soul torches and soul lanterns. Defaults to AUTO. Restart required.";
         }
@@ -1926,6 +1983,9 @@ public final class FFDConfig {
         if ("smoothBiomeSkyColors".equals(key)) {
             return "Smoothly blend sky colors across biome borders. When disabled, use the sky color of the biome at the player's position. Client-side display only.";
         }
+        if ("modernSkyOcclusion".equals(key)) {
+            return "Use modern fog-colored sky occlusion in the Overworld. Client-side only. Restart required.";
+        }
         if ("creativeInventoryMode".equals(key)) {
             return "Creative inventory categories. MOD_TAB uses the Farmer's Future Delight tab; CLASSIC places items in the classic vanilla categories; MODERN uses modern categories and ordering. Special content appears in the Farmer's Future Delight tab. Restart required.";
         }
@@ -1940,6 +2000,9 @@ public final class FFDConfig {
         }
         if ("modernCreateWorldScreen".equals(key)) {
             return "Use the modern Create World screen and game rule editor. Restart required.";
+        }
+        if ("cookingRecipeBook".equals(key)) {
+            return "Show the recipe book and recipe unlock notifications for blast furnaces and smokers. Restart required.";
         }
         if ("modernVillagerSystem".equals(key)) {
             return "Use the modern villager profession system, where professions follow workstation binding and changes; when disabled, villagers keep the profession assigned at birth. Restart required.";
@@ -1967,6 +2030,9 @@ public final class FFDConfig {
         }
         if ("shearsStopPlantGrowth".equals(key)) {
             return "Allow shears to set kelp, cave vines, weeping vines, and twisting vines to their maximum growth age.";
+        }
+        if ("berryHarvestToInventory".equals(key)) {
+            return "Place harvested sweet berries and glow berries into the player's inventory. Excess items drop near the player.";
         }
         if ("oresDropRawMaterials".equals(key)) {
             return "Make recognized ores drop their matching raw materials with Fortune support in every world type; Silk Touch and auto-smelted outputs remain unchanged.";
@@ -2082,6 +2148,9 @@ public final class FFDConfig {
         if ("modernFossilRarity".equals(key)) {
             return "Chunk trigger denominator for lower fossils in ffd_cac. The 26.3 default is 64.";
         }
+        if ("modernVillageGeneration".equals(key)) {
+            return "Whether to use modern village layouts. Turning it off uses the 1.12.2 or another mod's village generator in new chunks. Restart required.";
+        }
         if ("modernVillageSpacing".equals(key)) {
             return "Village random-spread spacing in chunks for ffd_cac. The 26.3 default is 34; separation remains 8.";
         }
@@ -2107,10 +2176,19 @@ public final class FFDConfig {
             return "Show angry particles when villagers lose their workstation.";
         }
         if ("illagersIgnoreBabyVillagers".equals(key)) {
-            return "Prevent illagers from targeting or damaging baby villagers in every world type.";
+            return "Whether illagers skip baby villagers when choosing attack targets in every world type.";
+        }
+        if ("legacyCherryGroveGeneration".equals(key)) {
+            return "Generate cherry groves in suitable highlands in non-Caves & Cliffs Overworlds. Restart required.";
+        }
+        if ("legacyMangroveSwampGeneration".equals(key)) {
+            return "Generate mangrove swamps in warm swampland in standard Overworlds. Restart required.";
+        }
+        if ("legacyTrailRuinsGeneration".equals(key)) {
+            return "Generate trail ruins in eligible biomes in standard Overworlds. Restart required.";
         }
         if ("beeNestAllowedLeaves".equals(key)) {
-            return "Leaves allowed for naturally generated bee nests; defaults to oak and birch. Supports modid:block, modid:block@metadata and modid:block[property=value,property=value]. Decay flags are unrestricted unless specified. An empty list disables natural nests, including meadow trees. Modded leaves and trunks must be recognized by the Forge leaf/wood hooks. Restart required.";
+            return "Leaves that can generate natural bee nests. Supports modid:block, modid:block@metadata, and modid:block[property=value,property=value]. Restart required.";
         }
         if ("beeAdditionalPollinationTargets".equals(key)) {
             return "Additional blocks or block states that bees can pollinate. Supported formats: modid:block, modid:block@metadata, and modid:block[property=value,property=value].";
@@ -2134,7 +2212,7 @@ public final class FFDConfig {
             return "Item registry names for armor that prevents powder-snow freezing. One matching item in any armor slot is enough; vanilla leather armor always works. For example twilightforest:yeti_chestplate.";
         }
         if ("turtleEggDestroyingMobs".equals(key)) {
-            return "Entity registry names that actively seek and destroy turtle eggs. Defaults to zombies, husks, and zombie villagers; mobGriefing still applies and turtles and bats remain excluded.";
+            return "Entity registry names that actively seek and trample turtle eggs. Defaults to zombies, husks, zombie villagers, drowned, and zombified piglins. Controlled by mobGriefing.";
         }
         if ("turtleBabyPredatorMobs".equals(key)) {
             return "Entity registry names that actively attack baby turtles outside water. Defaults to zombies, husks, and zombie villagers; invalid IDs and entities without supported AI are ignored safely.";
@@ -2367,6 +2445,7 @@ public final class FFDConfig {
             case "axolotlMode":
             case "catMode":
             case "foxMode":
+            case "allayMode":
             case "pandaMode":
             case "pillagerMode":
             case "ravagerMode":

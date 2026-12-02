@@ -2,6 +2,7 @@ package xy177.farmersfuturedelight.common.fluid;
 
 import java.lang.reflect.Method;
 import javax.annotation.Nullable;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.fluids.Fluid;
@@ -12,6 +13,7 @@ public final class FFDFluidloggedApiAccess {
     private static volatile boolean initialized;
     private static volatile Method getFluidState;
     private static Method getFluid;
+    private static Method getState;
 
     private FFDFluidloggedApiAccess() {
     }
@@ -31,6 +33,21 @@ public final class FFDFluidloggedApiAccess {
         }
     }
 
+    @Nullable
+    public static IBlockState getState(IBlockAccess world, BlockPos pos) {
+        if (!initialized) initialize();
+        Method reader = getFluidState;
+        if (reader == null) return null;
+        try {
+            return (IBlockState) getState.invoke(reader.invoke(null, world, pos));
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            getFluidState = null;
+            LogManager.getLogger("FFD Fluidlogged Compatibility")
+                    .warn("Could not read external fluid state at {}", pos, exception);
+            return null;
+        }
+    }
+
     private static synchronized void initialize() {
         if (initialized) return;
         if (Loader.isModLoaded("fluidlogged_api")) {
@@ -40,6 +57,7 @@ public final class FFDFluidloggedApiAccess {
                 Class<?> state = Class.forName(
                         "git.jbredwards.fluidlogged_api.api.util.FluidState");
                 getFluid = state.getMethod("getFluid");
+                getState = state.getMethod("getState");
                 getFluidState = utils.getMethod("getFluidState", IBlockAccess.class, BlockPos.class);
             } catch (ReflectiveOperationException | LinkageError exception) {
                 LogManager.getLogger("FFD Fluidlogged Compatibility")

@@ -1,0 +1,45 @@
+{
+  "parent": "farmers_future_delight:husbandry/tadpole_in_a_bucket",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.husbandry.leash_all_frog_variants.description"
+    },
+    "icon": {
+      "item": "minecraft:lead"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.husbandry.leash_all_frog_variants.title"
+    }
+  },
+  "criteria": {
+    "minecraft:cold": {
+      "trigger": "farmers_future_delight:leash_frog_variant",
+      "conditions": {
+        "value": "cold"
+      }
+    },
+    "minecraft:temperate": {
+      "trigger": "farmers_future_delight:leash_frog_variant",
+      "conditions": {
+        "value": "temperate"
+      }
+    },
+    "minecraft:warm": {
+      "trigger": "farmers_future_delight:leash_frog_variant",
+      "conditions": {
+        "value": "warm"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "minecraft:cold"
+    ],
+    [
+      "minecraft:temperate"
+    ],
+    [
+      "minecraft:warm"
+    ]
+  ]
+}

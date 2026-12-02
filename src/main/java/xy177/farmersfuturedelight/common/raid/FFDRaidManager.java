@@ -133,6 +133,7 @@ public final class FFDRaidManager extends WorldSavedData {
             LOGGER.error("Rejected non-persistable raid definition {} / {}", eventId, id, exception);
             return null;
         }
+        if (!instance.prepareFirstWave()) return null;
         manager.instances.put(id, instance);
         manager.markDirty();
         try {

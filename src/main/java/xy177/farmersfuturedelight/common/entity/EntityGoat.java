@@ -5,6 +5,8 @@ import java.util.Random;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLog;
+import net.minecraft.block.BlockStone;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.IEntityLivingData;
@@ -23,7 +25,6 @@ import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
@@ -33,12 +34,12 @@ import net.minecraft.pathfinding.PathNavigateGround;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.World;
-import net.minecraftforge.oredict.OreDictionary;
 
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIGoatLongJump;
@@ -47,6 +48,7 @@ import xy177.farmersfuturedelight.common.item.ItemGoatHorn;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
+import xy177.farmersfuturedelight.common.worldgen.FFDModernStoneProvider;
 
 public class EntityGoat extends EntityAnimal {
     private static final float MAX_HEAD_YAW = 15.0F;
@@ -389,26 +391,32 @@ public class EntityGoat extends EntityAnimal {
 
     public boolean canSnapHornOn(IBlockState state) {
         Block block = state.getBlock();
-        return block == Blocks.LOG || block == Blocks.LOG2 || hasOreName(state, "logWood")
-                || block == Blocks.STONE || block == Blocks.PACKED_ICE
-                || block == Blocks.IRON_ORE || block == Blocks.COAL_ORE
-                || block == Blocks.EMERALD_ORE || block == FFDBlocks.COPPER_ORE
-                || hasOreName(state, "oreCopper");
-    }
-
-    private static boolean hasOreName(IBlockState state, String oreName) {
-        Item item = Item.getItemFromBlock(state.getBlock());
-        if (item == Items.AIR) {
+        if (block == Blocks.LOG || block == Blocks.LOG2) {
+            return state.getValue(BlockLog.LOG_AXIS) != BlockLog.EnumAxis.NONE;
+        }
+        if (block == Blocks.STONE) {
+            return state.getValue(BlockStone.VARIANT) == BlockStone.EnumType.STONE;
+        }
+        if (block == Blocks.PACKED_ICE || block == Blocks.IRON_ORE || block == Blocks.COAL_ORE
+                || block == Blocks.EMERALD_ORE || block == FFDBlocks.COPPER_ORE) {
+            return true;
+        }
+        ResourceLocation name = block.getRegistryName();
+        if (name == null) {
             return false;
         }
-        ItemStack stack = new ItemStack(item, 1, state.getBlock().getMetaFromState(state));
-        int wanted = OreDictionary.getOreID(oreName);
-        for (int id : OreDictionary.getOreIDs(stack)) {
-            if (id == wanted) {
+        switch (name.getResourcePath()) {
+            case "mangrove_log":
+            case "cherry_log":
+            case "pale_oak_log":
+            case "poplar_log":
                 return true;
-            }
+            case "copper_ore":
+                IBlockState copper = FFDModernStoneProvider.get().normalCopperOre();
+                return copper != null && copper.getBlock() == block;
+            default:
+                return false;
         }
-        return false;
     }
 
     public int getRamCooldown() {

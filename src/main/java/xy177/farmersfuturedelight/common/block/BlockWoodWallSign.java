@@ -15,12 +15,16 @@ public class BlockWoodWallSign extends BlockWallSign implements IBlockWoodSign {
     private final String woodName;
 
     public BlockWoodWallSign(String woodName) {
+        this(woodName, null);
+    }
+
+    public BlockWoodWallSign(String woodName, SoundType sound) {
         this.woodName = woodName;
         setRegistryName(FarmerFutureDelight.MODID, woodName + "_wall_sign");
         setUnlocalizedName(FarmerFutureDelight.MODID + "." + woodName + "_wall_sign");
         setHardness(1.0F);
-        setSoundType(isNetherWood() ? xy177.farmersfuturedelight.common.registry.FFDSounds.NETHER_WOOD
-                : SoundType.WOOD);
+        setSoundType(sound != null ? sound : isNetherWood()
+                ? xy177.farmersfuturedelight.common.registry.FFDSounds.NETHER_WOOD : SoundType.WOOD);
     }
 
     @Override

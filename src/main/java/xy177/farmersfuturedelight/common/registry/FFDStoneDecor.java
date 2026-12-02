@@ -53,7 +53,6 @@ public final class FFDStoneDecor {
         family("diorite", Blocks.STONE, 3, 1.5F, 6.0F, true);
         family("cut_sandstone", Blocks.SANDSTONE, 2, 0.8F, 0.8F, false);
         family("cut_red_sandstone", Blocks.RED_SANDSTONE, 2, 0.8F, 0.8F, false);
-        slabFamily("smooth_stone_slab", SMOOTH_STONE, 2.0F, 6.0F);
         wall("brick", Blocks.BRICK_BLOCK, 0, 2.0F, 6.0F);
         wall("prismarine", Blocks.PRISMARINE, 0, 1.5F, 6.0F);
         wall("red_sandstone", Blocks.RED_SANDSTONE, 0, 0.8F, 0.8F);
@@ -100,23 +99,6 @@ public final class FFDStoneDecor {
             }
         }
         ENTRIES.add(new Entry(material, metadata, stairs, slab, doubleSlab));
-    }
-
-    private static void slabFamily(String name, Block material, float hardness,
-                                   float resistance) {
-        BlockFutureSlab.Half slab = new BlockFutureSlab.Half(name, SoundType.STONE);
-        BlockFutureSlab.Double doubleSlab = new BlockFutureSlab.Double(
-                name.replace("_slab", "_double_slab"), SoundType.STONE, slab);
-        BLOCKS.add(slab);
-        BLOCKS.add(doubleSlab);
-        IBlockState base = material.getDefaultState();
-        slab.setMapColor(base.getMapColor(null, net.minecraft.util.math.BlockPos.ORIGIN));
-        doubleSlab.setMapColor(base.getMapColor(null, net.minecraft.util.math.BlockPos.ORIGIN));
-        slab.setHardness(hardness);
-        slab.setResistance(resistance / 3.0F);
-        doubleSlab.setHardness(hardness);
-        doubleSlab.setResistance(resistance / 3.0F);
-        ENTRIES.add(new Entry(material, 0, null, slab, doubleSlab));
     }
 
     private static void wall(String name, Block material, int metadata, float hardness, float resistance) {

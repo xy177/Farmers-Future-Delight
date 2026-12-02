@@ -52,6 +52,14 @@ public final class ModelPiglin extends ModelBiped {
         ModelRenderer part=new ModelRenderer(this,textureX,textureY);part.setRotationPoint(posX,posY,posZ);return part;
     }
 
+    public void renderHead(float yaw, float animation) {
+        bipedHead.rotateAngleY = yaw * ((float) Math.PI / 180.0F);
+        float phase = animation * (float) Math.PI * 0.2F;
+        leftEar.rotateAngleZ = -(MathHelper.cos(phase * 1.2F) + 2.5F) * 0.2F;
+        rightEar.rotateAngleZ = (MathHelper.cos(phase) + 2.5F) * 0.2F;
+        bipedHead.render(1 / 16.0F);
+    }
+
     @Override
     public void render(Entity entity,float swing,float amount,float age,float headYaw,float pitch,float scale) {
         setRotationAngles(swing,amount,age,headYaw,pitch,scale,entity);
@@ -83,16 +91,20 @@ public final class ModelPiglin extends ModelBiped {
             } else if(piglin.isAdmiring()) {
                 bipedHead.rotateAngleX=.5F;bipedHead.rotateAngleY=0;bipedLeftArm.rotateAngleY=.5F;bipedLeftArm.rotateAngleX=-.9F;
             } else if(piglin.hasCrossbow()&&(piglin.isChargingCrossbow()||xy177.farmersfuturedelight.common.item.ItemCrossbow.isCharged(piglin.getHeldItemMainhand()))) {
+                boolean rightHanded=piglin.getPrimaryHand()==net.minecraft.util.EnumHandSide.RIGHT;
+                ModelRenderer mainArm=rightHanded?bipedRightArm:bipedLeftArm;
+                ModelRenderer otherArm=rightHanded?bipedLeftArm:bipedRightArm;
+                float side=rightHanded?1.0F:-1.0F;
                 if(piglin.isChargingCrossbow()) {
-                    bipedRightArm.rotateAngleY=-.8F;bipedRightArm.rotateAngleX=-.97079635F;bipedLeftArm.rotateAngleX=bipedRightArm.rotateAngleX;
+                    mainArm.rotateAngleY=-.8F*side;mainArm.rotateAngleX=-.97079635F;otherArm.rotateAngleX=mainArm.rotateAngleX;
                     float partialTicks=MathHelper.clamp(age-piglin.ticksExisted,0,1);
                     int duration=Math.max(5,xy177.farmersfuturedelight.common.item.ItemCrossbow.getChargeDuration(piglin.getHeldItemMainhand()));
-                    float fraction=MathHelper.clamp((piglin.getItemInUseMaxCount()+partialTicks)/duration,0,1);bipedLeftArm.rotateAngleY=.4F+.45F*fraction;bipedLeftArm.rotateAngleX=-.97079635F-(float)Math.PI*.191F*fraction;
+                    float fraction=MathHelper.clamp((piglin.getItemInUseMaxCount()+partialTicks)/duration,0,1);otherArm.rotateAngleY=(.4F+.45F*fraction)*side;otherArm.rotateAngleX=-.97079635F-(float)Math.PI*.191F*fraction;
                 } else {
-                    bipedRightArm.rotateAngleY=-.3F+bipedHead.rotateAngleY;bipedLeftArm.rotateAngleY=.6F+bipedHead.rotateAngleY;
-                    bipedRightArm.rotateAngleX=-(float)Math.PI/2+bipedHead.rotateAngleX+.1F;bipedLeftArm.rotateAngleX=-1.5F+bipedHead.rotateAngleX;
+                    mainArm.rotateAngleY=-.3F*side+bipedHead.rotateAngleY;otherArm.rotateAngleY=.6F*side+bipedHead.rotateAngleY;
+                    mainArm.rotateAngleX=-(float)Math.PI/2+bipedHead.rotateAngleX+.1F;otherArm.rotateAngleX=-1.5F+bipedHead.rotateAngleX;
                 }
-            } else if(piglin.isAggressive() && swingProgress==0) {
+            } else if(piglin.isAggressive() && piglin.isHoldingMeleeWeapon() && swingProgress==0) {
                 if(piglin.getPrimaryHand()==net.minecraft.util.EnumHandSide.LEFT)bipedLeftArm.rotateAngleX=-1.8F;
                 else bipedRightArm.rotateAngleX=-1.8F;
             }

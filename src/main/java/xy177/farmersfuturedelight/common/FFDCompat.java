@@ -393,6 +393,7 @@ public final class FFDCompat {
         PHANTOM(
                 content("Phantoms", null, ids("phantoms", "phantom_membrane"),
                         ids("phantoms", "phantom"))),
+        ALLAY(entities("Wild Update Backport", "wildupdatebackport", "allay")),
         OTHERSIDE(
                 items("Caves Not Cliffs", "cavesnotcliffs", "music_disc_otherside"),
                 contentWithLocalPaths("Future MC", ids("futuremc", "record_otherside"),

@@ -17,6 +17,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.pathfinding.Path;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import xy177.farmersfuturedelight.common.entity.ai.FFDIllagerTargets;
 
 final class RaidParticipantAI extends EntityAIBase {
     private final EntityLiving entity;
@@ -189,6 +190,7 @@ final class RaidParticipantAI extends EntityAIBase {
             double distance = entity.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.FOLLOW_RANGE).getAttributeValue();
             List<net.minecraft.entity.EntityLivingBase> candidates = entity.world.getEntitiesWithinAABB(net.minecraft.entity.EntityLivingBase.class,
                     entity.getEntityBoundingBox().grow(distance), candidate -> candidate != entity && candidate.isEntityAlive()
+                    && !FFDIllagerTargets.ignores(entity, candidate)
                     && !instance.manager.owns(candidate.getUniqueID()) && instance.contains(candidate.getPosition())
                     && (!(candidate instanceof net.minecraft.entity.player.EntityPlayer)
                     || !((net.minecraft.entity.player.EntityPlayer) candidate).isSpectator() && !((net.minecraft.entity.player.EntityPlayer) candidate).isCreative())
@@ -202,6 +204,7 @@ final class RaidParticipantAI extends EntityAIBase {
         @Override
         public boolean shouldContinueExecuting() {
             return instance.isOngoing() && target != null && target.isEntityAlive() && instance.contains(target.getPosition())
+                    && !FFDIllagerTargets.ignores(entity, target)
                     && entity.getAttackTarget() == target && entity.ticksExisted % 20 != 0;
         }
 

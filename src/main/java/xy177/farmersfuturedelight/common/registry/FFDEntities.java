@@ -17,6 +17,7 @@ import net.minecraftforge.common.util.EnumHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.entity.EntityCamel;
 import xy177.farmersfuturedelight.common.entity.EntityGoat;
 import xy177.farmersfuturedelight.common.entity.EntityGlowSquid;
 import xy177.farmersfuturedelight.common.entity.EntityTurtle;
@@ -48,6 +49,13 @@ public final class FFDEntities {
             new ResourceLocation(FarmerFutureDelight.MODID, "bee");
     public static final ResourceLocation PHANTOM_ID =
             new ResourceLocation(FarmerFutureDelight.MODID, "phantom");
+    public static final ResourceLocation ALLAY_ID =
+            new ResourceLocation(FarmerFutureDelight.MODID, "allay");
+    public static final ResourceLocation FROG_ID = new ResourceLocation(FarmerFutureDelight.MODID, "frog");
+    public static final ResourceLocation TADPOLE_ID = new ResourceLocation(FarmerFutureDelight.MODID, "tadpole");
+    public static final ResourceLocation WARDEN_ID = new ResourceLocation(FarmerFutureDelight.MODID, "warden");
+    public static final ResourceLocation SNIFFER_ID = new ResourceLocation(FarmerFutureDelight.MODID, "sniffer");
+    public static final ResourceLocation CAMEL_ID = new ResourceLocation(FarmerFutureDelight.MODID, "camel");
     public static final ResourceLocation GLOW_ITEM_FRAME_ID =
             new ResourceLocation(FarmerFutureDelight.MODID, "glow_item_frame");
     public static final ResourceLocation COD_ID =
@@ -92,6 +100,10 @@ public final class FFDEntities {
     }
 
     public static void registerSpawns() {
+        EntityRegistry.addSpawn(EntityCamel.class, 1, 1, 1, EnumCreatureType.CREATURE,
+                Biomes.DESERT, Biomes.DESERT_HILLS, Biomes.MUTATED_DESERT);
+        EntityRegistry.addSpawn(xy177.farmersfuturedelight.common.entity.EntityFrog.class,
+                10, 2, 5, EnumCreatureType.CREATURE, Biomes.SWAMPLAND, FFDBiomes.MANGROVE_SWAMP);
         registerSquidSpawns();
         if (isLocalGlowSquidEnabled() && FFDConfig.glowSquidSpawnWeight > 0) {
             Set<Biome> overworld = new LinkedHashSet<>();
@@ -182,6 +194,11 @@ public final class FFDEntities {
     public static boolean isLocalPhantomEnabled() {
         return FFDCompat.isLocalEntityEnabled(FFDConfig.phantomMode,
                 FFDCompat.Feature.PHANTOM, PHANTOM_ID, "phantom");
+    }
+
+    public static boolean isLocalAllayEnabled() {
+        return FFDCompat.isLocalEntityEnabled(FFDConfig.allayMode,
+                FFDCompat.Feature.ALLAY, ALLAY_ID, "allay");
     }
 
     public static boolean isLocalGlowItemFrameEnabled() {
@@ -385,6 +402,7 @@ public final class FFDEntities {
             tropical.addAll(deepWarmOceans);
             tropical.addAll(shallowLukewarmOceans);
             tropical.addAll(deepLukewarmOceans);
+            tropical.add(FFDBiomes.MANGROVE_SWAMP);
             addSpawn(EntityTropicalFish.class, 25, 8, 8, tropical);
         }
     }

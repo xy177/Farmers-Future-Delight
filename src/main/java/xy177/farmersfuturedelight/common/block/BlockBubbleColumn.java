@@ -25,6 +25,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.property.ExtendedBlockState;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.IWaterloggableBlock;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
@@ -42,8 +44,23 @@ public final class BlockBubbleColumn extends Block implements IWaterloggableBloc
         setUnlocalizedName(FarmerFutureDelight.MODID + ".bubble_column");
         setHardness(100.0F);
         setResistance(500.0F);
-        setLightOpacity(0);
         setDefaultState(blockState.getBaseState().withProperty(DRAG, true));
+    }
+
+    @Override
+    public int getLightOpacity(IBlockState state) {
+        return Blocks.WATER.getDefaultState().getLightOpacity();
+    }
+
+    @Override
+    public int getLightOpacity(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return Blocks.WATER.getDefaultState().getLightOpacity(world, pos);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public int getPackedLightmapCoords(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return Blocks.WATER.getDefaultState().getPackedLightmapCoords(world, pos);
     }
 
     @Override

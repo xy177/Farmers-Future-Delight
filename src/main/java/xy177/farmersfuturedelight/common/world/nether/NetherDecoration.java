@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.world.nether;
 
+import com.google.common.collect.ImmutableSet;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import java.util.ArrayList;
@@ -18,13 +19,16 @@ import xy177.farmersfuturedelight.common.world.nether.NetherFeaturePlacement.Fea
 final class NetherDecoration {
     private static final FFDVerticalBiome[] BIOMES = {FFDVerticalBiome.NETHER_WASTES, FFDVerticalBiome.SOUL_SAND_VALLEY,
             FFDVerticalBiome.CRIMSON_FOREST, FFDVerticalBiome.WARPED_FOREST, FFDVerticalBiome.BASALT_DELTAS};
+    private static final Set<String> API_FEATURES = ImmutableSet.of(
+            "basalt_pillar", "basalt_blobs", "blackstone_blobs", "delta", "large_basalt_columns", "small_basalt_columns",
+            "ore_gold_nether", "ore_gold_deltas", "ore_soul_sand", "patch_crimson_roots", "patch_soul_fire", "spring_delta");
     private final Map<FFDVerticalBiome, Set<String>> biomeFeatures = new HashMap<>();
     private final List<List<String>> steps = new ArrayList<>();
     private final Map<String, Feature> features = new HashMap<>();
     private final World world;
     private final NetherBiomeSource biomes;
 
-    NetherDecoration(World world, NetherBiomeSource biomes) {
+    NetherDecoration(World world, NetherBiomeSource biomes, boolean apiNether) {
         this.world = world;
         this.biomes = biomes;
         List<List<List<String>>> lists = new ArrayList<>();
@@ -36,6 +40,7 @@ final class NetherDecoration {
                 List<String> entries = new ArrayList<>();
                 for (JsonElement feature : element.getAsJsonArray()) {
                     String name = NetherFeaturePlacement.path(feature.getAsString());
+                    if (apiNether && !API_FEATURES.contains(name)) continue;
                     entries.add(name);
                     names.add(name);
                 }

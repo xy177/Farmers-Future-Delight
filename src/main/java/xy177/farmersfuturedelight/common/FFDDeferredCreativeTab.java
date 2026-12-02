@@ -30,6 +30,20 @@ public abstract class FFDDeferredCreativeTab extends CreativeTabs {
         CREATIVE_TAB_ARRAY = tabs.toArray(new CreativeTabs[0]);
     }
 
+    public static CreativeTabs[] registeredItemTabs(CreativeTabs[] tabs) {
+        CreativeTabs[] result = tabs;
+        for (int index = 0; index < tabs.length; index++) {
+            CreativeTabs tab = tabs[index];
+            if (!(tab instanceof FFDDeferredCreativeTab)) continue;
+            int tabIndex = tab.getTabIndex();
+            if (tabIndex >= 0 && tabIndex < CREATIVE_TAB_ARRAY.length
+                    && CREATIVE_TAB_ARRAY[tabIndex] == tab) continue;
+            if (result == tabs) result = tabs.clone();
+            result[index] = CreativeTabs.SEARCH;
+        }
+        return result;
+    }
+
     private static void setIndex(CreativeTabs tab, int index) {
         try {
             TAB_INDEX.setInt(tab, index);

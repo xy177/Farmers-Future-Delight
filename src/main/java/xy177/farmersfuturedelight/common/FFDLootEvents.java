@@ -12,6 +12,7 @@ import net.minecraftforge.event.LootTableLoadEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.registry.FFDArmorTrims;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.worldgen.FFDModernLootTable;
 import xy177.farmersfuturedelight.common.worldgen.FFDNetherStructures;
@@ -39,6 +40,7 @@ public final class FFDLootEvents {
 
     @SubscribeEvent
     public static void onLootTableLoad(LootTableLoadEvent event) {
+        FFDArmorTrims.addLoot(event);
         FFDFishing.adjust(event);
         if (FFDItems.isGlowBerryEnabled()
                 && LootTableList.CHESTS_ABANDONED_MINESHAFT.equals(event.getName())) {

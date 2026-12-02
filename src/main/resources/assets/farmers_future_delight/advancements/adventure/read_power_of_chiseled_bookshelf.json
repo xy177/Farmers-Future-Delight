@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.adventure.read_power_of_chiseled_bookshelf.description"
+    },
+    "icon": {
+      "item": "farmers_future_delight:chiseled_bookshelf"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.adventure.read_power_of_chiseled_bookshelf.title"
+    }
+  },
+  "criteria": {
+    "chiseled_bookshelf": {
+      "trigger": "farmers_future_delight:read_chiseled_bookshelf",
+      "conditions": {
+        "value": "chiseled_bookshelf"
+      }
+    },
+    "comparator": {
+      "trigger": "farmers_future_delight:read_chiseled_bookshelf",
+      "conditions": {
+        "value": "comparator"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "chiseled_bookshelf",
+      "comparator"
+    ]
+  ]
+}

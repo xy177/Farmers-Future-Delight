@@ -1,0 +1,1 @@
+{"length":0.0,"looping":false,"channels":[{"part":"head","target":"scale","frames":[{"time":0.0,"pre":[0.19999999999999996,0.19999999999999996,0.19999999999999996],"post":[0.19999999999999996,0.19999999999999996,0.19999999999999996],"cubic":false}]},{"part":"head","target":"position","frames":[{"time":0.0,"pre":[0.0,-1.0,1.0],"post":[0.0,-1.0,1.0],"cubic":false}]}]}

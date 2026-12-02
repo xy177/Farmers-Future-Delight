@@ -24,6 +24,22 @@
           }
         }
       ],
+      "pools": [
+        {
+          "id": "example_pool",
+          "amount": 1,
+          "trades": [
+            {
+              "weight": 1,
+              "buy": { "id": "minecraft:emerald", "count": [1, 2] },
+              "sell": { "ore": "cropWheat", "count": { "min": 8, "max": 12 } },
+              "maxUses": 12,
+              "minCareerLevel": 1,
+              "maxCareerLevel": 2
+            }
+          ]
+        }
+      ],
       "addAmount": 1,
       "add": [
         {

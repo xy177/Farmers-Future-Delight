@@ -1,0 +1,26 @@
+[
+  {
+    "id": "minecraft:mud_brick_slab_from_mud_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:mud_bricks",
+    "result": {"id": "farmers_future_delight:mud_brick_slab", "count": 2},
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:mud_brick_stairs_from_mud_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:mud_bricks",
+    "result": {"id": "farmers_future_delight:mud_brick_stairs"},
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:mud_brick_wall_from_mud_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:mud_bricks",
+    "result": {"id": "farmers_future_delight:mud_brick_wall"},
+    "processingTime": 1,
+    "experience": 0
+  }
+]

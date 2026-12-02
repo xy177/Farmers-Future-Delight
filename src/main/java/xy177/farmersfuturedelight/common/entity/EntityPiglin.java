@@ -5,6 +5,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -30,6 +31,7 @@ import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.inventory.InventoryBasic;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemMonsterPlacer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -85,6 +87,8 @@ public class EntityPiglin extends EntityMob {
     private int rideCooldown;
     private int rideTicks;
     private boolean cannotHunt;
+    private boolean avoidingThreat;
+    private int lastActivity;
     private EntityLivingBase retreatTarget;
     private BlockPos repellent;
     private BlockPos home;
@@ -93,7 +97,11 @@ public class EntityPiglin extends EntityMob {
         super(world);
         setSize(0.6F, 1.95F);
         setCanPickUpLoot(!isBrute());
-        if (getNavigator() instanceof PathNavigateGround) ((PathNavigateGround) getNavigator()).setEnterDoors(true);
+        if (getNavigator() instanceof PathNavigateGround) {
+            PathNavigateGround navigator = (PathNavigateGround) getNavigator();
+            navigator.setEnterDoors(true);
+            navigator.setBreakDoors(true);
+        }
         setPathPriority(net.minecraft.pathfinding.PathNodeType.DAMAGE_FIRE, -1.0F);
         setPathPriority(net.minecraft.pathfinding.PathNodeType.DANGER_FIRE, 16.0F);
         experienceValue = 5;
@@ -126,11 +134,9 @@ public class EntityPiglin extends EntityMob {
         if (!isBrute()) {
             tasks.addTask(1, new FleeGoal());
             tasks.addTask(2, new AdmireGoal());
-            tasks.addTask(1, new EntityAIAvoidEntity<>(this, EntityPigZombie.class, 6.0F, 1.0D, 1.0D));
-            tasks.addTask(1, new EntityAIAvoidEntity<>(this, EntityZoglin.class, 6.0F, 1.0D, 1.0D));
-            tasks.addTask(1, new EntityAIAvoidEntity<EntityWitherSkeleton>(this, EntityWitherSkeleton.class, 8.0F, 1.0D, 1.0D) {
-                @Override public boolean shouldExecute() { return isChild() && super.shouldExecute(); }
-            });
+            tasks.addTask(1, new AvoidThreatGoal<>(EntityPigZombie.class, 6.0F, false));
+            tasks.addTask(1, new AvoidThreatGoal<>(EntityZoglin.class, 6.0F, false));
+            tasks.addTask(1, new AvoidThreatGoal<>(EntityWitherSkeleton.class, 8.0F, true));
             tasks.addTask(5, new BabyRideGoal());
         }
         tasks.addTask(3, new CrossbowGoal());
@@ -172,6 +178,13 @@ public class EntityPiglin extends EntityMob {
     public boolean isAggressive() { return dataManager.get(AGGRESSIVE); }
     public boolean hasCrossbow() { return FFDItems.isCrossbowItem(getHeldItemMainhand().getItem()); }
 
+    public boolean isHoldingMeleeWeapon() {
+        ItemStack weapon = getHeldItemMainhand();
+        return !weapon.isEmpty() && (weapon.getItem() instanceof net.minecraft.item.ItemSword
+                || weapon.getItem() instanceof net.minecraft.item.ItemTool
+                || !weapon.getItem().getToolClasses(weapon).isEmpty());
+    }
+
     @Override
     protected void updateAITasks() {
         if (isConverting()) { if (++timeInOverworld > 300) finishConversion(); } else timeInOverworld = 0;
@@ -191,9 +204,14 @@ public class EntityPiglin extends EntityMob {
         if (angerTicks > 0 && --angerTicks == 0) { angerTarget = null; setAttackTarget(null); }
         if (admireTicks > 0 && --admireTicks == 0) finishAdmiring(true);
         if (ticksExisted % 20 == 0) updateAwareness();
-        if (isChild() || isAdmiring() || retreatTicks > 0 || repellent != null && !isBrute()) setAttackTarget(null);
+        if (isChild() || isAdmiring() || avoidingThreat || retreatTicks > 0 || repellent != null && !isBrute()) setAttackTarget(null);
         dataManager.set(AGGRESSIVE,getAttackTarget()!=null);
         super.updateAITasks();
+        int activity = currentActivity();
+        if (activity != lastActivity) {
+            lastActivity = activity;
+            playSound(getAmbientSound(), getSoundVolume(), getSoundPitch());
+        }
     }
 
     public void forgivePlayer(EntityPlayer player) {
@@ -208,7 +226,7 @@ public class EntityPiglin extends EntityMob {
     private void updateAwareness() {
         if (!isBrute()) findRepellent();
         if (getAttackTarget() != null && (!getAttackTarget().isEntityAlive() || getDistanceSq(getAttackTarget()) > 1024.0D)) setAttackTarget(null);
-        if (isChild() || isAdmiring() || retreatTicks > 0 || repellent != null && !isBrute()) return;
+        if (isChild() || isAdmiring() || avoidingThreat || retreatTicks > 0 || repellent != null && !isBrute()) return;
         if (getAttackTarget() == null && angerTarget != null && world instanceof WorldServer) {
             Entity target = ((WorldServer) world).getEntityFromUuid(angerTarget);
             if (target instanceof EntityLivingBase && validTarget((EntityLivingBase) target)) setAttackTarget((EntityLivingBase) target);
@@ -318,9 +336,10 @@ public class EntityPiglin extends EntityMob {
         ItemStack stack = entity.getItem();
         if (!wantsItem(stack)) return;
         int count = stack.getItem() == Items.GOLD_NUGGET ? stack.getCount() : 1;
+        onItemPickup(entity, count);
         ItemStack taken = stack.splitStack(count);
         if (stack.isEmpty()) entity.setDead();
-        onItemPickup(entity, count); enablePersistence();
+        enablePersistence();
         if (taken.getItem() == Items.PORKCHOP || taken.getItem() == Items.COOKED_PORKCHOP) { eatCooldown = 200; return; }
         if (loves(taken) && taken.getItem() != Items.GOLD_NUGGET) {
             if (entity.getThrower() != null) distract(world.getPlayerEntityByName(entity.getThrower()));
@@ -391,6 +410,24 @@ public class EntityPiglin extends EntityMob {
     @Override
     public boolean processInteract(EntityPlayer player,EnumHand hand) {
         ItemStack offered=player.getHeldItem(hand);
+        if (!isBrute() && offered.getItem() instanceof ItemMonsterPlacer) {
+            ResourceLocation type=EntityList.getKey(this);
+            if (type!=null && type.equals(ItemMonsterPlacer.getNamedIdFrom(offered))) {
+                if (!world.isRemote) {
+                    Entity spawned=EntityList.createEntityByIDFromName(type,world);
+                    if (spawned instanceof EntityPiglin) {
+                        EntityPiglin baby=(EntityPiglin)spawned;
+                        baby.setBaby(true);
+                        if (baby.isChild()) {
+                            baby.setLocationAndAngles(posX,posY,posZ,0.0F,0.0F);
+                            if (offered.hasDisplayName()) baby.setCustomNameTag(offered.getDisplayName());
+                            if (world.spawnEntity(baby) && !player.capabilities.isCreativeMode) offered.shrink(1);
+                        }
+                    }
+                }
+                return true;
+            }
+        }
         if (!isBrute() && !isChild() && offered.getItem()==Items.GOLD_INGOT && admireDisabledTicks==0 && !isAdmiring()) {
             if (!world.isRemote) { distract(player); startAdmiring(new ItemStack(Items.GOLD_INGOT)); if(!player.capabilities.isCreativeMode)offered.shrink(1); enablePersistence(); }
             return true;
@@ -423,18 +460,24 @@ public class EntityPiglin extends EntityMob {
         super.onKillEntity(victim);
         if(victim instanceof EntityHoglin && !isBrute()) {
             huntCooldown=600+rand.nextInt(1801);setAttackTarget(null);angerTarget=null;angerTicks=0;
-            if(rand.nextFloat()<.1F) {danceTicks=300;dataManager.set(DANCING,true);playSound(FFDSounds.PIGLIN_CELEBRATE,1,1);}
+            if(rand.nextFloat()<.1F) {danceTicks=300;dataManager.set(DANCING,true);}
         }
     }
 
     private void finishConversion() {
+        ItemStack admired=isAdmiring()?getHeldItemOffhand():ItemStack.EMPTY;
         EntityPigZombie converted=new EntityPigZombie(world);converted.copyLocationAndAnglesFrom(this);
         converted.setChild(isChild());converted.setSilent(isSilent());converted.setEntityInvulnerable(getIsInvulnerable());
         if(hasCustomName()) {converted.setCustomNameTag(getCustomNameTag());converted.setAlwaysRenderNameTag(getAlwaysRenderNameTag());}
         if(isNoDespawnRequired())converted.enablePersistence();
-        for(EntityEquipmentSlot slot:EntityEquipmentSlot.values()) {converted.setItemStackToSlot(slot,getItemStackFromSlot(slot).copy());converted.setDropChance(slot,2.0F);}
+        for(EntityEquipmentSlot slot:EntityEquipmentSlot.values()) {
+            converted.setItemStackToSlot(slot,slot==EntityEquipmentSlot.OFFHAND&&!admired.isEmpty()?ItemStack.EMPTY:getItemStackFromSlot(slot).copy());
+            converted.setDropChance(slot,slot.getSlotType()==EntityEquipmentSlot.Type.HAND
+                    ?inventoryHandsDropChances[slot.getIndex()]:inventoryArmorDropChances[slot.getIndex()]);
+        }
         converted.addPotionEffect(new PotionEffect(MobEffects.NAUSEA,200));
         if(world.spawnEntity(converted)) {
+            if(!admired.isEmpty()) {setHeldItem(EnumHand.OFF_HAND,ItemStack.EMPTY);entityDropItem(admired,0.0F);}
             for(int index=0;index<inventory.getSizeInventory();index++)if(!inventory.getStackInSlot(index).isEmpty())entityDropItem(inventory.getStackInSlot(index),0);
             for(Entity passenger:new java.util.ArrayList<>(getPassengers()))passenger.startRiding(converted,true);
             if(getLeashed())converted.setLeashHolder(getLeashHolder(),true);
@@ -466,7 +509,29 @@ public class EntityPiglin extends EntityMob {
 
     @Override protected boolean isValidLightLevel() {return world.getLightFor(net.minecraft.world.EnumSkyBlock.BLOCK,getPosition())<=11;}
     @Override protected ResourceLocation getLootTable() {return new ResourceLocation(FarmerFutureDelight.MODID,"entities/"+(isBrute()?"piglin_brute":"piglin"));}
-    @Override protected SoundEvent getAmbientSound() {return isBrute()?(getAttackTarget()==null?FFDSounds.PIGLIN_BRUTE_AMBIENT:FFDSounds.PIGLIN_BRUTE_ANGRY):isAdmiring()?FFDSounds.PIGLIN_ADMIRING_ITEM:retreatTicks>0?FFDSounds.PIGLIN_RETREAT:getAttackTarget()==null?FFDSounds.PIGLIN_AMBIENT:FFDSounds.PIGLIN_ANGRY;}
+    private int currentActivity() {
+        return isAdmiring() ? 1 : getAttackTarget() != null ? 2
+                : avoidingThreat || retreatTicks > 0 || repellent != null ? 3
+                : isDancing() ? 4 : isRiding() ? 5 : 0;
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        if (isBrute()) return getAttackTarget() == null
+                ? FFDSounds.PIGLIN_BRUTE_AMBIENT : FFDSounds.PIGLIN_BRUTE_ANGRY;
+        if (getAttackTarget() != null) return FFDSounds.PIGLIN_ANGRY;
+        if (isConverting() || avoidingThreat || retreatTicks > 0) return FFDSounds.PIGLIN_RETREAT;
+        if (isAdmiring()) return FFDSounds.PIGLIN_ADMIRING_ITEM;
+        if (isDancing()) return FFDSounds.PIGLIN_CELEBRATE;
+        for (EntityPlayer player : world.getEntitiesWithinAABB(EntityPlayer.class,
+                getEntityBoundingBox().grow(16.0D), player -> !player.isSpectator())) {
+            if (getDistanceSq(player) <= 256.0D && getEntitySenses().canSee(player)
+                    && (loves(player.getHeldItemMainhand()) || loves(player.getHeldItemOffhand()))) {
+                return FFDSounds.PIGLIN_JEALOUS;
+            }
+        }
+        return repellent != null ? FFDSounds.PIGLIN_RETREAT : FFDSounds.PIGLIN_AMBIENT;
+    }
     @Override protected SoundEvent getHurtSound(DamageSource source) {return isBrute()?FFDSounds.PIGLIN_BRUTE_HURT:FFDSounds.PIGLIN_HURT;}
     @Override protected SoundEvent getDeathSound() {return isBrute()?FFDSounds.PIGLIN_BRUTE_DEATH:FFDSounds.PIGLIN_DEATH;}
     @Override protected void playStepSound(BlockPos pos,Block block) {playSound(isBrute()?FFDSounds.PIGLIN_BRUTE_STEP:FFDSounds.PIGLIN_STEP,.15F,1);}
@@ -541,34 +606,77 @@ public class EntityPiglin extends EntityMob {
         @Override public boolean shouldContinueExecuting() {return !getNavigator().noPath()&&(retreatTicks>0||repellent!=null);}
     }
 
+    private final class AvoidThreatGoal<T extends Entity> extends EntityAIAvoidEntity<T> {
+        private final boolean babiesOnly;
+
+        private AvoidThreatGoal(Class<T> type, float distance, boolean babiesOnly) {
+            super(EntityPiglin.this, type, distance, 1.0D, 1.0D);
+            this.babiesOnly = babiesOnly;
+        }
+
+        @Override public boolean shouldExecute() { return (!babiesOnly || isChild()) && super.shouldExecute(); }
+        @Override public void startExecuting() { avoidingThreat = true; setAttackTarget(null); super.startExecuting(); }
+        @Override public void resetTask() { avoidingThreat = false; super.resetTask(); }
+    }
+
+    private enum CrossbowState { UNCHARGED, CHARGING, CHARGED, READY_TO_ATTACK }
+
     private final class CrossbowGoal extends EntityAIBase {
+        private CrossbowState state = CrossbowState.UNCHARGED;
+        private ItemStack chargingWeapon = ItemStack.EMPTY;
         private int chargingTicks;
-        private int cooldown;
+        private int attackDelay;
         private CrossbowGoal() {setMutexBits(3);}
-        @Override public boolean shouldExecute() {return !isChild()&&!isAdmiring()&&hasCrossbow()&&getAttackTarget()!=null;}
+        @Override public boolean shouldExecute() {return !isChild()&&!isAdmiring()&&!avoidingThreat&&retreatTicks==0&&hasCrossbow()&&getAttackTarget()!=null;}
         @Override public boolean shouldContinueExecuting() {return shouldExecute();}
-        @Override public void resetTask() {dataManager.set(CHARGING,false);chargingTicks=0;resetActiveHand();}
+        @Override public void resetTask() {
+            dataManager.set(CHARGING,false);chargingTicks=0;attackDelay=0;resetActiveHand();
+            if (chargingWeapon.getItem() instanceof ItemCrossbow && chargingWeapon.hasTagCompound()) {
+                chargingWeapon.getTagCompound().removeTag("ChargedProjectiles");
+            }
+            chargingWeapon=ItemStack.EMPTY;state=CrossbowState.UNCHARGED;
+        }
         @Override public void updateTask() {
             EntityLivingBase target=getAttackTarget();if(target==null)return;
             boolean visible=getEntitySenses().canSee(target);double distance=getDistanceSq(target);
             getLookHelper().setLookPositionWithEntity(target,30,30);
-            if(distance>64||!visible)getNavigator().tryMoveToEntityLiving(target,1.0D);else getNavigator().clearPath();
-            if(cooldown>0) {--cooldown;return;}
-            if(!visible||distance>256)return;
+            if(visible&&distance<25.0D) {
+                getNavigator().clearPath();getMoveHelper().strafe(-0.75F,0.0F);rotationYaw=rotationYawHead;
+            } else if(distance>64||!visible)getNavigator().tryMoveToEntityLiving(target,1.0D);else getNavigator().clearPath();
             ItemStack weapon=getHeldItemMainhand();
-            if(!isChargingCrossbow()) {setActiveHand(EnumHand.MAIN_HAND);dataManager.set(CHARGING,true);chargingTicks=0;}
-            int duration=Math.max(5,ItemCrossbow.getChargeDuration(weapon));
-            if(++chargingTicks<duration)return;
-            dataManager.set(CHARGING,false);resetActiveHand();cooldown=20+rand.nextInt(20);
+            if (state != CrossbowState.UNCHARGED && weapon != chargingWeapon) resetTask();
+            if (state == CrossbowState.UNCHARGED) {
+                if (!visible || distance > 256) return;
+                chargingWeapon=weapon;setActiveHand(EnumHand.MAIN_HAND);dataManager.set(CHARGING,true);
+                chargingTicks=0;state=CrossbowState.CHARGING;
+                return;
+            }
+            if (state == CrossbowState.CHARGING) {
+                if (!isHandActive()) {resetTask();return;}
+                if (++chargingTicks < Math.max(5,ItemCrossbow.getChargeDuration(weapon))) return;
+                if (weapon.getItem() instanceof ItemCrossbow && !ItemCrossbow.isCharged(weapon)) {
+                    ItemCrossbow.loadProjectileForMob(weapon,new ItemStack(Items.ARROW));
+                    playSound(FFDSounds.CROSSBOW_LOADING_END,1.0F,1.0F);
+                }
+                dataManager.set(CHARGING,false);resetActiveHand();
+                attackDelay=20+rand.nextInt(20);state=CrossbowState.CHARGED;
+                return;
+            }
+            if (state == CrossbowState.CHARGED) {
+                if (--attackDelay == 0) state=CrossbowState.READY_TO_ATTACK;
+                return;
+            }
+            if (!visible || distance > 256) return;
             if(weapon.getItem() instanceof ItemCrossbow) {
-                ItemCrossbow.loadProjectileForMob(weapon,new ItemStack(Items.ARROW));
                 ((ItemCrossbow)weapon.getItem()).fireLoadedProjectiles(world,EntityPiglin.this,weapon,1.6F);
             } else {
                 net.minecraft.entity.projectile.EntityTippedArrow arrow=new net.minecraft.entity.projectile.EntityTippedArrow(world,EntityPiglin.this);
                 double directionX=target.posX-posX;double directionZ=target.posZ-posZ;
                 arrow.shoot(directionX,target.posY+target.height/3.0D-arrow.posY+Math.sqrt(directionX*directionX+directionZ*directionZ)*.2D,directionZ,1.6F,14-world.getDifficulty().getDifficultyId()*4);
+                arrow.pickupStatus=net.minecraft.entity.projectile.EntityArrow.PickupStatus.DISALLOWED;
                 world.spawnEntity(arrow);weapon.damageItem(1,EntityPiglin.this);playSound(FFDSounds.CROSSBOW_SHOOT,1,1);
             }
+            chargingWeapon=ItemStack.EMPTY;state=CrossbowState.UNCHARGED;
         }
     }
 }

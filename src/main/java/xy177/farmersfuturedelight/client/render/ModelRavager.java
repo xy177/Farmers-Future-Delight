@@ -24,6 +24,7 @@ public class ModelRavager extends ModelBase {
 
         body = new ModelRenderer(this, 0, 55);
         body.addBox(-7.0F, -10.0F, -7.0F, 14, 16, 20);
+        body.setTextureOffset(0, 91);
         body.addBox(-6.0F, 6.0F, -7.0F, 12, 13, 18);
         body.setRotationPoint(0.0F, 1.0F, 2.0F);
         body.rotateAngleX = (float) Math.PI / 2.0F;

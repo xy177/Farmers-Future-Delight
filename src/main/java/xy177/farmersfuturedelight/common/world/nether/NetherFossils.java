@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.CompressedStreamTools;
@@ -14,7 +15,11 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.Rotation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
+import xy177.farmersfuturedelight.common.registry.FFDBlocks;
+import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 
 final class NetherFossils {
@@ -26,6 +31,39 @@ final class NetherFossils {
     };
 
     NetherFossils(long seed, NetherBiomeSource biomes) { this.seed = seed; this.biomes = biomes; }
+
+    void populate(World world, int chunkX, int chunkZ) {
+        if ((chunkX & 1) != 0 || (chunkZ & 1) != 0) return;
+        Random random = random(chunkX, chunkZ);
+        int x = chunkX * 16 + 8 + random.nextInt(16);
+        int z = chunkZ * 16 + 8 + random.nextInt(16);
+        int height = world.provider.getActualHeight();
+        int y = 32 + random.nextInt(height - 34);
+        if (biomes.get(x, y, z) != FFDVerticalBiome.SOUL_SAND_VALLEY) return;
+
+        IBlockState soulSoil = FFDItems.effectiveBlockState(FFDBlocks.SOUL_SOIL);
+        BlockPos floor = new BlockPos(x, y, z);
+        while (floor.getY() > 32) {
+            if (isValleyTerrain(world.getBlockState(floor).getBlock(), soulSoil) && world.isAirBlock(floor.up())) break;
+            floor = floor.down();
+        }
+        if (floor.getY() <= 32) return;
+        Fossil fossil = fossil(random, x, floor.getY() + 1, z);
+        BlockPos origin = floor.up();
+        for (Bone bone : fossil.bones) {
+            BlockPos pos = origin.add(bone.x, bone.y, bone.z);
+            if (pos.getY() >= height || !world.isBlockLoaded(pos, false)
+                    || biomes.get(pos.getX(), pos.getY(), pos.getZ()) != FFDVerticalBiome.SOUL_SAND_VALLEY
+                    || (!world.isAirBlock(pos) && !isValleyTerrain(world.getBlockState(pos).getBlock(), soulSoil))) return;
+        }
+        for (Bone bone : fossil.bones) {
+            world.setBlockState(origin.add(bone.x, bone.y, bone.z), bone.state, 2 | 16);
+        }
+    }
+
+    private static boolean isValleyTerrain(Block block, IBlockState soulSoil) {
+        return block == Blocks.NETHERRACK || block == Blocks.SOUL_SAND || (soulSoil != null && block == soulSoil.getBlock());
+    }
 
     void apply(ChunkPrimer primer, int chunkX, int chunkZ) {
         for (int sourceX = chunkX - 2; sourceX <= chunkX + 2; sourceX++) {
@@ -47,11 +85,16 @@ final class NetherFossils {
         }
     }
 
-    private Fossil create(int chunkX, int chunkZ) {
+    private Random random(int chunkX, int chunkZ) {
         Random random = new Random(seed);
         long first = random.nextLong();
         long second = random.nextLong();
         random.setSeed((chunkX * first) ^ (chunkZ * second) ^ seed);
+        return random;
+    }
+
+    private Fossil create(int chunkX, int chunkZ) {
+        Random random = random(chunkX, chunkZ);
         int x = chunkX * 16 + random.nextInt(16);
         int z = chunkZ * 16 + random.nextInt(16);
         int y = 32 + random.nextInt(94);
@@ -63,6 +106,10 @@ final class NetherFossils {
         }
         if (y <= 32 || biomes.sample(x >> 2, y >> 2, z >> 2) != FFDVerticalBiome.SOUL_SAND_VALLEY)
             return new Fossil(0, 0, 0, null);
+        return fossil(random, x, y, z);
+    }
+
+    private static Fossil fossil(Random random, int x, int y, int z) {
         Rotation rotation = Rotation.values()[random.nextInt(4)];
         List<Bone> template = TEMPLATES.get(random.nextInt(TEMPLATES.size()));
         List<Bone> bones = new ArrayList<>(template.size());

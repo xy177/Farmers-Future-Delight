@@ -12,6 +12,7 @@ import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
@@ -115,7 +116,8 @@ public class BlockCampfire extends BlockContainer implements IWaterloggableBlock
     @Override
     public void onEntityCollidedWithBlock(World world, BlockPos pos, IBlockState state, Entity entity) {
         if (!world.isRemote && !entity.isImmuneToFire() && isLit(state, world, pos)
-                && entity instanceof EntityLivingBase) {
+                && entity instanceof EntityLivingBase
+                && !EnchantmentHelper.hasFrostWalkerEnchantment((EntityLivingBase) entity)) {
             entity.attackEntityFrom(net.minecraft.util.DamageSource.HOT_FLOOR, soul ? 2.0F : 1.0F);
         }
     }
@@ -300,6 +302,11 @@ public class BlockCampfire extends BlockContainer implements IWaterloggableBlock
     @Override
     public boolean canHarvestBlock(IBlockAccess world, BlockPos pos, EntityPlayer player) {
         return true;
+    }
+
+    @Override
+    public ItemStack getItem(World world, BlockPos pos, IBlockState state) {
+        return new ItemStack(this);
     }
 
     @Override

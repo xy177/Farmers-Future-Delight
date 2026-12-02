@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/leaves",
+  "textures": {
+    "all": "farmers_future_delight:block/cherry_leaves"
+  }
+}

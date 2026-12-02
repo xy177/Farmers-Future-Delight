@@ -406,6 +406,6 @@ public final class FFDPowderSnowEvents {
         skeleton.setDead();
         world.spawnEntity(stray);
         world.playSound(null, new BlockPos(stray), FFDSounds.SKELETON_CONVERTED_TO_STRAY,
-                SoundCategory.HOSTILE, 1.0F, 1.0F);
+                SoundCategory.HOSTILE, 2.0F, 1.0F);
     }
 }

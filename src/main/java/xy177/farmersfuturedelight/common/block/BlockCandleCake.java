@@ -1,6 +1,8 @@
 package xy177.farmersfuturedelight.common.block;
 
 import java.util.List;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Random;
 
 import javax.annotation.Nullable;
@@ -23,6 +25,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -39,6 +42,8 @@ public class BlockCandleCake extends BlockAbstractCandle {
     private static final AxisAlignedBB CANDLE = new AxisAlignedBB(
             7.0D / 16.0D, 8.0D / 16.0D, 7.0D / 16.0D,
             9.0D / 16.0D, 14.0D / 16.0D, 9.0D / 16.0D);
+    private static final List<AxisAlignedBB> SHAPE =
+            Collections.unmodifiableList(Arrays.asList(CAKE, CANDLE));
     private static final Vec3d[] PARTICLE_OFFSETS = {
             new Vec3d(0.5D, 1.0D, 0.5D)
     };
@@ -102,6 +107,26 @@ public class BlockCandleCake extends BlockAbstractCandle {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
         return OUTLINE;
+    }
+
+    public static List<AxisAlignedBB> outline() {
+        return SHAPE;
+    }
+
+    @Nullable
+    @Override
+    public RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos,
+                                           Vec3d start, Vec3d end) {
+        RayTraceResult closest = null;
+        double distance = Double.MAX_VALUE;
+        for (AxisAlignedBB box : SHAPE) {
+            RayTraceResult hit = box.offset(pos).calculateIntercept(start, end);
+            if (hit != null && start.squareDistanceTo(hit.hitVec) < distance) {
+                distance = start.squareDistanceTo(hit.hitVec);
+                closest = new RayTraceResult(hit.hitVec, hit.sideHit, pos);
+            }
+        }
+        return closest;
     }
 
     @Override

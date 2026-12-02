@@ -1,0 +1,38 @@
+{
+  "parent": "farmers_future_delight:husbandry/leash_all_frog_variants",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.husbandry.froglights.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "item": "farmers_future_delight:verdant_froglight"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.husbandry.froglights.title"
+    }
+  },
+  "criteria": {
+    "froglights": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "farmers_future_delight:ochre_froglight"
+          },
+          {
+            "item": "farmers_future_delight:pearlescent_froglight"
+          },
+          {
+            "item": "farmers_future_delight:verdant_froglight"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "froglights"
+    ]
+  ]
+}

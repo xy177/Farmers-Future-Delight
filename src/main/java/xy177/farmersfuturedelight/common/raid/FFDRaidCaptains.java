@@ -1,9 +1,11 @@
 package xy177.farmersfuturedelight.common.raid;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.AbstractIllager;
 import net.minecraft.entity.monster.EntityWitch;
+import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -11,6 +13,7 @@ import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -19,11 +22,13 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.advancement.FFDAdvancements;
 import xy177.farmersfuturedelight.common.entity.EntityRavager;
+import xy177.farmersfuturedelight.core.FFDToroQuestSpawnTransformer;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDRaidCaptains {
     private static final String LEADER_TAG = "farmers_future_delight:patrol_leader";
     private static final String SPAWN_REASON_TAG = "farmers_future_delight:patrol_spawn_reason";
+    private static final String TORO_QUEST_SPAWN_TAG = "farmers_future_delight:toroquest_raid_or_patrol";
     private static final String COMPONENTS_TAG = "farmers_future_delight:structure_components";
     private static final String DIED_IN_RAID_TAG = "farmers_future_delight:died_in_raid";
 
@@ -41,6 +46,25 @@ public final class FFDRaidCaptains {
 
     public static void prepareSpawn(EntityLiving entity, String reason) {
         entity.getEntityData().setString(SPAWN_REASON_TAG, reason);
+    }
+
+    static void markToroQuestRaidOrPatrol(EntityLiving entity) {
+        if (FFDToroQuestSpawnTransformer.isActive() && entity instanceof IMob) {
+            entity.getEntityData().setBoolean(TORO_QUEST_SPAWN_TAG, true);
+        }
+    }
+
+    public static boolean isToroQuestRaidOrPatrol(EntityJoinWorldEvent event) {
+        Entity entity = event.getEntity();
+        return entity instanceof IMob && entity.getEntityData().getBoolean(TORO_QUEST_SPAWN_TAG);
+    }
+
+    public static boolean isEventSpawn(EntityLivingBase entity) {
+        return "event".equals(entity.getEntityData().getString(SPAWN_REASON_TAG));
+    }
+
+    public static boolean isPatrolSpawn(EntityLivingBase entity) {
+        return "patrol".equals(entity.getEntityData().getString(SPAWN_REASON_TAG));
     }
 
     public static void onInitialSpawn(EntityLiving entity) {

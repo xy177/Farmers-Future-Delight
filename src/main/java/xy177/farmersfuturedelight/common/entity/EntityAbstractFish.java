@@ -105,7 +105,7 @@ public abstract class EntityAbstractFish extends net.minecraft.entity.passive.En
             return super.processInteract(player, hand);
         }
         writeToBucket(bucket);
-        playSound(FFDSounds.BUCKET_FILL_FISH, 1.0F, 1.0F);
+        playSound(getBucketPickupSound(), 1.0F, 1.0F);
         if (!world.isRemote) {
             held.shrink(1);
             if (held.isEmpty()) {
@@ -115,11 +115,23 @@ public abstract class EntityAbstractFish extends net.minecraft.entity.passive.En
             }
             player.addStat(StatList.getObjectUseStats(Items.WATER_BUCKET));
             if (player instanceof EntityPlayerMP) {
-                FFDAdvancements.TACTICAL_FISHING.trigger((EntityPlayerMP) player);
+                onBucketCapture((EntityPlayerMP) player);
             }
             setDead();
         }
         return true;
+    }
+
+    protected SoundEvent getBucketPickupSound() {
+        return FFDSounds.BUCKET_FILL_FISH;
+    }
+
+    protected boolean triggersTacticalFishing() {
+        return true;
+    }
+
+    protected void onBucketCapture(EntityPlayerMP player) {
+        if (triggersTacticalFishing()) FFDAdvancements.TACTICAL_FISHING.trigger(player);
     }
 
     protected void writeToBucket(ItemStack bucket) {

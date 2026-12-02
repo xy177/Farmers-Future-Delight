@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "development=0": {
+      "model": "farmers_future_delight:mangrove_propagule_hanging_0"
+    },
+    "development=1": {
+      "model": "farmers_future_delight:mangrove_propagule_hanging_1"
+    },
+    "development=2": {
+      "model": "farmers_future_delight:mangrove_propagule_hanging_2"
+    },
+    "development=3": {
+      "model": "farmers_future_delight:mangrove_propagule_hanging_3"
+    },
+    "development=4": {
+      "model": "farmers_future_delight:mangrove_propagule_hanging_4"
+    },
+    "development=5": {
+      "model": "farmers_future_delight:mangrove_propagule"
+    },
+    "development=6": {
+      "model": "farmers_future_delight:mangrove_propagule"
+    }
+  }
+}

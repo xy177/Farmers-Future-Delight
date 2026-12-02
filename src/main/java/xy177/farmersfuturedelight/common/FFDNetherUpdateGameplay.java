@@ -123,8 +123,6 @@ public final class FFDNetherUpdateGameplay {
                     ? (event.getWorld().rand.nextBoolean() ? warped : crimson)
                     : nearWarped ? warped : crimson;
             event.getWorld().setBlockState(event.getPos(), selected.getDefaultState(), 3);
-            event.getWorld().playSound(null, event.getPos(), FFDSounds.BONE_MEAL_USE,
-                    SoundCategory.BLOCKS, 1.0F, 1.0F);
         }
         event.setResult(Event.Result.ALLOW);
     }

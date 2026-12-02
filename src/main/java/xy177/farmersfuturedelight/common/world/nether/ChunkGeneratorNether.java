@@ -38,7 +38,7 @@ public final class ChunkGeneratorNether implements IChunkGenerator {
         this.biomes = biomes;
         surface = new NetherSurface(seed, biomes);
         carvers = new NetherCarvers(seed);
-        decoration = new NetherDecoration(world, biomes);
+        decoration = new NetherDecoration(world, biomes, false);
         fossils = new NetherFossils(seed, biomes);
         fortress = (MapGenNetherBridge) TerrainGen.getModdedMapGen(
                 xy177.farmersfuturedelight.common.worldgen.FFDNetherStructures.fortress(), InitMapGenEvent.EventType.NETHER_BRIDGE);

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "SCS",
+    "SSS"
+  ],
+  "key": {
+    "S": {"item": "farmers_future_delight:echo_shard"},
+    "C": {"item": "minecraft:compass"}
+  },
+  "result": {"item": "farmers_future_delight:recovery_compass"}
+}

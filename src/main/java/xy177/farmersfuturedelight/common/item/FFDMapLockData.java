@@ -57,6 +57,7 @@ public final class FFDMapLockData extends WorldSavedData {
         int mapId = world.getUniqueDataId("map");
         MapData lockedCopy = new MapData("map_" + mapId);
         lockedCopy.readFromNBT(original.writeToNBT(new NBTTagCompound()).copy());
+        lockedCopy.mapDecorations.clear();
         lockedCopy.mapDecorations.putAll(original.mapDecorations);
         lockedCopy.markDirty();
         world.setData(lockedCopy.mapName, lockedCopy);

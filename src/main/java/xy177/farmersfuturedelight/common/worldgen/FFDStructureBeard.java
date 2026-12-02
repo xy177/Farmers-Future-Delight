@@ -50,14 +50,36 @@ public final class FFDStructureBeard {
     }
 
     private static float contribution(int deltaX, int deltaY, int deltaZ) {
+        return contribution(deltaX, deltaY, deltaZ, deltaY);
+    }
+
+    private static float contribution(int deltaX, int deltaY, int deltaZ, int heightFromGround) {
         int kernelX = deltaX + 12;
         int kernelY = deltaY + 12;
         int kernelZ = deltaZ + 12;
         if (kernelX < 0 || kernelX >= 24 || kernelY < 0 || kernelY >= 24 || kernelZ < 0 || kernelZ >= 24) return 0.0F;
-        float offsetY = deltaY + 0.5F;
+        float offsetY = heightFromGround + 0.5F;
         float distance = deltaX * deltaX + offsetY * offsetY + deltaZ * deltaZ;
         float value = -offsetY * (float) MathHelper.fastInvSqrt(distance / 2.0F) / 2.0F;
         return value * KERNEL[kernelZ * 24 * 24 + kernelX * 24 + kernelY];
+    }
+
+    enum Adjustment {
+        THIN, BOX, BURY
+    }
+
+    private static final class Piece {
+        private final StructureBoundingBox bounds;
+        private final int ground;
+        private final int top;
+        private final Adjustment adjustment;
+
+        private Piece(StructureBoundingBox bounds, int groundDelta, Adjustment adjustment) {
+            this.bounds = bounds;
+            this.ground = bounds.minY + groundDelta;
+            this.top = adjustment == Adjustment.BOX ? Math.max(ground, bounds.maxY) : ground;
+            this.adjustment = adjustment;
+        }
     }
 
     static final class Builder {
@@ -65,8 +87,7 @@ public final class FFDStructureBeard {
         private final int startZ;
         private final int worldMinY;
         private final int worldMaxY;
-        private final List<StructureBoundingBox> pieces = new ArrayList<>();
-        private final List<Integer> grounds = new ArrayList<>();
+        private final List<Piece> pieces = new ArrayList<>();
         private final List<BlockPos> junctions = new ArrayList<>();
         private int minY = Integer.MAX_VALUE;
         private int maxY = Integer.MIN_VALUE;
@@ -79,43 +100,60 @@ public final class FFDStructureBeard {
         }
 
         void piece(StructureBoundingBox bounds, int groundDelta) {
-            if (!bounds.intersectsWith(startX - 11, startZ - 11, startX + 26, startZ + 26)) return;
-            int ground = bounds.minY + groundDelta;
-            pieces.add(bounds);
-            grounds.add(ground);
-            include(ground);
+            piece(bounds, groundDelta, Adjustment.THIN);
+        }
+
+        void piece(StructureBoundingBox bounds, int groundDelta, Adjustment adjustment) {
+            int padding = adjustment == Adjustment.BURY ? 5 : 11;
+            if (!bounds.intersectsWith(startX - padding, startZ - padding,
+                    startX + 15 + padding, startZ + 15 + padding)) return;
+            Piece piece = new Piece(bounds, groundDelta, adjustment);
+            pieces.add(piece);
+            include(piece.ground, piece.top);
         }
 
         void junction(BlockPos position) {
             if (position.getX() < startX - 11 || position.getX() > startX + 26
                     || position.getZ() < startZ - 11 || position.getZ() > startZ + 26) return;
             junctions.add(position);
-            include(position.getY());
+            include(position.getY(), position.getY());
         }
 
-        private void include(int ground) {
+        private void include(int ground, int top) {
             minY = Math.min(minY, Math.max(worldMinY, ground - 12));
-            maxY = Math.max(maxY, Math.min(worldMaxY - 1, ground + 11));
+            maxY = Math.max(maxY, Math.min(worldMaxY - 1, top + 11));
         }
 
         FFDStructureBeard build() {
             if (minY > maxY) return EMPTY;
             int height = maxY - minY + 1;
             float[] result = new float[256 * height];
-            for (int pieceIndex = 0; pieceIndex < pieces.size(); pieceIndex++) {
-                StructureBoundingBox bounds = pieces.get(pieceIndex);
-                int ground = grounds.get(pieceIndex);
+            for (Piece piece : pieces) {
+                StructureBoundingBox bounds = piece.bounds;
+                int radius = piece.adjustment == Adjustment.BURY ? 6 : 12;
                 for (int localZ = 0; localZ < 16; localZ++) {
                     int blockZ = startZ + localZ;
                     int deltaZ = Math.max(0, Math.max(bounds.minZ - blockZ, blockZ - bounds.maxZ));
-                    if (deltaZ >= 12) continue;
+                    if (deltaZ >= radius) continue;
                     for (int localX = 0; localX < 16; localX++) {
                         int blockX = startX + localX;
                         int deltaX = Math.max(0, Math.max(bounds.minX - blockX, blockX - bounds.maxX));
-                        if (deltaX >= 12) continue;
+                        if (deltaX >= radius) continue;
                         int offset = (localZ * 16 + localX) * height;
-                        for (int blockY = Math.max(minY, ground - 12); blockY <= Math.min(maxY, ground + 11); blockY++) {
-                            result[offset + blockY - minY] += contribution(deltaX, blockY - ground, deltaZ) * 0.8F;
+                        for (int blockY = Math.max(minY, piece.ground - 12);
+                             blockY <= Math.min(maxY, piece.top + 11); blockY++) {
+                            int heightFromGround = blockY - piece.ground;
+                            if (piece.adjustment == Adjustment.BURY) {
+                                float distanceSquared = deltaX * deltaX + deltaZ * deltaZ
+                                        + heightFromGround * heightFromGround * 0.25F;
+                                if (distanceSquared < 36.0F) {
+                                    result[offset + blockY - minY] += 1.0F - MathHelper.sqrt(distanceSquared) / 6.0F;
+                                }
+                            } else {
+                                int deltaY = piece.adjustment == Adjustment.BOX
+                                        ? Math.max(0, Math.max(-heightFromGround, blockY - piece.top)) : heightFromGround;
+                                result[offset + blockY - minY] += contribution(deltaX, deltaY, deltaZ, heightFromGround) * 0.8F;
+                            }
                         }
                     }
                 }

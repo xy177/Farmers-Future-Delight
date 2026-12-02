@@ -16,14 +16,21 @@ import net.minecraft.world.gen.structure.template.TemplateManager;
 import net.minecraftforge.fml.common.registry.VillagerRegistry;
 
 final class FFDVillageExtensions {
+    private static final String TORO_QUEST_KEEP =
+            "net.torocraft.toroquest.generation.village.VillageHandlerKeep$VillagePieceKeep";
     private final StructureVillagePieces.Start start;
     private final List<StructureVillagePieces.PieceWeight> weights;
+    private final StructureVillagePieces.PieceWeight toroQuestKeep;
 
     FFDVillageExtensions(WorldServer world, BlockPos origin, Random random) {
         weights = StructureVillagePieces.getStructureVillageWeightedPieceList(random, 0);
         weights.removeIf(weight -> weight.villagePieceClass.getName().startsWith("net.minecraft."));
-        start = weights.isEmpty() ? null : new StructureVillagePieces.Start(world.getBiomeProvider(), 0, random,
-                origin.getX(), origin.getZ(), weights, 0);
+        toroQuestKeep = weights.stream().filter(weight -> weight.villagePieceWeight > 0
+                && weight.canSpawnMoreVillagePieces() && TORO_QUEST_KEEP.equals(weight.villagePieceClass.getName()))
+                .findFirst().orElse(null);
+        if (toroQuestKeep != null) weights.remove(toroQuestKeep);
+        start = weights.isEmpty() && toroQuestKeep == null ? null : new StructureVillagePieces.Start(
+                world.getBiomeProvider(), 0, random, origin.getX(), origin.getZ(), weights, 0);
     }
 
     List<StructureVillagePieces.PieceWeight> available() {
@@ -32,6 +39,22 @@ final class FFDVillageExtensions {
             if (weight.villagePieceWeight > 0 && weight.canSpawnMoreVillagePieces()) result.add(weight);
         }
         return result;
+    }
+
+    StructureVillagePieces.PieceWeight toroQuestKeep() {
+        return toroQuestKeep;
+    }
+
+    StructureComponent buildToroQuestKeep(BlockPos entrance, EnumFacing facing, int depth, Random random) {
+        int factoryY = Math.max(64, entrance.getY());
+        StructureVillagePieces.Village piece = VillagerRegistry.getVillageComponent(toroQuestKeep, start,
+                Collections.emptyList(), random, entrance.getX(), factoryY, entrance.getZ(), facing, depth);
+        if (piece == null) return null;
+        StructureBoundingBox bounds = piece.getBoundingBox();
+        int dx = facing.getAxis() == EnumFacing.Axis.Z ? entrance.getX() - bounds.minX - bounds.getXSize() / 2 : 0;
+        int dz = facing.getAxis() == EnumFacing.Axis.X ? entrance.getZ() - bounds.minZ - bounds.getZSize() / 2 : 0;
+        piece.offset(dx, entrance.getY() - bounds.minY - 1, dz);
+        return piece;
     }
 
     List<StructureComponent> build(StructureVillagePieces.PieceWeight weight, BlockPos origin, EnumFacing facing,

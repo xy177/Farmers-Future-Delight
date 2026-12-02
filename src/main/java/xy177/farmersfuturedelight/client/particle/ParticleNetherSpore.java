@@ -14,10 +14,7 @@ public final class ParticleNetherSpore extends Particle {
     private ParticleNetherSpore(World world, double x, double y, double z,
                                 double motionX, double motionY, double motionZ,
                                 boolean warped) {
-        super(world, x, y - 0.125D, z);
-        this.motionX = motionX;
-        this.motionY = motionY;
-        this.motionZ = motionZ;
+        super(world, x, y - 0.125D, z, motionX, motionY, motionZ);
         canCollide = false;
         particleGravity = 0.0F;
         particleScale *= rand.nextFloat() * 0.6F + 0.6F;

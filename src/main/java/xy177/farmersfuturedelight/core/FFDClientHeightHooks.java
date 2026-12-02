@@ -9,6 +9,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -20,13 +21,16 @@ import net.minecraft.client.renderer.RegionRenderCacheBuilder;
 import net.minecraft.client.renderer.ViewFrustum;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.init.Blocks;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSettings;
+import net.minecraft.world.WorldType;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
@@ -42,6 +46,7 @@ import xy177.farmersfuturedelight.client.FFDLoadingScreenRenderer;
 import xy177.farmersfuturedelight.client.ModernWaterRendering;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.block.BlockSeaPickle;
+import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.client.model.WaterloggedPlantBakedModel;
 import xy177.farmersfuturedelight.common.world.WorldTypeExtended;
@@ -153,11 +158,27 @@ public final class FFDClientHeightHooks {
                 ? WaterloggedBlockApi.getExtendedState(state, world, pos) : state;
     }
 
+    public static IBlockAccess modeledLiquidRenderAccess(IBlockAccess world, IBlockState state) {
+        return state.getBlock() instanceof BlockLiquid && state.getRenderType() == EnumBlockRenderType.MODEL
+                ? new LiquidRenderAccess(world) : world;
+    }
+
     public static boolean fluidSideVisible(boolean original, IBlockState state,
             net.minecraft.world.IBlockAccess world, BlockPos pos, EnumFacing side) {
         Fluid fluid = FluidRegistry.lookupFluidForBlock(state.getBlock());
         return original && !(fluid != null
                 && WaterloggedBlockApi.containsFluid(world, pos.offset(side), fluid));
+    }
+
+    public static boolean waterTopFaceVisible(boolean original, net.minecraft.world.IBlockAccess world,
+            IBlockState state, BlockPos pos, float northWest, float southWest,
+            float southEast, float northEast) {
+        if (!original || northWest < 1.0F || southWest < 1.0F || southEast < 1.0F
+                || northEast < 1.0F || state.getMaterial() != Material.WATER) {
+            return original;
+        }
+        BlockPos above = pos.up();
+        return !world.getBlockState(above).doesSideBlockRendering(world, above, EnumFacing.DOWN);
     }
 
     private static Fluid containedFluid(IBlockState state) {
@@ -306,11 +327,9 @@ public final class FFDClientHeightHooks {
     public static void prepareIntegratedConnection(WorldSettings settings) {
         if (settings == null) return;
         if (settings.getTerrainType() instanceof WorldTypeExtended) {
-            String options = settings.getGeneratorOptions();
-            if (options == null || options.trim().isEmpty()) {
-                settings.setGeneratorOptions("{\"ffdGenerator\":\"" + ModernGenerationSettings.ENGINE + "\"}");
-            }
-            if (ModernGenerationSettings.read(settings.getGeneratorOptions()) == null) return;
+            String options = ModernGenerationSettings.withDefaultEngine(settings.getGeneratorOptions());
+            settings.setGeneratorOptions(options);
+            if (ModernGenerationSettings.read(options) == null) return;
         }
         if (!MODERN_CONNECTION_PREPARED.compareAndSet(false, true)) return;
         Thread preparation = new Thread(() -> {
@@ -325,14 +344,13 @@ public final class FFDClientHeightHooks {
         preparation.start();
     }
 
-    public static void beginIntegratedWorldLoad(Minecraft minecraft) {
+    public static void beginIntegratedWorldLoad(Minecraft minecraft, WorldSettings settings) {
         if (!FFDConfig.modernWorldLoadingScreen
                 || minecraft.loadingScreen instanceof FFDLoadingScreenRenderer) {
             return;
         }
         previousIntegratedWorldLoadingScreen = minecraft.loadingScreen;
-        integratedWorldLoadingScreen = new FFDLoadingScreenRenderer(minecraft);
-        FFDLoadingScreenRenderer.beginWorldLoad();
+        integratedWorldLoadingScreen = new FFDLoadingScreenRenderer(minecraft, settings != null);
         minecraft.loadingScreen = integratedWorldLoadingScreen;
     }
 
@@ -358,7 +376,6 @@ public final class FFDClientHeightHooks {
         }
         integratedWorldLoadingScreen = null;
         previousIntegratedWorldLoadingScreen = null;
-        FFDLoadingScreenRenderer.endWorldLoad();
         renderer.close();
     }
 
@@ -619,5 +636,61 @@ public final class FFDClientHeightHooks {
     private static int defaultNothiriumBufferPermits() {
         int workers = Math.max(Runtime.getRuntime().availableProcessors() - 2, 1);
         return Math.max(2, Math.min(workers, 8));
+    }
+
+    private static final class LiquidRenderAccess implements IBlockAccess {
+        private final IBlockAccess world;
+
+        private LiquidRenderAccess(IBlockAccess world) {
+            this.world = world;
+        }
+
+        @Override
+        public IBlockState getBlockState(BlockPos pos) {
+            IBlockState state = world.getBlockState(pos);
+            if (WaterloggedBlockApi.isWaterlogged(state)
+                    || FFDStoredFluidStates.mayContain(state.getBlock())) {
+                IBlockState fluid = WaterloggedBlockApi.getFluidState(world, pos);
+                if (fluid.getBlock() instanceof BlockLiquid) {
+                    return fluid;
+                }
+            }
+            return state;
+        }
+
+        @Override
+        public TileEntity getTileEntity(BlockPos pos) {
+            return world.getTileEntity(pos);
+        }
+
+        @Override
+        public int getCombinedLight(BlockPos pos, int lightValue) {
+            return world.getCombinedLight(pos, lightValue);
+        }
+
+        @Override
+        public boolean isAirBlock(BlockPos pos) {
+            return world.isAirBlock(pos);
+        }
+
+        @Override
+        public Biome getBiome(BlockPos pos) {
+            return world.getBiome(pos);
+        }
+
+        @Override
+        public int getStrongPower(BlockPos pos, EnumFacing direction) {
+            return world.getStrongPower(pos, direction);
+        }
+
+        @Override
+        public WorldType getWorldType() {
+            return world.getWorldType();
+        }
+
+        @Override
+        public boolean isSideSolid(BlockPos pos, EnumFacing side, boolean defaultValue) {
+            return world.isSideSolid(pos, side, defaultValue);
+        }
     }
 }

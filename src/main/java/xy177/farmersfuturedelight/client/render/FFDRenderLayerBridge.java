@@ -10,8 +10,10 @@ import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.layers.LayerArmorBase;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraftforge.client.event.RenderLivingEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import xy177.farmersfuturedelight.client.FFDMoBendsCompat;
 
 final class FFDRenderLayerBridge<T extends EntityLivingBase> {
     private static final Logger LOGGER = LogManager.getLogger("FFD Render Layer Bridge");
@@ -19,6 +21,12 @@ final class FFDRenderLayerBridge<T extends EntityLivingBase> {
     private final Set<Class<?>> failed = Collections.newSetFromMap(new IdentityHashMap<Class<?>, Boolean>());
     private final List<LayerRenderer<?>> sources = new ArrayList<>();
     private final List<LayerRenderer<T>> attached = new ArrayList<>();
+
+    static boolean cancelOriginalRender(RenderLivingEvent.Pre<?> event) {
+        if (!FFDMoBendsCompat.finishReplacedRender(event)) return false;
+        event.setCanceled(true);
+        return true;
+    }
 
     static boolean supports(LayerRenderer<?> layer) {
         switch (layer.getClass().getName()) {

@@ -4,6 +4,7 @@ import java.util.Random;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFire;
+import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.init.Blocks;
@@ -20,6 +21,7 @@ public final class BlockSoulFire extends BlockFire {
         setRegistryName(FarmerFutureDelight.MODID, "soul_fire");
         setUnlocalizedName(FarmerFutureDelight.MODID + ".soul_fire");
         setLightLevel(10.0F / 15.0F);
+        setSoundType(SoundType.CLOTH);
         setTickRandomly(false);
     }
 

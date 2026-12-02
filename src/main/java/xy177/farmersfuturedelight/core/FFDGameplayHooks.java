@@ -11,6 +11,7 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.IJumpingMount;
 import net.minecraft.entity.MoverType;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.monster.EntityShulker;
@@ -77,11 +78,14 @@ import org.apache.logging.log4j.Logger;
 
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.FFDPowderSnowEvents;
+import xy177.farmersfuturedelight.common.block.BlockNoFacePumpkin;
 import xy177.farmersfuturedelight.common.block.BlockPowderSnow;
 import xy177.farmersfuturedelight.common.block.BlockLightningRod;
 import xy177.farmersfuturedelight.common.block.BlockAbstractCandle;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.compat.FFDWingsCompat;
 import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
+import xy177.farmersfuturedelight.common.fluid.FFDFluidloggedApiAccess;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDPotions;
@@ -107,6 +111,11 @@ public final class FFDGameplayHooks {
     private static final ThreadLocal<FFDSpawnGroupData> NATURAL_SPAWN_GROUP = new ThreadLocal<>();
 
     private FFDGameplayHooks() {
+    }
+
+    public static boolean canControlMountJump(IJumpingMount mount, EntityPlayer rider) {
+        return (!(mount instanceof xy177.farmersfuturedelight.common.entity.EntityCamel)
+                || ((Entity) mount).getControllingPassenger() == rider) && mount.canJump();
     }
 
     public static boolean isWritableBookEditValid(NBTTagCompound tag) {
@@ -232,13 +241,17 @@ public final class FFDGameplayHooks {
         }
     }
 
-    public static boolean breakChorusFlowerOnProjectile(Entity projectile, RayTraceResult hit) {
-        if (projectile.world.isRemote || !projectile.world.getGameRules().getBoolean("projectilesCanBreakBlocks")
-                || !(projectile instanceof EntityArrow || projectile instanceof EntityFireball
+    public static boolean isBlockBreakingProjectile(Entity projectile) {
+        return projectile.world.getGameRules().getBoolean("projectilesCanBreakBlocks")
+                && (projectile instanceof EntityArrow || projectile instanceof EntityFireball
                 || projectile instanceof net.minecraft.entity.projectile.EntitySnowball
                 || projectile instanceof net.minecraft.entity.projectile.EntityEgg
-                || projectile instanceof net.minecraft.entity.item.EntityFireworkRocket) || hit == null
-                || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
+                || projectile instanceof net.minecraft.entity.item.EntityFireworkRocket);
+    }
+
+    public static boolean breakChorusFlowerOnProjectile(Entity projectile, RayTraceResult hit) {
+        if (projectile.world.isRemote || hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK
+                || !isBlockBreakingProjectile(projectile)) {
             return false;
         }
         BlockPos pos = hit.getBlockPos();
@@ -249,12 +262,7 @@ public final class FFDGameplayHooks {
         if (projectile.world.getBlockState(pos).getBlock() != blockFlowerChorus) {
             return false;
         }
-        Entity owner = projectile instanceof EntityArrow ? ((EntityArrow) projectile).shootingEntity
-                : projectile instanceof EntityFireball ? ((EntityFireball) projectile).shootingEntity
-                : projectile instanceof net.minecraft.entity.item.EntityFireworkRocket
-                ? FFDFireworkHooks.getShooter(
-                        (net.minecraft.entity.item.EntityFireworkRocket) projectile)
-                : projectile instanceof EntityThrowable ? ((EntityThrowable) projectile).getThrower() : null;
+        Entity owner = getImpactProjectileOwner(projectile);
         if (owner != null && !(owner instanceof EntityPlayer)
                 && !projectile.world.getGameRules().getBoolean("mobGriefing")) {
             return false;
@@ -276,6 +284,15 @@ public final class FFDGameplayHooks {
             }
         }
         return projectile.world.destroyBlock(pos, true);
+    }
+
+    public static Entity getImpactProjectileOwner(Entity projectile) {
+        if (projectile instanceof EntityArrow) return ((EntityArrow) projectile).shootingEntity;
+        if (projectile instanceof EntityFireball) return ((EntityFireball) projectile).shootingEntity;
+        if (projectile instanceof net.minecraft.entity.item.EntityFireworkRocket) {
+            return FFDFireworkHooks.getShooter((net.minecraft.entity.item.EntityFireworkRocket) projectile);
+        }
+        return projectile instanceof EntityThrowable ? ((EntityThrowable) projectile).getThrower() : null;
     }
 
     public static void captureProjectileCanDestroy(Entity projectile, ItemStack ammunition) {
@@ -394,6 +411,25 @@ public final class FFDGameplayHooks {
 
     public static SoundEvent playerSwimSound(SoundEvent original) {
         return FFDSounds.PLAYER_SWIM;
+    }
+
+    public static boolean canBatSpawn(net.minecraft.entity.passive.EntityBat bat) {
+        World world = bat.world;
+        BlockPos pos = new BlockPos(bat.posX, bat.getEntityBoundingBox().minY, bat.posZ);
+        if (bat.getRNG().nextBoolean() || world.getLightFromNeighbors(pos) > bat.getRNG().nextInt(4)) return false;
+        IBlockState ground = world.getBlockState(pos.down());
+        Block block = ground.getBlock();
+        if (block == Blocks.STONE) {
+            if (!ground.getValue(net.minecraft.block.BlockStone.VARIANT).isNatural()) return false;
+        } else if (block != FFDBlocks.DEEPSLATE && block != FFDBlocks.TUFF) {
+            return false;
+        }
+        if (world.getHeight(pos).getY() > pos.getY()) return true;
+        int top = Math.min(FFDHeightHooks.maxYInclusive(world), world.getChunkFromBlockCoords(pos).getTopFilledSegment() + 15);
+        for (int y = top; y >= pos.getY(); y--) {
+            if (!world.isAirBlock(new BlockPos(pos.getX(), y, pos.getZ()))) return true;
+        }
+        return false;
     }
 
     public static SoundEvent playerSplashSound(SoundEvent original, EntityPlayer player) {
@@ -551,7 +587,8 @@ public final class FFDGameplayHooks {
         }
         ItemStack record = ((BlockJukebox.TileEntityJukebox) tile).getRecord();
         if (record.isEmpty()) return original;
-        if (record.getItem() == FFDItems.MUSIC_DISC_OTHERSIDE) return 14;
+        if (record.getItem() == FFDItems.MUSIC_DISC_OTHERSIDE || record.getItem() == FFDItems.MUSIC_DISC_RELIC) return 14;
+        if (record.getItem() == FFDItems.MUSIC_DISC_5) return 15;
         return record.getItem() == FFDItems.MUSIC_DISC_PIGSTEP ? 13 : original;
     }
 
@@ -677,16 +714,20 @@ public final class FFDGameplayHooks {
 
     public static boolean removeWaterloggedBlockByPlayer(World world, BlockPos pos,
                                                          IBlockState removedState) {
-        return setBlockStateAfterRemoval(world, pos, Blocks.AIR.getDefaultState(),
-                world.isRemote ? 11 : 3, removedState);
+        return WaterloggedBlockApi.restoreFluid(world, pos, removedState, world.isRemote ? 11 : 3);
     }
 
     public static boolean setBlockStateAfterRemoval(World world, BlockPos pos,
                                                      IBlockState replacement, int flags,
                                                      IBlockState removedState) {
-        IBlockState next = WaterloggedBlockApi.isWaterlogged(world, pos)
-                ? WaterloggedBlockApi.getReplacementState(world, pos, removedState) : replacement;
-        boolean changed = world.setBlockState(pos, next, flags);
+        if (WaterloggedBlockApi.isWaterlogged(world, pos)) {
+            return WaterloggedBlockApi.restoreFluid(world, pos, removedState, flags);
+        }
+        if (replacement.getBlock() == Blocks.AIR
+                && FFDFluidloggedApiAccess.getFluid(world, pos) != null) {
+            return world.setBlockToAir(pos);
+        }
+        boolean changed = world.setBlockState(pos, replacement, flags);
         if (changed) {
             WaterloggedBlockApi.recordContainedFluid(world, pos, null);
         }
@@ -698,14 +739,11 @@ public final class FFDGameplayHooks {
         return setBlockStateAfterRemoval(world, pos, replacement, flags, world.getBlockState(pos));
     }
 
-    public static boolean setBlockToAirAfterExplosion(World world, BlockPos pos) {
+    public static boolean setBlockToAirRestoringFluid(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
-        IBlockState replacement = WaterloggedBlockApi.getReplacementState(world, pos, state);
-        boolean changed = world.setBlockState(pos, replacement, 3);
-        if (changed) {
-            WaterloggedBlockApi.recordContainedFluid(world, pos, null);
-        }
-        return changed;
+        return WaterloggedBlockApi.isWaterlogged(world, pos)
+                ? WaterloggedBlockApi.restoreFluid(world, pos, state, 3)
+                : world.setBlockToAir(pos);
     }
 
     public static void handleUniversalWaterloggedNeighborChanged(World world, BlockPos pos) {
@@ -777,6 +815,12 @@ public final class FFDGameplayHooks {
         }
         return WaterloggedBlockApi.isWaterlogged(state)
                 ? WaterloggedBlockApi.getFluidState(world, pos) : state;
+    }
+
+    public static Integer plantWaterLevel(IBlockState state, IBlockAccess world, BlockPos pos,
+                                          boolean aboveSupport) {
+        if (state.getPropertyKeys().contains(BlockLiquid.LEVEL)) return state.getValue(BlockLiquid.LEVEL);
+        return WaterloggedBlockApi.isWaterSource(world, aboveSupport ? pos.down() : pos) ? 0 : 1;
     }
 
     public static boolean farmlandShouldTurnToDirt(Material aboveMaterial, World world,
@@ -939,6 +983,10 @@ public final class FFDGameplayHooks {
         return submerged;
     }
 
+    public static boolean isFenceConnectionException(boolean original, Block block) {
+        return original || block instanceof BlockNoFacePumpkin;
+    }
+
     public static Material blockReplacementMaterial(IBlockState state) {
         IBlockState dry = WaterloggedBlockApi.isWaterlogged(state)
                 ? WaterloggedBlockApi.withWaterlogged(state, false) : null;
@@ -1039,6 +1087,101 @@ public final class FFDGameplayHooks {
 
     public static double waterSinkingGravity(double original, EntityLivingBase entity) {
         return shouldSinkInWater(entity) ? 0.005D : original;
+    }
+
+    public static void applyLavaCurrent(Entity entity) {
+        if (!entity.isPushedByWater()) return;
+        World world = entity.world;
+        AxisAlignedBB box = entity.getEntityBoundingBox().shrink(0.001D);
+        Entity vehicle = entity.getRidingEntity();
+        if (vehicle instanceof net.minecraft.entity.item.EntityBoat && !vehicle.isInWater()) {
+            double minimumY = Math.max(box.minY, vehicle.getEntityBoundingBox().maxY);
+            if (minimumY >= box.maxY) return;
+            box = new AxisAlignedBB(box.minX, minimumY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        }
+        int minX = MathHelper.floor(box.minX), maxX = MathHelper.ceil(box.maxX) - 1;
+        int minY = MathHelper.floor(box.minY), maxY = MathHelper.ceil(box.maxY) - 1;
+        int minZ = MathHelper.floor(box.minZ), maxZ = MathHelper.ceil(box.maxZ) - 1;
+        if (!world.isAreaLoaded(new BlockPos(minX - 1, minY - 1, minZ - 1),
+                new BlockPos(maxX + 1, maxY + 1, maxZ + 1), true)) return;
+        Vec3d current = Vec3d.ZERO;
+        double depth = 0.0D;
+        int count = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int blockX = minX; blockX <= maxX; blockX++) {
+            for (int blockY = minY; blockY <= maxY; blockY++) {
+                for (int blockZ = minZ; blockZ <= maxZ; blockZ++) {
+                    pos.setPos(blockX, blockY, blockZ);
+                    IBlockState state = lavaCurrentState(world, pos);
+                    if (!(state.getBlock() instanceof BlockLiquid)
+                            || state.getMaterial() != Material.LAVA) continue;
+                    double surface = blockY + (lavaCurrentState(world, pos.up()).getMaterial() == Material.LAVA
+                            ? 1.0D : 1.0F - BlockLiquid.getLiquidHeightPercent(state.getValue(BlockLiquid.LEVEL)));
+                    if (surface < box.minY) continue;
+                    depth = Math.max(depth, surface - entity.getEntityBoundingBox().minY);
+                    Vec3d flow = lavaCurrentFlow(world, pos, state, entity);
+                    current = current.add(depth < 0.4D ? flow.scale(depth) : flow);
+                    count++;
+                }
+            }
+        }
+        if (count == 0 || current.lengthSquared() < (double) 1.0E-5F) return;
+        Vec3d impulse = (entity instanceof EntityPlayer ? current.scale(1.0D / count) : current.normalize())
+                .scale(world.provider.doesWaterVaporize() ? 0.007D : 0.007D / 3.0D);
+        if (Math.abs(entity.motionX) < 0.003D && Math.abs(entity.motionZ) < 0.003D
+                && impulse.lengthVector() < 0.0045D) impulse = impulse.normalize().scale(0.0045D);
+        entity.motionX += impulse.x;
+        entity.motionY += impulse.y;
+        entity.motionZ += impulse.z;
+    }
+
+    private static IBlockState lavaCurrentState(World world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        if (state.getMaterial() == Material.LAVA || state.getMaterial() == Material.WATER
+                || state.getMaterial() == Material.AIR) return state;
+        IBlockState contained = WaterloggedBlockApi.getFluidState(world, pos);
+        if (contained.getMaterial() == Material.LAVA) return contained;
+        IBlockState external = FFDFluidloggedApiAccess.getState(world, pos);
+        return external != null && external.getMaterial() == Material.LAVA ? external : state;
+    }
+
+    private static Vec3d lavaCurrentFlow(World world, BlockPos pos, IBlockState state, Entity entity) {
+        if (world.getBlockState(pos).getBlock() instanceof BlockLiquid
+                || state.equals(FFDFluidloggedApiAccess.getState(world, pos))) {
+            return state.getBlock().modifyAcceleration(world, pos, entity, Vec3d.ZERO);
+        }
+        int level = state.getValue(BlockLiquid.LEVEL);
+        int depth = level >= 8 ? 0 : level;
+        double flowX = 0.0D, flowZ = 0.0D;
+        for (EnumFacing facing : EnumFacing.Plane.HORIZONTAL) {
+            BlockPos neighbor = pos.offset(facing);
+            IBlockState target = lavaCurrentState(world, neighbor);
+            if (target.getMaterial() == Material.LAVA && target.getBlock() instanceof BlockLiquid) {
+                int targetLevel = target.getValue(BlockLiquid.LEVEL);
+                int difference = (targetLevel >= 8 ? 0 : targetLevel) - depth;
+                flowX += facing.getFrontOffsetX() * difference;
+                flowZ += facing.getFrontOffsetZ() * difference;
+            } else if (!target.getMaterial().blocksMovement()) {
+                IBlockState below = lavaCurrentState(world, neighbor.down());
+                if (below.getMaterial() != Material.LAVA || !(below.getBlock() instanceof BlockLiquid)) continue;
+                int belowLevel = below.getValue(BlockLiquid.LEVEL);
+                int difference = (belowLevel >= 8 ? 0 : belowLevel) - depth + 8;
+                flowX += facing.getFrontOffsetX() * difference;
+                flowZ += facing.getFrontOffsetZ() * difference;
+            }
+        }
+        Vec3d flow = new Vec3d(flowX, 0.0D, flowZ);
+        if (level >= 8) {
+            for (EnumFacing facing : EnumFacing.Plane.HORIZONTAL) {
+                BlockPos neighbor = pos.offset(facing);
+                if (world.getBlockState(neighbor).isSideSolid(world, neighbor, facing)
+                        || world.getBlockState(neighbor.up()).isSideSolid(world, neighbor.up(), facing)) {
+                    flow = flow.normalize().addVector(0.0D, -6.0D, 0.0D);
+                    break;
+                }
+            }
+        }
+        return flow.normalize();
     }
 
     public static boolean itemWaterBuoyancy(boolean noGravity,
@@ -1205,7 +1348,13 @@ public final class FFDGameplayHooks {
 
     public static boolean hasSwimmingPose(EntityPlayer player) {
         return isSwimmingSystemEnabled() && player.height == 0.6F
-                && !player.isElytraFlying() && !player.isPlayerSleeping();
+                && !shouldUseElytraPose(player) && !player.isPlayerSleeping()
+                && !FFDWingsCompat.hasFlightPose(player);
+    }
+
+    public static boolean shouldUseElytraPose(EntityLivingBase entity) {
+        return entity.isElytraFlying()
+                && (!(entity instanceof EntityPlayer) || !isSwimming((EntityPlayer) entity));
     }
 
     public static float crouchingHeight(float original) {

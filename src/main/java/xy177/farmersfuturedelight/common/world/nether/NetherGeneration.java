@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.common.world.nether;
 import java.io.File;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
@@ -22,6 +23,8 @@ public final class NetherGeneration {
     private static final String ENGINE = "modern_nether_v1";
     private static final long PLAYER_CHUNK_BUDGET_NANOS = 10000000L;
     private static final Map<World, NetherBiomeSource> SOURCES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Set<World> CLIENT_WORLDS = Collections.newSetFromMap(
+            Collections.synchronizedMap(new WeakHashMap<>()));
     private static final Map<World, Long> PLAYER_DEADLINES = new WeakHashMap<>();
 
     private NetherGeneration() { }
@@ -58,7 +61,7 @@ public final class NetherGeneration {
     }
 
     public static boolean isModern(World world) {
-        return world != null && SOURCES.containsKey(world);
+        return world != null && (world.isRemote ? CLIENT_WORLDS.contains(world) : SOURCES.containsKey(world));
     }
 
     public static NetherBiomeSource source(World world) {
@@ -79,9 +82,7 @@ public final class NetherGeneration {
 
     public static void activateClient(World world) {
         if (world.isRemote && world.provider.getDimension() == -1) {
-            synchronized (SOURCES) {
-                if (!SOURCES.containsKey(world)) SOURCES.put(world, new NetherBiomeSource(world.getSeed()));
-            }
+            CLIENT_WORLDS.add(world);
         }
     }
 

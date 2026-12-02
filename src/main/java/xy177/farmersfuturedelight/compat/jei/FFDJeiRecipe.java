@@ -24,6 +24,7 @@ public final class FFDJeiRecipe implements IRecipeWrapper {
     final List<List<ItemStack>> outputs = new ArrayList<>();
     final List<String> rows = new ArrayList<>();
     int headerStart = -1;
+    boolean armorTrim;
     String heading = "";
     BannerPattern bannerPattern;
     VillagerProfession profession;

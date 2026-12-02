@@ -46,20 +46,17 @@ public final class FFDChatScreen extends GuiChat {
     public void handleMouseInput() throws IOException {
         int mouseX = Mouse.getEventX() * width / mc.displayWidth;
         int mouseY = height - Mouse.getEventY() * height / mc.displayHeight - 1;
-        int scroll = Mouse.getDWheel() / 120;
+        int scroll = Integer.signum(Mouse.getEventDWheel());
         if (scroll != 0 && autocomplete != null
-                && !autocomplete.onScroll(mouseX, mouseY, -scroll)) {
-            if (!isShiftKeyDown()) {
-                scroll *= 7;
-            }
-            mc.ingameGUI.getChatGUI().scroll(scroll);
+                && autocomplete.onScroll(mouseX, mouseY, -scroll)) {
+            return;
         }
         super.handleMouseInput();
     }
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
-        if (autocomplete != null && autocomplete.onClick(mouseX, mouseY)) {
+        if (mouseButton == 0 && autocomplete != null && autocomplete.onClick(mouseX, mouseY)) {
             return;
         }
         super.mouseClicked(mouseX, mouseY, mouseButton);

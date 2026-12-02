@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Random;
 import javax.annotation.Nullable;
 import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.JsonToNBT;
@@ -28,6 +29,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession;
@@ -54,7 +56,7 @@ public final class FFDTradeConfiguration {
         createIfMissing("settings.json", "{\"updateExistingUntradedVillagers\":false}\n");
         copyExample("_example_villager.json");
         copyExample("_example_wandering_trader.json");
-        createIfMissing("wandering_trader.json", "{\"enabled\":true,\"replaceDefaults\":false,\"remove\":[],\"replace\":[],\"add\":[]}\n");
+        createIfMissing("wandering_trader.json", "{\"enabled\":true,\"replaceDefaults\":false,\"remove\":[],\"replace\":[],\"add\":[],\"pools\":[]}\n");
     }
 
     public static synchronized void load() {
@@ -85,7 +87,7 @@ public final class FFDTradeConfiguration {
         JsonObject profile = getVillagerProfile(villager);
         if (profile == null || profile.has("enabled") && !profile.get("enabled").getAsBoolean()) return false;
         int careerLevel = getCareerLevel(villager);
-        return applyProfile(profile, recipes, careerLevel, villager.getRNG());
+        return applyProfile(profile, recipes, careerLevel, villager.getRNG(), villager);
     }
 
     public static synchronized boolean applyWanderingTrader(MerchantRecipeList recipes, int level) {
@@ -93,11 +95,16 @@ public final class FFDTradeConfiguration {
     }
 
     public static synchronized boolean applyWanderingTrader(MerchantRecipeList recipes, int level, Random random) {
+        return applyWanderingTrader(recipes, level, random, null);
+    }
+
+    public static synchronized boolean applyWanderingTrader(MerchantRecipeList recipes, int level, Random random,
+                                                             @Nullable EntityLivingBase trader) {
         load();
         return wanderingTraderProfile != null
                 && (!wanderingTraderProfile.has("enabled")
                 || wanderingTraderProfile.get("enabled").getAsBoolean())
-                && applyProfile(wanderingTraderProfile, recipes, level, random);
+                && applyProfile(wanderingTraderProfile, recipes, level, random, trader);
     }
 
     public static synchronized boolean applyNewLevel(EntityVillager villager, MerchantRecipeList recipes, int level) {
@@ -114,7 +121,7 @@ public final class FFDTradeConfiguration {
             }
         }
         current.add("add", additions);
-        return applyProfile(current, recipes, level, villager.getRNG());
+        return applyProfile(current, recipes, level, villager.getRNG(), villager, true);
     }
 
     public static synchronized String getWanderingTraderProfileKey() {
@@ -149,7 +156,7 @@ public final class FFDTradeConfiguration {
                 }
             }
             current.add("add", additions);
-            applyProfile(current, recipes, level, new Random());
+            applyProfile(current, recipes, level, new Random(), null, false);
         }
     }
 
@@ -246,15 +253,22 @@ public final class FFDTradeConfiguration {
         return id == null || career == null ? null : VILLAGER_PROFILES.get(profileKey(id, career));
     }
 
-    private static boolean applyProfile(JsonObject profile, MerchantRecipeList recipes, int level, Random random) {
+    private static boolean applyProfile(JsonObject profile, MerchantRecipeList recipes, int level, Random random,
+                                        @Nullable EntityLivingBase merchant) {
+        return applyProfile(profile, recipes, level, random, merchant, false);
+    }
+
+    private static boolean applyProfile(JsonObject profile, MerchantRecipeList recipes, int level, Random random,
+                                        @Nullable EntityLivingBase merchant, boolean newlyUnlocked) {
         boolean changed = false;
         if (profile.has("replaceDefaults") && profile.get("replaceDefaults").getAsBoolean()) {
             recipes.clear();
             changed = true;
         }
         changed |= removeRecipes(profile.getAsJsonArray("remove"), recipes);
-        changed |= replaceRecipes(profile.getAsJsonArray("replace"), recipes, level, random);
-        changed |= addRecipes(profile, recipes, level, random);
+        changed |= replaceRecipes(profile.getAsJsonArray("replace"), recipes, level, random, merchant);
+        changed |= addRecipes(profile, recipes, level, random, merchant);
+        changed |= addPools(profile, recipes, level, random, merchant, newlyUnlocked);
         return changed;
     }
 
@@ -279,7 +293,7 @@ public final class FFDTradeConfiguration {
     }
 
     private static boolean replaceRecipes(@Nullable JsonArray replacements, MerchantRecipeList recipes,
-                                          int level, Random random) {
+                                          int level, Random random, @Nullable EntityLivingBase merchant) {
         if (replacements == null) return false;
         boolean changed = false;
         for (JsonElement element : replacements) {
@@ -289,11 +303,15 @@ public final class FFDTradeConfiguration {
                 if (match == null) throw new IllegalArgumentException("Trade replacement has no match");
                 validateTradeMatcher(match);
                 JsonObject offer = replacement.getAsJsonObject("offer");
-                MerchantRecipe recipe = createRecipe(offer, level, random);
-                if (recipe != null) {
-                    changed |= removeRecipes(singleton(match), recipes);
-                    recipes.add(recipe);
-                    changed = true;
+                int index = 0;
+                while (index < recipes.size() && !matches(recipes.get(index), match)) index++;
+                if (index < recipes.size() && matchesConditions(offer, merchant, random)) {
+                    MerchantRecipe recipe = createRecipe(offer, level, random, merchant);
+                    if (recipe != null) {
+                        removeRecipes(singleton(match), recipes);
+                        recipes.add(index, recipe);
+                        changed = true;
+                    }
                 }
             } catch (RuntimeException exception) {
                 LOGGER.warn("Skipping invalid trade replacement {}", element, exception);
@@ -303,52 +321,188 @@ public final class FFDTradeConfiguration {
     }
 
     private static boolean addRecipes(JsonObject profile, MerchantRecipeList recipes, int level,
-                                      Random random) {
+                                      Random random, @Nullable EntityLivingBase merchant) {
         JsonArray additions = profile.getAsJsonArray("add");
         if (additions == null) return false;
         boolean changed = false;
-        List<JsonObject> candidates = new ArrayList<>();
-        for (JsonElement element : additions) {
-            JsonObject definition = element.getAsJsonObject();
-            int minimum = definition.has("minCareerLevel") ? definition.get("minCareerLevel").getAsInt() : 0;
-            int maximum = definition.has("maxCareerLevel") ? definition.get("maxCareerLevel").getAsInt() : Integer.MAX_VALUE;
-            if (level >= minimum && level <= maximum) candidates.add(definition);
-        }
-        if (profile.has("addAmount")) {
-            int amount = Math.max(0, profile.get("addAmount").getAsInt());
-            candidates = weightedOrder(candidates, random);
-            if (candidates.size() > amount) candidates = new ArrayList<>(candidates.subList(0, amount));
-        }
-        for (JsonObject definition : candidates) {
+        int amount = profile.has("addAmount") ? profile.get("addAmount").getAsInt() : additions.size();
+        return draw(additions, recipes, level, random, merchant, false, amount, profile.has("addAmount"), false);
+    }
+
+    private static boolean addPools(JsonObject profile, MerchantRecipeList recipes, int level, Random random,
+                                    @Nullable EntityLivingBase merchant, boolean newlyUnlocked) {
+        JsonArray pools = profile.getAsJsonArray("pools");
+        if (pools == null) return false;
+        boolean changed = false;
+        for (JsonElement poolElement : pools) {
             try {
-                MerchantRecipe recipe = createRecipe(definition, level, random);
-                if (recipe != null) {
-                    recipes.add(recipe);
-                    changed = true;
-                }
+                JsonObject pool = poolElement.getAsJsonObject();
+                if (!matchesConditions(pool, merchant, random)) continue;
+                JsonArray trades = pool.getAsJsonArray("trades");
+                if (trades == null) throw new IllegalArgumentException("Trade pool has no trades");
+                int amount = pool.has("amount") ? chooseIntChoice(pool.get("amount"), random, 1) : 1;
+                if (amount < 0 || amount > 255) throw new IllegalArgumentException("Trade pool amount must be 0–255");
+                changed |= draw(trades, recipes, level, random, merchant, newlyUnlocked, amount, true,
+                        pool.has("allowDuplicates") && pool.get("allowDuplicates").getAsBoolean());
             } catch (RuntimeException exception) {
-                LOGGER.warn("Skipping invalid trade addition {}", definition, exception);
+                LOGGER.warn("Skipping invalid trade pool {}", poolElement, exception);
             }
         }
         return changed;
     }
 
-    private static MerchantRecipe createRecipe(JsonObject entry, int level, Random random) {
-        int minLevel = entry.has("minCareerLevel") ? entry.get("minCareerLevel").getAsInt() : 0;
-        int maxLevel = entry.has("maxCareerLevel") ? entry.get("maxCareerLevel").getAsInt() : Integer.MAX_VALUE;
-        if (level < minLevel || level > maxLevel) return null;
-        ItemStack buy = readStack(entry.getAsJsonObject("buy"), random);
-        ItemStack sell = readStack(entry.getAsJsonObject("sell"), random);
-        ItemStack buySecond = entry.has("buySecond")
-                ? readStack(entry.getAsJsonObject("buySecond"), random) : ItemStack.EMPTY;
-        if (buy.isEmpty() || sell.isEmpty() || entry.has("buySecond") && buySecond.isEmpty()) {
-            throw new IllegalArgumentException("Trade stacks must resolve to registered items");
+    private static boolean draw(JsonArray trades, MerchantRecipeList recipes, int level, Random random,
+                                @Nullable EntityLivingBase merchant, boolean newlyUnlocked, int amount,
+                                boolean weighted, boolean allowDuplicates) {
+        List<JsonObject> candidates = new ArrayList<>();
+        for (JsonElement trade : trades) {
+            try {
+                JsonObject offer = trade.getAsJsonObject();
+                int minimum = offer.has("minCareerLevel") ? offer.get("minCareerLevel").getAsInt() : 1;
+                if ((!newlyUnlocked || minimum == level) && eligibleLevel(offer, level)
+                        && matchesConditions(offer, merchant, random)) candidates.add(offer);
+            } catch (RuntimeException exception) {
+                LOGGER.warn("Skipping invalid trade candidate {}", trade, exception);
+            }
         }
-        int maxUses = entry.has("maxUses") ? entry.get("maxUses").getAsInt() : 12;
-        if (maxUses < 1 || maxUses > 1000000) {
-            throw new IllegalArgumentException("maxUses must be between 1 and 1000000");
+        int added = 0;
+        while (!candidates.isEmpty() && added < amount) {
+            int index = weighted ? weightedIndex(candidates, random) : 0;
+            if (index < 0) break;
+            JsonObject offer = candidates.get(index);
+            try {
+                MerchantRecipe recipe = createRecipe(offer, level, random, merchant);
+                if (recipe != null) {
+                    boolean repeat = offer.has("allowDuplicates") ? offer.get("allowDuplicates").getAsBoolean()
+                            : allowDuplicates;
+                    recipes.add(recipe);
+                    added++;
+                    if (weighted && repeat) continue;
+                }
+            } catch (RuntimeException exception) {
+                LOGGER.warn("Skipping invalid trade offer {}", offer, exception);
+            }
+            candidates.remove(index);
         }
-        return new MerchantRecipe(buy, buySecond, sell, 0, maxUses);
+        return added > 0;
+    }
+
+    private static boolean eligibleLevel(JsonObject entry, int level) {
+        int minimum = entry.has("minCareerLevel") ? entry.get("minCareerLevel").getAsInt() : 0;
+        int maximum = entry.has("maxCareerLevel") ? entry.get("maxCareerLevel").getAsInt() : Integer.MAX_VALUE;
+        return level >= minimum && level <= maximum;
+    }
+
+    private static MerchantRecipe createRecipe(JsonObject entry, int level, Random random,
+                                                @Nullable EntityLivingBase merchant) {
+        if (!eligibleLevel(entry, level)) return null;
+        JsonObject normalized = normalizeRecipe(entry);
+        return FFDTradeItemModifiers.create(normalized, random, merchant instanceof EntityVillager,
+                merchant instanceof EntityVillager ? (EntityVillager) merchant : null);
+    }
+
+    private static JsonObject normalizeRecipe(JsonObject entry) {
+        JsonObject normalized = new JsonParser().parse(entry.toString()).getAsJsonObject();
+        if (!normalized.has("wants") && normalized.has("buy")) normalized.add("wants", normalized.get("buy"));
+        if (!normalized.has("gives") && normalized.has("sell")) normalized.add("gives", normalized.get("sell"));
+        if (!normalized.has("additional_wants") && normalized.has("buySecond")) {
+            normalized.add("additional_wants", normalized.get("buySecond"));
+        }
+        if (!normalized.has("max_uses") && normalized.has("maxUses")) {
+            normalized.add("max_uses", normalized.get("maxUses"));
+        }
+        if (!normalized.has("max_uses")) normalized.addProperty("max_uses", 12);
+        if (!normalized.has("reputation_discount")) normalized.addProperty("reputation_discount", 0.05F);
+        if (normalized.has("priceMultiplier")) normalized.add("reputation_discount", normalized.get("priceMultiplier"));
+        return normalized;
+    }
+
+    static boolean matchesConditions(JsonObject definition, @Nullable EntityLivingBase merchant,
+                                             Random random) {
+        JsonArray conditions = definition.getAsJsonArray("conditions");
+        if (conditions == null) return true;
+        for (JsonElement element : conditions) {
+            if (!matchesCondition(element.getAsJsonObject(), merchant, random)) return false;
+        }
+        return true;
+    }
+
+    private static boolean matchesCondition(JsonObject condition, @Nullable EntityLivingBase merchant,
+                                            Random random) {
+        String type = condition.has("type") ? condition.get("type").getAsString()
+                : condition.has("condition") ? condition.get("condition").getAsString() : "";
+        JsonElement value = condition.get("value");
+        if ("mod_loaded".equals(type) || "mod_installed".equals(type)) {
+            return Loader.isModLoaded(value.getAsString());
+        }
+        if ("chance".equals(type) || "random".equals(type)) {
+            double chance = value.getAsDouble();
+            return random.nextDouble() < (chance > 1.0D ? chance / 100.0D : chance);
+        }
+        if ("biome".equals(type)) {
+            if (merchant == null) return true;
+            ResourceLocation biome = merchant.world.getBiome(merchant.getPosition()).getRegistryName();
+            return biome != null && matchesString(value, biome.toString());
+        }
+        if ("dimension".equals(type)) {
+            return merchant == null || matchesString(value, Integer.toString(merchant.dimension));
+        }
+        if ("difficulty".equals(type) || "game_difficulty".equals(type)) {
+            if (merchant == null) return true;
+            String difficulty = merchant.world.getDifficulty().name().toLowerCase(java.util.Locale.ROOT);
+            return matchesString(value, difficulty)
+                    || matchesString(value, Integer.toString(merchant.world.getDifficulty().getDifficultyId()));
+        }
+        if ("local_difficulty".equals(type)) {
+            if (merchant == null) return true;
+            double local = merchant.world.getDifficultyForLocation(merchant.getPosition()).getAdditionalDifficulty();
+            return value.isJsonObject() && withinRange(value.getAsJsonObject(), local);
+        }
+        if ("not".equals(type)) {
+            return !matchesCondition(value.getAsJsonObject(), merchant, random);
+        }
+        if ("all".equals(type) || "and".equals(type)) {
+            for (JsonElement member : value.getAsJsonArray()) {
+                if (!matchesCondition(member.getAsJsonObject(), merchant, random)) return false;
+            }
+            return true;
+        }
+        if ("any".equals(type) || "or".equals(type)) {
+            for (JsonElement member : value.getAsJsonArray()) {
+                if (matchesCondition(member.getAsJsonObject(), merchant, random)) return true;
+            }
+            return false;
+        }
+        if ("compare".equals(type)) {
+            double left = condition.has("left") ? condition.get("left").getAsDouble()
+                    : condition.get("value1").getAsDouble();
+            double right = condition.has("right") ? condition.get("right").getAsDouble()
+                    : condition.get("value2").getAsDouble();
+            String operator = condition.has("operator") ? condition.get("operator").getAsString()
+                    : condition.get("comparison").getAsString();
+            if ("eq".equals(operator) || "==".equals(operator)) return left == right;
+            if ("ne".equals(operator) || "!=".equals(operator)) return left != right;
+            if ("lt".equals(operator) || "<".equals(operator)) return left < right;
+            if ("le".equals(operator) || "<=".equals(operator)) return left <= right;
+            if ("gt".equals(operator) || ">".equals(operator)) return left > right;
+            if ("ge".equals(operator) || ">=".equals(operator)) return left >= right;
+        }
+        throw new IllegalArgumentException("Unknown trade condition " + type);
+    }
+
+    private static boolean matchesString(JsonElement expected, String actual) {
+        if (expected.isJsonArray()) {
+            for (JsonElement element : expected.getAsJsonArray()) {
+                if (actual.equals(element.getAsString())) return true;
+            }
+            return false;
+        }
+        return actual.equals(expected.getAsString());
+    }
+
+    private static boolean withinRange(JsonObject range, double value) {
+        return (!range.has("min") || value >= range.get("min").getAsDouble())
+                && (!range.has("max") || value <= range.get("max").getAsDouble());
     }
 
     private static boolean matches(MerchantRecipe recipe, JsonObject match) {
@@ -421,18 +575,24 @@ public final class FFDTradeConfiguration {
         List<JsonObject> remaining = new ArrayList<>(source);
         List<JsonObject> result = new ArrayList<>();
         while (!remaining.isEmpty()) {
-            int total = 0;
-            for (JsonObject entry : remaining) total += weight(entry);
-            if (total <= 0) break;
-            int selected = random.nextInt(Math.max(1, total));
-            int index = 0;
-            for (; index < remaining.size(); index++) {
-                selected -= weight(remaining.get(index));
-                if (selected < 0) break;
-            }
-            result.add(remaining.remove(Math.min(index, remaining.size() - 1)));
+            int index = weightedIndex(remaining, random);
+            if (index < 0) break;
+            result.add(remaining.remove(index));
         }
         return result;
+    }
+
+    static int weightedIndex(List<JsonObject> entries, Random random) {
+        long total = 0;
+        for (JsonObject entry : entries) total += weight(entry);
+        if (total == 0) return -1;
+        long selected = total <= Integer.MAX_VALUE ? random.nextInt((int) total)
+                : (long) (random.nextDouble() * total);
+        for (int index = 0; index < entries.size(); index++) {
+            selected -= weight(entries.get(index));
+            if (selected < 0) return index;
+        }
+        return -1;
     }
 
     static int weight(JsonObject entry) {
@@ -456,7 +616,7 @@ public final class FFDTradeConfiguration {
         return defaultValue;
     }
 
-    private static int chooseIntChoice(JsonElement element, Random random, int defaultValue) {
+    static int chooseIntChoice(JsonElement element, Random random, int defaultValue) {
         if (element.isJsonObject()) {
             JsonObject range = element.getAsJsonObject();
             int minimum = range.has("min") ? range.get("min").getAsInt() : defaultValue;
@@ -569,6 +729,7 @@ public final class FFDTradeConfiguration {
         profile.add("remove", new JsonArray());
         profile.add("replace", new JsonArray());
         profile.add("add", new JsonArray());
+        profile.add("pools", new JsonArray());
         return profile;
     }
 
@@ -601,6 +762,7 @@ public final class FFDTradeConfiguration {
         validateArray(profile, "remove", context);
         validateArray(profile, "replace", context);
         validateArray(profile, "add", context);
+        validateArray(profile, "pools", context);
         return profile;
     }
 

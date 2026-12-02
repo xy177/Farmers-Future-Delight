@@ -30,8 +30,10 @@ import xy177.farmersfuturedelight.common.registry.FFDTileEntities;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.world.FFDWorldTypes;
+import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.fluid.FFDFluidloggedData;
+import xy177.farmersfuturedelight.common.worldgen.FFDArchaeology;
 import xy177.farmersfuturedelight.common.worldgen.FFDOceanStructures;
 import xy177.farmersfuturedelight.common.command.CommandLocateBiome;
 import xy177.farmersfuturedelight.common.command.CommandTeamMsg;
@@ -48,7 +50,7 @@ import xy177.farmersfuturedelight.proxy.CommonProxy;
 public class FarmerFutureDelight {
     public static final String MODID = "farmers_future_delight";
     public static final String NAME = "Farmer's Future Delight";
-    public static final String VERSION = "1.6.0";
+    public static final String VERSION = "1.6.1";
 
     @Mod.Instance(MODID)
     public static FarmerFutureDelight instance;
@@ -66,6 +68,7 @@ public class FarmerFutureDelight {
         xy177.farmersfuturedelight.common.FFDBlockLootTables.registerConditions();
         xy177.farmersfuturedelight.common.FFDFishing.register();
         FFDConfig.load(event.getSuggestedConfigurationFile());
+        DeepCaves.register(event.getModConfigurationDirectory());
         xy177.farmersfuturedelight.common.registry.FFDWorkstationDefaults.configure(
                 event.getSuggestedConfigurationFile().getParentFile());
         xy177.farmersfuturedelight.common.raid.RaidEventConfiguration.configure(
@@ -86,6 +89,7 @@ public class FarmerFutureDelight {
         xy177.farmersfuturedelight.common.advancement.FFDCookingRecipeAdvancements.init();
         FFDTileEntities.register();
         FFDOceanStructures.init();
+        FFDArchaeology.registerLootTables();
         xy177.farmersfuturedelight.common.FFDEntityLootTables.register();
         MinecraftForge.EVENT_BUS.register(FFDVerticalBiomeManager.class);
         MinecraftForge.EVENT_BUS.register(FFDFluidloggedData.class);
@@ -107,8 +111,10 @@ public class FarmerFutureDelight {
         FFDCoreCompat.validateDepthsUpdateHeightRange(
                 FFDHeightHooks.MIN_Y, FFDHeightHooks.MAX_Y_EXCLUSIVE);
         proxy.init();
+        xy177.farmersfuturedelight.common.FFDGrowthSounds.initialize();
         FFDDispenserBehaviors.register();
         FFDRecipes.init();
+        xy177.farmersfuturedelight.common.FFDGameplayEvents.registerSeedFoods();
         FFDEntities.registerSpawns();
     }
 

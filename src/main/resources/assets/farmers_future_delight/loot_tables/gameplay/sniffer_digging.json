@@ -1,0 +1,12 @@
+{
+  "pools": [
+    {
+      "name": "seeds",
+      "rolls": 1,
+      "entries": [
+        {"type": "item", "name": "farmers_future_delight:torchflower_seeds", "weight": 1},
+        {"type": "item", "name": "farmers_future_delight:pitcher_pod", "weight": 1}
+      ]
+    }
+  ]
+}

@@ -1,8 +1,7 @@
 package xy177.farmersfuturedelight.client.chat;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -18,18 +17,28 @@ import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.network.play.client.CPacketTabComplete;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.client.ClientCommandHandler;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 public final class FFDChatAutocomplete {
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
     private static final int MAX_VISIBLE = 10;
     private static final int ROW_HEIGHT = 12;
+    private static final Field SCROLL_START = ReflectionHelper.findField(GuiTextField.class,
+            new String[] {"lineScrollOffset", "field_146225_q"});
 
     private final Minecraft minecraft;
     private final GuiTextField textField;
     private final List<String> completions = new ArrayList<>();
     private int selected;
     private int offset;
-    private boolean tabActive;
+    private int visibleRows = MAX_VISIBLE;
+    private boolean tabCycles;
+    private boolean hidden;
+    private int lastMouseX = Integer.MIN_VALUE;
+    private int lastMouseY = Integer.MIN_VALUE;
+    private String lastText;
+    private int lastCursor = -1;
+    private Request displayedRequest;
     private Request pendingRequest;
     private Request queuedRequest;
     private Request tabRequest;
@@ -46,15 +55,17 @@ public final class FFDChatAutocomplete {
             return complete(Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)
                     || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT));
         }
-        if (completions.isEmpty() || !tabActive) {
+        if (completions.isEmpty() || hidden) {
             return false;
         }
-        if (keyCode == Keyboard.KEY_UP) {
-            select(selected == 0 ? completions.size() - 1 : selected - 1);
+        if (keyCode == Keyboard.KEY_ESCAPE) {
+            hidden = true;
+            clickBox = new ClickBox(0, 0, 0, 0);
             return true;
         }
-        if (keyCode == Keyboard.KEY_DOWN) {
-            select((selected + 1) % completions.size());
+        if (keyCode == Keyboard.KEY_UP || keyCode == Keyboard.KEY_DOWN) {
+            cycle(keyCode == Keyboard.KEY_UP ? -1 : 1);
+            tabCycles = false;
             return true;
         }
         return false;
@@ -68,15 +79,19 @@ public final class FFDChatAutocomplete {
             }
             if (tabRequest != request) {
                 tabRequest = request;
-                tabOffset = reverse ? -1 : 0;
+                tabOffset = 0;
             } else {
                 tabOffset += reverse ? -1 : 1;
             }
             return true;
         }
-        select(Math.floorMod(selected + (reverse ? -1 : tabActive ? 1 : 0),
-                completions.size()));
-        tabActive = true;
+        if (hidden) {
+            hidden = false;
+            tabCycles = false;
+        } else {
+            if (tabCycles) cycle(reverse ? -1 : 1);
+            applySelected();
+        }
         return true;
     }
 
@@ -86,8 +101,8 @@ public final class FFDChatAutocomplete {
         }
         int index = offset + (mouseY - clickBox.y) / ROW_HEIGHT;
         if (index >= 0 && index < completions.size()) {
-            select(index);
-            tabActive = true;
+            selected = index;
+            applySelected();
         }
         return true;
     }
@@ -97,58 +112,74 @@ public final class FFDChatAutocomplete {
             return false;
         }
         offset = Math.max(0, Math.min(offset + scroll,
-                Math.max(0, completions.size() - MAX_VISIBLE)));
+                Math.max(0, completions.size() - visibleRows)));
         return true;
     }
 
     public void render(int mouseX, int mouseY, FontRenderer font) {
-        if (completions.isEmpty()) {
+        if (completions.isEmpty() || hidden) {
             clickBox = new ClickBox(0, 0, 0, 0);
             return;
         }
         int availableRows = Math.max(1, (textField.y - 4) / ROW_HEIGHT);
-        int visible = Math.min(Math.min(MAX_VISIBLE, availableRows), completions.size() - offset);
-        if (visible <= 0) {
-            return;
-        }
+        visibleRows = Math.min(Math.min(MAX_VISIBLE, availableRows), completions.size());
+        offset = Math.min(offset, completions.size() - visibleRows);
         String text = textField.getText();
         int cursor = textField.getCursorPosition();
-        int start = replacementStart(text, cursor);
+        int start = displayedRequest.start;
         int textOrigin = textField.x + (textField.getEnableBackgroundDrawing() ? 4 : 0);
-        int x = textOrigin + Math.min(font.getStringWidth(text.substring(0, start)),
+        int scrollStart = Math.min(textScrollStart(), text.length());
+        int x = textOrigin + Math.min(font.getStringWidth(text.substring(scrollStart, Math.max(scrollStart, start))),
                 Math.max(0, textField.getWidth() - 2));
         int width = 0;
-        for (int index = offset; index < offset + visible; index++) {
-            width = Math.max(width, font.getStringWidth(completions.get(index)));
+        for (String completion : completions) {
+            width = Math.max(width, font.getStringWidth(completion));
         }
         int screenWidth = minecraft.currentScreen == null ? textField.x + textField.getWidth()
                 : minecraft.currentScreen.width;
         int left = Math.max(2, Math.min(x, screenWidth - width - 8));
-        int top = Math.max(2, textField.y - visible * ROW_HEIGHT - 3);
+        int top = Math.max(2, textField.y - visibleRows * ROW_HEIGHT - 3);
         int right = Math.min(screenWidth - 2, left + width + 6);
-        int bottom = top + visible * ROW_HEIGHT;
+        int bottom = top + visibleRows * ROW_HEIGHT;
         int hovered = mouseX >= left && mouseX < right && mouseY >= top && mouseY < bottom
                 ? offset + (mouseY - top) / ROW_HEIGHT : -1;
-        if (hovered >= 0 && hovered < completions.size()) {
+        if (hovered >= 0 && (mouseX != lastMouseX || mouseY != lastMouseY)) {
             selected = hovered;
         }
-        String query = currentQuery();
-        String selectedCompletion = selected >= 0 && selected < completions.size()
-                ? completions.get(selected) : "";
-        if (selectedCompletion.regionMatches(true, 0, query, 0, query.length())
-                && selectedCompletion.length() > query.length()) {
-            int previewX = textOrigin + font.getStringWidth(text.substring(0, cursor));
-            font.drawString(selectedCompletion.substring(query.length()), previewX,
-                    textField.y, 0xFF808080);
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
+        String suggested = displayedRequest.apply(completions.get(selected));
+        if (cursor == text.length() && suggested.startsWith(text) && suggested.length() > cursor) {
+            int typedWidth = font.getStringWidth(text.substring(scrollStart));
+            String suffix = font.trimStringToWidth(suggested.substring(cursor),
+                    Math.max(0, textField.getWidth() - typedWidth));
+            font.drawStringWithShadow(suffix, textOrigin + typedWidth, textField.y, 0xFF808080);
         }
         Gui.drawRect(left, top, right, bottom, 0xD0000000);
-        for (int row = 0; row < visible; row++) {
+        for (int row = 0; row < visibleRows; row++) {
             int index = offset + row;
-            font.drawString(completions.get(index), left + 3,
+            String completion = font.trimStringToWidth(completions.get(index), Math.max(0, right - left - 6));
+            font.drawStringWithShadow(completion, left + 3,
                     top + row * ROW_HEIGHT + 2, index == selected
                             ? 0xFFFFFF00 : 0xFFFFFFFF);
         }
+        if (offset > 0) drawScrollEdge(left, right, top);
+        if (offset + visibleRows < completions.size()) drawScrollEdge(left, right, bottom - 1);
         clickBox = new ClickBox(left, top, right - left, bottom - top);
+    }
+
+    private static void drawScrollEdge(int left, int right, int y) {
+        for (int x = left; x < right; x += 2) {
+            Gui.drawRect(x, y, x + 1, y + 1, 0xFFFFFFFF);
+        }
+    }
+
+    private int textScrollStart() {
+        try {
+            return SCROLL_START.getInt(textField);
+        } catch (IllegalAccessException exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 
     public void requestUpdate() {
@@ -159,6 +190,9 @@ public final class FFDChatAutocomplete {
         }
         String text = textField.getText();
         int cursor = textField.getCursorPosition();
+        if (cursor == lastCursor && text.equals(lastText)) return;
+        lastText = text;
+        lastCursor = cursor;
         if (cursor <= 0 || text.isEmpty()) {
             clear();
             return;
@@ -168,10 +202,7 @@ public final class FFDChatAutocomplete {
         String[] local = ClientCommandHandler.instance.latestAutoComplete;
         Request request = new Request(text, cursor, prefix,
                 local == null ? new String[0] : local.clone());
-        completions.clear();
-        selected = 0;
-        offset = 0;
-        tabActive = false;
+        updateCompletions(request, null);
         tabRequest = null;
         tabOffset = 0;
         if (pendingRequest == null) {
@@ -187,27 +218,22 @@ public final class FFDChatAutocomplete {
         if (request == null) {
             return;
         }
-        if (queuedRequest == null && request.matches(textField)) {
-            String currentWord = currentWord(request.prefix);
-            boolean commandRoot = currentWord.startsWith("/");
-            Set<String> merged = new LinkedHashSet<>();
-            addMatches(merged, request.local, currentWord, commandRoot);
-            addMatches(merged, serverCompletions, currentWord, commandRoot);
-            completions.clear();
-            completions.addAll(merged);
-            Collections.sort(completions, new Comparator<String>() {
-                @Override
-                public int compare(String left, String right) {
-                    int result = left.compareToIgnoreCase(right);
-                    return result != 0 ? result : left.compareTo(right);
-                }
-            });
-            selected = 0;
-            offset = 0;
-            tabActive = false;
+        boolean appliedInList = displayedRequest == request && lastCursor == textField.getCursorPosition()
+                && textField.getText().equals(lastText);
+        if (queuedRequest == null && !request.cancelled && (request.matches(textField) || appliedInList)) {
+            boolean preserveSelection = displayedRequest == request && !completions.isEmpty();
+            String previous = preserveSelection ? completions.get(selected) : null;
+            boolean keepHidden = preserveSelection && hidden;
+            boolean keepCycling = preserveSelection && tabCycles;
+            updateCompletions(request, serverCompletions);
+            hidden = keepHidden;
+            tabCycles = keepCycling;
+            if (previous != null) {
+                cycle(Math.max(0, completions.indexOf(previous)));
+            }
             if (tabRequest == request && !completions.isEmpty()) {
-                select(Math.floorMod(tabOffset, completions.size()));
-                tabActive = true;
+                cycle(tabOffset);
+                applySelected();
             }
         }
         if (tabRequest == request) {
@@ -226,16 +252,37 @@ public final class FFDChatAutocomplete {
         completions.clear();
         selected = 0;
         offset = 0;
-        tabActive = false;
+        tabCycles = false;
+        hidden = false;
+        displayedRequest = null;
         clickBox = new ClickBox(0, 0, 0, 0);
     }
 
-    private void addMatches(Set<String> output, String[] values, String currentWord,
-                            boolean commandRoot) {
+    private void updateCompletions(Request request, String[] serverCompletions) {
+        String query = request.prefix.substring(request.start);
+        Set<String> merged = new LinkedHashSet<>();
+        addMatches(merged, request.local, query, request.start == 1 && request.prefix.startsWith("/"));
+        addMatches(merged, serverCompletions, query, request.start == 1 && request.prefix.startsWith("/"));
+        completions.clear();
+        completions.addAll(merged);
+        completions.sort((left, right) -> {
+            int result = Boolean.compare(right.regionMatches(true, 0, query, 0, query.length()),
+                    left.regionMatches(true, 0, query, 0, query.length()));
+            if (result == 0) result = left.compareToIgnoreCase(right);
+            return result != 0 ? result : left.compareTo(right);
+        });
+        displayedRequest = request;
+        selected = 0;
+        offset = 0;
+        tabCycles = false;
+        hidden = false;
+        clickBox = new ClickBox(0, 0, 0, 0);
+    }
+
+    private void addMatches(Set<String> output, String[] values, String query, boolean commandRoot) {
         if (values == null) {
             return;
         }
-        String query = commandRoot ? currentWord.substring(1) : currentWord;
         for (String value : values) {
             if (value == null || value.isEmpty()) {
                 continue;
@@ -244,29 +291,29 @@ public final class FFDChatAutocomplete {
             if (commandRoot && value.startsWith("/")) {
                 value = value.substring(1);
             }
-            if (value.regionMatches(true, 0, query, 0, query.length())) {
+            if (value.regionMatches(true, 0, query, 0, query.length())
+                    || value.startsWith("minecraft:") && value.regionMatches(true, 10, query, 0, query.length())) {
                 output.add(value);
             }
         }
     }
 
-    private void select(int index) {
-        if (index < 0 || index >= completions.size()) {
-            return;
-        }
-        selected = index;
+    private void cycle(int direction) {
+        selected = Math.floorMod(selected + direction, completions.size());
         if (selected < offset) {
             offset = selected;
-        } else if (selected >= offset + MAX_VISIBLE) {
-            offset = selected - MAX_VISIBLE + 1;
+        } else if (selected >= offset + visibleRows) {
+            offset = selected - visibleRows + 1;
         }
-        String text = textField.getText();
-        int cursor = textField.getCursorPosition();
-        int start = replacementStart(text, cursor);
-        StringBuilder updated = new StringBuilder(text);
-        updated.replace(start, cursor, completions.get(selected));
-        textField.setText(updated.toString());
-        textField.setCursorPosition(start + completions.get(selected).length());
+    }
+
+    private void applySelected() {
+        String completion = completions.get(selected);
+        textField.setText(displayedRequest.apply(completion));
+        textField.setCursorPosition(displayedRequest.start + completion.length());
+        lastText = textField.getText();
+        lastCursor = textField.getCursorPosition();
+        tabCycles = true;
     }
 
     private void sendRequest(Request request) {
@@ -281,20 +328,6 @@ public final class FFDChatAutocomplete {
             queuedRequest = null;
             sendRequest(next);
         }
-    }
-
-    private String currentPrefix() {
-        String text = textField.getText();
-        return text.substring(0, Math.min(textField.getCursorPosition(), text.length()));
-    }
-
-    private static String currentWord(String prefix) {
-        return prefix.substring(wordStart(prefix, prefix.length()));
-    }
-
-    private String currentQuery() {
-        String word = currentWord(currentPrefix());
-        return word.startsWith("/") ? word.substring(1) : word;
     }
 
     private static int replacementStart(String text, int cursor) {
@@ -315,6 +348,7 @@ public final class FFDChatAutocomplete {
     private static final class Request {
         private final String text;
         private final int cursor;
+        private final int start;
         private final String prefix;
         private final String[] local;
         private boolean cancelled;
@@ -322,14 +356,18 @@ public final class FFDChatAutocomplete {
         private Request(String text, int cursor, String prefix, String[] local) {
             this.text = text;
             this.cursor = cursor;
+            this.start = replacementStart(text, cursor);
             this.prefix = prefix;
             this.local = local;
         }
 
         private boolean matches(GuiTextField field) {
             return !cancelled && cursor == field.getCursorPosition()
-                    && text.equals(field.getText())
-                    && prefix.equals(text.substring(0, cursor));
+                    && text.equals(field.getText());
+        }
+
+        private String apply(String completion) {
+            return text.substring(0, start) + completion + text.substring(cursor);
         }
     }
 

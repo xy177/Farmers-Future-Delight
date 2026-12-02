@@ -56,11 +56,25 @@ public final class FFDEarlyTweaker implements ITweaker {
         Launch.blackboard.put("ffd.cleanMixActive", Boolean.valueOf(cleanMix));
         classLoader.addTransformerExclusion("xy177.farmersfuturedelight.core");
         if (!cleanMix) {
+            registerLateTweakerSorting();
             classLoader.registerTransformer(ALFHEIM_TRANSFORMER);
         }
         List<String> tweakClasses = (List<String>) Launch.blackboard.get("TweakClasses");
         if (!tweakClasses.contains(LATE_TWEAKER)) {
             tweakClasses.add(LATE_TWEAKER);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void registerLateTweakerSorting() {
+        try {
+            Field sortingField = CoreModManager.class.getDeclaredField("tweakSorting");
+            sortingField.setAccessible(true);
+            Map<String, Integer> sorting = (Map<String, Integer>) sortingField.get(null);
+            sorting.put(LATE_TWEAKER, Integer.valueOf(1002));
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Unable to order Farmer's Future Delight late tweaker",
+                    exception);
         }
     }
 
@@ -73,7 +87,10 @@ public final class FFDEarlyTweaker implements ITweaker {
         while (CoreModManager.getIgnoredMods().remove(fileName)) {
         }
         List<String> candidates = CoreModManager.getReparseableCoremods();
-        if (!candidates.contains(fileName)) {
+        if (Boolean.TRUE.equals(Launch.blackboard.get("fml.deobfuscatedEnvironment"))) {
+            while (candidates.remove(fileName)) {
+            }
+        } else if (!candidates.contains(fileName)) {
             candidates.add(fileName);
         }
     }
@@ -81,6 +98,8 @@ public final class FFDEarlyTweaker implements ITweaker {
     private static void preloadLateTweaker() {
         try {
             Class.forName(LATE_TWEAKER, true, FFDEarlyTweaker.class.getClassLoader());
+            Class.forName("xy177.farmersfuturedelight.bootstrap.FFDMixinHeightCompat",
+                    true, FFDEarlyTweaker.class.getClassLoader());
         } catch (ClassNotFoundException exception) {
             throw new IllegalStateException("Unable to preload Farmer's Future Delight late tweaker",
                     exception);

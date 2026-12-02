@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.client;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockWallSign;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -16,11 +17,13 @@ import xy177.farmersfuturedelight.common.FFDSignText;
 import xy177.farmersfuturedelight.common.block.IBlockWoodSign;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.common.network.PacketSignText;
+import xy177.farmersfuturedelight.common.tile.TileEntityHangingSign;
 
 public final class GuiSignEditor extends GuiScreen {
     private static final float TEXT_SCALE = 0.9765628F;
     private final TileEntitySign sign;
     private final boolean back;
+    private final boolean hanging;
     private final String[] text = new String[4];
     private final TextFormatting[] colors = new TextFormatting[4];
     private final GuiTextField[] fields = new GuiTextField[4];
@@ -31,6 +34,7 @@ public final class GuiSignEditor extends GuiScreen {
     public GuiSignEditor(TileEntitySign sign, boolean back) {
         this.sign = sign;
         this.back = back;
+        this.hanging = sign instanceof TileEntityHangingSign;
         ITextComponent[] components = back ? FFDSignText.getBackText(sign) : sign.signText;
         for (int index = 0; index < text.length; index++) {
             ITextComponent component = components[index];
@@ -43,12 +47,13 @@ public final class GuiSignEditor extends GuiScreen {
     public void initGui() {
         Keyboard.enableRepeatEvents(true);
         buttonList.clear();
-        buttonList.add(new GuiModernButton(0, width / 2 - 100, height / 4 + 144,
-                200, I18n.format("gui.done")));
+        buttonList.add(new GuiModernButton(0, width / 2 - 75, height - 26,
+                150, I18n.format("gui.done")));
         for (int index = 0; index < fields.length; index++) {
-            GuiTextField field = new GuiTextField(index, fontRenderer, 0, 0, 90, 10);
+            int lineWidth = hanging ? 60 : 90;
+            GuiTextField field = new GuiTextField(index, fontRenderer, 0, 0, lineWidth, 10);
             field.setMaxStringLength(90);
-            field.setValidator(value -> fontRenderer.getStringWidth(value) <= 90);
+            field.setValidator(value -> fontRenderer.getStringWidth(value) <= lineWidth);
             field.setText(text[index]);
             field.setFocused(index == line);
             fields[index] = field;
@@ -102,32 +107,33 @@ public final class GuiSignEditor extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
-        drawCenteredString(fontRenderer, I18n.format("gui.farmers_future_delight.sign.edit"), width / 2, 40, 0xFFFFFF);
-        String wood = sign.getBlockType() instanceof IBlockWoodSign
-                ? ((IBlockWoodSign) sign.getBlockType()).getWoodName() : "oak";
+        drawCenteredString(fontRenderer, I18n.format(hanging ? "hanging_sign.edit" : "gui.farmers_future_delight.sign.edit"),
+                width / 2, 12, 0xFFFFFF);
+        Block block = mc.world.getBlockState(sign.getPos()).getBlock();
+        String wood = block instanceof IBlockWoodSign ? ((IBlockWoodSign) block).getWoodName() : "oak";
         mc.getTextureManager().bindTexture(new ResourceLocation(FarmerFutureDelight.MODID,
-                "textures/gui/signs/" + wood + ".png"));
+                "textures/gui/" + (hanging ? "hanging_signs/" : "signs/") + wood + ".png"));
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.pushMatrix();
-        GlStateManager.translate(width / 2.0F, 117.0F, 0.0F);
-        GlStateManager.scale(3.9F, 3.9F, 1.0F);
-        drawModalRectWithCustomSizedTexture(-12, -13, 0, 0, 24,
-                sign.getBlockType() instanceof BlockWallSign ? 12 : 26, 24, 26);
+        GlStateManager.translate(width / 2.0F, height / 2.0F, 0.0F);
+        if (hanging) {
+            GlStateManager.scale(4.5F, 4.5F, 1.0F);
+            drawModalRectWithCustomSizedTexture(-8, -16, 0, 0, 16, 16, 16, 16);
+        } else {
+            GlStateManager.scale(3.9F, 3.9F, 1.0F);
+            drawModalRectWithCustomSizedTexture(-12, -13, 0, 0, 24, block instanceof BlockWallSign ? 12 : 26, 24, 26);
+        }
         GlStateManager.popMatrix();
         GlStateManager.pushMatrix();
-        GlStateManager.translate(width / 2.0F, 90.0F, 0.0F);
-        GlStateManager.scale(TEXT_SCALE, TEXT_SCALE, 1.0F);
+        GlStateManager.translate(width / 2.0F, height / 2.0F - (hanging ? 0.0F : 26.0F), 0.0F);
+        if (!hanging) GlStateManager.scale(TEXT_SCALE, TEXT_SCALE, 1.0F);
         for (int index = 0; index < text.length; index++) {
             int left = -fontRenderer.getStringWidth(text[index]) / 2;
-            int top = index * 10 - 20;
-            int color = colors[index] == null ? 0
-                    : fontRenderer.getColorCode(colors[index].toString().charAt(1));
-            if (!FFDSignText.isGlowing(sign, back)) {
-                color = (int) ((color >> 16 & 255) * 0.4F) << 16
-                        | (int) ((color >> 8 & 255) * 0.4F) << 8
-                        | (int) ((color & 255) * 0.4F);
-            }
-            fontRenderer.drawString(text[index], left, top, color);
+            int top = hanging ? index * 9 - 40 : index * 10 - 20;
+            boolean glowing = FFDSignText.isGlowing(sign, back);
+            int dyeColor = FFDSignText.getTextColor(sign, back);
+            int color = glowing ? dyeColor : SignTextRendering.darkColor(dyeColor, false);
+            SignTextRendering.draw(fontRenderer, text[index], left, top, dyeColor, glowing, true);
             if (index != line) continue;
             int cursor = fields[index].getCursorPosition();
             int selection = fields[index].getSelectionEnd();

@@ -98,12 +98,12 @@ public final class ModernSurfaceStage {
     }
 
     public void apply(ModernTerrainBuffer chunk, Biome[] biomes, FFDVerticalBiomeData verticalBiomes,
-                      FFDBiomeTerrainBridge terrainBridge, int startX, int startZ) {
+                      FFDBiomeTerrainBridge terrainBridge, int startX, int startZ, FFDChunkLoadProgress progress) {
         SurfaceStateReader stateReader = new SurfaceStateReader(chunk);
         int[] heights = worldSurfaceHeights(stateReader);
         applyFrozenOceanTerrain(chunk, stateReader, terrainBridge, heights, startX, startZ);
         Context context = new Context(chunk, biomes, verticalBiomes, terrainBridge,
-                heights, startX, startZ);
+                heights, startX, startZ, progress);
 
         for (int localX = 0; localX < 16; localX++) {
             for (int localZ = 0; localZ < 16; localZ++) {
@@ -468,7 +468,7 @@ public final class ModernSurfaceStage {
                                 "calcite");
                 break;
             case "mud":
-                state = optionalState("deeperdepths:mud", "depthsupdate:mud", "futuremc:mud");
+                state = FFDBlocks.MUD.getDefaultState();
                 break;
             case "powder_snow":
                 state = FFDItems.isBlockRegistered(FFDBlocks.POWDER_SNOW)
@@ -738,6 +738,7 @@ public final class ModernSurfaceStage {
         private final int[] preliminarySurfaceCache = new int[4];
         private final Map<Long, FFDVerticalBiomeData> verticalBiomeChunks = new HashMap<>();
         private final FFDVerticalBiomeZoomer.Source verticalBiomeSource;
+        private final FFDChunkLoadProgress progress;
         private final int startX;
         private final int startZ;
         private final Map<String, Double> noise2d = new HashMap<>();
@@ -763,8 +764,9 @@ public final class ModernSurfaceStage {
 
         private Context(ModernTerrainBuffer chunk, Biome[] biomes, FFDVerticalBiomeData verticalBiomes,
                         FFDBiomeTerrainBridge terrainBridge, int[] heights,
-                        int startX, int startZ) {
+                        int startX, int startZ, FFDChunkLoadProgress progress) {
             this.chunk = chunk;
+            this.progress = progress;
             this.biomes = biomes;
             this.verticalBiomes = verticalBiomes;
             this.terrainBridge = terrainBridge;
@@ -818,6 +820,7 @@ public final class ModernSurfaceStage {
             FFDVerticalBiomeData data = verticalBiomeChunks.get(key);
             if (data == null) {
                 data = verticalBiomeSampler.sampleChunk(chunkX, chunkZ);
+                if (progress != null) progress.recordNoiseBiomes(chunkX, chunkZ);
                 verticalBiomeChunks.put(key, data);
             }
             return data.get(quartX * FFDVerticalBiomeData.CELL_SIZE,

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "farmers_future_delight:ochre_froglight_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "farmers_future_delight:ochre_froglight"
+    },
+    "axis=z": {
+      "model": "farmers_future_delight:ochre_froglight_horizontal",
+      "x": 90
+    }
+  }
+}

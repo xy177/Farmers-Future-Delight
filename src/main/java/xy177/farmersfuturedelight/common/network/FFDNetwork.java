@@ -2,6 +2,7 @@ package xy177.farmersfuturedelight.common.network;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
@@ -11,6 +12,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
 
 import java.util.Map;
+import javax.annotation.Nullable;
 
 public final class FFDNetwork {
     private static final SimpleNetworkWrapper CHANNEL =
@@ -61,6 +63,24 @@ public final class FFDNetwork {
         CHANNEL.registerMessage(PacketRedstoneDots.Handler.class, PacketRedstoneDots.class, 20, Side.CLIENT);
         CHANNEL.registerMessage(PacketAgeLockState.Handler.class,
                 PacketAgeLockState.class, 19, Side.CLIENT);
+        CHANNEL.registerMessage(PacketChestBoatInventory.Handler.class, PacketChestBoatInventory.class, 21, Side.SERVER);
+        CHANNEL.registerMessage(PacketVibration.Handler.class, PacketVibration.class, 22, Side.CLIENT);
+        CHANNEL.registerMessage(PacketSculkParticles.Handler.class, PacketSculkParticles.class, 23, Side.CLIENT);
+        CHANNEL.registerMessage(PacketLastDeathLocation.Handler.class, PacketLastDeathLocation.class, 24, Side.CLIENT);
+        CHANNEL.registerMessage(PacketSonicBoom.Handler.class, PacketSonicBoom.class, 25, Side.CLIENT);
+        CHANNEL.registerMessage(PacketBundleScroll.Handler.class, PacketBundleScroll.class, 26, Side.SERVER);
+    }
+
+    public static void sendBundleScroll(int window, int slot, int selection) {
+        CHANNEL.sendToServer(new PacketBundleScroll(window, slot, selection));
+    }
+
+    public static void sendLastDeathLocation(EntityPlayerMP player, int dimension, @Nullable BlockPos pos) {
+        CHANNEL.sendTo(new PacketLastDeathLocation(dimension, pos), player);
+    }
+
+    public static void openChestBoatInventory() {
+        CHANNEL.sendToServer(new PacketChestBoatInventory());
     }
 
     public static void sendRedstoneDots(EntityPlayerMP player, int chunkX, int chunkZ, long[] positions) {
@@ -178,6 +198,24 @@ public final class FFDNetwork {
                                               double z, boolean lava) {
         CHANNEL.sendToAllAround(new PacketDripstoneParticle(x, y, z, lava),
                 new NetworkRegistry.TargetPoint(world.provider.getDimension(), x, y, z, 32.0D));
+    }
+
+    public static void sendVibration(World world, Vec3d origin, BlockPos target, int ticks) {
+        int dimension = world.provider.getDimension();
+        CHANNEL.sendToAllAround(new PacketVibration(dimension, origin, target, ticks),
+                new NetworkRegistry.TargetPoint(dimension, origin.x, origin.y, origin.z, 32.0D));
+    }
+
+    public static void sendSculkParticles(World world, BlockPos pos, int effect) {
+        int dimension = world.provider.getDimension();
+        CHANNEL.sendToAllAround(new PacketSculkParticles(dimension, pos, effect),
+                new NetworkRegistry.TargetPoint(dimension, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 64.0D));
+    }
+
+    public static void sendSonicBoom(World world, Vec3d start, Vec3d direction) {
+        int dimension = world.provider.getDimension();
+        CHANNEL.sendToAllAround(new PacketSonicBoom(dimension, start, direction),
+                new NetworkRegistry.TargetPoint(dimension, start.x, start.y, start.z, 64.0D));
     }
 
     public static void sendRiptideState(EntityPlayerMP player, int ticks) {

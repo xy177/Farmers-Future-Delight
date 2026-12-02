@@ -1,4 +1,1071 @@
 {
+  "block.sculk.charge": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/charge1",
+      "farmers_future_delight:block/sculk/charge2",
+      "farmers_future_delight:block/sculk/charge3",
+      "farmers_future_delight:block/sculk/charge4",
+      "farmers_future_delight:block/sculk/charge5"
+    ],
+    "subtitle": "subtitles.block.sculk.charge"
+  },
+  "block.sculk.spread": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/sculk/spread1",
+        "pitch": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk/spread2",
+        "pitch": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk/spread3",
+        "pitch": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk/spread4",
+        "pitch": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk/spread5",
+        "pitch": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.sculk.spread"
+  },
+  "block.sculk_catalyst.bloom": {
+    "sounds": [
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed1",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed2",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed3",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed4",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed5",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed6",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed7",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed8",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed9",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed10",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed11",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed12",
+        "volume": 0.25
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:enchant/soulspeed/soulspeed13",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.sculk_catalyst.bloom"
+  },
+  "block.sculk_catalyst.break": {
+    "sounds": [
+      "farmers_future_delight:block/sculk_catalyst/break1",
+      "farmers_future_delight:block/sculk_catalyst/break2",
+      "farmers_future_delight:block/sculk_catalyst/break3",
+      "farmers_future_delight:block/sculk_catalyst/break4",
+      "farmers_future_delight:block/sculk_catalyst/break5",
+      "farmers_future_delight:block/sculk_catalyst/break6",
+      "farmers_future_delight:block/sculk_catalyst/break7",
+      "farmers_future_delight:block/sculk_catalyst/break8",
+      "farmers_future_delight:block/sculk_catalyst/break9",
+      "farmers_future_delight:block/sculk_catalyst/break10"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.sculk_catalyst.fall": {
+    "sounds": [
+      "farmers_future_delight:block/sculk_catalyst/step1",
+      "farmers_future_delight:block/sculk_catalyst/step2",
+      "farmers_future_delight:block/sculk_catalyst/step3",
+      "farmers_future_delight:block/sculk_catalyst/step4",
+      "farmers_future_delight:block/sculk_catalyst/step5",
+      "farmers_future_delight:block/sculk_catalyst/step6"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.sculk_catalyst.hit": {
+    "sounds": [
+      "farmers_future_delight:block/sculk_catalyst/step1",
+      "farmers_future_delight:block/sculk_catalyst/step2",
+      "farmers_future_delight:block/sculk_catalyst/step3",
+      "farmers_future_delight:block/sculk_catalyst/step4",
+      "farmers_future_delight:block/sculk_catalyst/step5",
+      "farmers_future_delight:block/sculk_catalyst/step6"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.sculk_catalyst.place": {
+    "sounds": [
+      "farmers_future_delight:block/sculk_catalyst/place1",
+      "farmers_future_delight:block/sculk_catalyst/place2",
+      "farmers_future_delight:block/sculk_catalyst/place3",
+      "farmers_future_delight:block/sculk_catalyst/place4",
+      "farmers_future_delight:block/sculk_catalyst/place5"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.sculk_catalyst.step": {
+    "sounds": [
+      "farmers_future_delight:block/sculk_catalyst/step1",
+      "farmers_future_delight:block/sculk_catalyst/step2",
+      "farmers_future_delight:block/sculk_catalyst/step3",
+      "farmers_future_delight:block/sculk_catalyst/step4",
+      "farmers_future_delight:block/sculk_catalyst/step5",
+      "farmers_future_delight:block/sculk_catalyst/step6"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.sculk_vein.break": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/sculk_vein/break1",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_vein/break2",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_vein/break3",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_vein/break4",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_vein/break5",
+        "pitch": 1.1,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.sculk_vein.fall": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.sculk_vein.hit": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.sculk_vein.place": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/sculk_vein/break1",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_vein/break2",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_vein/break3",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_vein/break4",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_vein/break5",
+        "pitch": 1.1,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.sculk_vein.step": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.amethyst_block.resonate": {
+    "sounds": [
+      {
+        "attenuation_distance": 48,
+        "name": "farmers_future_delight:block/amethyst/resonate1"
+      },
+      {
+        "attenuation_distance": 48,
+        "name": "farmers_future_delight:block/amethyst/resonate2"
+      },
+      {
+        "attenuation_distance": 48,
+        "name": "farmers_future_delight:block/amethyst/resonate3"
+      },
+      {
+        "attenuation_distance": 48,
+        "name": "farmers_future_delight:block/amethyst/resonate4"
+      }
+    ],
+    "subtitle": "subtitles.block.amethyst_block.resonate"
+  },
+  "block.sculk.break": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/break1",
+      "farmers_future_delight:block/sculk/break2",
+      "farmers_future_delight:block/sculk/break3",
+      "farmers_future_delight:block/sculk/break4",
+      "farmers_future_delight:block/sculk/break5",
+      "farmers_future_delight:block/sculk/break6",
+      "farmers_future_delight:block/sculk/break7",
+      "farmers_future_delight:block/sculk/break8",
+      "farmers_future_delight:block/sculk/break9",
+      "farmers_future_delight:block/sculk/break10",
+      "farmers_future_delight:block/sculk/break11",
+      "farmers_future_delight:block/sculk/break12",
+      "farmers_future_delight:block/sculk/break13",
+      "farmers_future_delight:block/sculk/break14"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.sculk.fall": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.sculk.hit": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.sculk.place": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/place1",
+      "farmers_future_delight:block/sculk/place2",
+      "farmers_future_delight:block/sculk/place3",
+      "farmers_future_delight:block/sculk/place4",
+      "farmers_future_delight:block/sculk/place5"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.sculk.step": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.sculk_sensor.break": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/break1",
+        "pitch": 1.2,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/break2",
+        "pitch": 1.2,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/break3",
+        "pitch": 1.2,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/break4",
+        "pitch": 1.2,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/break5",
+        "pitch": 1.2,
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.sculk_sensor.clicking": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking1",
+        "volume": 0.73
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking2",
+        "volume": 0.73
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking3",
+        "volume": 0.73
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking4",
+        "volume": 0.73
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking5",
+        "volume": 0.73
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking6",
+        "volume": 0.73
+      }
+    ],
+    "subtitle": "subtitles.block.sculk_sensor.clicking"
+  },
+  "block.sculk_sensor.clicking_stop": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking_stop1",
+        "volume": 0.62
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking_stop2",
+        "volume": 0.62
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking_stop3",
+        "volume": 0.62
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking_stop4",
+        "volume": 0.62
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/sculk_clicking_stop5",
+        "volume": 0.62
+      }
+    ],
+    "subtitle": "subtitles.block.sculk_sensor.clicking_stop"
+  },
+  "block.sculk_sensor.fall": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.sculk_sensor.hit": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.sculk_sensor.place": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/place1",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/place2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/place3",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/place4",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_sensor/place5",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.sculk_sensor.step": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.froglight.break": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/froglight/break1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/break2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/break3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/break4",
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.froglight.fall": {
+    "sounds": [
+      "farmers_future_delight:block/froglight/step1",
+      "farmers_future_delight:block/froglight/step2",
+      "farmers_future_delight:block/froglight/step3",
+      "farmers_future_delight:block/froglight/step4",
+      "farmers_future_delight:block/froglight/step5",
+      "farmers_future_delight:block/froglight/step6"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.froglight.hit": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/froglight/step1",
+        "pitch": 1.3,
+        "volume": 0.83
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/step2",
+        "pitch": 1.3,
+        "volume": 0.83
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/step3",
+        "pitch": 1.3,
+        "volume": 0.83
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/step4",
+        "pitch": 1.3,
+        "volume": 0.83
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/step5",
+        "pitch": 1.3,
+        "volume": 0.83
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/step6",
+        "pitch": 1.3,
+        "volume": 0.83
+      }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.froglight.place": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/froglight/break1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/break2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/break3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/froglight/break4",
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.froglight.step": {
+    "sounds": [
+      "farmers_future_delight:block/froglight/step1",
+      "farmers_future_delight:block/froglight/step2",
+      "farmers_future_delight:block/froglight/step3",
+      "farmers_future_delight:block/froglight/step4",
+      "farmers_future_delight:block/froglight/step5",
+      "farmers_future_delight:block/froglight/step6"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.frogspawn.break": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/frogspawn/break1",
+        "pitch": 1.2,
+        "volume": 0.1
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/break2",
+        "pitch": 1.2,
+        "volume": 0.1
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/break3",
+        "pitch": 1.2,
+        "volume": 0.1
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/break4",
+        "pitch": 1.2,
+        "volume": 0.1
+      }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.frogspawn.fall": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/frogspawn/step1",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step2",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step3",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step4",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step5",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step6",
+        "pitch": 1.3,
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.frogspawn.hatch": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/frogspawn/hatch1",
+        "pitch": 1.2,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/hatch2",
+        "pitch": 1.2,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/hatch3",
+        "pitch": 1.2,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/hatch4",
+        "pitch": 1.2,
+        "volume": 0.6
+      }
+    ],
+    "subtitle": "subtitles.block.frogspawn.hatch"
+  },
+  "block.frogspawn.hit": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/frogspawn/step1",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step2",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step3",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step4",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step5",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step6",
+        "pitch": 1.3,
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.frogspawn.place": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/frogspawn/break1",
+        "pitch": 1.5,
+        "volume": 0.2
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/break2",
+        "pitch": 1.5,
+        "volume": 0.2
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/break3",
+        "pitch": 1.5,
+        "volume": 0.2
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/break4",
+        "pitch": 1.5,
+        "volume": 0.2
+      }
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.frogspawn.step": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/frogspawn/step1",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step2",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step3",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step4",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step5",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:block/frogspawn/step6",
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "entity.frog.ambient": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/frog/idle1",
+        "pitch": 0.95,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle2",
+        "pitch": 0.9
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle3",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle4",
+        "pitch": 0.95,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle5",
+        "pitch": 0.9,
+        "volume": 0.85
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle6",
+        "pitch": 0.9,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle7",
+        "pitch": 0.9,
+        "volume": 0.7
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle8",
+        "pitch": 0.9,
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.entity.frog.ambient"
+  },
+  "entity.frog.death": {
+    "sounds": [
+      "farmers_future_delight:mob/frog/death1",
+      "farmers_future_delight:mob/frog/death2",
+      "farmers_future_delight:mob/frog/death3"
+    ],
+    "subtitle": "subtitles.entity.frog.death"
+  },
+  "entity.frog.eat": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/frog/eat1",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/eat1",
+        "pitch": 0.9,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/eat2",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/eat2",
+        "pitch": 0.9,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/eat3",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/eat3",
+        "pitch": 0.9,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/eat4",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/eat4",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ],
+    "subtitle": "subtitles.entity.frog.eat"
+  },
+  "entity.frog.hurt": {
+    "sounds": [
+      "farmers_future_delight:mob/frog/hurt1",
+      "farmers_future_delight:mob/frog/hurt2",
+      "farmers_future_delight:mob/frog/hurt3",
+      "farmers_future_delight:mob/frog/hurt4",
+      "farmers_future_delight:mob/frog/hurt5"
+    ],
+    "subtitle": "subtitles.entity.frog.hurt"
+  },
+  "entity.frog.lay_spawn": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/frog/lay_spawn1",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/lay_spawn2",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.entity.frog.lay_spawn"
+  },
+  "entity.frog.long_jump": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/frog/long_jump1",
+        "volume": 0.12
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/long_jump1",
+        "pitch": 0.8,
+        "volume": 0.12
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/long_jump2",
+        "volume": 0.12
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/long_jump2",
+        "pitch": 0.8,
+        "volume": 0.12
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/long_jump3",
+        "volume": 0.12
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/long_jump3",
+        "pitch": 0.8,
+        "volume": 0.12
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/long_jump4",
+        "volume": 0.12
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/long_jump4",
+        "pitch": 0.8,
+        "volume": 0.12
+      }
+    ],
+    "subtitle": "subtitles.entity.frog.long_jump"
+  },
+  "entity.frog.step": {
+    "sounds": [
+      "farmers_future_delight:mob/frog/step1",
+      "farmers_future_delight:mob/frog/step2",
+      "farmers_future_delight:mob/frog/step3",
+      "farmers_future_delight:mob/frog/step4"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "entity.frog.tongue": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/frog/tongue1",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/tongue2",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/tongue3",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/tongue4",
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.tadpole.death": {
+    "sounds": [
+      "farmers_future_delight:mob/tadpole/death1",
+      "farmers_future_delight:mob/tadpole/death2"
+    ],
+    "subtitle": "subtitles.entity.tadpole.death"
+  },
+  "entity.tadpole.flop": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:entity/fish/flop1",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:entity/fish/flop2",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:entity/fish/flop3",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:entity/fish/flop4",
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.entity.tadpole.flop"
+  },
+  "entity.tadpole.grow_up": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/frog/idle1",
+        "pitch": 1.2,
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle2",
+        "pitch": 1.2,
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle3",
+        "pitch": 1.2,
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle4",
+        "pitch": 1.2,
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle5",
+        "pitch": 1.2,
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle6",
+        "pitch": 1.2,
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle7",
+        "pitch": 1.2,
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/frog/idle8",
+        "pitch": 1.2,
+        "volume": 0.75
+      }
+    ],
+    "subtitle": "subtitles.entity.tadpole.grow_up"
+  },
+  "entity.tadpole.hurt": {
+    "sounds": [
+      "farmers_future_delight:mob/tadpole/hurt1",
+      "farmers_future_delight:mob/tadpole/hurt2",
+      "farmers_future_delight:mob/tadpole/hurt3",
+      "farmers_future_delight:mob/tadpole/hurt4"
+    ],
+    "subtitle": "subtitles.entity.tadpole.hurt"
+  },
+  "item.bucket.empty_tadpole": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:item/bucket/empty_fish1",
+        "pitch": 1.5,
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:item/bucket/empty_fish2",
+        "pitch": 1.5,
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:item/bucket/empty_fish3",
+        "pitch": 1.5,
+        "volume": 0.5
+      }
+    ],
+    "subtitle": "subtitles.item.bucket.empty"
+  },
+  "item.bucket.fill_tadpole": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:item/bucket/fill_fish1",
+        "pitch": 1.5,
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:item/bucket/fill_fish2",
+        "pitch": 1.5,
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:item/bucket/fill_fish3",
+        "pitch": 1.5,
+        "volume": 0.5
+      }
+    ],
+    "subtitle": "subtitles.item.bucket.fill_tadpole"
+  },
   "entity.baby_cat.ambient": {
     "sounds": [
       {
@@ -353,11 +1420,6 @@
         "volume": 0.1
       },
       {
-        "name": "farmers_future_delight:ambient/nether/nether_wastes/addition4",
-        "volume": 0.67,
-        "weight": 5
-      },
-      {
         "name": "farmers_future_delight:ambient/nether/nether_wastes/addition5",
         "volume": 0.3
       },
@@ -368,11 +1430,6 @@
       {
         "name": "farmers_future_delight:ambient/nether/nether_wastes/addition7",
         "volume": 0.3
-      },
-      {
-        "name": "farmers_future_delight:ambient/nether/nether_wastes/addition8",
-        "volume": 0.67,
-        "weight": 5
       },
       {
         "name": "farmers_future_delight:ambient/nether/nether_wastes/dark1",
@@ -456,17 +1513,6 @@
       {
         "name": "farmers_future_delight:ambient/nether/soulsand_valley/voices4",
         "volume": 0.8,
-        "weight": 5
-      },
-      {
-        "name": "farmers_future_delight:ambient/nether/soulsand_valley/voices5",
-        "volume": 0.4,
-        "weight": 5
-      },
-      {
-        "name": "farmers_future_delight:ambient/nether/soulsand_valley/voices5",
-        "pitch": 0.7,
-        "volume": 0.15,
         "weight": 5
       },
       {
@@ -730,6 +1776,35 @@
       "farmers_future_delight:ambient/nether/nether_wastes/mood5"
     ]
   },
+  "block.crop.break": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo/sapling_place1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo/sapling_place2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo/sapling_place3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo/sapling_place4",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo/sapling_place5",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo/sapling_place6",
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
   "item.crop.plant": {
     "sounds": [
       {
@@ -892,8 +1967,24 @@
   },
   "entity.iron_golem.damage": {
     "sounds": [
-      "farmers_future_delight:mob/irongolem/damage1",
-      "farmers_future_delight:mob/irongolem/damage2"
+      {
+        "name": "farmers_future_delight:mob/irongolem/damage1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/irongolem/damage1",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/irongolem/damage2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/irongolem/damage2",
+        "pitch": 0.8,
+        "volume": 0.8
+      }
     ],
     "subtitle": "subtitles.entity.iron_golem.damage"
   },
@@ -1338,7 +2429,6 @@
   "ambient.underwater.loop.additions.ultra_rare": {
     "sounds": [
       "farmers_future_delight:ambient/underwater/additions/animal2",
-      "farmers_future_delight:ambient/underwater/additions/dark1",
       {
         "name": "farmers_future_delight:ambient/underwater/additions/dark2",
         "volume": 0.7
@@ -1472,21 +2562,53 @@
   },
   "item.bone_meal.use": {
     "sounds": [
-      "farmers_future_delight:item/dye/dye",
+      "farmers_future_delight:item/bonemeal/bonemeal1",
       {
-        "name": "farmers_future_delight:item/dye/dye",
+        "name": "farmers_future_delight:item/bonemeal/bonemeal1",
         "pitch": 0.9
       },
       {
-        "name": "farmers_future_delight:item/dye/dye",
-        "pitch": 0.95
+        "name": "farmers_future_delight:item/bonemeal/bonemeal1",
+        "pitch": 1.1
+      },
+      "farmers_future_delight:item/bonemeal/bonemeal2",
+      {
+        "name": "farmers_future_delight:item/bonemeal/bonemeal2",
+        "pitch": 0.9
       },
       {
-        "name": "farmers_future_delight:item/dye/dye",
+        "name": "farmers_future_delight:item/bonemeal/bonemeal2",
+        "pitch": 1.1
+      },
+      "farmers_future_delight:item/bonemeal/bonemeal3",
+      {
+        "name": "farmers_future_delight:item/bonemeal/bonemeal3",
+        "pitch": 0.9
+      },
+      {
+        "name": "farmers_future_delight:item/bonemeal/bonemeal3",
+        "pitch": 1.1
+      },
+      "farmers_future_delight:item/bonemeal/bonemeal4",
+      {
+        "name": "farmers_future_delight:item/bonemeal/bonemeal4",
+        "pitch": 0.9
+      },
+      {
+        "name": "farmers_future_delight:item/bonemeal/bonemeal4",
+        "pitch": 1.1
+      },
+      "farmers_future_delight:item/bonemeal/bonemeal5",
+      {
+        "name": "farmers_future_delight:item/bonemeal/bonemeal5",
+        "pitch": 0.9
+      },
+      {
+        "name": "farmers_future_delight:item/bonemeal/bonemeal5",
         "pitch": 1.1
       }
     ],
-    "subtitle": "subtitles.item.dye.use"
+    "subtitle": "subtitles.item.bone_meal.use"
   },
   "music.caves_and_cliffs": {
     "sounds": []
@@ -1745,10 +2867,42 @@
   },
   "item.armor.equip_netherite": {
     "sounds": [
-      "farmers_future_delight:item/armor/equip_netherite1",
-      "farmers_future_delight:item/armor/equip_netherite2",
-      "farmers_future_delight:item/armor/equip_netherite3",
-      "farmers_future_delight:item/armor/equip_netherite4"
+      {
+        "name": "farmers_future_delight:item/armor/equip_netherite1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/armor/equip_netherite1",
+        "pitch": 0.9,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/armor/equip_netherite2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/armor/equip_netherite2",
+        "pitch": 0.9,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/armor/equip_netherite3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/armor/equip_netherite3",
+        "pitch": 0.9,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/armor/equip_netherite4",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/armor/equip_netherite4",
+        "pitch": 0.9,
+        "volume": 0.8
+      }
     ],
     "subtitle": "subtitles.item.armor.equip_netherite"
   },
@@ -1901,19 +3055,56 @@
   },
   "entity.bee.loop": {
     "sounds": [
-      "farmers_future_delight:mob/bee/loop1",
-      "farmers_future_delight:mob/bee/loop2",
-      "farmers_future_delight:mob/bee/loop3",
-      "farmers_future_delight:mob/bee/loop4",
-      "farmers_future_delight:mob/bee/loop5"
+      {
+        "attenuation_distance": 6,
+        "name": "farmers_future_delight:mob/bee/loop1",
+        "volume": 0.6
+      },
+      {
+        "attenuation_distance": 6,
+        "name": "farmers_future_delight:mob/bee/loop2",
+        "volume": 0.6
+      },
+      {
+        "attenuation_distance": 6,
+        "name": "farmers_future_delight:mob/bee/loop3",
+        "volume": 0.65
+      },
+      {
+        "attenuation_distance": 6,
+        "name": "farmers_future_delight:mob/bee/loop4",
+        "volume": 0.65
+      },
+      {
+        "attenuation_distance": 6,
+        "name": "farmers_future_delight:mob/bee/loop5",
+        "volume": 0.7
+      },
+      {
+        "attenuation_distance": 6,
+        "name": "farmers_future_delight:mob/bee/loop5",
+        "volume": 0.75
+      }
     ],
     "subtitle": "subtitles.entity.bee.ambient"
   },
   "entity.bee.loop_aggressive": {
     "sounds": [
-      "farmers_future_delight:mob/bee/aggressive1",
-      "farmers_future_delight:mob/bee/aggressive2",
-      "farmers_future_delight:mob/bee/aggressive3"
+      {
+        "attenuation_distance": 10,
+        "name": "farmers_future_delight:mob/bee/aggressive1",
+        "volume": 0.8
+      },
+      {
+        "attenuation_distance": 10,
+        "name": "farmers_future_delight:mob/bee/aggressive2",
+        "volume": 0.8
+      },
+      {
+        "attenuation_distance": 10,
+        "name": "farmers_future_delight:mob/bee/aggressive3",
+        "volume": 0.8
+      }
     ],
     "subtitle": "subtitles.entity.bee.angry"
   },
@@ -1934,10 +3125,26 @@
   },
   "entity.bee.pollinate": {
     "sounds": [
-      "farmers_future_delight:mob/bee/pollinate1",
-      "farmers_future_delight:mob/bee/pollinate2",
-      "farmers_future_delight:mob/bee/pollinate3",
-      "farmers_future_delight:mob/bee/pollinate4"
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:mob/bee/pollinate1",
+        "volume": 0.8
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:mob/bee/pollinate2",
+        "volume": 0.8
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:mob/bee/pollinate3",
+        "volume": 0.8
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:mob/bee/pollinate4",
+        "volume": 0.8
+      }
     ],
     "subtitle": "subtitles.entity.bee.pollinate"
   },
@@ -1961,16 +3168,45 @@
   },
   "block.beehive.work": {
     "sounds": [
-      "farmers_future_delight:block/beehive/work1",
-      "farmers_future_delight:block/beehive/work2",
-      "farmers_future_delight:block/beehive/work3",
-      "farmers_future_delight:block/beehive/work4"
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:block/beehive/work1",
+        "volume": 0.6
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:block/beehive/work2",
+        "volume": 0.6
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:block/beehive/work3",
+        "volume": 0.6
+      },
+      {
+        "attenuation_distance": 12,
+        "name": "farmers_future_delight:block/beehive/work4",
+        "volume": 0.6
+      }
     ],
     "subtitle": "subtitles.block.beehive.work"
   },
   "block.beehive.shear": {
     "sounds": [
-      "farmers_future_delight:block/beehive/shear"
+      {
+        "name": "farmers_future_delight:block/beehive/shear",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/beehive/shear",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/beehive/shear",
+        "pitch": 0.9,
+        "volume": 0.8
+      }
     ],
     "subtitle": "subtitles.block.beehive.shear"
   },
@@ -3678,6 +4914,832 @@
     ],
     "subtitle": "subtitles.block.generic.fall"
   },
+  "block.cherry_wood.step": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_wood/step1",
+      "farmers_future_delight:block/cherry_wood/step2",
+      "farmers_future_delight:block/cherry_wood/step3",
+      "farmers_future_delight:block/cherry_wood/step4",
+      "farmers_future_delight:block/cherry_wood/step5",
+      "farmers_future_delight:block/cherry_wood/step6"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.cherry_wood.hit": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_wood/step1",
+      "farmers_future_delight:block/cherry_wood/step2",
+      "farmers_future_delight:block/cherry_wood/step3",
+      "farmers_future_delight:block/cherry_wood/step4",
+      "farmers_future_delight:block/cherry_wood/step5",
+      "farmers_future_delight:block/cherry_wood/step6"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.cherry_wood.fall": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_wood/step1",
+      "farmers_future_delight:block/cherry_wood/step2",
+      "farmers_future_delight:block/cherry_wood/step3",
+      "farmers_future_delight:block/cherry_wood/step4",
+      "farmers_future_delight:block/cherry_wood/step5",
+      "farmers_future_delight:block/cherry_wood/step6"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.cherry_wood.place": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_wood/break1",
+      "farmers_future_delight:block/cherry_wood/break2",
+      "farmers_future_delight:block/cherry_wood/break3",
+      "farmers_future_delight:block/cherry_wood/break4",
+      "farmers_future_delight:block/cherry_wood/break5"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.bamboo_wood.break": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/break1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/break2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/break3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/break4",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/break5",
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.bamboo_wood.fall": {
+    "sounds": [
+      "farmers_future_delight:block/bamboo_wood/step1",
+      "farmers_future_delight:block/bamboo_wood/step2",
+      "farmers_future_delight:block/bamboo_wood/step3",
+      "farmers_future_delight:block/bamboo_wood/step4",
+      "farmers_future_delight:block/bamboo_wood/step5",
+      "farmers_future_delight:block/bamboo_wood/step6"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.bamboo_wood.hit": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/step1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/step2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/step3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/step4",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/step5",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/step6",
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.bamboo_wood.place": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/break1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/break2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/break3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/break4",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood/break5",
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.bamboo_wood.step": {
+    "sounds": [
+      "farmers_future_delight:block/bamboo_wood/step1",
+      "farmers_future_delight:block/bamboo_wood/step2",
+      "farmers_future_delight:block/bamboo_wood/step3",
+      "farmers_future_delight:block/bamboo_wood/step4",
+      "farmers_future_delight:block/bamboo_wood/step5",
+      "farmers_future_delight:block/bamboo_wood/step6"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.bamboo_wood_button.click_off": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_button/bamboo_wood_button",
+        "pitch": 0.5,
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.block.button.click"
+  },
+  "block.bamboo_wood_button.click_on": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_button/bamboo_wood_button",
+        "pitch": 0.6,
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.block.button.click"
+  },
+  "block.bamboo_wood_door.close": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_door/toggle1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_door/toggle2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_door/toggle3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_door/toggle4",
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.door.toggle"
+  },
+  "block.bamboo_wood_door.open": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_door/toggle1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_door/toggle2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_door/toggle3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_door/toggle4",
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.door.toggle"
+  },
+  "block.bamboo_wood_fence_gate.close": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_fence/toggle1",
+        "pitch": 1.1,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_fence/toggle2",
+        "pitch": 1.1,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_fence/toggle3",
+        "pitch": 1.1,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_fence/toggle4",
+        "pitch": 1.1,
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.fence_gate.toggle"
+  },
+  "block.bamboo_wood_fence_gate.open": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_fence/toggle1",
+        "pitch": 1.1,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_fence/toggle2",
+        "pitch": 1.1,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_fence/toggle3",
+        "pitch": 1.1,
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_fence/toggle4",
+        "pitch": 1.1,
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.fence_gate.toggle"
+  },
+  "block.bamboo_wood_hanging_sign.break": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/break1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/break2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/break3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/break4",
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.bamboo_wood_hanging_sign.fall": {
+    "sounds": [
+      "farmers_future_delight:block/bamboo_wood_hanging_sign/step1",
+      "farmers_future_delight:block/bamboo_wood_hanging_sign/step2",
+      "farmers_future_delight:block/bamboo_wood_hanging_sign/step3",
+      "farmers_future_delight:block/bamboo_wood_hanging_sign/step4"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.bamboo_wood_hanging_sign.hit": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/step1",
+        "pitch": 1.1,
+        "volume": 0.7
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/step2",
+        "pitch": 1.1,
+        "volume": 0.7
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/step3",
+        "pitch": 1.1,
+        "volume": 0.7
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/step4",
+        "pitch": 1.1,
+        "volume": 0.7
+      }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.bamboo_wood_hanging_sign.place": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/break1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/break2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/break3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_hanging_sign/break4",
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.bamboo_wood_hanging_sign.step": {
+    "sounds": [
+      "farmers_future_delight:block/bamboo_wood_hanging_sign/step1",
+      "farmers_future_delight:block/bamboo_wood_hanging_sign/step2",
+      "farmers_future_delight:block/bamboo_wood_hanging_sign/step3",
+      "farmers_future_delight:block/bamboo_wood_hanging_sign/step4"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.bamboo_wood_pressure_plate.click_off": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_pressure_plate/click",
+        "pitch": 0.7,
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.block.pressure_plate.click"
+  },
+  "block.bamboo_wood_pressure_plate.click_on": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/bamboo_wood_pressure_plate/click",
+        "pitch": 0.8,
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.block.pressure_plate.click"
+  },
+  "block.bamboo_wood_trapdoor.close": {
+    "sounds": [
+      "farmers_future_delight:block/bamboo_wood_trapdoor/toggle1",
+      "farmers_future_delight:block/bamboo_wood_trapdoor/toggle2",
+      "farmers_future_delight:block/bamboo_wood_trapdoor/toggle3",
+      "farmers_future_delight:block/bamboo_wood_trapdoor/toggle4"
+    ],
+    "subtitle": "subtitles.block.trapdoor.close"
+  },
+  "block.bamboo_wood_trapdoor.open": {
+    "sounds": [
+      "farmers_future_delight:block/bamboo_wood_trapdoor/toggle1",
+      "farmers_future_delight:block/bamboo_wood_trapdoor/toggle2",
+      "farmers_future_delight:block/bamboo_wood_trapdoor/toggle3",
+      "farmers_future_delight:block/bamboo_wood_trapdoor/toggle4"
+    ],
+    "subtitle": "subtitles.block.trapdoor.open"
+  },
+  "block.mangrove_roots.break": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break1",
+        "pitch": 1.2,
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break2",
+        "pitch": 1.2,
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break3",
+        "pitch": 1.2,
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break4",
+        "pitch": 1.2,
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break5",
+        "pitch": 1.2,
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break6",
+        "pitch": 1.2,
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.mangrove_roots.fall": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step1",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step2",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step3",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step4",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step5",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step6",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.mangrove_roots.hit": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step1",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step2",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step3",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step4",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step5",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step6",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.mangrove_roots.place": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break1",
+        "pitch": 1.2,
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break2",
+        "pitch": 1.2,
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break3",
+        "pitch": 1.2,
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break4",
+        "pitch": 1.2,
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break5",
+        "pitch": 1.2,
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/break6",
+        "pitch": 1.2,
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.mangrove_roots.step": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step1",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step2",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step3",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step4",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step5",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/mangrove_roots/step6",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.muddy_mangrove_roots.break": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break1",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break2",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break3",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break4",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break5",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break6",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.muddy_mangrove_roots.fall": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step1",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step2",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step3",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step4",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step5",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step6",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.muddy_mangrove_roots.hit": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step1",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step2",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step3",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step4",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step5",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step6",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.muddy_mangrove_roots.place": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break1",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break2",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break3",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break4",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break5",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/break6",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.muddy_mangrove_roots.step": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step1",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step2",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step3",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step4",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step5",
+        "volume": 0.25
+      },
+      {
+        "name": "farmers_future_delight:block/muddy_mangrove_roots/step6",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.cherry_wood.break": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_wood/break1",
+      "farmers_future_delight:block/cherry_wood/break2",
+      "farmers_future_delight:block/cherry_wood/break3",
+      "farmers_future_delight:block/cherry_wood/break4",
+      "farmers_future_delight:block/cherry_wood/break5"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.cherry_leaves.step": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_leaves/step1",
+      "farmers_future_delight:block/cherry_leaves/step2",
+      "farmers_future_delight:block/cherry_leaves/step3",
+      "farmers_future_delight:block/cherry_leaves/step4",
+      "farmers_future_delight:block/cherry_leaves/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.cherry_leaves.hit": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/cherry_leaves/step1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/cherry_leaves/step2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/cherry_leaves/step3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/cherry_leaves/step4",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/cherry_leaves/step5",
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.cherry_leaves.fall": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_leaves/step1",
+      "farmers_future_delight:block/cherry_leaves/step2",
+      "farmers_future_delight:block/cherry_leaves/step3",
+      "farmers_future_delight:block/cherry_leaves/step4",
+      "farmers_future_delight:block/cherry_leaves/step5"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.cherry_leaves.place": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_leaves/break1",
+      "farmers_future_delight:block/cherry_leaves/break2",
+      "farmers_future_delight:block/cherry_leaves/break3",
+      "farmers_future_delight:block/cherry_leaves/break4",
+      "farmers_future_delight:block/cherry_leaves/break5"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.cherry_leaves.break": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_leaves/break1",
+      "farmers_future_delight:block/cherry_leaves/break2",
+      "farmers_future_delight:block/cherry_leaves/break3",
+      "farmers_future_delight:block/cherry_leaves/break4",
+      "farmers_future_delight:block/cherry_leaves/break5"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.cherry_wood_button.click_on": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/cherrywood_button/cherrywood_click",
+        "pitch": 0.6,
+        "volume": 0.4
+      }
+    ],
+    "subtitle": "subtitles.block.button.click"
+  },
+  "block.cherry_wood_button.click_off": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/cherrywood_button/cherrywood_click",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ],
+    "subtitle": "subtitles.block.button.click"
+  },
+  "block.cherry_wood_door.open": {
+    "sounds": [
+      "farmers_future_delight:block/cherrywood_door/toggle1",
+      "farmers_future_delight:block/cherrywood_door/toggle2",
+      "farmers_future_delight:block/cherrywood_door/toggle3",
+      "farmers_future_delight:block/cherrywood_door/toggle4"
+    ],
+    "subtitle": "subtitles.block.door.toggle"
+  },
+  "block.cherry_wood_door.close": {
+    "sounds": [
+      "farmers_future_delight:block/cherrywood_door/toggle1",
+      "farmers_future_delight:block/cherrywood_door/toggle2",
+      "farmers_future_delight:block/cherrywood_door/toggle3",
+      "farmers_future_delight:block/cherrywood_door/toggle4"
+    ],
+    "subtitle": "subtitles.block.door.toggle"
+  },
+  "block.cherry_wood_fence_gate.open": {
+    "sounds": [
+      "farmers_future_delight:block/cherrywood_fence_gate/toggle1",
+      "farmers_future_delight:block/cherrywood_fence_gate/toggle2",
+      "farmers_future_delight:block/cherrywood_fence_gate/toggle3"
+    ],
+    "subtitle": "subtitles.block.fence_gate.toggle"
+  },
+  "block.cherry_wood_fence_gate.close": {
+    "sounds": [
+      "farmers_future_delight:block/cherrywood_fence_gate/toggle1",
+      "farmers_future_delight:block/cherrywood_fence_gate/toggle2",
+      "farmers_future_delight:block/cherrywood_fence_gate/toggle3"
+    ],
+    "subtitle": "subtitles.block.fence_gate.toggle"
+  },
+  "block.cherry_wood_trapdoor.open": {
+    "sounds": [
+      "farmers_future_delight:block/cherrywood_trapdoor/toggle1",
+      "farmers_future_delight:block/cherrywood_trapdoor/toggle2",
+      "farmers_future_delight:block/cherrywood_trapdoor/toggle3"
+    ],
+    "subtitle": "subtitles.block.trapdoor.open"
+  },
+  "block.cherry_wood_trapdoor.close": {
+    "sounds": [
+      "farmers_future_delight:block/cherrywood_trapdoor/toggle1",
+      "farmers_future_delight:block/cherrywood_trapdoor/toggle2",
+      "farmers_future_delight:block/cherrywood_trapdoor/toggle3"
+    ],
+    "subtitle": "subtitles.block.trapdoor.close"
+  },
   "block.nether_wood.break": {
     "sounds": [
       "farmers_future_delight:block/nether_wood/break1",
@@ -3981,17 +6043,7 @@
         "weight": 3
       },
       {
-        "name": "farmers_future_delight:ambient/nether/crimson_forest/particles1",
-        "volume": 0.4,
-        "weight": 35
-      },
-      {
         "name": "farmers_future_delight:ambient/nether/crimson_forest/particles2",
-        "volume": 0.4,
-        "weight": 35
-      },
-      {
-        "name": "farmers_future_delight:ambient/nether/crimson_forest/particles3",
         "volume": 0.4,
         "weight": 35
       },
@@ -4081,19 +6133,7 @@
         "volume": 0.3
       },
       {
-        "name": "farmers_future_delight:ambient/nether/crimson_forest/particles1",
-        "pitch": 0.8,
-        "volume": 0.4,
-        "weight": 40
-      },
-      {
         "name": "farmers_future_delight:ambient/nether/crimson_forest/particles2",
-        "pitch": 0.8,
-        "volume": 0.3,
-        "weight": 40
-      },
-      {
-        "name": "farmers_future_delight:ambient/nether/crimson_forest/particles3",
         "pitch": 0.8,
         "volume": 0.3,
         "weight": 40
@@ -4806,6 +6846,56 @@
       "farmers_future_delight:block/basalt/step4",
       "farmers_future_delight:block/basalt/step5",
       "farmers_future_delight:block/basalt/step6"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.chiseled_soulshale.break": {
+    "sounds": [
+      "farmers_future_delight:block/chiseled_soulshale/break1",
+      "farmers_future_delight:block/chiseled_soulshale/break2",
+      "farmers_future_delight:block/chiseled_soulshale/break3",
+      "farmers_future_delight:block/chiseled_soulshale/break4",
+      "farmers_future_delight:block/chiseled_soulshale/break5"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.chiseled_soulshale.step": {
+    "sounds": [
+      "farmers_future_delight:block/chiseled_soulshale/step1",
+      "farmers_future_delight:block/chiseled_soulshale/step2",
+      "farmers_future_delight:block/chiseled_soulshale/step3",
+      "farmers_future_delight:block/chiseled_soulshale/step4",
+      "farmers_future_delight:block/chiseled_soulshale/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.chiseled_soulshale.place": {
+    "sounds": [
+      "farmers_future_delight:block/chiseled_soulshale/place1",
+      "farmers_future_delight:block/chiseled_soulshale/place2",
+      "farmers_future_delight:block/chiseled_soulshale/place3",
+      "farmers_future_delight:block/chiseled_soulshale/place4",
+      "farmers_future_delight:block/chiseled_soulshale/place5"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.chiseled_soulshale.hit": {
+    "sounds": [
+      "farmers_future_delight:block/chiseled_soulshale/hit1",
+      "farmers_future_delight:block/chiseled_soulshale/hit2",
+      "farmers_future_delight:block/chiseled_soulshale/hit3",
+      "farmers_future_delight:block/chiseled_soulshale/hit4",
+      "farmers_future_delight:block/chiseled_soulshale/hit5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.chiseled_soulshale.fall": {
+    "sounds": [
+      "farmers_future_delight:block/chiseled_soulshale/step1",
+      "farmers_future_delight:block/chiseled_soulshale/step2",
+      "farmers_future_delight:block/chiseled_soulshale/step3",
+      "farmers_future_delight:block/chiseled_soulshale/step4",
+      "farmers_future_delight:block/chiseled_soulshale/step5"
     ],
     "subtitle": "subtitles.block.generic.fall"
   },
@@ -6971,6 +9061,22 @@
       }
     ]
   },
+  "music_disc.5": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:records/5",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.relic": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:records/relic",
+        "stream": true
+      }
+    ]
+  },
   "block.beacon.activate": {
     "sounds": [
       "farmers_future_delight:block/beacon/activate"
@@ -7003,7 +9109,10 @@
   },
   "block.conduit.activate": {
     "sounds": [
-      "farmers_future_delight:block/conduit/activate"
+      {
+        "name": "farmers_future_delight:block/conduit/activate",
+        "volume": 0.9
+      }
     ],
     "subtitle": "subtitles.block.conduit.activate"
   },
@@ -7037,7 +9146,10 @@
   },
   "block.conduit.deactivate": {
     "sounds": [
-      "farmers_future_delight:block/conduit/deactivate"
+      {
+        "name": "farmers_future_delight:block/conduit/deactivate",
+        "volume": 0.7
+      }
     ],
     "subtitle": "subtitles.block.conduit.deactivate"
   },
@@ -7078,21 +9190,51 @@
   },
   "block.bubble_column.upwards_ambient": {
     "sounds": [
-      "farmers_future_delight:block/bubble_column/upwards_ambient1",
-      "farmers_future_delight:block/bubble_column/upwards_ambient2",
-      "farmers_future_delight:block/bubble_column/upwards_ambient3",
-      "farmers_future_delight:block/bubble_column/upwards_ambient4",
-      "farmers_future_delight:block/bubble_column/upwards_ambient5"
+      {
+        "name": "farmers_future_delight:block/bubble_column/upwards_ambient1",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/bubble_column/upwards_ambient2",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/bubble_column/upwards_ambient3",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/bubble_column/upwards_ambient4",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/bubble_column/upwards_ambient5",
+        "volume": 0.6
+      }
     ],
     "subtitle": "subtitles.block.bubble_column.upwards_ambient"
   },
   "block.bubble_column.whirlpool_ambient": {
     "sounds": [
-      "farmers_future_delight:block/bubble_column/whirlpool_ambient1",
-      "farmers_future_delight:block/bubble_column/whirlpool_ambient2",
-      "farmers_future_delight:block/bubble_column/whirlpool_ambient3",
-      "farmers_future_delight:block/bubble_column/whirlpool_ambient4",
-      "farmers_future_delight:block/bubble_column/whirlpool_ambient5"
+      {
+        "name": "farmers_future_delight:block/bubble_column/whirlpool_ambient1",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/bubble_column/whirlpool_ambient2",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/bubble_column/whirlpool_ambient3",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/bubble_column/whirlpool_ambient4",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:block/bubble_column/whirlpool_ambient5",
+        "volume": 0.6
+      }
     ],
     "subtitle": "subtitles.block.bubble_column.whirlpool_ambient"
   },
@@ -7592,18 +9734,69 @@
   },
   "item.trident.hit_ground": {
     "sounds": [
-      "farmers_future_delight:item/trident/impact1",
-      "farmers_future_delight:item/trident/impact2",
-      "farmers_future_delight:item/trident/impact3",
-      "farmers_future_delight:item/trident/impact4"
+      {
+        "name": "farmers_future_delight:item/trident/ground_impact1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:item/trident/ground_impact2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:item/trident/ground_impact3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:item/trident/ground_impact4",
+        "volume": 0.9
+      }
     ],
     "subtitle": "subtitles.item.trident.hit_ground"
   },
   "item.trident.return": {
     "sounds": [
-      "farmers_future_delight:item/trident/return1",
-      "farmers_future_delight:item/trident/return2",
-      "farmers_future_delight:item/trident/return3"
+      {
+        "name": "farmers_future_delight:item/trident/return1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/trident/return2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/trident/return2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/trident/return2",
+        "pitch": 1.2,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/trident/return3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/trident/return3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:item/trident/return3",
+        "pitch": 1.2,
+        "volume": 0.8
+      }
     ],
     "subtitle": "subtitles.item.trident.return"
   },
@@ -7763,9 +9956,18 @@
   },
   "block.grindstone.use": {
     "sounds": [
-      "farmers_future_delight:block/grindstone/grindstone1",
-      "farmers_future_delight:block/grindstone/grindstone2",
-      "farmers_future_delight:block/grindstone/grindstone3"
+      {
+        "name": "farmers_future_delight:block/grindstone/grindstone1",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:block/grindstone/grindstone2",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:block/grindstone/grindstone3",
+        "volume": 0.5
+      }
     ],
     "subtitle": "subtitles.block.grindstone.use"
   },
@@ -7787,15 +9989,63 @@
   },
   "block.bell.use": {
     "sounds": [
-      "farmers_future_delight:block/bell/bell_use01",
-      "farmers_future_delight:block/bell/bell_use02"
-    ]
+      {
+        "name": "farmers_future_delight:block/bell/bell_use01",
+        "pitch": 0.93,
+        "volume": 12.0
+      },
+      {
+        "name": "farmers_future_delight:block/bell/bell_use01",
+        "pitch": 0.95,
+        "volume": 12.0
+      },
+      {
+        "name": "farmers_future_delight:block/bell/bell_use01",
+        "pitch": 0.97,
+        "volume": 12.0
+      },
+      {
+        "name": "farmers_future_delight:block/bell/bell_use02",
+        "pitch": 0.93,
+        "volume": 12.0
+      },
+      {
+        "name": "farmers_future_delight:block/bell/bell_use02",
+        "pitch": 0.95,
+        "volume": 12.0
+      },
+      {
+        "name": "farmers_future_delight:block/bell/bell_use02",
+        "pitch": 0.97,
+        "volume": 12.0
+      }
+    ],
+    "subtitle": "subtitles.block.bell.use"
   },
   "item.book.page_turn": {
     "sounds": [
-      "farmers_future_delight:item/book/open_flip1",
-      "farmers_future_delight:item/book/open_flip2",
-      "farmers_future_delight:item/book/open_flip3"
+      {
+        "name": "farmers_future_delight:item/book/open_flip1",
+        "volume": 2.0
+      },
+      {
+        "name": "farmers_future_delight:item/book/open_flip2",
+        "volume": 2.0
+      },
+      {
+        "name": "farmers_future_delight:item/book/open_flip3",
+        "volume": 2.0
+      }
+    ],
+    "subtitle": "subtitles.item.book.page_turn"
+  },
+  "ui.loom.select_pattern": {
+    "sounds": [
+      "farmers_future_delight:ui/loom/select_pattern1",
+      "farmers_future_delight:ui/loom/select_pattern2",
+      "farmers_future_delight:ui/loom/select_pattern3",
+      "farmers_future_delight:ui/loom/select_pattern4",
+      "farmers_future_delight:ui/loom/select_pattern5"
     ]
   },
   "ui.loom.take_result": {
@@ -7819,73 +10069,207 @@
   },
   "entity.fox.aggro": {
     "sounds": [
-      "minecraft:entity/fox/fox_aggro1",
-      "minecraft:entity/fox/fox_aggro2",
-      "minecraft:entity/fox/fox_aggro3",
-      "minecraft:entity/fox/fox_aggro4"
+      {
+        "name": "farmers_future_delight:mob/fox/aggro1",
+        "volume": 0.65
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/aggro2",
+        "volume": 0.65
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/aggro3",
+        "volume": 0.65
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/aggro4",
+        "volume": 0.65
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/aggro5",
+        "volume": 0.65
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/aggro6",
+        "volume": 0.65
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/aggro7",
+        "volume": 0.65
+      }
     ],
     "subtitle": "subtitles.farmers_future_delight.entity.fox.aggro"
   },
   "entity.fox.ambient": {
     "sounds": [
-      "minecraft:entity/fox/fox_ambient1",
-      "minecraft:entity/fox/fox_ambient2",
-      "minecraft:entity/fox/fox_ambient3"
+      {
+        "name": "farmers_future_delight:mob/fox/idle1",
+        "volume": 0.8
+      },
+      "farmers_future_delight:mob/fox/idle2",
+      "farmers_future_delight:mob/fox/idle3",
+      "farmers_future_delight:mob/fox/idle4",
+      "farmers_future_delight:mob/fox/idle5",
+      "farmers_future_delight:mob/fox/idle6"
     ],
     "subtitle": "subtitles.farmers_future_delight.entity.fox.ambient"
   },
   "entity.fox.bite": {
     "sounds": [
-      "minecraft:entity/fox/fox_bite1"
+      {
+        "name": "farmers_future_delight:mob/fox/bite1",
+        "pitch": 1.1,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/bite2",
+        "pitch": 1.1,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/bite3",
+        "pitch": 1.1,
+        "volume": 0.6
+      }
     ],
     "subtitle": "subtitles.farmers_future_delight.entity.fox.bite"
   },
   "entity.fox.death": {
     "sounds": [
-      "minecraft:entity/fox/fox_death1",
-      "minecraft:entity/fox/fox_death2"
+      {
+        "name": "farmers_future_delight:mob/fox/death1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/death2",
+        "volume": 0.9
+      }
     ],
     "subtitle": "subtitles.farmers_future_delight.entity.fox.death"
   },
   "entity.fox.eat": {
     "sounds": [
-      "minecraft:entity/fox/fox_eat1",
-      "minecraft:entity/fox/fox_eat2"
+      {
+        "name": "farmers_future_delight:mob/fox/eat1",
+        "volume": 0.65
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/eat2",
+        "volume": 0.65
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/eat3",
+        "volume": 0.65
+      }
     ],
     "subtitle": "subtitles.farmers_future_delight.entity.fox.eat"
   },
   "entity.fox.hurt": {
     "sounds": [
-      "minecraft:entity/fox/fox_hurt1",
-      "minecraft:entity/fox/fox_hurt2"
+      {
+        "name": "farmers_future_delight:mob/fox/hurt1",
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/hurt2",
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/hurt3",
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/hurt4",
+        "volume": 0.75
+      }
     ],
     "subtitle": "subtitles.farmers_future_delight.entity.fox.hurt"
   },
   "entity.fox.screech": {
     "sounds": [
-      "minecraft:entity/fox/fox_screech1",
-      "minecraft:entity/fox/fox_screech2",
-      "minecraft:entity/fox/fox_screech3"
+      {
+        "attenuation_distance": 32,
+        "name": "farmers_future_delight:mob/fox/screech1",
+        "volume": 0.45
+      },
+      {
+        "attenuation_distance": 32,
+        "name": "farmers_future_delight:mob/fox/screech2",
+        "volume": 0.45
+      },
+      {
+        "attenuation_distance": 32,
+        "name": "farmers_future_delight:mob/fox/screech3",
+        "volume": 0.45
+      },
+      {
+        "attenuation_distance": 32,
+        "name": "farmers_future_delight:mob/fox/screech4",
+        "volume": 0.4
+      }
     ],
     "subtitle": "subtitles.farmers_future_delight.entity.fox.screech"
   },
   "entity.fox.sleep": {
     "sounds": [
-      "minecraft:entity/fox/fox_sleep1",
-      "minecraft:entity/fox/fox_sleep2"
+      {
+        "name": "farmers_future_delight:mob/fox/sleep1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/sleep2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/sleep3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/sleep4",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/sleep5",
+        "volume": 0.8
+      }
     ],
     "subtitle": "subtitles.farmers_future_delight.entity.fox.sleep"
   },
   "entity.fox.sniff": {
     "sounds": [
-      "minecraft:entity/fox/fox_sniff1",
-      "minecraft:entity/fox/fox_sniff2"
+      {
+        "name": "farmers_future_delight:mob/fox/sniff1",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/sniff2",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/sniff3",
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/sniff4",
+        "volume": 0.6
+      }
     ],
     "subtitle": "subtitles.farmers_future_delight.entity.fox.sniff"
   },
   "entity.fox.spit": {
     "sounds": [
-      "minecraft:entity/fox/fox_spit1"
+      {
+        "name": "farmers_future_delight:mob/fox/spit1",
+        "volume": 0.7
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/spit2",
+        "volume": 0.7
+      },
+      {
+        "name": "farmers_future_delight:mob/fox/spit3",
+        "volume": 0.7
+      }
     ],
     "subtitle": "subtitles.farmers_future_delight.entity.fox.spit"
   },
@@ -10590,5 +12974,1753 @@
       }
     ],
     "subtitle": "subtitles.block.generic.place"
+  },
+  "entity.allay.ambient_with_item": {
+    "sounds": [
+      "farmers_future_delight:mob/allay/idle_with_item1",
+      "farmers_future_delight:mob/allay/idle_with_item2",
+      "farmers_future_delight:mob/allay/idle_with_item3",
+      "farmers_future_delight:mob/allay/idle_with_item4"
+    ],
+    "subtitle": "subtitles.entity.allay.ambient_with_item"
+  },
+  "entity.allay.ambient_without_item": {
+    "sounds": [
+      "farmers_future_delight:mob/allay/idle_without_item1",
+      "farmers_future_delight:mob/allay/idle_without_item2",
+      "farmers_future_delight:mob/allay/idle_without_item3",
+      "farmers_future_delight:mob/allay/idle_without_item4"
+    ],
+    "subtitle": "subtitles.entity.allay.ambient_without_item"
+  },
+  "entity.allay.death": {
+    "sounds": [
+      "farmers_future_delight:mob/allay/death1",
+      "farmers_future_delight:mob/allay/death2"
+    ],
+    "subtitle": "subtitles.entity.allay.death"
+  },
+  "entity.allay.hurt": {
+    "sounds": [
+      "farmers_future_delight:mob/allay/hurt1",
+      "farmers_future_delight:mob/allay/hurt2"
+    ],
+    "subtitle": "subtitles.entity.allay.hurt"
+  },
+  "entity.allay.item_given": {
+    "sounds": [
+      "farmers_future_delight:mob/allay/item_given1",
+      "farmers_future_delight:mob/allay/item_given2",
+      "farmers_future_delight:mob/allay/item_given3",
+      "farmers_future_delight:mob/allay/item_given4"
+    ],
+    "subtitle": "subtitles.entity.allay.item_given"
+  },
+  "entity.allay.item_taken": {
+    "sounds": [
+      "farmers_future_delight:mob/allay/item_taken1",
+      "farmers_future_delight:mob/allay/item_taken2",
+      "farmers_future_delight:mob/allay/item_taken3",
+      "farmers_future_delight:mob/allay/item_taken4"
+    ],
+    "subtitle": "subtitles.entity.allay.item_taken"
+  },
+  "entity.allay.item_thrown": {
+    "sounds": [
+      "farmers_future_delight:mob/allay/item_thrown1"
+    ],
+    "subtitle": "subtitles.entity.allay.item_thrown"
+  },
+  "block.sculk_shrieker.break": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/break1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/break2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/break3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/break4",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/break5",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/break6",
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.sculk_shrieker.fall": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.sculk_shrieker.hit": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.sculk_shrieker.place": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/place1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/place2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/place3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/place4",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/place5",
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.sculk_shrieker.shriek": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/shriek1",
+        "volume": 0.85
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/shriek2",
+        "volume": 0.85
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/shriek3",
+        "volume": 0.85
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/shriek4",
+        "volume": 0.85
+      },
+      {
+        "name": "farmers_future_delight:block/sculk_shrieker/shriek5",
+        "volume": 0.85
+      }
+    ],
+    "subtitle": "subtitles.block.sculk_shrieker.shriek"
+  },
+  "block.sculk_shrieker.step": {
+    "sounds": [
+      "farmers_future_delight:block/sculk/step1",
+      "farmers_future_delight:block/sculk/step2",
+      "farmers_future_delight:block/sculk/step3",
+      "farmers_future_delight:block/sculk/step4",
+      "farmers_future_delight:block/sculk/step5",
+      "farmers_future_delight:block/sculk/step6"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "entity.warden.agitated": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/agitated_1",
+      "farmers_future_delight:mob/warden/agitated_2",
+      "farmers_future_delight:mob/warden/agitated_3",
+      "farmers_future_delight:mob/warden/agitated_4",
+      "farmers_future_delight:mob/warden/agitated_5",
+      "farmers_future_delight:mob/warden/agitated_6"
+    ],
+    "subtitle": "subtitles.entity.warden.agitated"
+  },
+  "entity.warden.ambient": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/ambient_1",
+      "farmers_future_delight:mob/warden/ambient_2",
+      "farmers_future_delight:mob/warden/ambient_3",
+      "farmers_future_delight:mob/warden/ambient_4",
+      "farmers_future_delight:mob/warden/ambient_5",
+      "farmers_future_delight:mob/warden/ambient_6",
+      "farmers_future_delight:mob/warden/ambient_7",
+      "farmers_future_delight:mob/warden/ambient_8",
+      "farmers_future_delight:mob/warden/ambient_9",
+      "farmers_future_delight:mob/warden/ambient_10",
+      "farmers_future_delight:mob/warden/ambient_11",
+      "farmers_future_delight:mob/warden/ambient_12"
+    ],
+    "subtitle": "subtitles.entity.warden.ambient"
+  },
+  "entity.warden.angry": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/angry_1",
+      "farmers_future_delight:mob/warden/angry_2",
+      "farmers_future_delight:mob/warden/angry_3",
+      "farmers_future_delight:mob/warden/angry_4",
+      "farmers_future_delight:mob/warden/angry_5",
+      "farmers_future_delight:mob/warden/angry_6"
+    ],
+    "subtitle": "subtitles.entity.warden.angry"
+  },
+  "entity.warden.attack_impact": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/attack_impact_1",
+      "farmers_future_delight:mob/warden/attack_impact_2"
+    ],
+    "subtitle": "subtitles.entity.warden.attack_impact"
+  },
+  "entity.warden.death": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/death_1",
+      "farmers_future_delight:mob/warden/death_2"
+    ],
+    "subtitle": "subtitles.entity.warden.death"
+  },
+  "entity.warden.dig": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/dig"
+    ],
+    "subtitle": "subtitles.entity.warden.dig"
+  },
+  "entity.warden.emerge": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/emerge"
+    ],
+    "subtitle": "subtitles.entity.warden.emerge"
+  },
+  "entity.warden.heartbeat": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/heartbeat_1",
+      "farmers_future_delight:mob/warden/heartbeat_2",
+      "farmers_future_delight:mob/warden/heartbeat_3",
+      "farmers_future_delight:mob/warden/heartbeat_4"
+    ],
+    "subtitle": "subtitles.entity.warden.heartbeat"
+  },
+  "entity.warden.hurt": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/hurt_1",
+      "farmers_future_delight:mob/warden/hurt_2",
+      "farmers_future_delight:mob/warden/hurt_3",
+      "farmers_future_delight:mob/warden/hurt_4"
+    ],
+    "subtitle": "subtitles.entity.warden.hurt"
+  },
+  "entity.warden.listening": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/listening_1",
+      "farmers_future_delight:mob/warden/listening_2",
+      "farmers_future_delight:mob/warden/listening_3",
+      "farmers_future_delight:mob/warden/listening_4",
+      "farmers_future_delight:mob/warden/listening_5"
+    ],
+    "subtitle": "subtitles.entity.warden.listening"
+  },
+  "entity.warden.listening_angry": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/listening_angry_1",
+      "farmers_future_delight:mob/warden/listening_angry_2",
+      "farmers_future_delight:mob/warden/listening_angry_3",
+      "farmers_future_delight:mob/warden/listening_angry_4",
+      "farmers_future_delight:mob/warden/listening_angry_5"
+    ],
+    "subtitle": "subtitles.entity.warden.listening_angry"
+  },
+  "entity.warden.nearby_close": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/nearby_close_1",
+      "farmers_future_delight:mob/warden/nearby_close_2",
+      "farmers_future_delight:mob/warden/nearby_close_3",
+      "farmers_future_delight:mob/warden/nearby_close_4"
+    ],
+    "subtitle": "subtitles.entity.warden.nearby_close"
+  },
+  "entity.warden.nearby_closer": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/nearby_closer_1",
+      "farmers_future_delight:mob/warden/nearby_closer_2",
+      "farmers_future_delight:mob/warden/nearby_closer_3"
+    ],
+    "subtitle": "subtitles.entity.warden.nearby_closer"
+  },
+  "entity.warden.nearby_closest": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/nearby_closest_1",
+      "farmers_future_delight:mob/warden/nearby_closest_2",
+      "farmers_future_delight:mob/warden/nearby_closest_3"
+    ],
+    "subtitle": "subtitles.entity.warden.nearby_closest"
+  },
+  "entity.warden.roar": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/roar_1",
+      "farmers_future_delight:mob/warden/roar_2",
+      "farmers_future_delight:mob/warden/roar_3",
+      "farmers_future_delight:mob/warden/roar_4",
+      "farmers_future_delight:mob/warden/roar_5"
+    ],
+    "subtitle": "subtitles.entity.warden.roar"
+  },
+  "entity.warden.sniff": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/warden/sniff_1",
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/warden/sniff_2",
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/warden/sniff_3",
+        "volume": 0.75
+      },
+      {
+        "name": "farmers_future_delight:mob/warden/sniff_4",
+        "volume": 0.75
+      }
+    ],
+    "subtitle": "subtitles.entity.warden.sniff"
+  },
+  "entity.warden.sonic_boom": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/sonic_boom1",
+      "farmers_future_delight:mob/warden/sonic_boom2",
+      "farmers_future_delight:mob/warden/sonic_boom3",
+      "farmers_future_delight:mob/warden/sonic_boom4"
+    ],
+    "subtitle": "subtitles.entity.warden.sonic_boom"
+  },
+  "entity.warden.sonic_charge": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/sonic_charge1",
+      "farmers_future_delight:mob/warden/sonic_charge2",
+      "farmers_future_delight:mob/warden/sonic_charge3",
+      "farmers_future_delight:mob/warden/sonic_charge4"
+    ],
+    "subtitle": "subtitles.entity.warden.sonic_charge"
+  },
+  "entity.warden.step": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/warden/step_1",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/warden/step_2",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/warden/step_3",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/warden/step_4",
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "entity.warden.tendril_clicks": {
+    "sounds": [
+      "farmers_future_delight:mob/warden/tendril_clicks_1",
+      "farmers_future_delight:mob/warden/tendril_clicks_2",
+      "farmers_future_delight:mob/warden/tendril_clicks_3",
+      "farmers_future_delight:mob/warden/tendril_clicks_4",
+      "farmers_future_delight:mob/warden/tendril_clicks_5",
+      "farmers_future_delight:mob/warden/tendril_clicks_6"
+    ],
+    "subtitle": "subtitles.entity.warden.tendril_clicks"
+  },
+  "block.suspicious_gravel.break": {
+    "sounds": [
+      "farmers_future_delight:block/suspicious_gravel/break1",
+      "farmers_future_delight:block/suspicious_gravel/break2",
+      "farmers_future_delight:block/suspicious_gravel/break3",
+      "farmers_future_delight:block/suspicious_gravel/break4",
+      "farmers_future_delight:block/suspicious_gravel/break5",
+      "farmers_future_delight:block/suspicious_gravel/break6"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.suspicious_gravel.fall": {
+    "sounds": [
+      "farmers_future_delight:block/suspicious_gravel/step1",
+      "farmers_future_delight:block/suspicious_gravel/step2",
+      "farmers_future_delight:block/suspicious_gravel/step3",
+      "farmers_future_delight:block/suspicious_gravel/step4"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.suspicious_gravel.hit": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/suspicious_gravel/step1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/suspicious_gravel/step2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/suspicious_gravel/step3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/suspicious_gravel/step4",
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.suspicious_gravel.place": {
+    "sounds": [
+      "farmers_future_delight:block/suspicious_gravel/place1",
+      "farmers_future_delight:block/suspicious_gravel/place2",
+      "farmers_future_delight:block/suspicious_gravel/place3",
+      "farmers_future_delight:block/suspicious_gravel/place4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.suspicious_gravel.step": {
+    "sounds": [
+      "farmers_future_delight:block/suspicious_gravel/step1",
+      "farmers_future_delight:block/suspicious_gravel/step2",
+      "farmers_future_delight:block/suspicious_gravel/step3",
+      "farmers_future_delight:block/suspicious_gravel/step4"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.suspicious_sand.break": {
+    "sounds": [
+      "farmers_future_delight:block/suspicious_sand/break1",
+      "farmers_future_delight:block/suspicious_sand/break2",
+      "farmers_future_delight:block/suspicious_sand/break3",
+      "farmers_future_delight:block/suspicious_sand/break4",
+      "farmers_future_delight:block/suspicious_sand/break5",
+      "farmers_future_delight:block/suspicious_sand/break6"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.suspicious_sand.fall": {
+    "sounds": [
+      "farmers_future_delight:block/suspicious_sand/step1",
+      "farmers_future_delight:block/suspicious_sand/step2",
+      "farmers_future_delight:block/suspicious_sand/step3",
+      "farmers_future_delight:block/suspicious_sand/step4",
+      "farmers_future_delight:block/suspicious_sand/step5"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.suspicious_sand.hit": {
+    "sounds": [
+      "farmers_future_delight:block/suspicious_sand/step1",
+      "farmers_future_delight:block/suspicious_sand/step2",
+      "farmers_future_delight:block/suspicious_sand/step3",
+      "farmers_future_delight:block/suspicious_sand/step4",
+      "farmers_future_delight:block/suspicious_sand/step5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.suspicious_sand.place": {
+    "sounds": [
+      "farmers_future_delight:block/suspicious_sand/place1",
+      "farmers_future_delight:block/suspicious_sand/place2",
+      "farmers_future_delight:block/suspicious_sand/place3",
+      "farmers_future_delight:block/suspicious_sand/place4",
+      "farmers_future_delight:block/suspicious_sand/place5"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.suspicious_sand.step": {
+    "sounds": [
+      "farmers_future_delight:block/suspicious_sand/step1",
+      "farmers_future_delight:block/suspicious_sand/step2",
+      "farmers_future_delight:block/suspicious_sand/step3",
+      "farmers_future_delight:block/suspicious_sand/step4",
+      "farmers_future_delight:block/suspicious_sand/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "item.bundle.drop_contents": {
+    "sounds": [
+      "farmers_future_delight:item/bundle/drop_contents1",
+      {"name": "farmers_future_delight:item/bundle/drop_contents1", "pitch": 0.95},
+      "farmers_future_delight:item/bundle/drop_contents2",
+      {"name": "farmers_future_delight:item/bundle/drop_contents2", "pitch": 0.95},
+      "farmers_future_delight:item/bundle/drop_contents3",
+      {"name": "farmers_future_delight:item/bundle/drop_contents3", "pitch": 0.95}
+    ],
+    "subtitle": "subtitles.item.bundle.drop_contents"
+  },
+  "item.bundle.insert": {
+    "sounds": [
+      "farmers_future_delight:item/bundle/insert1",
+      {"name": "farmers_future_delight:item/bundle/insert1", "pitch": 0.95},
+      {"name": "farmers_future_delight:item/bundle/insert1", "pitch": 1.05},
+      "farmers_future_delight:item/bundle/insert2",
+      {"name": "farmers_future_delight:item/bundle/insert2", "pitch": 0.95},
+      {"name": "farmers_future_delight:item/bundle/insert2", "pitch": 1.05},
+      "farmers_future_delight:item/bundle/insert3",
+      {"name": "farmers_future_delight:item/bundle/insert3", "pitch": 0.95},
+      {"name": "farmers_future_delight:item/bundle/insert3", "pitch": 1.05}
+    ],
+    "subtitle": "subtitles.item.bundle.insert"
+  },
+  "item.bundle.insert_fail": {
+    "sounds": ["farmers_future_delight:item/bundle/insert_fail"],
+    "subtitle": "subtitles.item.bundle.insert_fail"
+  },
+  "item.bundle.remove_one": {
+    "sounds": [
+      "farmers_future_delight:item/bundle/remove_one1",
+      {"name": "farmers_future_delight:item/bundle/remove_one1", "pitch": 1.05},
+      {"name": "farmers_future_delight:item/bundle/remove_one1", "pitch": 1.1},
+      "farmers_future_delight:item/bundle/remove_one2",
+      {"name": "farmers_future_delight:item/bundle/remove_one2", "pitch": 1.05},
+      {"name": "farmers_future_delight:item/bundle/remove_one2", "pitch": 1.1},
+      "farmers_future_delight:item/bundle/remove_one3",
+      {"name": "farmers_future_delight:item/bundle/remove_one3", "pitch": 1.05},
+      {"name": "farmers_future_delight:item/bundle/remove_one3", "pitch": 1.1}
+    ],
+    "subtitle": "subtitles.item.bundle.remove_one"
+  },
+  "item.brush.brushing.generic": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:item/brush/brushing_generic1",
+        "pitch": 0.8,
+        "volume": 0.4
+      },
+      {
+        "name": "farmers_future_delight:item/brush/brushing_generic2",
+        "pitch": 0.8,
+        "volume": 0.4
+      },
+      {
+        "name": "farmers_future_delight:item/brush/brushing_generic3",
+        "pitch": 0.8,
+        "volume": 0.4
+      },
+      {
+        "name": "farmers_future_delight:item/brush/brushing_generic4",
+        "pitch": 0.8,
+        "volume": 0.4
+      }
+    ],
+    "subtitle": "subtitles.item.brush.brushing.generic"
+  },
+  "item.brush.brushing.gravel": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:item/brush/brushing_gravel1",
+        "pitch": 0.6,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:item/brush/brushing_gravel2",
+        "pitch": 0.6,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:item/brush/brushing_gravel3",
+        "pitch": 0.6,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:item/brush/brushing_gravel4",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ],
+    "subtitle": "subtitles.item.brush.brushing.gravel"
+  },
+  "item.brush.brushing.gravel.complete": {
+    "sounds": [
+      "farmers_future_delight:item/brush/brushing_gravel_complete1",
+      "farmers_future_delight:item/brush/brushing_gravel_complete2",
+      "farmers_future_delight:item/brush/brushing_gravel_complete3",
+      "farmers_future_delight:item/brush/brushing_gravel_complete4"
+    ],
+    "subtitle": "subtitles.item.brush.brushing.gravel.complete"
+  },
+  "item.brush.brushing.sand": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:item/brush/brushing_sand1",
+        "pitch": 0.6,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:item/brush/brushing_sand2",
+        "pitch": 0.6,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:item/brush/brushing_sand3",
+        "pitch": 0.6,
+        "volume": 0.6
+      },
+      {
+        "name": "farmers_future_delight:item/brush/brushing_sand4",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ],
+    "subtitle": "subtitles.item.brush.brushing.sand"
+  },
+  "item.brush.brushing.sand.complete": {
+    "sounds": [
+      "farmers_future_delight:item/brush/brush_sand_complete1",
+      "farmers_future_delight:item/brush/brush_sand_complete2",
+      "farmers_future_delight:item/brush/brush_sand_complete3",
+      "farmers_future_delight:item/brush/brush_sand_complete4",
+      "farmers_future_delight:item/brush/brush_sand_complete5"
+    ],
+    "subtitle": "subtitles.item.brush.brushing.sand.complete"
+  },
+  "block.decorated_pot.break": {
+    "sounds": [
+      "farmers_future_delight:block/decorated_pot/break1",
+      "farmers_future_delight:block/decorated_pot/break2",
+      "farmers_future_delight:block/decorated_pot/break3",
+      "farmers_future_delight:block/decorated_pot/break4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.decorated_pot.fall": {
+    "sounds": [
+      "farmers_future_delight:block/decorated_pot/step1",
+      "farmers_future_delight:block/decorated_pot/step2",
+      "farmers_future_delight:block/decorated_pot/step3",
+      "farmers_future_delight:block/decorated_pot/step4",
+      "farmers_future_delight:block/decorated_pot/step5"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.decorated_pot.hit": {
+    "sounds": [
+      "farmers_future_delight:block/decorated_pot/step1",
+      "farmers_future_delight:block/decorated_pot/step2",
+      "farmers_future_delight:block/decorated_pot/step3",
+      "farmers_future_delight:block/decorated_pot/step4",
+      "farmers_future_delight:block/decorated_pot/step5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.decorated_pot.insert": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/decorated_pot/insert1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/decorated_pot/insert2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/decorated_pot/insert3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/decorated_pot/insert4",
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.decorated_pot.insert"
+  },
+  "block.decorated_pot.insert_fail": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/decorated_pot/insert_fail1",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/decorated_pot/insert_fail2",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/decorated_pot/insert_fail3",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/decorated_pot/insert_fail4",
+        "volume": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/decorated_pot/insert_fail5",
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.decorated_pot.insert_fail"
+  },
+  "block.decorated_pot.place": {
+    "sounds": [
+      "farmers_future_delight:block/decorated_pot/break1",
+      "farmers_future_delight:block/decorated_pot/break2",
+      "farmers_future_delight:block/decorated_pot/break3",
+      "farmers_future_delight:block/decorated_pot/break4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.decorated_pot.shatter": {
+    "sounds": [
+      "farmers_future_delight:block/decorated_pot/shatter1",
+      "farmers_future_delight:block/decorated_pot/shatter2",
+      "farmers_future_delight:block/decorated_pot/shatter3",
+      "farmers_future_delight:block/decorated_pot/shatter4",
+      "farmers_future_delight:block/decorated_pot/shatter5"
+    ],
+    "subtitle": "subtitles.block.decorated_pot.shatter"
+  },
+  "block.decorated_pot.step": {
+    "sounds": [
+      "farmers_future_delight:block/decorated_pot/step1",
+      "farmers_future_delight:block/decorated_pot/step2",
+      "farmers_future_delight:block/decorated_pot/step3",
+      "farmers_future_delight:block/decorated_pot/step4",
+      "farmers_future_delight:block/decorated_pot/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.sniffer_egg.crack": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/turtle/egg/egg_crack1",
+        "pitch": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/turtle/egg/egg_crack2",
+        "pitch": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/turtle/egg/egg_crack3",
+        "pitch": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/turtle/egg/egg_crack4",
+        "pitch": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/turtle/egg/egg_crack5",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.sniffer_egg.crack"
+  },
+  "block.sniffer_egg.hatch": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/turtle/egg/egg_break1",
+        "pitch": 0.8
+      },
+      {
+        "name": "farmers_future_delight:mob/turtle/egg/egg_break2",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.sniffer_egg.hatch"
+  },
+  "block.sniffer_egg.plop": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/chicken/plop",
+        "pitch": 0.6
+      },
+      {
+        "name": "farmers_future_delight:mob/chicken/plop",
+        "pitch": 0.7
+      },
+      {
+        "name": "farmers_future_delight:mob/chicken/plop",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.sniffer_egg.plop"
+  },
+  "entity.sniffer.death": {
+    "sounds": [
+      "farmers_future_delight:mob/sniffer/death1",
+      "farmers_future_delight:mob/sniffer/death2"
+    ],
+    "subtitle": "subtitles.entity.sniffer.death"
+  },
+  "entity.sniffer.digging": {
+    "sounds": [
+      "farmers_future_delight:mob/sniffer/longdig1",
+      "farmers_future_delight:mob/sniffer/longdig2"
+    ],
+    "subtitle": "subtitles.entity.sniffer.digging"
+  },
+  "entity.sniffer.digging_stop": {
+    "sounds": [
+      "farmers_future_delight:mob/sniffer/digging_stop1",
+      "farmers_future_delight:mob/sniffer/digging_stop2"
+    ],
+    "subtitle": "subtitles.entity.sniffer.digging_stop"
+  },
+  "entity.sniffer.drop_seed": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:random/pop",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:random/pop",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:random/pop",
+        "pitch": 0.8,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.entity.sniffer.drop_seed"
+  },
+  "entity.sniffer.eat": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/sniffer/eat1",
+        "volume": 0.7
+      },
+      {
+        "name": "farmers_future_delight:mob/sniffer/eat2",
+        "volume": 0.7
+      },
+      {
+        "name": "farmers_future_delight:mob/sniffer/eat3",
+        "volume": 0.7
+      }
+    ],
+    "subtitle": "subtitles.entity.sniffer.eat"
+  },
+  "entity.sniffer.happy": {
+    "sounds": [
+      "farmers_future_delight:mob/sniffer/happy1",
+      "farmers_future_delight:mob/sniffer/happy2",
+      "farmers_future_delight:mob/sniffer/happy3",
+      "farmers_future_delight:mob/sniffer/happy4",
+      "farmers_future_delight:mob/sniffer/happy5"
+    ],
+    "subtitle": "subtitles.entity.sniffer.happy"
+  },
+  "entity.sniffer.hurt": {
+    "sounds": [
+      "farmers_future_delight:mob/sniffer/hurt1",
+      "farmers_future_delight:mob/sniffer/hurt2",
+      "farmers_future_delight:mob/sniffer/hurt3"
+    ],
+    "subtitle": "subtitles.entity.sniffer.hurt"
+  },
+  "entity.sniffer.idle": {
+    "sounds": [
+      "farmers_future_delight:mob/sniffer/idle1",
+      "farmers_future_delight:mob/sniffer/idle2",
+      "farmers_future_delight:mob/sniffer/idle3",
+      "farmers_future_delight:mob/sniffer/idle4",
+      "farmers_future_delight:mob/sniffer/idle5",
+      "farmers_future_delight:mob/sniffer/idle6",
+      "farmers_future_delight:mob/sniffer/idle7",
+      "farmers_future_delight:mob/sniffer/idle8",
+      "farmers_future_delight:mob/sniffer/idle9",
+      "farmers_future_delight:mob/sniffer/idle10",
+      "farmers_future_delight:mob/sniffer/idle11"
+    ],
+    "subtitle": "subtitles.entity.sniffer.idle"
+  },
+  "entity.sniffer.scenting": {
+    "sounds": [
+      "farmers_future_delight:mob/sniffer/scenting1",
+      "farmers_future_delight:mob/sniffer/scenting2",
+      "farmers_future_delight:mob/sniffer/scenting3"
+    ],
+    "subtitle": "subtitles.entity.sniffer.scenting"
+  },
+  "entity.sniffer.searching": {
+    "sounds": [
+      "farmers_future_delight:mob/sniffer/searching1",
+      {
+        "name": "farmers_future_delight:mob/sniffer/searching1",
+        "volume": 0.8
+      },
+      "farmers_future_delight:mob/sniffer/searching2",
+      {
+        "name": "farmers_future_delight:mob/sniffer/searching2",
+        "volume": 0.8
+      },
+      "farmers_future_delight:mob/sniffer/searching3",
+      {
+        "name": "farmers_future_delight:mob/sniffer/searching3",
+        "volume": 0.8
+      },
+      "farmers_future_delight:mob/sniffer/searching4",
+      {
+        "name": "farmers_future_delight:mob/sniffer/searching4",
+        "volume": 0.8
+      },
+      "farmers_future_delight:mob/sniffer/searching5",
+      {
+        "name": "farmers_future_delight:mob/sniffer/searching5",
+        "volume": 0.8
+      },
+      "farmers_future_delight:mob/sniffer/searching6",
+      {
+        "name": "farmers_future_delight:mob/sniffer/searching6",
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.entity.sniffer.searching"
+  },
+  "entity.sniffer.sniffing": {
+    "sounds": [
+      "farmers_future_delight:mob/sniffer/sniffing1",
+      "farmers_future_delight:mob/sniffer/sniffing2",
+      "farmers_future_delight:mob/sniffer/sniffing3"
+    ],
+    "subtitle": "subtitles.entity.sniffer.sniffing"
+  },
+  "entity.sniffer.step": {
+    "sounds": [
+      "farmers_future_delight:mob/sniffer/step1",
+      "farmers_future_delight:mob/sniffer/step2",
+      "farmers_future_delight:mob/sniffer/step3",
+      "farmers_future_delight:mob/sniffer/step4",
+      "farmers_future_delight:mob/sniffer/step5",
+      "farmers_future_delight:mob/sniffer/step6"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "entity.camel.ambient": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/camel/ambient1",
+        "volume": 0.45
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/ambient2",
+        "volume": 0.45
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/ambient3",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/ambient4",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/ambient5",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/ambient6",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/ambient7",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/ambient8",
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.entity.camel.ambient"
+  },
+  "entity.camel.hurt": {
+    "sounds": [
+      "farmers_future_delight:mob/camel/hurt1",
+      "farmers_future_delight:mob/camel/hurt2",
+      "farmers_future_delight:mob/camel/hurt3",
+      "farmers_future_delight:mob/camel/hurt4"
+    ],
+    "subtitle": "subtitles.entity.camel.hurt"
+  },
+  "entity.camel.death": {
+    "sounds": [
+      "farmers_future_delight:mob/camel/death1",
+      "farmers_future_delight:mob/camel/death2"
+    ],
+    "subtitle": "subtitles.entity.camel.death"
+  },
+  "entity.camel.eat": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/camel/eat1",
+        "volume": 0.2
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/eat2",
+        "volume": 0.2
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/eat3",
+        "volume": 0.2
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/eat4",
+        "volume": 0.2
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/eat5",
+        "volume": 0.2
+      }
+    ],
+    "subtitle": "subtitles.entity.camel.eat"
+  },
+  "entity.camel.step": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/camel/step1",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/step2",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/step3",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/step4",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/step5",
+        "volume": 0.5
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/step6",
+        "volume": 0.5
+      }
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "entity.camel.step_sand": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/camel/step_sand1",
+        "volume": 0.45
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/step_sand2",
+        "volume": 0.45
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/step_sand3",
+        "volume": 0.45
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/step_sand4",
+        "volume": 0.45
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/step_sand5",
+        "volume": 0.45
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/step_sand6",
+        "volume": 0.45
+      }
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "entity.camel.saddle": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:entity.horse.saddle",
+        "pitch": 0.8,
+        "type": "event",
+        "volume": 0.5
+      }
+    ],
+    "subtitle": "subtitles.entity.camel.saddle"
+  },
+  "entity.camel.sit": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/camel/sit1",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/sit2",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/sit3",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/sit4",
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.entity.camel.sit"
+  },
+  "entity.camel.stand": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/camel/stand1",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/stand2",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/stand3",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/stand4",
+        "volume": 0.3
+      },
+      {
+        "name": "farmers_future_delight:mob/camel/stand5",
+        "volume": 0.3
+      }
+    ],
+    "subtitle": "subtitles.entity.camel.stand"
+  },
+  "entity.camel.dash": {
+    "sounds": [
+      "farmers_future_delight:mob/camel/dash1",
+      "farmers_future_delight:mob/camel/dash2",
+      "farmers_future_delight:mob/camel/dash3",
+      "farmers_future_delight:mob/camel/dash4",
+      "farmers_future_delight:mob/camel/dash5",
+      "farmers_future_delight:mob/camel/dash6"
+    ],
+    "subtitle": "subtitles.entity.camel.dash"
+  },
+  "entity.camel.dash_ready": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:mob/camel/dash_ready1",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.entity.camel.dash_ready"
+  },
+  "block.chiseled_bookshelf.break": {
+    "sounds": [
+      "farmers_future_delight:block/chiseled_bookshelf/break1",
+      "farmers_future_delight:block/chiseled_bookshelf/break2",
+      "farmers_future_delight:block/chiseled_bookshelf/break3",
+      "farmers_future_delight:block/chiseled_bookshelf/break4",
+      "farmers_future_delight:block/chiseled_bookshelf/break5",
+      "farmers_future_delight:block/chiseled_bookshelf/break6"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.chiseled_bookshelf.fall": {
+    "sounds": [
+      "farmers_future_delight:block/chiseled_bookshelf/step1",
+      "farmers_future_delight:block/chiseled_bookshelf/step2",
+      "farmers_future_delight:block/chiseled_bookshelf/step3",
+      "farmers_future_delight:block/chiseled_bookshelf/step4",
+      "farmers_future_delight:block/chiseled_bookshelf/step5"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.chiseled_bookshelf.hit": {
+    "sounds": [
+      "farmers_future_delight:block/chiseled_bookshelf/step1",
+      "farmers_future_delight:block/chiseled_bookshelf/step2",
+      "farmers_future_delight:block/chiseled_bookshelf/step3",
+      "farmers_future_delight:block/chiseled_bookshelf/step4",
+      "farmers_future_delight:block/chiseled_bookshelf/step5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.chiseled_bookshelf.place": {
+    "sounds": [
+      "farmers_future_delight:block/chiseled_bookshelf/break1",
+      "farmers_future_delight:block/chiseled_bookshelf/break2",
+      "farmers_future_delight:block/chiseled_bookshelf/break3",
+      "farmers_future_delight:block/chiseled_bookshelf/break4",
+      "farmers_future_delight:block/chiseled_bookshelf/break5",
+      "farmers_future_delight:block/chiseled_bookshelf/break6"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.chiseled_bookshelf.step": {
+    "sounds": [
+      "farmers_future_delight:block/chiseled_bookshelf/step1",
+      "farmers_future_delight:block/chiseled_bookshelf/step2",
+      "farmers_future_delight:block/chiseled_bookshelf/step3",
+      "farmers_future_delight:block/chiseled_bookshelf/step4",
+      "farmers_future_delight:block/chiseled_bookshelf/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.hanging_sign.break": {
+    "sounds": [
+      "farmers_future_delight:block/hanging_sign/break1",
+      "farmers_future_delight:block/hanging_sign/break2",
+      "farmers_future_delight:block/hanging_sign/break3",
+      "farmers_future_delight:block/hanging_sign/break4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.hanging_sign.fall": {
+    "sounds": [
+      "farmers_future_delight:block/hanging_sign/step1",
+      "farmers_future_delight:block/hanging_sign/step2",
+      "farmers_future_delight:block/hanging_sign/step3",
+      "farmers_future_delight:block/hanging_sign/step4"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.hanging_sign.hit": {
+    "sounds": [
+      "farmers_future_delight:block/hanging_sign/step1",
+      "farmers_future_delight:block/hanging_sign/step2",
+      "farmers_future_delight:block/hanging_sign/step3",
+      "farmers_future_delight:block/hanging_sign/step4"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.hanging_sign.place": {
+    "sounds": [
+      "farmers_future_delight:block/hanging_sign/break1",
+      "farmers_future_delight:block/hanging_sign/break2",
+      "farmers_future_delight:block/hanging_sign/break3",
+      "farmers_future_delight:block/hanging_sign/break4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.hanging_sign.step": {
+    "sounds": [
+      "farmers_future_delight:block/hanging_sign/step1",
+      "farmers_future_delight:block/hanging_sign/step2",
+      "farmers_future_delight:block/hanging_sign/step3",
+      "farmers_future_delight:block/hanging_sign/step4"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.nether_wood_hanging_sign.break": {
+    "sounds": [
+      "farmers_future_delight:block/nether_wood_hanging_sign/break1",
+      "farmers_future_delight:block/nether_wood_hanging_sign/break2",
+      "farmers_future_delight:block/nether_wood_hanging_sign/break3",
+      "farmers_future_delight:block/nether_wood_hanging_sign/break4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.nether_wood_hanging_sign.fall": {
+    "sounds": [
+      "farmers_future_delight:block/nether_wood_hanging_sign/step1",
+      "farmers_future_delight:block/nether_wood_hanging_sign/step2",
+      "farmers_future_delight:block/nether_wood_hanging_sign/step3",
+      "farmers_future_delight:block/nether_wood_hanging_sign/step4"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.nether_wood_hanging_sign.hit": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/nether_wood_hanging_sign/step1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/nether_wood_hanging_sign/step2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/nether_wood_hanging_sign/step3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/nether_wood_hanging_sign/step4",
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.nether_wood_hanging_sign.place": {
+    "sounds": [
+      "farmers_future_delight:block/nether_wood_hanging_sign/break1",
+      "farmers_future_delight:block/nether_wood_hanging_sign/break2",
+      "farmers_future_delight:block/nether_wood_hanging_sign/break3",
+      "farmers_future_delight:block/nether_wood_hanging_sign/break4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.nether_wood_hanging_sign.step": {
+    "sounds": [
+      "farmers_future_delight:block/nether_wood_hanging_sign/step1",
+      "farmers_future_delight:block/nether_wood_hanging_sign/step2",
+      "farmers_future_delight:block/nether_wood_hanging_sign/step3",
+      "farmers_future_delight:block/nether_wood_hanging_sign/step4"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.cherry_wood_hanging_sign.break": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_wood_hanging_sign/break1",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/break2",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/break3",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/break4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.cherry_wood_hanging_sign.fall": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step1",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step2",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step3",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step4"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.cherry_wood_hanging_sign.hit": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step1",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step2",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step3",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step4"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.cherry_wood_hanging_sign.place": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_wood_hanging_sign/break1",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/break2",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/break3",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/break4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.cherry_wood_hanging_sign.step": {
+    "sounds": [
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step1",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step2",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step3",
+      "farmers_future_delight:block/cherry_wood_hanging_sign/step4"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.chiseled_bookshelf.insert": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert1",
+        "pitch": 0.85,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert1",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert2",
+        "pitch": 0.85,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert2",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert3",
+        "pitch": 0.85,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert3",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert4",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert4",
+        "pitch": 0.85,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert4",
+        "pitch": 1.1,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.chiseled_bookshelf.insert"
+  },
+  "block.chiseled_bookshelf.insert.enchanted": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted1",
+        "pitch": 0.85,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted1",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted2",
+        "pitch": 0.85,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted2",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted3",
+        "pitch": 0.85,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted3",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted4",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted4",
+        "pitch": 0.85,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/insert_enchanted4",
+        "pitch": 1.1,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.chiseled_bookshelf.insert_enchanted"
+  },
+  "block.chiseled_bookshelf.pickup": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup1",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup1",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup2",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup3",
+        "pitch": 1.1,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.chiseled_bookshelf.take"
+  },
+  "block.chiseled_bookshelf.pickup.enchanted": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup_enchanted1",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup_enchanted1",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup_enchanted1",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup_enchanted2",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup_enchanted2",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup_enchanted2",
+        "pitch": 1.1,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup_enchanted3",
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup_enchanted3",
+        "pitch": 0.8,
+        "volume": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/chiseled_bookshelf/pickup_enchanted3",
+        "pitch": 1.1,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.chiseled_bookshelf.take_enchanted"
+  },
+  "block.hanging_sign.waxed_interact_fail": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:block.sign.waxed_interact_fail",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.block.hanging_sign.waxed_interact_fail"
+  },
+  "block.sign.waxed_interact_fail": {
+    "sounds": [
+      "farmers_future_delight:block/sign/waxed_interact_fail1",
+      {
+        "name": "farmers_future_delight:block/sign/waxed_interact_fail1",
+        "pitch": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sign/waxed_interact_fail2",
+        "pitch": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sign/waxed_interact_fail2",
+        "pitch": 0.9
+      },
+      {
+        "name": "farmers_future_delight:block/sign/waxed_interact_fail3",
+        "pitch": 0.8
+      },
+      {
+        "name": "farmers_future_delight:block/sign/waxed_interact_fail3",
+        "pitch": 0.9
+      }
+    ],
+    "subtitle": "subtitles.block.sign.waxed_interact_fail"
+  },
+  "block.note_block.imitate.skeleton": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:entity.skeleton.ambient",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.skeleton.ambient"
+  },
+  "entity.skeleton.ambient": {
+    "sounds": [
+      "farmers_future_delight:mob/skeleton/say1",
+      "farmers_future_delight:mob/skeleton/say2",
+      "farmers_future_delight:mob/skeleton/say3"
+    ],
+    "subtitle": "subtitles.entity.skeleton.ambient"
+  },
+  "block.note_block.imitate.wither_skeleton": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:entity.wither_skeleton.ambient",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.wither_skeleton.ambient"
+  },
+  "entity.wither_skeleton.ambient": {
+    "sounds": [
+      "farmers_future_delight:mob/wither_skeleton/idle1",
+      "farmers_future_delight:mob/wither_skeleton/idle2",
+      "farmers_future_delight:mob/wither_skeleton/idle3"
+    ],
+    "subtitle": "subtitles.entity.wither_skeleton.ambient"
+  },
+  "block.note_block.imitate.zombie": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:entity.zombie.ambient",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.zombie.ambient"
+  },
+  "entity.zombie.ambient": {
+    "sounds": [
+      "farmers_future_delight:mob/zombie/say1",
+      "farmers_future_delight:mob/zombie/say2",
+      "farmers_future_delight:mob/zombie/say3"
+    ],
+    "subtitle": "subtitles.entity.zombie.ambient"
+  },
+  "block.note_block.imitate.creeper": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:entity.creeper.primed",
+        "pitch": 0.5,
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.creeper.primed"
+  },
+  "entity.creeper.primed": {
+    "sounds": [
+      "farmers_future_delight:random/fuse"
+    ],
+    "subtitle": "subtitles.entity.creeper.primed"
+  },
+  "block.note_block.imitate.ender_dragon": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:entity.ender_dragon.ambient",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.ender_dragon.ambient"
+  },
+  "entity.ender_dragon.ambient": {
+    "sounds": [
+      "farmers_future_delight:mob/enderdragon/growl1",
+      "farmers_future_delight:mob/enderdragon/growl2",
+      "farmers_future_delight:mob/enderdragon/growl3",
+      "farmers_future_delight:mob/enderdragon/growl4"
+    ],
+    "subtitle": "subtitles.entity.ender_dragon.ambient"
+  },
+  "block.note_block.imitate.piglin": {
+    "sounds": [
+      {
+        "name": "farmers_future_delight:entity.piglin.ambient",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.entity.piglin.ambient"
+  },
+  "block.spawner.break": {
+    "sounds": [
+      "farmers_future_delight:block/spawner/break1",
+      "farmers_future_delight:block/spawner/break2",
+      "farmers_future_delight:block/spawner/break3",
+      "farmers_future_delight:block/spawner/break4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.spawner.fall": {
+    "sounds": [
+      "farmers_future_delight:block/spawner/step1",
+      "farmers_future_delight:block/spawner/step2",
+      "farmers_future_delight:block/spawner/step3",
+      "farmers_future_delight:block/spawner/step4",
+      "farmers_future_delight:block/spawner/step5"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "block.spawner.hit": {
+    "sounds": [
+      "farmers_future_delight:block/spawner/step1",
+      "farmers_future_delight:block/spawner/step2",
+      "farmers_future_delight:block/spawner/step3",
+      "farmers_future_delight:block/spawner/step4",
+      "farmers_future_delight:block/spawner/step5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.spawner.place": {
+    "sounds": [
+      "farmers_future_delight:block/spawner/break1",
+      "farmers_future_delight:block/spawner/break2",
+      "farmers_future_delight:block/spawner/break3",
+      "farmers_future_delight:block/spawner/break4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.spawner.step": {
+    "sounds": [
+      "farmers_future_delight:block/spawner/step1",
+      "farmers_future_delight:block/spawner/step2",
+      "farmers_future_delight:block/spawner/step3",
+      "farmers_future_delight:block/spawner/step4",
+      "farmers_future_delight:block/spawner/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "ui.air_bubble.pop": {
+    "sounds": [
+      "farmers_future_delight:ui/hud/hud_bubble"
+    ],
+    "subtitle": "subtitles.ui.hud.bubble_pop"
   }
 }

@@ -21,6 +21,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.block.BlockScaffolding;
+import xy177.farmersfuturedelight.common.block.BlockCandleCake;
 import xy177.farmersfuturedelight.core.FFDSoulFireHooks;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
@@ -40,7 +41,8 @@ public final class ScaffoldingOutline {
         BlockPos pos = target.getBlockPos();
         IBlockState state = player.world.getBlockState(pos);
         if (!(state.getBlock() instanceof BlockScaffolding)
-                && !(state.getBlock() instanceof BlockFire)) {
+                && !(state.getBlock() instanceof BlockFire)
+                && !(state.getBlock() instanceof BlockCandleCake)) {
             return;
         }
         event.setCanceled(true);
@@ -49,6 +51,7 @@ public final class ScaffoldingOutline {
         }
         List<AxisAlignedBB> boxes = state.getBlock() instanceof BlockFire
                 ? FFDSoulFireHooks.fireOutline(state, player.world, pos)
+                : state.getBlock() instanceof BlockCandleCake ? BlockCandleCake.outline()
                 : ((BlockScaffolding) state.getBlock()).outline(state, player.world,
                         pos, FarmerFutureDelight.proxy.isHoldingScaffolding());
         List<double[]> edges = EDGES.computeIfAbsent(boxes, ScaffoldingOutline::edges);

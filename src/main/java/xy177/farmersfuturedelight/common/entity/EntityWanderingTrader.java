@@ -129,7 +129,7 @@ public class EntityWanderingTrader extends EntityAgeable implements IMerchant, n
     public MerchantRecipeList getRecipes(EntityPlayer player) {
         if (offers == null) {
             offers = FFDWanderingTraderTrades.create(rand);
-            FFDTradeConfiguration.applyWanderingTrader(offers, 1, rand);
+            FFDTradeConfiguration.applyWanderingTrader(offers, 1, rand, this);
             tradeProfileKey = FFDTradeConfiguration.getWanderingTraderProfileKey();
         }
         return offers;

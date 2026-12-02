@@ -14,6 +14,7 @@ public final class FFDCoreCompat {
     private static final boolean CAVE_BIOMES_API_PRESENT = detect(CAVE_BIOMES_HEIGHT_API);
     private static final boolean DEPTHS_UPDATE_HEIGHT_CORE_PRESENT = detect(DEPTHS_UPDATE_HEIGHT_API);
     private static final boolean CAVES_NOT_CLIFFS_PRESENT = detect(CAVES_NOT_CLIFFS_CORE);
+    static boolean gnetumSpyglassHookInstalled;
 
     private FFDCoreCompat() {
     }
@@ -32,6 +33,18 @@ public final class FFDCoreCompat {
 
     public static boolean isFutureMcCorePresent() {
         return detect("thedarkcolour/futuremc/asm/CoreTransformer.class");
+    }
+
+    static boolean isGnetumPresent() {
+        return detect("me/decce/gnetum/Gnetum.class");
+    }
+
+    static boolean hasBetterEndLakePopulationMixin() {
+        return detect("mod/beethoven92/betterendforge/mixin/minecraft/LakePopulationMixin.class");
+    }
+
+    public static boolean isGnetumSpyglassHookInstalled() {
+        return gnetumSpyglassHookInstalled;
     }
 
     public static boolean isFluidloggedRendererPluginPresent() {

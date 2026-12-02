@@ -79,6 +79,19 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
 
     private static void regroupWoodItems(NonNullList<ItemStack> items) {
         List<Item> order = new ArrayList<>();
+        Collections.addAll(order, FFDItems.CHERRY_LOG, FFDItems.CHERRY_WOOD, FFDItems.STRIPPED_CHERRY_LOG,
+                FFDItems.STRIPPED_CHERRY_WOOD, FFDItems.CHERRY_PLANKS, FFDItems.CHERRY_STAIRS, FFDItems.CHERRY_SLAB,
+                FFDItems.CHERRY_FENCE, FFDItems.CHERRY_FENCE_GATE, FFDItems.CHERRY_DOOR, FFDItems.CHERRY_TRAPDOOR,
+                FFDItems.CHERRY_PRESSURE_PLATE, FFDItems.CHERRY_BUTTON, FFDItems.CHERRY_SIGN);
+        Collections.addAll(order, FFDItems.MANGROVE_LOG, FFDItems.MANGROVE_WOOD, FFDItems.STRIPPED_MANGROVE_LOG,
+                FFDItems.STRIPPED_MANGROVE_WOOD, FFDItems.MANGROVE_PLANKS, FFDItems.MANGROVE_STAIRS, FFDItems.MANGROVE_SLAB,
+                FFDItems.MANGROVE_FENCE, FFDItems.MANGROVE_FENCE_GATE, FFDItems.MANGROVE_DOOR, FFDItems.MANGROVE_TRAPDOOR,
+                FFDItems.MANGROVE_PRESSURE_PLATE, FFDItems.MANGROVE_BUTTON, FFDItems.MANGROVE_SIGN);
+        Collections.addAll(order, FFDItems.BAMBOO_BLOCK, FFDItems.STRIPPED_BAMBOO_BLOCK, FFDItems.BAMBOO_PLANKS,
+                FFDItems.BAMBOO_MOSAIC, FFDItems.BAMBOO_STAIRS, FFDItems.BAMBOO_MOSAIC_STAIRS, FFDItems.BAMBOO_SLAB,
+                FFDItems.BAMBOO_MOSAIC_SLAB, FFDItems.BAMBOO_FENCE, FFDItems.BAMBOO_FENCE_GATE, FFDItems.BAMBOO_DOOR,
+                FFDItems.BAMBOO_TRAPDOOR, FFDItems.BAMBOO_PRESSURE_PLATE, FFDItems.BAMBOO_BUTTON, FFDItems.BAMBOO_SIGN);
+        Collections.addAll(order, FFDItems.FUTURE_BOATS);
         Collections.addAll(order, FFDItems.CRIMSON_STEM, FFDItems.WARPED_STEM);
         Collections.addAll(order, FFDItems.STRIPPED_LOG_ITEMS);
         Collections.addAll(order, FFDItems.STRIPPED_CRIMSON_STEM, FFDItems.STRIPPED_WARPED_STEM,

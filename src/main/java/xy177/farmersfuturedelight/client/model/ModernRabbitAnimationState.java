@@ -17,7 +17,8 @@ public final class ModernRabbitAnimationState {
     int idleStart = -1;
     boolean hopping;
 
-    private ModernRabbitAnimationState() {
+    private ModernRabbitAnimationState(EntityRabbit rabbit) {
+        idleTimeout = rabbit.getRNG().nextInt(40) + 180;
     }
 
     @SubscribeEvent
@@ -27,7 +28,7 @@ public final class ModernRabbitAnimationState {
     }
 
     static ModernRabbitAnimationState get(EntityRabbit rabbit) {
-        ModernRabbitAnimationState state = STATES.computeIfAbsent(rabbit, ignored -> new ModernRabbitAnimationState());
+        ModernRabbitAnimationState state = STATES.computeIfAbsent(rabbit, ModernRabbitAnimationState::new);
         if (state.lastTick != rabbit.ticksExisted) {
             if (state.idleTimeout <= 0 && !rabbit.getLeashed() && !rabbit.isAIDisabled()) {
                 state.idleTimeout = rabbit.getRNG().nextInt(40) + 180;

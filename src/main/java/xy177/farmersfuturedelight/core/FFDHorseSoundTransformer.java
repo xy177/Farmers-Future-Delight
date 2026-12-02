@@ -6,8 +6,11 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
@@ -60,6 +63,21 @@ public final class FFDHorseSoundTransformer {
             if (("playSound".equals(method.name) || "func_184185_a".equals(method.name))
                     && descriptor.equals(method.desc)) return bytes;
             if ("func_70636_d".equals(method.name)) mapped = true;
+            if (("getAmbientSound".equals(method.name) || "func_184639_G".equals(method.name))
+                    && "()Lnet/minecraft/util/SoundEvent;".equals(method.desc)) {
+                LabelNode original = new LabelNode();
+                InsnList guard = new InsnList();
+                guard.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                guard.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/common/entity/FFDHorseSounds", "skipSpawnAmbientAnimation",
+                        "(Lnet/minecraft/entity/passive/AbstractHorse;)Z", false));
+                guard.add(new JumpInsnNode(Opcodes.IFEQ, original));
+                guard.add(new InsnNode(Opcodes.ACONST_NULL));
+                guard.add(new InsnNode(Opcodes.ARETURN));
+                guard.add(original);
+                guard.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
+                method.instructions.insert(guard);
+            }
             for (AbstractInsnNode instruction : method.instructions.toArray()) {
                 if (instruction instanceof FieldInsnNode) {
                     FieldInsnNode field = (FieldInsnNode) instruction;
@@ -93,6 +111,11 @@ public final class FFDHorseSoundTransformer {
                 "xy177/farmersfuturedelight/common/entity/FFDHorseSounds", "adapt",
                 "(Lnet/minecraft/util/SoundEvent;Lnet/minecraft/entity/passive/AbstractHorse;)Lnet/minecraft/util/SoundEvent;", false));
         sound.instructions.add(new VarInsnNode(Opcodes.FLOAD, 2));
+        sound.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        sound.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        sound.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                "xy177/farmersfuturedelight/common/entity/FFDHorseSounds", "volume",
+                "(FLnet/minecraft/util/SoundEvent;Lnet/minecraft/entity/passive/AbstractHorse;)F", false));
         sound.instructions.add(new VarInsnNode(Opcodes.FLOAD, 3));
         sound.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, name, descriptor, false));
         sound.instructions.add(new InsnNode(Opcodes.RETURN));

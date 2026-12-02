@@ -21,16 +21,35 @@ public final class FFDCreativeInventoryTransformer implements IClassTransformer 
         if (bytes == null) return null;
         String target = transformedName == null ? name : transformedName;
         boolean tabs = "net.minecraft.creativetab.CreativeTabs".equals(target);
+        boolean item = "net.minecraft.item.Item".equals(target);
+        boolean banner = "net.minecraft.item.ItemBanner".equals(target);
         boolean dedicated = "xy177.farmersfuturedelight.common.FFDCreativeTab".equals(target);
         boolean gui = "net.minecraft.client.gui.inventory.GuiContainerCreative".equals(target);
-        if (!tabs && !dedicated && !gui) return bytes;
+        if (!tabs && !item && !banner && !dedicated && !gui) return bytes;
         if (!net.minecraftforge.fml.relauncher.FMLLaunchHandler.side().isClient()) return bytes;
         ClassReader reader = new ClassReader(bytes);
         ClassNode node = new ClassNode();
         reader.accept(node, 0);
         boolean changed = false;
         for (MethodNode method : node.methods) {
+            if (banner && ("getSubItems".equals(method.name) || "func_150895_a".equals(method.name))
+                    && ("(L" + TAB + ";L" + LIST + ";)V").equals(method.desc)) {
+                InsnList hook = new InsnList();
+                hook.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                hook.add(new VarInsnNode(Opcodes.ALOAD, 2));
+                hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "addOminousBanner",
+                        "(L" + TAB + ";L" + LIST + ";)V", false));
+                method.instructions.insert(hook);
+                changed = true;
+            }
             for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (item && instruction.getOpcode() == Opcodes.ARETURN
+                        && "getCreativeTabs".equals(method.name) && ("()[L" + TAB + ";").equals(method.desc)) {
+                    method.instructions.insertBefore(instruction, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/common/FFDDeferredCreativeTab", "registeredItemTabs",
+                            "([L" + TAB + ";)[L" + TAB + ";", false));
+                    changed = true;
+                }
                 if (gui && instruction instanceof MethodInsnNode) {
                     MethodInsnNode call = (MethodInsnNode) instruction;
                     if (TAB.equals(call.owner) && "getTabPage".equals(call.name) && "()I".equals(call.desc)) {

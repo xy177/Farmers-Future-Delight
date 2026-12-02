@@ -1,5 +1,7 @@
 package xy177.farmersfuturedelight.compat.jei;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import mezz.jei.api.IGuiHelper;
 import mezz.jei.api.gui.IDrawable;
@@ -96,6 +98,18 @@ public final class FFDJeiCategory implements IRecipeCategory<FFDJeiRecipe> {
                     Math.max(1, recipe.processingTime), IDrawableAnimated.StartDirection.LEFT, false);
         }
         IGuiItemStackGroup stacks = layout.getItemStacks();
+        List<ItemStack> focusedBases = new ArrayList<>();
+        List<ItemStack> focusedOutputs = new ArrayList<>();
+        if (recipe.armorTrim && layout.getFocus() != null && layout.getFocus().getValue() instanceof ItemStack) {
+            ItemStack focused = (ItemStack) layout.getFocus().getValue();
+            for (int index = 0; index < recipe.inputs.get(1).size(); index++) {
+                ItemStack base = recipe.inputs.get(1).get(index);
+                if (base.getItem() == focused.getItem()) {
+                    focusedBases.add(base);
+                    focusedOutputs.add(recipe.outputs.get(0).get(index));
+                }
+            }
+        }
         int inputCount = recipe.inputs.size();
         for (int index = 0; index < inputCount; index++) {
             int x;
@@ -114,7 +128,8 @@ public final class FFDJeiCategory implements IRecipeCategory<FFDJeiRecipe> {
             }
             stacks.init(index, true, x, y);
             stacks.setBackground(index, slot);
-            stacks.set(index, ingredients.getInputs(VanillaTypes.ITEM).get(index));
+            stacks.set(index, index == 1 && !focusedBases.isEmpty() ? focusedBases
+                    : ingredients.getInputs(VanillaTypes.ITEM).get(index));
         }
         for (int index = 0; index < recipe.outputs.size(); index++) {
             if ("loom".equals(name)) continue;
@@ -125,7 +140,8 @@ public final class FFDJeiCategory implements IRecipeCategory<FFDJeiRecipe> {
                     : "campfire_cooking".equals(name) || "stonecutting".equals(name) ? 8 : 18;
             stacks.init(inputCount + index, false, x, y);
             stacks.setBackground(inputCount + index, slot);
-            stacks.set(inputCount + index, ingredients.getOutputs(VanillaTypes.ITEM).get(index));
+            stacks.set(inputCount + index, !focusedOutputs.isEmpty() ? focusedOutputs
+                    : ingredients.getOutputs(VanillaTypes.ITEM).get(index));
         }
     }
 }

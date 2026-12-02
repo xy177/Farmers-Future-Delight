@@ -29,15 +29,20 @@ public class BlockFutureStairs extends BlockStairs implements IWaterloggableBloc
     public static final PropertyBool WATERLOGGED = PropertyBool.create("waterlogged");
 
     public BlockFutureStairs(String name, IBlockState modelState, SoundType sound) {
+        this(name, modelState, sound, 3.5F, 6.0F / 3.0F, "pickaxe");
+    }
+
+    public BlockFutureStairs(String name, IBlockState modelState, SoundType sound,
+                             float hardness, float resistance, String harvestTool) {
         super(modelState);
         this.useNeighborBrightness = true;
         setRegistryName(FarmerFutureDelight.MODID, name);
         setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
         setCreativeTab(FFDCreativeTab.INSTANCE);
-        setHardness(3.5F);
-        setResistance(6.0F / 3.0F);
+        setHardness(hardness);
+        setResistance(resistance);
         setSoundType(sound);
-        setHarvestLevel("pickaxe", 0);
+        setHarvestLevel(harvestTool, 0);
         setDefaultState(getDefaultState().withProperty(WATERLOGGED, false));
     }
 

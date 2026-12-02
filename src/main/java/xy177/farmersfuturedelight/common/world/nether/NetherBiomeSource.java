@@ -1,6 +1,8 @@
 package xy177.farmersfuturedelight.common.world.nether;
 
 import net.minecraft.init.Biomes;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeSample;
@@ -13,13 +15,23 @@ public final class NetherBiomeSource {
     private final long seed;
     private final long zoomSeed;
     private final NetherNoise noise;
+    private final World apiWorld;
     private final ThreadLocal<java.util.Map<Long, double[]>> climates = ThreadLocal.withInitial(() ->
             new java.util.LinkedHashMap<Long, double[]>(4096, .75F, true) {
                 @Override protected boolean removeEldestEntry(java.util.Map.Entry<Long, double[]> eldest) { return size() > 4096; }
             });
 
     public NetherBiomeSource(long seed) {
+        this(seed, null);
+    }
+
+    public NetherBiomeSource(World world) {
+        this(world.getSeed(), world);
+    }
+
+    private NetherBiomeSource(long seed, World apiWorld) {
         this.seed = seed;
+        this.apiWorld = apiWorld;
         zoomSeed = FFDVerticalBiomeZoomer.obfuscateSeed(seed);
         noise = new NetherNoise(seed);
     }
@@ -29,6 +41,7 @@ public final class NetherBiomeSource {
     }
 
     public FFDVerticalBiome sample(int quartX, int quartY, int quartZ) {
+        if (apiWorld != null) return get(quartX * 4, quartY * 4, quartZ * 4);
         Climate sample = new Climate(quartX * 4, quartY * 4, quartZ * 4);
         double best = Double.POSITIVE_INFINITY;
         int priority = Integer.MIN_VALUE;
@@ -48,6 +61,7 @@ public final class NetherBiomeSource {
     }
 
     public FFDVerticalBiome get(int blockX, int blockY, int blockZ) {
+        if (apiWorld != null) return NetherApiCompat.ownedBiome(apiWorld.getBiome(new BlockPos(blockX, blockY, blockZ)));
         return FFDVerticalBiomeZoomer.getBiome(zoomSeed, blockX, blockY, blockZ, this::sample);
     }
 
@@ -78,6 +92,8 @@ public final class NetherBiomeSource {
     public static Biome legacy(FFDVerticalBiome biome) {
         if (biome == FFDVerticalBiome.CRIMSON_FOREST && registered(FFDBiomes.CRIMSON_FOREST)) return FFDBiomes.CRIMSON_FOREST;
         if (biome == FFDVerticalBiome.WARPED_FOREST && registered(FFDBiomes.WARPED_FOREST)) return FFDBiomes.WARPED_FOREST;
+        if (biome == FFDVerticalBiome.SOUL_SAND_VALLEY && registered(FFDBiomes.SOUL_SAND_VALLEY)) return FFDBiomes.SOUL_SAND_VALLEY;
+        if (biome == FFDVerticalBiome.BASALT_DELTAS && registered(FFDBiomes.BASALT_DELTAS)) return FFDBiomes.BASALT_DELTAS;
         return Biomes.HELL;
     }
 

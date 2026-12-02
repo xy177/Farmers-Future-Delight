@@ -2,6 +2,7 @@ package xy177.farmersfuturedelight.common;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDispenser;
+import net.minecraft.block.material.Material;
 import net.minecraft.dispenser.BehaviorDefaultDispenseItem;
 import net.minecraft.dispenser.IBehaviorDispenseItem;
 import net.minecraft.dispenser.IBlockSource;
@@ -14,18 +15,53 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.block.BlockPowderSnow;
 import xy177.farmersfuturedelight.common.block.BlockBeehive;
 import xy177.farmersfuturedelight.common.block.BlockCampfire;
+import xy177.farmersfuturedelight.common.block.BlockMud;
 import xy177.farmersfuturedelight.common.item.ItemAxolotlBucket;
 import xy177.farmersfuturedelight.common.item.ItemFishBucket;
+import xy177.farmersfuturedelight.common.item.ItemFutureBoat;
+import xy177.farmersfuturedelight.common.item.ItemVanillaSpawnEgg;
 import xy177.farmersfuturedelight.common.tile.TileEntityBeehive;
 
 public final class FFDDispenserBehaviors {
     private FFDDispenserBehaviors() {
+    }
+
+    private static void registerBoats() {
+        for (Item item : FFDItems.FUTURE_BOATS) {
+            if (!FFDItems.isItemRegistered(item)) continue;
+            ItemFutureBoat boat = (ItemFutureBoat) item;
+            BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(item, new BehaviorDefaultDispenseItem() {
+                @Override
+                protected ItemStack dispenseStack(IBlockSource source, ItemStack stack) {
+                    EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
+                    BlockPos target = source.getBlockPos().offset(facing);
+                    World world = source.getWorld();
+                    double lift;
+                    if (WaterloggedBlockApi.getFluidState(world, target).getMaterial() == Material.WATER) {
+                        lift = 1.0D;
+                    } else if (world.isAirBlock(target)
+                            && WaterloggedBlockApi.getFluidState(world, target.down()).getMaterial() == Material.WATER) {
+                        lift = 0.0D;
+                    } else {
+                        return super.dispenseStack(source, stack);
+                    }
+                    double x = source.getX() + facing.getFrontOffsetX() * 1.25D;
+                    double y = source.getY() + facing.getFrontOffsetY() * 1.125D + lift;
+                    double z = source.getZ() + facing.getFrontOffsetZ() * 1.25D;
+                    if (world.spawnEntity(boat.createBoat(world, stack, x, y, z, facing.getHorizontalAngle()))) {
+                        stack.shrink(1);
+                    }
+                    return stack;
+                }
+            });
+        }
     }
 
     public static void register() {
@@ -33,12 +69,26 @@ public final class FFDDispenserBehaviors {
         registerMountEquipment();
         registerUnderwaterBonemeal();
         registerWaterBottles();
+        registerMudConversion();
         registerShearing();
         registerFireworks();
         registerCampfireIgnition();
         registerRespawnAnchorCharge();
+        registerBoats();
+        for (ItemVanillaSpawnEgg egg : FFDItems.VANILLA_SPAWN_EGGS) {
+            BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(egg, new BehaviorDefaultDispenseItem() {
+                @Override
+                protected ItemStack dispenseStack(IBlockSource source, ItemStack stack) {
+                    EnumFacing face = source.getBlockState().getValue(BlockDispenser.FACING);
+                    if (egg.spawn(source.getWorld(), null, stack, source.getBlockPos().offset(face), face == EnumFacing.UP)) {
+                        stack.shrink(1);
+                    }
+                    return stack;
+                }
+            });
+        }
         for (Item item : new Item[] {FFDItems.COD_BUCKET, FFDItems.SALMON_BUCKET,
-                FFDItems.PUFFERFISH_BUCKET, FFDItems.TROPICAL_FISH_BUCKET}) {
+                FFDItems.PUFFERFISH_BUCKET, FFDItems.TROPICAL_FISH_BUCKET, FFDItems.TADPOLE_BUCKET}) {
             if (FFDItems.isItemRegistered(item)) {
                 registerFishBucket((ItemFishBucket) item);
             }
@@ -241,6 +291,19 @@ public final class FFDDispenserBehaviors {
             source.getWorld().playEvent(1000, source.getBlockPos(), 0);
             source.getWorld().playEvent(2000, source.getBlockPos(), particleData(facing));
             return consumeWithRemainder(source, stack, filled);
+        });
+    }
+
+    private static void registerMudConversion() {
+        final IBehaviorDispenseItem previous = BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.POTIONITEM);
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.POTIONITEM, (source, stack) -> {
+            EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
+            if (!BlockMud.moisten(source.getWorld(), source.getBlockPos().offset(facing), stack)) {
+                return previous.dispense(source, stack);
+            }
+            source.getWorld().playEvent(1000, source.getBlockPos(), 0);
+            source.getWorld().playEvent(2000, source.getBlockPos(), particleData(facing));
+            return consumeWithRemainder(source, stack, new ItemStack(Items.GLASS_BOTTLE));
         });
     }
 

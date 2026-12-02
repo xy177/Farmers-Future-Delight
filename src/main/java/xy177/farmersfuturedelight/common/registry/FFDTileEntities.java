@@ -5,15 +5,36 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.tile.TileEntityBeehive;
+import xy177.farmersfuturedelight.common.tile.TileEntityBrushable;
 import xy177.farmersfuturedelight.common.tile.TileEntityCaveVines;
 import xy177.farmersfuturedelight.common.tile.TileEntityConduit;
+import xy177.farmersfuturedelight.common.tile.TileEntityDecoratedPot;
 import xy177.farmersfuturedelight.common.tile.TileEntityNetherVines;
+import xy177.farmersfuturedelight.common.tile.TileEntitySculkCatalyst;
+import xy177.farmersfuturedelight.common.tile.TileEntitySculkSensor;
+import xy177.farmersfuturedelight.common.tile.TileEntitySculkShrieker;
 
 public final class FFDTileEntities {
     private FFDTileEntities() {
     }
 
     public static void register() {
+        GameRegistry.registerTileEntity(TileEntityBrushable.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "brushable_block"));
+        GameRegistry.registerTileEntity(TileEntityDecoratedPot.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "decorated_pot"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityChiseledBookshelf.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "chiseled_bookshelf"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityPiglinHead.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "piglin_head"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityHangingSign.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "hanging_sign"));
+        GameRegistry.registerTileEntity(TileEntitySculkCatalyst.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "sculk_catalyst"));
+        GameRegistry.registerTileEntity(TileEntitySculkSensor.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "sculk_sensor"));
+        GameRegistry.registerTileEntity(TileEntitySculkShrieker.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "sculk_shrieker"));
         GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityJigsaw.class,
                 new ResourceLocation(FarmerFutureDelight.MODID, "jigsaw"));
         GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityCampfire.class,

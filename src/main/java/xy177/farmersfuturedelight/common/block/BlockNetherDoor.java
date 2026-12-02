@@ -4,6 +4,7 @@ import java.util.Random;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;
+import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -13,6 +14,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -21,14 +23,23 @@ import xy177.farmersfuturedelight.common.FFDCreativeTab;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public class BlockNetherDoor extends BlockDoor {
+    private final SoundEvent openSound;
+    private final SoundEvent closeSound;
+
     public BlockNetherDoor(String name) {
+        this(name, FFDSounds.NETHER_WOOD, FFDSounds.NETHER_WOOD_DOOR_OPEN, FFDSounds.NETHER_WOOD_DOOR_CLOSE);
+    }
+
+    public BlockNetherDoor(String name, SoundType sound, SoundEvent openSound, SoundEvent closeSound) {
         super(Material.WOOD);
+        this.openSound = openSound;
+        this.closeSound = closeSound;
         setRegistryName(FarmerFutureDelight.MODID, name);
         setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
         setCreativeTab(FFDCreativeTab.INSTANCE);
         setHardness(3.0F);
         setResistance(3.0F);
-        setSoundType(FFDSounds.NETHER_WOOD);
+        setSoundType(sound);
     }
 
     @Override
@@ -129,9 +140,8 @@ public class BlockNetherDoor extends BlockDoor {
         return item == null ? Items.AIR : item;
     }
 
-    private static void playDoorSound(EntityPlayer player, World world, BlockPos pos, boolean open) {
-        world.playSound(player, pos,
-                open ? FFDSounds.NETHER_WOOD_DOOR_OPEN : FFDSounds.NETHER_WOOD_DOOR_CLOSE,
+    private void playDoorSound(EntityPlayer player, World world, BlockPos pos, boolean open) {
+        world.playSound(player, pos, open ? openSound : closeSound,
                 SoundCategory.BLOCKS, 1.0F, world.rand.nextFloat() * 0.1F + 0.9F);
     }
 }

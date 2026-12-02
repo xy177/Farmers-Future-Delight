@@ -41,6 +41,7 @@ import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
+import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
 import xy177.farmersfuturedelight.common.world.nether.NetherNoise;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
@@ -63,7 +64,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
     private static boolean enabled(World world) {
         return FFDConfig.ruinedPortalMode != FFDConfig.FeatureMode.DISABLED
                 && world instanceof WorldServer && world.getWorldInfo().isMapFeaturesEnabled()
-                && (NetherGeneration.isModern(world) || FFDModernStructures.supported(world));
+                && (NetherGeneration.isModern(world) || NetherApiCompat.isWorld(world) || FFDModernStructures.supported(world));
     }
 
     public static boolean matches(String name) {
@@ -168,10 +169,24 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
             return random.nextFloat() >= .5F ? Site.LAND : mountain ? Site.MOUNTAIN : Site.UNDERGROUND;
         }
 
+        private static int existingNetherHeight(WorldServer world, Random random, StructureBoundingBox box, int minimum) {
+            int height = random.nextFloat() < .5F ? inclusive(random, 27, 29) : inclusive(random, 29, 100);
+            for (; height > minimum; height--) {
+                int supported = 0;
+                for (int blockX : new int[]{box.minX, box.maxX}) for (int blockZ : new int[]{box.minZ, box.maxZ}) {
+                    IBlockState state = world.getBlockState(new BlockPos(blockX, height, blockZ));
+                    if (state.getMaterial() != Material.AIR) supported++;
+                }
+                if (supported >= 3) break;
+            }
+            return height;
+        }
+
         private static int height(WorldServer world, Random random, Site site, StructureBoundingBox box) {
             int minimum = FFDHeightHooks.minY(world) + 15;
             BlockPos center = center(box);
             if (site == Site.NETHER) {
+                if (!NetherGeneration.isModern(world)) return existingNetherHeight(world, random, box, minimum);
                 NetherNoise noise = NetherGeneration.source(world).noise();
                 Map<Long, float[]> lattices = new HashMap<>();
                 int height = random.nextFloat() < .5F ? inclusive(random, 27, 29) : inclusive(random, 29, 100);
@@ -448,3 +463,4 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
         return new BlockPos(box.minX + box.getXSize() / 2, box.minY + box.getYSize() / 2, box.minZ + box.getZSize() / 2);
     }
 }
+

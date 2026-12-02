@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "farmers_future_delight:block/muddy_mangrove_roots_top",
+    "side": "farmers_future_delight:block/muddy_mangrove_roots_side"
+  }
+}

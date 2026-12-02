@@ -1,0 +1,25 @@
+{
+  "parent": "farmers_future_delight:husbandry/allay_deliver_item_to_player",
+  "display": {
+    "description": {
+      "translate": "advancements.farmers_future_delight.husbandry.allay_deliver_cake_to_note_block.description"
+    },
+    "hidden": true,
+    "icon": {
+      "item": "minecraft:noteblock"
+    },
+    "title": {
+      "translate": "advancements.farmers_future_delight.husbandry.allay_deliver_cake_to_note_block.title"
+    }
+  },
+  "criteria": {
+    "allay_deliver_cake_to_note_block": {
+      "trigger": "farmers_future_delight:allay_deliver_cake_to_note_block"
+    }
+  },
+  "requirements": [
+    [
+      "allay_deliver_cake_to_note_block"
+    ]
+  ]
+}

@@ -61,12 +61,15 @@ public final class FFDRecipeLegacyDyeGate extends IForgeRegistryEntry.Impl<IReci
     }
 
     private static boolean allowsLegacyDyes(InventoryCrafting inventory) {
-        if (FFDConfig.legacyDyeCompatibility) return true;
         for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
-            ItemStack stack = inventory.getStackInSlot(slot);
-            if (stack.getItem() == Items.DYE && isSeparatedColor(stack.getMetadata())) return false;
+            if (!allowsDye(inventory.getStackInSlot(slot))) return false;
         }
         return true;
+    }
+
+    static boolean allowsDye(ItemStack stack) {
+        return FFDConfig.legacyDyeCompatibility || stack.getItem() != Items.DYE
+                || !isSeparatedColor(stack.getMetadata());
     }
 
     private boolean isEnabled() {

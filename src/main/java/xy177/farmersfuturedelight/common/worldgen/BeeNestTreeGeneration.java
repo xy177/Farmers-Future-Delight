@@ -12,6 +12,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.gen.feature.WorldGenMegaPineTree;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.feature.WorldGenerator;
 import net.minecraftforge.common.BiomeDictionary;
@@ -36,8 +37,12 @@ public final class BeeNestTreeGeneration {
 
     public static boolean generateSapling(WorldGenerator generator, World world,
                                            Random random, BlockPos origin) {
-        return generate(generator, world, random, origin,
+        boolean generated = generate(generator, world, random, origin,
                 enabled(world) && FFDWorldGenerator.hasNearbyFlower(world, origin) ? 0.05F : 0.0F);
+        if (generated && generator instanceof WorldGenMegaPineTree) {
+            SprucePodzolGeneration.decorate(world, random, origin);
+        }
+        return generated;
     }
 
     public static boolean generate(WorldGenerator generator, World world, Random random,

@@ -65,6 +65,11 @@ public class BlockFutureFlower extends BlockBush {
     }
 
     @Override
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+        return getBoundingBox(state, world, pos).offset(pos);
+    }
+
+    @Override
     public EnumOffsetType getOffsetType() {
         return EnumOffsetType.XZ;
     }
@@ -82,7 +87,7 @@ public class BlockFutureFlower extends BlockBush {
     }
 
     public static boolean isFlower(Block block) {
-        if (block instanceof BlockFutureFlower) {
+        if (block instanceof BlockFutureFlower || block instanceof BlockPinkPetals) {
             return true;
         }
         if (block.getRegistryName() == null) {

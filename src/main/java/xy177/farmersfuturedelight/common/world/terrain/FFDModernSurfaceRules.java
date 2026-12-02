@@ -454,7 +454,7 @@ public final class FFDModernSurfaceRules {
                                 "calcite");
                 break;
             case "mud":
-                state = optionalState("deeperdepths:mud", "depthsupdate:mud", "futuremc:mud");
+                state = FFDBlocks.MUD.getDefaultState();
                 break;
             case "powder_snow":
                 state = FFDItems.isBlockRegistered(FFDBlocks.POWDER_SNOW)

@@ -39,13 +39,7 @@ public final class FFDModernVillagerTrades {
                     new MerchantRecipeList(), "field_70963_i");
             return true;
         }
-        if (!canManage(villager)) return false;
-        if (!FFDVillagerRestocking.isManaged(villager) && canManage(villager)) {
-            MerchantRecipeList existing = ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class,
-                    villager, "field_70963_i");
-            if (existing == null) FFDVillagerRestocking.enable(villager);
-        }
-        if (!FFDVillagerRestocking.isManaged(villager)) return false;
+        if (!canManage(villager) || !FFDVillagerRestocking.isManaged(villager)) return false;
         FFDVillagerTypes.ensureType(villager);
         load();
         String profession = getModernProfession(villager);

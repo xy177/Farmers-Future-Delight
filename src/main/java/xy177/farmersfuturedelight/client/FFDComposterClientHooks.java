@@ -33,9 +33,9 @@ public final class FFDComposterClientHooks {
         double center = Math.max(2, Math.min(15, 1 + level * 2)) / 16.0D + 0.03125D;
         for (int index = 0; index < 10; index++) {
             minecraft.effectRenderer.addEffect(ParticleComposter.create(world,
-                    pos.getX() + 0.13125D + 0.7375D * world.rand.nextFloat(),
+                    pos.getX() + 0.1875D + 0.625D * world.rand.nextFloat(),
                     pos.getY() + center + world.rand.nextFloat() * (1.0D - center),
-                    pos.getZ() + 0.13125D + 0.7375D * world.rand.nextFloat(),
+                    pos.getZ() + 0.1875D + 0.625D * world.rand.nextFloat(),
                     world.rand.nextGaussian() * 0.02D,
                     world.rand.nextGaussian() * 0.02D,
                     world.rand.nextGaussian() * 0.02D));

@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/template_attached_hanging_sign_rot_0",
+  "textures": {
+    "all": "farmers_future_delight:block/cherry_hanging_sign",
+    "particle": "farmers_future_delight:block/stripped_cherry_log"
+  }
+}

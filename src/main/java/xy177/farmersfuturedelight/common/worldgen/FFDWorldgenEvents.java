@@ -5,15 +5,22 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeDecorator;
 import net.minecraft.world.biome.BiomeHills;
+import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.gen.feature.WorldGenerator;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.WorldType;
 import net.minecraft.world.gen.layer.GenLayer;
+import net.minecraft.world.gen.layer.IntCache;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.event.terraingen.DecorateBiomeEvent;
 import net.minecraftforge.event.terraingen.InitMapGenEvent;
 import net.minecraftforge.event.terraingen.OreGenEvent;
 import net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import net.minecraftforge.event.terraingen.WorldTypeEvent;
+import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.Event;
@@ -21,10 +28,13 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerModernOcean;
+import xy177.farmersfuturedelight.common.world.biome.GenLayerCherryGrove;
+import xy177.farmersfuturedelight.common.world.biome.GenLayerMangroveSwamp;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.world.FFDWorldTypes;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
@@ -33,6 +43,9 @@ import java.util.Random;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDWorldgenEvents {
+    private static final String GEOGRAPHICRAFT_LAYER = "climateControl.customGenLayer.GenLayerRiverMixWrapper";
+    private static final String GENERATION_BIOME_LAYER = "field_76944_d";
+    private static final String INDEX_BIOME_LAYER = "field_76945_e";
     private static final NoiseGeneratorPerlin FROZEN_TEMPERATURE_NOISE =
             new NoiseGeneratorPerlin(new Random(3456L), 3);
     private static final NoiseGeneratorPerlin BIOME_INFO_NOISE =
@@ -52,7 +65,7 @@ public final class FFDWorldgenEvents {
             return;
         }
         GenLayer[] layers = event.getNewBiomeGens();
-        if (layers == null || layers.length < 2) {
+        if (layers == null || layers.length < 2 || isGeographicraftLayer(layers[0])) {
             return;
         }
         GenLayer generation = new GenLayerModernOcean(4071L, event.getSeed(), layers[0], 4);
@@ -67,6 +80,77 @@ public final class FFDWorldgenEvents {
             layers[2] = riverMix;
         }
         event.setNewBiomeGens(layers);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void addOptionalSurfaceBiomes(WorldTypeEvent.InitBiomeGens event) {
+        if (!hasOptionalSurfaceBiomes() || event.getWorldType() == FFDWorldTypes.EXTENDED) {
+            return;
+        }
+        GenLayer[] layers = event.getNewBiomeGens();
+        if (layers == null || layers.length < 2 || isGeographicraftLayer(layers[0])) {
+            return;
+        }
+        for (int index = 0; index < Math.min(3, layers.length); index++) {
+            if (layers[index] != null) {
+                layers[index] = withOptionalSurfaceBiomes(layers[index], event.getSeed(), index == 1 ? 1 : 4, true);
+            }
+        }
+        event.setNewBiomeGens(layers);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void addGeographicraftSurfaceBiomes(WorldEvent.CreateSpawnPosition event) {
+        addGeographicraftSurfaceBiomes(event.getWorld());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void addGeographicraftSurfaceBiomes(WorldEvent.Load event) {
+        addGeographicraftSurfaceBiomes(event.getWorld());
+    }
+
+    private static void addGeographicraftSurfaceBiomes(World world) {
+        if (!hasOptionalSurfaceBiomes() || !Loader.isModLoaded("geographicraft")
+                || !(world instanceof WorldServer) || world.provider.getDimension() != 0
+                || world.getWorldInfo().getTerrainType() == FFDWorldTypes.EXTENDED
+                || DimensionManager.getWorld(0) != world) {
+            return;
+        }
+        BiomeProvider provider = world.getBiomeProvider();
+        GenLayer generation = ObfuscationReflectionHelper.getPrivateValue(
+                BiomeProvider.class, provider, GENERATION_BIOME_LAYER);
+        if (!isGeographicraftLayer(generation)) return;
+        GenLayer index = ObfuscationReflectionHelper.getPrivateValue(BiomeProvider.class, provider, INDEX_BIOME_LAYER);
+        if (index == null) return;
+
+        IntCache.resetIntCache();
+        generation.getInts(world.getWorldInfo().getSpawnX() >> 2, world.getWorldInfo().getSpawnZ() >> 2, 1, 1);
+        IntCache.resetIntCache();
+        long seed = world.getSeed();
+        ObfuscationReflectionHelper.setPrivateValue(BiomeProvider.class, provider,
+                withOptionalSurfaceBiomes(generation, seed, 4, false), GENERATION_BIOME_LAYER);
+        ObfuscationReflectionHelper.setPrivateValue(BiomeProvider.class, provider,
+                withOptionalSurfaceBiomes(index, seed, 1, false), INDEX_BIOME_LAYER);
+    }
+
+    private static boolean isGeographicraftLayer(GenLayer layer) {
+        return layer != null && GEOGRAPHICRAFT_LAYER.equals(layer.getClass().getName());
+    }
+
+    private static boolean hasOptionalSurfaceBiomes() {
+        return FFDConfig.legacyCherryGroveGeneration || FFDConfig.legacyMangroveSwampGeneration;
+    }
+
+    private static GenLayer withOptionalSurfaceBiomes(GenLayer layer, long seed, int scale, boolean seedChain) {
+        if (FFDConfig.legacyCherryGroveGeneration) {
+            layer = new GenLayerCherryGrove(seed, layer, scale);
+            if (seedChain) layer.initWorldGenSeed(seed);
+        }
+        if (FFDConfig.legacyMangroveSwampGeneration) {
+            layer = new GenLayerMangroveSwamp(seed, layer, scale);
+            if (seedChain) layer.initWorldGenSeed(seed);
+        }
+        return layer;
     }
 
     @SubscribeEvent

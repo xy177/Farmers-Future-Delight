@@ -21,6 +21,7 @@ import net.minecraft.world.gen.structure.MapGenStructureIO;
 import net.minecraft.world.gen.structure.MapGenVillage;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.BlockPos;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -41,6 +42,7 @@ import xy177.farmersfuturedelight.common.raid.RaiderSpawnConfiguration;
 import xy177.farmersfuturedelight.common.world.ChunkGeneratorExtended;
 import xy177.farmersfuturedelight.common.world.FFDWorldgenTerrain;
 import xy177.farmersfuturedelight.common.world.FFDWorldTypes;
+import xy177.farmersfuturedelight.common.world.modern.FFDChunkLoadProgress;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDModernStructures {
@@ -67,6 +69,7 @@ public final class FFDModernStructures {
         MinecraftForge.TERRAIN_GEN_BUS.register(FFDModernStructures.class);
         FFDNetherStructures.init();
         MapGenFFDRuinedPortal.init();
+        MapGenFFDAncientCity.init();
         MapGenStructureIO.registerStructure(FFDJigsawStructureStart.class, "FFDJigsawStructure");
         MapGenStructureIO.registerStructureComponent(FFDJigsawPlacement.SavedPiece.class, "FFDJigsawPiece");
     }
@@ -91,18 +94,34 @@ public final class FFDModernStructures {
     }
 
     public static FFDStructureBeard prepareTerrain(World world, ChunkGeneratorOverworld generator, int chunkX, int chunkZ) {
+        return prepareTerrain(world, generator, chunkX, chunkZ, null);
+    }
+
+    public static FFDStructureBeard prepareTerrain(World world, ChunkGeneratorOverworld generator, int chunkX, int chunkZ,
+                                                   @Nullable FFDChunkLoadProgress progress) {
         if (!supported(world, generator)) return FFDStructureBeard.EMPTY;
-        FFDStructureBeard.Builder builder = new FFDStructureBeard.Builder(chunkX, chunkZ,
-                FFDHeightHooks.minY(world), FFDHeightHooks.maxYExclusive(world));
+        FFDStructureBeard.Builder builder;
+        try (FFDHeightHooks.WorldgenHeightScope ignored = FFDHeightHooks.enterExtendedWorldgenHeight()) {
+            builder = new FFDStructureBeard.Builder(chunkX, chunkZ,
+                    FFDHeightHooks.minY(world), FFDHeightHooks.maxYExclusive(world));
+        }
+        int scanRadius = -1;
         FFDModernVillageGenerator villages = FFDStructureHooks.villages(generator);
         if (villages != null) {
             villages.generate(world, chunkX, chunkZ, null);
-            villages.addTerrain(chunkX, chunkZ, builder);
+            scanRadius = villages.addTerrain(chunkX, chunkZ, builder);
         }
         if (pillagerType() != null) {
             MapGenFFDPillagerOutpost outposts = OUTPOSTS.computeIfAbsent(world, ignored -> new MapGenFFDPillagerOutpost());
             outposts.generate(world, chunkX, chunkZ, null);
-            outposts.addTerrain(chunkX, chunkZ, builder);
+            scanRadius = Math.max(scanRadius, outposts.addTerrain(chunkX, chunkZ, builder));
+        }
+        scanRadius = Math.max(scanRadius, MapGenFFDAncientCity.addTerrain(world, chunkX, chunkZ, builder));
+        scanRadius = Math.max(scanRadius, MapGenFFDTrailRuins.addTerrain(world, chunkX, chunkZ, builder));
+        if (progress != null) {
+            progress.recordStructureStarts(chunkX, chunkZ, Math.max(0, scanRadius));
+            int index = progress.index(chunkX, chunkZ);
+            if (index >= 0) progress.advance(index, FFDChunkLoadProgress.STRUCTURE_REFERENCES);
         }
         return builder.build();
     }
@@ -127,7 +146,7 @@ public final class FFDModernStructures {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onVillageGeneratorInit(InitMapGenEvent event) {
-        if (event.getType() == InitMapGenEvent.EventType.VILLAGE
+        if (FFDConfig.modernVillageGeneration && event.getType() == InitMapGenEvent.EventType.VILLAGE
                 && event.getNewGen().getClass() == MapGenVillage.class
                 && !Loader.isModLoaded("villagenames")) {
             event.setNewGen(new FFDModernVillageGenerator());
@@ -157,6 +176,7 @@ public final class FFDModernStructures {
     }
 
     public static void generate(World world, int chunkX, int chunkZ) {
+        MapGenFFDTrailRuins.populate(world, chunkX, chunkZ);
         if (!supported(world) || pillagerType() == null) return;
         MapGenFFDPillagerOutpost generator = OUTPOSTS.computeIfAbsent(world, ignored -> new MapGenFFDPillagerOutpost());
         generator.generate(world, chunkX, chunkZ, null);

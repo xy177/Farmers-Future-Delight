@@ -34,6 +34,11 @@ final class FFDLoadingPanoramaRenderer {
     private long lastTime = -1L;
     private static float rotation;
 
+    void renderLoadingBackground(Minecraft minecraft, int width, int height, Framebuffer target) {
+        render(minecraft, width, height, target, false);
+        FFDModernMenus.tile("menu_background", 0, 0, width, height, 32, 32);
+    }
+
     void render(Minecraft minecraft, int width, int height, Framebuffer target) {
         render(minecraft, width, height, target, true);
     }

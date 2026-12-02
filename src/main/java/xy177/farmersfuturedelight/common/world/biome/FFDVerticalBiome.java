@@ -46,6 +46,12 @@ public final class FFDVerticalBiome {
     public static final FFDVerticalBiome CRIMSON_FOREST = nether("crimson_forest", .4D, 0, 0);
     public static final FFDVerticalBiome WARPED_FOREST = nether("warped_forest", 0, .5D, .375D);
     public static final FFDVerticalBiome BASALT_DELTAS = nether("basalt_deltas", -.5D, 0, .175D);
+    public static final FFDVerticalBiome DEEP_DARK = builtin(VerticalBiomeDefinition
+            .builder(id("deep_dark"))
+            .selectionRule(VerticalBiomeClimate.cave().depth(1.1D, 1.1D).erosion(-1.0D, -0.375D).build())
+            .feature(VerticalBiomeDefinition.Stage.UNDERGROUND_DECORATION,
+                    context -> ((FFDVerticalBiomeGeneration) context).generateDeepDarkSculk())
+            .build());
 
     private final int id;
     private final VerticalBiomeDefinition definition;
@@ -180,7 +186,8 @@ public final class FFDVerticalBiome {
         if (!candidate.isMountain()) {
             return candidate;
         }
-        if (BiomeDictionary.hasType(legacyBiome, BiomeDictionary.Type.OCEAN)
+        if (legacyBiome == xy177.farmersfuturedelight.common.registry.FFDBiomes.CHERRY_GROVE
+                || BiomeDictionary.hasType(legacyBiome, BiomeDictionary.Type.OCEAN)
                 || BiomeDictionary.hasType(legacyBiome, BiomeDictionary.Type.RIVER)
                 || BiomeDictionary.hasType(legacyBiome, BiomeDictionary.Type.BEACH)
                 || BiomeDictionary.hasType(legacyBiome, BiomeDictionary.Type.SWAMP)) {

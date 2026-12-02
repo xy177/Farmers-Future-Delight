@@ -31,6 +31,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.items.ItemHandlerHelper;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
 import xy177.farmersfuturedelight.common.entity.EntityBee;
@@ -100,7 +101,9 @@ public class BlockSweetBerryBush extends BlockBush implements net.minecraft.bloc
         }
         if (!world.isRemote) {
             int count = 1 + world.rand.nextInt(2) + (age == 3 ? 1 : 0);
-            spawnAsEntity(world, pos, FFDItems.effectiveStack(FFDItems.SWEET_BERRIES, count));
+            ItemStack berries = FFDItems.effectiveStack(FFDItems.SWEET_BERRIES, count);
+            if (FFDConfig.berryHarvestToInventory) ItemHandlerHelper.giveItemToPlayer(player, berries);
+            else spawnAsEntity(world, pos, berries);
             world.setBlockState(pos, state.withProperty(AGE, 1), 2);
             world.playSound(null, pos, FFDSounds.SWEET_BERRY_BUSH_PICK_BERRIES,
                     SoundCategory.BLOCKS, 1.0F, 0.8F + world.rand.nextFloat() * 0.4F);

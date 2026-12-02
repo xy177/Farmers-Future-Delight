@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.IntBinaryOperator;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagLong;
@@ -27,13 +28,19 @@ public final class FFDJigsawStructureStart extends StructureStart {
     FFDJigsawStructureStart(WorldServer world, Random random, int chunkX, int chunkZ,
                            ResourceLocation pool, int depth, String storage, IntBinaryOperator heights,
                            boolean village) {
+        this(world, random, chunkX, chunkZ, pool, depth, storage, heights, village, true);
+    }
+
+    FFDJigsawStructureStart(WorldServer world, Random random, int chunkX, int chunkZ,
+                           ResourceLocation pool, int depth, String storage, IntBinaryOperator heights,
+                           boolean village, boolean expandPieces) {
         super(chunkX, chunkZ);
         this.storage = storage;
         BlockPos origin = new BlockPos(chunkX * 16, 0, chunkZ * 16);
         FFDVillageExtensions extensions = village ? new FFDVillageExtensions(world, origin,
                 new Random(world.getSeed() ^ (long) chunkX * 341873128712L ^ (long) chunkZ * 132897987541L)) : null;
         FFDJigsawPlacement.Plan plan = FFDJigsawPlacement.plan(world, pool, null, depth, origin,
-                random, heights, true, extensions);
+                random, heights, true, extensions, 80, expandPieces);
         components.addAll(plan.components(random));
         updateBoundingBox();
     }
@@ -45,9 +52,15 @@ public final class FFDJigsawStructureStart extends StructureStart {
 
     FFDJigsawStructureStart(WorldServer world, Random random, int chunkX, int chunkZ,
                            ResourceLocation pool, int depth, String storage, int height, int maxDistance) {
+        this(world, random, chunkX, chunkZ, pool, null, depth, storage, height, maxDistance);
+    }
+
+    FFDJigsawStructureStart(WorldServer world, Random random, int chunkX, int chunkZ,
+                           ResourceLocation pool, @Nullable ResourceLocation anchor, int depth,
+                           String storage, int height, int maxDistance) {
         super(chunkX, chunkZ);
         this.storage = storage;
-        FFDJigsawPlacement.Plan plan = FFDJigsawPlacement.plan(world, pool, null, depth,
+        FFDJigsawPlacement.Plan plan = FFDJigsawPlacement.plan(world, pool, anchor, depth,
                 new BlockPos(chunkX * 16, height, chunkZ * 16), random,
                 (blockX, blockZ) -> height, false, null, maxDistance);
         components.addAll(plan.components(random));
@@ -56,8 +69,10 @@ public final class FFDJigsawStructureStart extends StructureStart {
 
     @Override
     public void generateStructure(World world, Random random, StructureBoundingBox bounds) {
-        super.generateStructure(world, random, new StructureBoundingBox(bounds.minX, FFDHeightHooks.minY(world),
-                bounds.minZ, bounds.maxX, FFDHeightHooks.maxYExclusive(world) - 1, bounds.maxZ));
+        try (FFDHeightHooks.WorldgenHeightScope ignored = FFDHeightHooks.enterExtendedWorldgenHeight()) {
+            super.generateStructure(world, random, new StructureBoundingBox(bounds.minX, FFDHeightHooks.minY(world),
+                    bounds.minZ, bounds.maxX, FFDHeightHooks.maxYExclusive(world) - 1, bounds.maxZ));
+        }
         if (hasPending()) FFDModernStructures.defer(world, this);
     }
 
@@ -114,9 +129,20 @@ public final class FFDJigsawStructureStart extends StructureStart {
     }
 
     void addTerrain(FFDStructureBeard.Builder builder) {
+        addTerrain(builder, false);
+    }
+
+    void addTerrain(FFDStructureBeard.Builder builder, boolean box) {
+        addTerrain(builder, box ? FFDStructureBeard.Adjustment.BOX : FFDStructureBeard.Adjustment.THIN);
+    }
+
+    void addTerrain(FFDStructureBeard.Builder builder, FFDStructureBeard.Adjustment adjustment) {
         for (StructureComponent component : components) {
-            if (component instanceof FFDJigsawPlacement.SavedPiece) ((FFDJigsawPlacement.SavedPiece) component).addTerrain(builder);
-            else builder.piece(component.getBoundingBox(), 0);
+            if (component instanceof FFDJigsawPlacement.SavedPiece) {
+                ((FFDJigsawPlacement.SavedPiece) component).addTerrain(builder, adjustment);
+            } else {
+                builder.piece(component.getBoundingBox(), 0, adjustment);
+            }
         }
     }
 }

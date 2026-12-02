@@ -5,8 +5,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-import net.minecraft.block.BlockJukebox;
 import net.minecraft.advancements.Advancement;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockHorizontal;
+import net.minecraft.block.BlockJukebox;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.item.EntityBoat;
@@ -15,16 +18,23 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemRecord;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.stats.StatList;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.ItemFishedEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -32,12 +42,16 @@ import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.advancement.FFDAdvancements;
+import xy177.farmersfuturedelight.common.entity.EntityAllay;
+import xy177.farmersfuturedelight.common.entity.EntityFrog;
 import xy177.farmersfuturedelight.common.entity.EntityGoat;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.registry.RecipeDecoratedPot;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
+import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
 import xy177.farmersfuturedelight.common.worldgen.FFDNetherStructures;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
@@ -151,6 +165,36 @@ public final class FFDAdvancementEvents {
         }
     }
 
+    @SubscribeEvent
+    public static void onItemPickup(PlayerEvent.ItemPickupEvent event) {
+        if (!(event.player instanceof EntityPlayerMP) || !(event.player.world instanceof WorldServer)
+                || event.getStack().isEmpty()) return;
+        String thrower = event.getOriginalEntity().getThrower();
+        if (thrower == null || thrower.length() != 36) return;
+        EntityPlayerMP player = (EntityPlayerMP) event.player;
+        if (!FFDAdvancements.ALLAY_DELIVER_ITEM_TO_PLAYER.hasListeners(player)) return;
+        UUID id;
+        try {
+            id = UUID.fromString(thrower);
+        } catch (IllegalArgumentException ignored) {
+            return;
+        }
+        if (((WorldServer) player.world).getEntityFromUuid(id) instanceof EntityAllay) {
+            FFDAdvancements.ALLAY_DELIVER_ITEM_TO_PLAYER.trigger(player);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onFrogLeash(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getTarget() instanceof EntityFrog) || event.getItemStack().getItem() != Items.LEAD
+                || !(event.getEntityPlayer() instanceof EntityPlayerMP)) return;
+        EntityFrog frog = (EntityFrog) event.getTarget();
+        EntityPlayerMP player = (EntityPlayerMP) event.getEntityPlayer();
+        if (frog.isEntityAlive() && frog.canBeLeashedTo(player)) {
+            FFDAdvancements.LEASH_FROG_VARIANT.trigger(player, frog.getVariant().id);
+        }
+    }
+
     public static void containerLoot(net.minecraft.tileentity.TileEntityLockableLoot container,
                                      EntityPlayer player) {
         ResourceLocation table = container.getLootTable();
@@ -160,6 +204,61 @@ public final class FFDAdvancementEvents {
                 && table.getResourcePath().startsWith("chests/bastion_")) {
             FFDAdvancements.LOOT_BASTION.trigger((EntityPlayerMP) player);
         }
+    }
+
+    @SubscribeEvent
+    public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
+        if (!(event.player instanceof EntityPlayerMP) || !(event.craftMatrix instanceof InventoryCrafting)
+                || (!event.crafting.isEmpty() && event.crafting.getItem() != FFDItems.DECORATED_POT)) {
+            return;
+        }
+        EntityPlayerMP player = (EntityPlayerMP) event.player;
+        if (!FFDAdvancements.CRAFT_SHERD_POT.hasListeners(player)) return;
+        InventoryCrafting grid = (InventoryCrafting) event.craftMatrix;
+        int sherds = 0;
+        for (int slot = 0; slot < grid.getSizeInventory(); slot++) {
+            ItemStack stack = grid.getStackInSlot(slot);
+            if (!stack.isEmpty()) {
+                if (!FFDItems.isPotterySherd(stack.getItem())) return;
+                sherds++;
+            }
+        }
+        if (sherds == 4) {
+            IRecipe recipe = CraftingManager.findMatchingRecipe(grid, player.world);
+            if (recipe != null && RecipeDecoratedPot.ID.equals(recipe.getRegistryName())) {
+                FFDAdvancements.CRAFT_SHERD_POT.trigger(player);
+            }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBlockPlaced(BlockEvent.EntityPlaceEvent event) {
+        if (!(event.getEntity() instanceof EntityPlayerMP)) return;
+        IBlockState placed = event.getPlacedBlock();
+        Block block = placed.getBlock();
+        boolean bookshelf = block == FFDBlocks.CHISELED_BOOKSHELF;
+        if (!bookshelf && !isComparator(block)) return;
+        EntityPlayerMP player = (EntityPlayerMP) event.getEntity();
+        if (!FFDAdvancements.READ_CHISELED_BOOKSHELF.hasListeners(player)) return;
+        World world = event.getWorld();
+        BlockPos pos = event.getPos();
+        if (bookshelf) {
+            for (EnumFacing direction : EnumFacing.Plane.HORIZONTAL) {
+                IBlockState neighbor = world.getBlockState(pos.offset(direction));
+                if (isComparator(neighbor.getBlock())
+                        && neighbor.getValue(BlockHorizontal.FACING) == direction.getOpposite()) {
+                    FFDAdvancements.READ_CHISELED_BOOKSHELF.trigger(player, "chiseled_bookshelf");
+                    return;
+                }
+            }
+        } else if (world.getBlockState(pos.offset(placed.getValue(BlockHorizontal.FACING))).getBlock()
+                == FFDBlocks.CHISELED_BOOKSHELF) {
+            FFDAdvancements.READ_CHISELED_BOOKSHELF.trigger(player, "comparator");
+        }
+    }
+
+    private static boolean isComparator(Block block) {
+        return block == Blocks.UNPOWERED_COMPARATOR || block == Blocks.POWERED_COMPARATOR;
     }
 
     @SubscribeEvent
@@ -197,7 +296,8 @@ public final class FFDAdvancementEvents {
     }
 
     private static void checkNetherAdvancements(EntityPlayerMP player, FFDVerticalBiome biome) {
-        if (player.world.provider.getDimension() != -1 || !NetherGeneration.isModern(player.world)) return;
+        if (player.world.provider.getDimension() != -1
+                || (!NetherGeneration.isModern(player.world) && !NetherApiCompat.isWorld(player.world))) return;
         if (biome == FFDVerticalBiome.NETHER_WASTES) FFDAdvancements.VISIT_NETHER_WASTES.trigger(player);
         if (biome == FFDVerticalBiome.SOUL_SAND_VALLEY) FFDAdvancements.VISIT_SOUL_SAND_VALLEY.trigger(player);
         if (biome == FFDVerticalBiome.CRIMSON_FOREST) FFDAdvancements.VISIT_CRIMSON_FOREST.trigger(player);

@@ -87,6 +87,10 @@ public final class RenderPiglin<T extends EntityLiving> extends RenderLiving<T> 
             for(EntityEquipmentSlot slot:EntityEquipmentSlot.values())if(slot.getSlotType()==EntityEquipmentSlot.Type.ARMOR)
                 babyArmor.put(slot,new ModelPiglinBabyArmor((ModelPiglin)babyModel,slot));
         }
+        @Override protected void initArmor() {
+            modelLeggings=new PiglinAdultArmor(0.5F);
+            modelArmor=new PiglinAdultArmor(1.02F);
+        }
         @Override public ModelBiped getModelFromSlot(EntityEquipmentSlot slot) {
             return mainModel==babyModel?babyArmor.get(slot):super.getModelFromSlot(slot);
         }
@@ -95,6 +99,21 @@ public final class RenderPiglin<T extends EntityLiving> extends RenderLiving<T> 
             String material=RenderModernZombieVillager.babyArmorMaterial(stack);
             if(material.isEmpty())return super.getArmorResource(entity,stack,slot,overlay);
             return new ResourceLocation(FarmerFutureDelight.MODID,"textures/entity/equipment/humanoid_baby/"+material+(overlay==null?"":"_"+overlay)+".png");
+        }
+    }
+
+    private final class PiglinAdultArmor extends ModelBiped {
+        private PiglinAdultArmor(float size) {super(size);}
+
+        @Override public void setRotationAngles(float swing,float amount,float age,float yaw,float pitch,float scale,net.minecraft.entity.Entity entity) {
+            ModelBiped parent=(ModelBiped)adultModel;
+            copyModelAngles(parent.bipedHead,bipedHead);
+            copyModelAngles(parent.bipedHead,bipedHeadwear);
+            copyModelAngles(parent.bipedBody,bipedBody);
+            copyModelAngles(parent.bipedRightArm,bipedRightArm);
+            copyModelAngles(parent.bipedLeftArm,bipedLeftArm);
+            copyModelAngles(parent.bipedRightLeg,bipedRightLeg);
+            copyModelAngles(parent.bipedLeftLeg,bipedLeftLeg);
         }
     }
 

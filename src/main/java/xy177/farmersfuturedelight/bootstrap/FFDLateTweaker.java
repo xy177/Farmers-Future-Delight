@@ -22,21 +22,30 @@ public final class FFDLateTweaker implements ITweaker {
         if (Boolean.TRUE.equals(Launch.blackboard.get("ffd.cleanMixActive"))) {
             FFDEarlyTweaker.reloadCleanMixAlfheimMixins(classLoader);
         }
-        classLoader.registerTransformer(HEIGHT_TRANSFORMER);
+        registerTransformerIfMissing(classLoader, HEIGHT_TRANSFORMER);
+        FFDMixinHeightCompat.register(classLoader);
         registerTransformerIfMissing(classLoader,
                 "xy177.farmersfuturedelight.core.FFDSoulFireTransformer");
+        registerTransformerIfMissing(classLoader,
+                "xy177.farmersfuturedelight.core.FFDMansionAllayTransformer");
         registerTransformerIfMissing(classLoader,
                 "xy177.farmersfuturedelight.core.FFDCreativeInventoryTransformer");
         registerTransformerIfMissing(classLoader,
                 "xy177.farmersfuturedelight.core.FFDMenuTransformer");
         registerTransformerIfMissing(classLoader,
+                "xy177.farmersfuturedelight.core.FFDArmorTrimTransformer");
+        registerTransformerIfMissing(classLoader,
                 "xy177.farmersfuturedelight.core.FFDRabbitJumpTransformer");
+        registerTransformerIfMissing(classLoader,
+                "xy177.farmersfuturedelight.core.FFDWallTransformer");
         registerTransformerIfMissing(classLoader,
                 "xy177.farmersfuturedelight.core.FFDFunctionPermissionTransformer");
         registerTransformerIfMissing(classLoader,
                 "xy177.farmersfuturedelight.core.FFDCommandPermissionTransformer");
         registerTransformerIfMissing(classLoader,
                 "xy177.farmersfuturedelight.core.FFDVanillaAdvancementTransformer");
+        registerTransformerIfMissing(classLoader,
+                "xy177.farmersfuturedelight.core.FFDToroQuestSpawnTransformer");
         if (!Boolean.TRUE.equals(Launch.blackboard.get("ffd.cleanMixActive"))) {
             moveAfterDeobfuscation(classLoader);
             FFDEarlyTweaker.refreshMixinTransformerDelegation(classLoader);
@@ -45,11 +54,16 @@ public final class FFDLateTweaker implements ITweaker {
 
     private static void registerTransformerIfMissing(LaunchClassLoader classLoader, String name) {
         for (IClassTransformer transformer : classLoader.getTransformers()) {
-            if (name.equals(transformer.getClass().getName())) {
+            if (isTransformer(transformer, name)) {
                 return;
             }
         }
         classLoader.registerTransformer(name);
+    }
+
+    private static boolean isTransformer(IClassTransformer transformer, String name) {
+        String registeredName = transformer.getClass().getName();
+        return name.equals(registeredName) || ("$wrapper." + name).equals(registeredName);
     }
 
     @Override
@@ -69,7 +83,7 @@ public final class FFDLateTweaker implements ITweaker {
         int deobfuscationIndex = -1;
         for (int index = 0; index < transformers.size(); index++) {
             IClassTransformer transformer = transformers.get(index);
-            if (HEIGHT_TRANSFORMER.equals(transformer.getClass().getName())) {
+            if (isTransformer(transformer, HEIGHT_TRANSFORMER)) {
                 heightTransformer = transformer;
                 heightIndex = index;
             }
@@ -113,7 +127,7 @@ public final class FFDLateTweaker implements ITweaker {
             IClassTransformer heightTransformer) {
         for (IClassTransformer transformer : transformers) {
             if (transformer != heightTransformer
-                    && HEIGHT_TRANSFORMER.equals(transformer.getClass().getName())) {
+                    && isTransformer(transformer, HEIGHT_TRANSFORMER)) {
                 throw new IllegalStateException("FFD height transformer was registered twice");
             }
         }

@@ -1,8 +1,10 @@
 package xy177.farmersfuturedelight.common.command;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
 
@@ -13,16 +15,25 @@ import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeProvider;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.storage.AnvilChunkLoader;
+import net.minecraft.world.gen.ChunkProviderServer;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import org.apache.logging.log4j.LogManager;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
+import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
 import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
+import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
 
 public final class CommandLocateBiome extends CommandBase {
     private static final int MAX_RADIUS = 6400;
@@ -62,19 +73,26 @@ public final class CommandLocateBiome extends CommandBase {
         World world = sender.getEntityWorld();
         boolean netherTarget = verticalTarget != null
                 && verticalTarget.definition().getCategory() == VerticalBiomeDefinition.Category.NETHER;
-        if (netherTarget && !NetherGeneration.isModern(world)) {
+        boolean apiNether = NetherApiCompat.isWorld(world);
+        if (netherTarget && !apiNether && !NetherGeneration.isModern(world)) {
             throw new CommandException(
                     "commands.farmers_future_delight.locatebiome.nether_only", requested);
         }
-        if (verticalTarget != null && !netherTarget && !FFDHeightHooks.isExtended(world)) {
+        if (verticalTarget != null && !netherTarget && !FFDHeightHooks.isExtended(world)
+                && !DeepCaves.isDeepCaves(world)) {
             throw new CommandException(
                     "commands.farmers_future_delight.locatebiome.extended_only", requested);
         }
 
         BlockPos origin = sender.getPosition();
-        BlockPos found = verticalTarget == null
-                ? findSurfaceBiome(world, origin, surfaceTarget)
-                : findVerticalBiome(world, origin, verticalTarget);
+        BlockPos found;
+        if (verticalTarget == null) {
+            found = findSurfaceBiome(world, origin, biome -> biome == surfaceTarget, apiNether);
+        } else if (apiNether && netherTarget) {
+            found = findSurfaceBiome(world, origin, biome -> NetherApiCompat.verticalBiome(biome) == verticalTarget, true);
+        } else {
+            found = findVerticalBiome(world, origin, verticalTarget);
+        }
         if (found == null) {
             throw new CommandException(
                     "commands.farmers_future_delight.locatebiome.not_found", requested,
@@ -106,12 +124,17 @@ public final class CommandLocateBiome extends CommandBase {
                 ids.add(biome.registryName().toString());
             }
         }
+        if (FFDVerticalBiome.byRegistryName(new ResourceLocation("farmers_future_delight:deep_dark"))
+                != FFDVerticalBiome.NONE) {
+            ids.add("minecraft:deep_dark");
+        }
         Collections.sort(ids);
         return getListOfStringsMatchingLastWord(args, ids);
     }
 
     @Nullable
-    private static BlockPos findSurfaceBiome(World world, BlockPos origin, Biome target) {
+    private static BlockPos findSurfaceBiome(World world, BlockPos origin, Predicate<Biome> target, boolean apiNether) {
+        int netherY = apiNether ? Math.max(0, Math.min(origin.getY(), world.provider.getActualHeight() - 1)) : 0;
         int originX = Math.floorDiv(origin.getX(), HORIZONTAL_STEP) * HORIZONTAL_STEP;
         int originZ = Math.floorDiv(origin.getZ(), HORIZONTAL_STEP) * HORIZONTAL_STEP;
         int rings = MAX_RADIUS / HORIZONTAL_STEP;
@@ -125,10 +148,10 @@ public final class CommandLocateBiome extends CommandBase {
                     }
                     int x = originX + dx * HORIZONTAL_STEP;
                     int z = originZ + dz * HORIZONTAL_STEP;
-                    if (world.getBiomeProvider().getBiome(new BlockPos(x, 0, z)) != target) {
+                    if (!matchesSurfaceBiome(world, new BlockPos(x, 0, z), target, apiNether)) {
                         continue;
                     }
-                    int y = surfaceY(world, x, z);
+                    int y = apiNether ? netherY : surfaceY(world, x, z);
                     BlockPos candidate = new BlockPos(x, y, z);
                     double distance = origin.distanceSq(candidate);
                     if (distance < bestDistance) {
@@ -144,11 +167,38 @@ public final class CommandLocateBiome extends CommandBase {
         return null;
     }
 
+    private static boolean matchesSurfaceBiome(World world, BlockPos pos, Predicate<Biome> target, boolean apiNether) {
+        BiomeProvider biomes = world.getBiomeProvider();
+        if (!(world instanceof WorldServer)) {
+            return target.test(biomes.getBiome(pos));
+        }
+        ChunkProviderServer chunks = ((WorldServer) world).getChunkProvider();
+        int x = pos.getX() >> 4;
+        int z = pos.getZ() >> 4;
+        Chunk loaded = chunks.id2ChunkMap.get(ChunkPos.asLong(x, z));
+        if (loaded != null) {
+            return target.test(loaded.getBiome(pos, biomes));
+        }
+        if (!apiNether && !target.test(biomes.getBiome(pos))) {
+            return false;
+        }
+        if (!(chunks.chunkLoader instanceof AnvilChunkLoader) || !chunks.isChunkGeneratedAt(x, z)) {
+            return apiNether ? target.test(biomes.getBiome(pos)) : true;
+        }
+        try {
+            Object[] saved = ((AnvilChunkLoader) chunks.chunkLoader).loadChunk__Async(world, x, z);
+            return saved != null && target.test(((Chunk) saved[0]).getBiome(pos, biomes));
+        } catch (IOException exception) {
+            LogManager.getLogger("FFD Locate Biome").warn("Cannot read biome of chunk {}, {}", x, z, exception);
+            return false;
+        }
+    }
+
     @Nullable
     private static BlockPos findVerticalBiome(World world, BlockPos origin,
                                               FFDVerticalBiome target) {
         int minimumY = FFDHeightHooks.minY(world);
-        int maximumY = FFDHeightHooks.maxYExclusive(world);
+        int maximumY = DeepCaves.isDeepCaves(world) ? DeepCaves.ROOF : FFDHeightHooks.maxYExclusive(world);
         int originX = Math.floorDiv(origin.getX(), HORIZONTAL_STEP) * HORIZONTAL_STEP;
         int originZ = Math.floorDiv(origin.getZ(), HORIZONTAL_STEP) * HORIZONTAL_STEP;
         int rings = MAX_RADIUS / HORIZONTAL_STEP;
@@ -195,6 +245,9 @@ public final class CommandLocateBiome extends CommandBase {
 
     @Nullable
     private static FFDVerticalBiome verticalTarget(String id) {
+        if ("minecraft:deep_dark".equals(id)) {
+            return FFDVerticalBiome.byRegistryName(new ResourceLocation("farmers_future_delight:deep_dark"));
+        }
         FFDVerticalBiome biome = FFDVerticalBiome.byRegistryName(new ResourceLocation(id));
         return biome != FFDVerticalBiome.NONE
                 && (biome.isCave() || biome.definition().getSelectionRule() != null)

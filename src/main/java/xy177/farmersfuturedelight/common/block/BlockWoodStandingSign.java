@@ -14,12 +14,16 @@ public class BlockWoodStandingSign extends BlockStandingSign implements IBlockWo
     private final String woodName;
 
     public BlockWoodStandingSign(String woodName) {
+        this(woodName, null);
+    }
+
+    public BlockWoodStandingSign(String woodName, SoundType sound) {
         this.woodName = woodName;
         setRegistryName(FarmerFutureDelight.MODID, woodName + "_sign");
         setUnlocalizedName(FarmerFutureDelight.MODID + "." + woodName + "_sign");
         setHardness(1.0F);
-        setSoundType(isNetherWood() ? xy177.farmersfuturedelight.common.registry.FFDSounds.NETHER_WOOD
-                : SoundType.WOOD);
+        setSoundType(sound != null ? sound : isNetherWood()
+                ? xy177.farmersfuturedelight.common.registry.FFDSounds.NETHER_WOOD : SoundType.WOOD);
     }
 
     @Override

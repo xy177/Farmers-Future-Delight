@@ -1,0 +1,19 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " # ",
+    "#X#"
+  ],
+  "key": {
+    "#": {
+      "type": "forge:ore_dict",
+      "ore": "gemAmethyst"
+    },
+    "X": {
+      "item": "farmers_future_delight:sculk_sensor"
+    }
+  },
+  "result": {
+    "item": "farmers_future_delight:calibrated_sculk_sensor"
+  }
+}

@@ -77,6 +77,7 @@ final class RaidInstance {
     private boolean rewardCallbackAttempted;
     private boolean restorePending;
     private BlockPos spawnPosition;
+    private int spawnRetries;
     private UUID centerPlayer;
     private int waveIteration;
     private boolean repeatPending;
@@ -122,6 +123,16 @@ final class RaidInstance {
     RaidEventContext context() {
         return new RaidEventContext(world(), id, definition.getId(), triggerType, center, biome, triggerPlayer,
                 omenLevel, wave, activeTicks, members.size(), RaidVillages.isVillage(world(), center), heroes);
+    }
+
+    boolean prepareFirstWave() {
+        if (!builtIn) return true;
+        int preparationSeconds = cooldown / 20;
+        for (int seconds = preparationSeconds; seconds > 0 && spawnPosition == null; seconds -= 3) {
+            spawnPosition = RaidWaveSpawner.findPosition(this, 20, seconds);
+        }
+        if (spawnPosition == null) spawnPosition = RaidWaveSpawner.findPosition(this, 32, 0);
+        return spawnPosition != null;
     }
 
     void start() {
@@ -317,7 +328,8 @@ final class RaidInstance {
         if (!waveOpen) {
             if (hasMoreWaves()) {
                 if (cooldown > 0) {
-                    if (spawnPosition != null && !FFDRaidManager.isTicking(world(), spawnPosition)) spawnPosition = null;
+                    if (spawnPosition != null && (!FFDRaidManager.isTicking(world(), spawnPosition)
+                            || builtIn && !RaidWaveSpawner.validVillagePosition(this, spawnPosition))) spawnPosition = null;
                     if (spawnPosition == null && cooldown % 5 == 0) spawnPosition = RaidWaveSpawner.findPosition(this, 8);
                     cooldown--;
                     updateBossProgress();
@@ -380,14 +392,23 @@ final class RaidInstance {
                 try {
                     spawned = RaidWaveSpawner.spawn(this, selected, position);
                     break;
-                } catch (RaidWaveSpawner.ObstructedSpawn exception) {
-                    if (attempt >= 5) throw exception;
-                    BlockPos alternative = RaidWaveSpawner.findPosition(this, 20);
-                    if (alternative == null) throw exception;
+                } catch (RaidWaveSpawner.ObstructedSpawn | RaidWaveSpawner.RejectedSpawn exception) {
+                    BlockPos alternative = attempt < 5 ? RaidWaveSpawner.findPosition(this, 20) : null;
+                    if (alternative == null) {
+                        cooldown = 20;
+                        spawnPosition = null;
+                        if (++spawnRetries == 1 || spawnRetries % 10 == 0) {
+                            FFDRaidManager.LOGGER.warn("Retrying raid wave {} / {} / {}: {}",
+                                    definition.getId(), id, number, exception.getMessage());
+                        }
+                        manager.markDirty();
+                        return;
+                    }
                     position = alternative;
                 }
             }
         }
+        spawnRetries = 0;
         if (repeatPending) waveIteration++;
         else waveIteration = 1;
         repeatPending = false;

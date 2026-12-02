@@ -22,6 +22,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
@@ -35,11 +36,17 @@ import xy177.farmersfuturedelight.common.registry.FFDSounds;
 public final class ItemFishBucket extends ItemBucket {
     private final ResourceLocation entityId;
     private final String entityPath;
+    private final SoundEvent emptySound;
 
     public ItemFishBucket(String entityPath) {
+        this(entityPath, FFDSounds.BUCKET_EMPTY_FISH);
+    }
+
+    public ItemFishBucket(String entityPath, SoundEvent emptySound) {
         super(Blocks.FLOWING_WATER);
         this.entityId = new ResourceLocation("farmers_future_delight", entityPath);
         this.entityPath = entityPath;
+        this.emptySound = emptySound;
         setMaxStackSize(1);
         setContainerItem(Items.BUCKET);
     }
@@ -51,7 +58,7 @@ public final class ItemFishBucket extends ItemBucket {
         RayTraceResult hit = rayTrace(world, player, false);
         FFDAquaticBucketPlacement.PlacementResult placement =
                 FFDAquaticBucketPlacement.empty(this, world, player, hand, hit,
-                        FFDSounds.BUCKET_EMPTY_FISH, SoundCategory.NEUTRAL);
+                        emptySound, SoundCategory.NEUTRAL);
         if (placement.action.getType() == EnumActionResult.SUCCESS
                 && placement.spawnPos != null && !world.isRemote) {
             spawnFish(world, placement.spawnPos, original);
@@ -110,7 +117,7 @@ public final class ItemFishBucket extends ItemBucket {
         if (!world.isRemote && (nonSolid || replaceable) && !material.isLiquid()) {
             world.destroyBlock(pos, true);
         }
-        world.playSound(player, pos, FFDSounds.BUCKET_EMPTY_FISH,
+        world.playSound(player, pos, emptySound,
                 SoundCategory.NEUTRAL, 1.0F, 1.0F);
         world.setBlockState(pos, Blocks.FLOWING_WATER.getDefaultState(), 11);
         return true;

@@ -35,7 +35,7 @@ public final class RenderModernOcelot extends RenderOcelot {
         }
         if (renderer == null) renderer = new RenderModernOcelot(Minecraft.getMinecraft().getRenderManager());
         if (!renderer.externalLayers.synchronize(renderer, layers, renderer.layerRenderers)) return;
-        event.setCanceled(true);
+        if (!FFDRenderLayerBridge.cancelOriginalRender(event)) return;
         renderer.setRenderOutlines(ObfuscationReflectionHelper.getPrivateValue(
                 Render.class, event.getRenderer(), "field_188301_f"));
         try {

@@ -5,14 +5,17 @@ import java.util.Collections;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.entity.ai.EntityAITasks;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.storage.loot.LootContext;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
+import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -36,11 +39,31 @@ public final class FFDRaidVillagers {
     public static void onJoin(EntityJoinWorldEvent event) {
         if (event.getWorld().isRemote || event.getEntity().getClass() != EntityVillager.class) return;
         EntityVillager villager = (EntityVillager) event.getEntity();
-        for (net.minecraft.entity.ai.EntityAITasks.EntityAITaskEntry task : villager.tasks.taskEntries) {
+        for (EntityAITasks.EntityAITaskEntry task : villager.tasks.taskEntries) {
             if (task.action instanceof EntityAIVillagerRaidResponse) return;
         }
         villager.tasks.addTask(2, new EntityAIVillagerRaidResponse(villager));
         villager.tasks.addTask(3, new EntityAIVillagerHeroGift(villager));
+    }
+
+    @SubscribeEvent
+    public static void onVillagerTick(LivingUpdateEvent event) {
+        if (event.getEntityLiving().getClass() != EntityVillager.class) return;
+        EntityVillager villager = (EntityVillager) event.getEntityLiving();
+        if (!(villager.world instanceof WorldServer) || !villager.isEntityAlive() || villager.isAIDisabled()) return;
+        WorldServer world = (WorldServer) villager.world;
+        if (world.rand.nextInt(20) == 0) {
+            for (EntityAITasks.EntityAITaskEntry task : villager.tasks.taskEntries) {
+                if (task.action instanceof EntityAIVillagerRaidResponse) {
+                    ((EntityAIVillagerRaidResponse) task.action).refreshRaidActivity();
+                    break;
+                }
+            }
+        }
+        if (villager.getRNG().nextInt(100) != 0 || !FFDRaidManager.hasActiveRaid(world, villager.getPosition())) return;
+        double spread = villager.width * 0.5D;
+        world.spawnParticle(EnumParticleTypes.WATER_SPLASH, villager.posX, villager.posY + 1.0D + villager.height * 0.5D,
+                villager.posZ, 5, spread, villager.height * 0.25D, spread, 0.02D);
     }
 
     public static void heardBell(EntityVillager villager, long now) {

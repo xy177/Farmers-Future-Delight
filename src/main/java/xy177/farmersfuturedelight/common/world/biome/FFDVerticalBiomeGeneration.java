@@ -22,6 +22,7 @@ public final class FFDVerticalBiomeGeneration implements VerticalBiomeGeneration
     private final WorldGenVerticalCaveBiomes.Access access;
     private final VerticalBiomeDefinition biome;
     private final VerticalBiomeDefinition.Stage stage;
+    private final long featureSeed;
     private final Random random;
 
     private FFDVerticalBiomeGeneration(WorldGenVerticalCaveBiomes generator, long worldSeed,
@@ -42,8 +43,12 @@ public final class FFDVerticalBiomeGeneration implements VerticalBiomeGeneration
         for (int index = 0; index < name.length(); index++) {
             salt = salt * 31L + name.charAt(index);
         }
-        random = new Random(worldSeed ^ salt ^ chunkX * 341873128712L
-                ^ chunkZ * 132897987541L ^ stage.ordinal() * 0x9E3779B97F4A7C15L);
+        featureSeed = worldSeed ^ salt ^ stage.ordinal() * 0x9E3779B97F4A7C15L;
+        random = featureRandom(chunkX, chunkZ);
+    }
+
+    private Random featureRandom(int sourceChunkX, int sourceChunkZ) {
+        return new Random(featureSeed ^ sourceChunkX * 341873128712L ^ sourceChunkZ * 132897987541L);
     }
 
     public static void generate(WorldGenVerticalCaveBiomes generator, long worldSeed,
@@ -63,6 +68,10 @@ public final class FFDVerticalBiomeGeneration implements VerticalBiomeGeneration
 
     public void generateLushVegetation() {
         generator.generateLushVegetation(chunkX, chunkZ, biomes, access);
+    }
+
+    public void generateDeepDarkSculk() {
+        generator.generateDeepDarkSculk(chunkX, chunkZ, access, this::featureRandom);
     }
 
     @Override

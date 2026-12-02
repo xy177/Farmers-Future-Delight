@@ -62,7 +62,9 @@ public final class FFDWorkstationDefaults {
         }
         loaded = true;
         int cooking = 0;
-        for (JsonElement element : read("cooking_stonecutting.json")) {
+        JsonArray recipes = read("cooking_stonecutting.json");
+        recipes.addAll(read("mud_stonecutting.json"));
+        for (JsonElement element : recipes) {
             JsonObject entry = element.getAsJsonObject();
             WorkstationRecipes.Type type = WorkstationRecipes.Type.valueOf(
                     entry.get("type").getAsString().toUpperCase(Locale.ROOT));
@@ -86,6 +88,7 @@ public final class FFDWorkstationDefaults {
             }
         }
         FFDNetheriteSmithing.registerDefaults();
+        FFDArmorTrims.registerRecipes();
         int composting = 0;
         for (JsonElement element : read("composting.json")) {
             JsonObject entry = element.getAsJsonObject();
