@@ -19,7 +19,7 @@ final class FFDEndIslandDensity implements FFDDensityFunction {
         return (heightValue(x / 8, z / 8) - 8.0D) / 128.0D;
     }
 
-    private float heightValue(int x, int z) {
+    public float heightValue(int x, int z) {
         int halfX = x / 2;
         int halfZ = z / 2;
         int remainderX = x % 2;
@@ -46,7 +46,7 @@ final class FFDEndIslandDensity implements FFDDensityFunction {
         return height;
     }
 
-    private static float clamp(float value, float min, float max) {
+    public static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(max, value));
     }
 }

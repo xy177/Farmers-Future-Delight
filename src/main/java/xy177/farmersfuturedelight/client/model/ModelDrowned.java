@@ -89,7 +89,7 @@ public class ModelDrowned extends ModelBiped {
         copyModelAngles(bipedHead, bipedHeadwear);
     }
 
-    private void prepareThrowingArm(EntityDrowned drowned, boolean right, float limbSwing,
+    public void prepareThrowingArm(EntityDrowned drowned, boolean right, float limbSwing,
                                     float limbSwingAmount) {
         float speed = 1.0F;
         if (drowned.getTicksElytraFlying() > 4) {
@@ -128,7 +128,7 @@ public class ModelDrowned extends ModelBiped {
         }
     }
 
-    private void animateZombieArms(EntityDrowned drowned, boolean throwingRight,
+    public void animateZombieArms(EntityDrowned drowned, boolean throwingRight,
                                    boolean throwingLeft) {
         float swing = MathHelper.sin(swingProgress * (float) Math.PI);
         float eased = MathHelper.sin((1.0F - (1.0F - swingProgress)
@@ -153,7 +153,7 @@ public class ModelDrowned extends ModelBiped {
         }
     }
 
-    private void bobArms(float ageInTicks) {
+    public void bobArms(float ageInTicks) {
         float z = MathHelper.cos(ageInTicks * 0.09F) * 0.05F + 0.05F;
         float x = MathHelper.sin(ageInTicks * 0.067F) * 0.05F;
         bipedRightArm.rotateAngleZ += z;
@@ -162,7 +162,7 @@ public class ModelDrowned extends ModelBiped {
         bipedLeftArm.rotateAngleX -= x;
     }
 
-    private void applySwimmingCycle(EntityDrowned drowned, float limbSwing) {
+    public void applySwimmingCycle(EntityDrowned drowned, float limbSwing) {
         if (swimAmount <= 0.0F || drowned.isHandActive()) {
             if (swimAmount > 0.0F) {
                 applySwimmingLegs(limbSwing);
@@ -201,14 +201,14 @@ public class ModelDrowned extends ModelBiped {
         applySwimmingLegs(limbSwing);
     }
 
-    private void applySwimmingLegs(float limbSwing) {
+    public void applySwimmingLegs(float limbSwing) {
         bipedLeftLeg.rotateAngleX = lerp(swimAmount, bipedLeftLeg.rotateAngleX,
                 0.3F * MathHelper.cos(limbSwing * 0.33333334F + (float) Math.PI));
         bipedRightLeg.rotateAngleX = lerp(swimAmount, bipedRightLeg.rotateAngleX,
                 0.3F * MathHelper.cos(limbSwing * 0.33333334F));
     }
 
-    private static void applySwimArm(ModelRenderer arm, float amount, float x, float y,
+    public static void applySwimArm(ModelRenderer arm, float amount, float x, float y,
                                      float z, boolean rotational) {
         arm.rotateAngleX = rotational ? rotLerp(amount, arm.rotateAngleX, x)
                 : lerp(amount, arm.rotateAngleX, x);
@@ -218,7 +218,7 @@ public class ModelDrowned extends ModelBiped {
                 : lerp(amount, arm.rotateAngleZ, z);
     }
 
-    private void restorePivots(EntityDrowned drowned) {
+    public void restorePivots(EntityDrowned drowned) {
         boolean child = this instanceof ModelBabyDrowned;
         float ageScale = child ? 0.5F : 1.0F;
         float headY = child ? 15.25F : 0.0F;
@@ -247,11 +247,11 @@ public class ModelDrowned extends ModelBiped {
         }
     }
 
-    private static float armAngle(float value) {
+    public static float armAngle(float value) {
         return -65.0F * value + value * value;
     }
 
-    private static float rotLerp(float amount, float from, float to) {
+    public static float rotLerp(float amount, float from, float to) {
         float delta = (to - from) % ((float) Math.PI * 2.0F);
         if (delta < -(float) Math.PI) {
             delta += (float) Math.PI * 2.0F;
@@ -262,7 +262,7 @@ public class ModelDrowned extends ModelBiped {
         return from + amount * delta;
     }
 
-    private static float lerp(float amount, float from, float to) {
+    public static float lerp(float amount, float from, float to) {
         return from + amount * (to - from);
     }
 }

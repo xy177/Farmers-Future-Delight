@@ -73,7 +73,7 @@ public final class FFDAxolotlSpawner {
         }
     }
 
-    private static void spawnAxolotls(WorldServer world, List<Long> eligibleChunks) {
+    public static void spawnAxolotls(WorldServer world, List<Long> eligibleChunks) {
         int cap = FFDConfig.axolotlMobCap * eligibleChunks.size() / 289;
         if (cap <= 0) {
             return;
@@ -99,7 +99,7 @@ public final class FFDAxolotlSpawner {
         }
     }
 
-    private static void spawnTropicalFish(WorldServer world, List<Long> eligibleChunks) {
+    public static void spawnTropicalFish(WorldServer world, List<Long> eligibleChunks) {
         int cap = Math.max(1, TROPICAL_FISH_MOB_CAP * eligibleChunks.size() / 289);
         int count = countTropicalFish(world);
         if (count >= cap) {
@@ -121,7 +121,7 @@ public final class FFDAxolotlSpawner {
         }
     }
 
-    private static List<Long> collectEligibleChunks(WorldServer world) {
+    public static List<Long> collectEligibleChunks(WorldServer world) {
         Set<Long> seen = new HashSet<>();
         List<Long> chunks = new ArrayList<>();
         ChunkProviderServer provider = world.getChunkProvider();
@@ -147,7 +147,7 @@ public final class FFDAxolotlSpawner {
         return chunks;
     }
 
-    private static int countAxolotls(WorldServer world) {
+    public static int countAxolotls(WorldServer world) {
         int count = 0;
         for (net.minecraft.entity.Entity entity : world.loadedEntityList) {
             if (entity instanceof EntityAxolotl && entity.isEntityAlive()) {
@@ -157,7 +157,7 @@ public final class FFDAxolotlSpawner {
         return count;
     }
 
-    private static int countTropicalFish(WorldServer world) {
+    public static int countTropicalFish(WorldServer world) {
         int count = 0;
         for (Entity entity : world.loadedEntityList) {
             ResourceLocation id = EntityList.getKey(entity);
@@ -169,7 +169,7 @@ public final class FFDAxolotlSpawner {
         return count;
     }
 
-    private static BlockPos findSpawnOrigin(WorldServer world, List<Long> eligibleChunks) {
+    public static BlockPos findSpawnOrigin(WorldServer world, List<Long> eligibleChunks) {
         long packed = eligibleChunks.get(world.rand.nextInt(eligibleChunks.size()));
         int chunkX = (int) packed;
         int chunkZ = (int) (packed >>> 32);
@@ -196,7 +196,7 @@ public final class FFDAxolotlSpawner {
         return null;
     }
 
-    private static BlockPos findTropicalFishSpawnOrigin(WorldServer world,
+    public static BlockPos findTropicalFishSpawnOrigin(WorldServer world,
                                                          List<Long> eligibleChunks) {
         long packed = eligibleChunks.get(world.rand.nextInt(eligibleChunks.size()));
         int chunkX = (int) packed;
@@ -223,7 +223,7 @@ public final class FFDAxolotlSpawner {
         return null;
     }
 
-    private static int spawnGroup(WorldServer world, BlockPos origin, int remainingCap) {
+    public static int spawnGroup(WorldServer world, BlockPos origin, int remainingCap) {
         int requested = FFDConfig.axolotlMinGroupSize + world.rand.nextInt(
                 FFDConfig.axolotlMaxGroupSize - FFDConfig.axolotlMinGroupSize + 1);
         int targetCount = Math.min(requested, remainingCap);
@@ -251,7 +251,7 @@ public final class FFDAxolotlSpawner {
         return spawned;
     }
 
-    private static int spawnTropicalFishGroup(WorldServer world, BlockPos origin,
+    public static int spawnTropicalFishGroup(WorldServer world, BlockPos origin,
                                                int remainingCap) {
         int targetCount = Math.min(8, remainingCap);
         int spawned = 0;
@@ -282,13 +282,13 @@ public final class FFDAxolotlSpawner {
         return spawned;
     }
 
-    private static boolean hasTropicalFishEntity() {
+    public static boolean hasTropicalFishEntity() {
         return FFDEntities.isLocalTropicalFishEnabled()
                 || FFDCompat.getExternalEntityEntry(FFDCompat.Feature.FISH,
                         "tropical_fish") != null;
     }
 
-    private static EntityLiving createTropicalFish(WorldServer world) {
+    public static EntityLiving createTropicalFish(WorldServer world) {
         if (FFDEntities.isLocalTropicalFishEnabled()) {
             return new EntityTropicalFish(world);
         }
@@ -298,7 +298,7 @@ public final class FFDAxolotlSpawner {
         return entity instanceof EntityLiving ? (EntityLiving) entity : null;
     }
 
-    private static BlockPos nearbySpawnWater(WorldServer world, BlockPos origin) {
+    public static BlockPos nearbySpawnWater(WorldServer world, BlockPos origin) {
         for (int attempt = 0; attempt < 12; attempt++) {
             BlockPos pos = origin.add(world.rand.nextInt(7) - 3,
                     world.rand.nextInt(3) - 1, world.rand.nextInt(7) - 3);
@@ -309,7 +309,7 @@ public final class FFDAxolotlSpawner {
         return null;
     }
 
-    private static BlockPos nearbyTropicalFishSpawnWater(WorldServer world, BlockPos origin) {
+    public static BlockPos nearbyTropicalFishSpawnWater(WorldServer world, BlockPos origin) {
         for (int attempt = 0; attempt < 12; attempt++) {
             BlockPos pos = origin.add(world.rand.nextInt(7) - 3,
                     world.rand.nextInt(3) - 1, world.rand.nextInt(7) - 3);
@@ -320,13 +320,13 @@ public final class FFDAxolotlSpawner {
         return null;
     }
 
-    private static boolean isSpawnWater(WorldServer world, BlockPos pos) {
+    public static boolean isSpawnWater(WorldServer world, BlockPos pos) {
         return world.getBlockState(pos).getMaterial() == Material.WATER
                 && world.getBlockState(pos.down()).getBlock() == Blocks.CLAY
                 && MapGenLushCaves.isPositionInLushCave(world, pos);
     }
 
-    private static boolean isTropicalFishSpawnWater(WorldServer world, BlockPos pos) {
+    public static boolean isTropicalFishSpawnWater(WorldServer world, BlockPos pos) {
         return world.getBlockState(pos).getMaterial() == Material.WATER
                 && world.getBlockState(pos.down()).getMaterial() == Material.WATER
                 && world.getBlockState(pos.up()).getMaterial() == Material.WATER

@@ -113,7 +113,7 @@ public abstract class EntitySchoolingFish extends EntityAbstractFish {
             setMutexBits(1);
         }
 
-        private int nextStartDelay() {
+        public int nextStartDelay() {
             return 200 + fish.rand.nextInt(200) % 20;
         }
 

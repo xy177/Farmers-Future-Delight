@@ -1,0 +1,36 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:bamboo_shelf" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:stripped_bamboo_block" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_stripped_bamboo_block": {
+      "conditions": {
+        "items": [
+          {
+            "item": "farmers_future_delight:stripped_bamboo_block"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "farmers_future_delight:bamboo_shelf"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_stripped_bamboo_block"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "farmers_future_delight:bamboo_shelf"
+    ]
+  }
+}

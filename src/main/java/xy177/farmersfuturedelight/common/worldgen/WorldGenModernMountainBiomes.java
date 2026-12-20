@@ -47,7 +47,7 @@ public final class WorldGenModernMountainBiomes {
         freezeTopLayer(world, chunkX, chunkZ);
     }
 
-    private void generateMeadow(World world, Random random, int chunkX, int chunkZ) {
+    public void generateMeadow(World world, Random random, int chunkX, int chunkZ) {
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
         double noise = biomeInfoNoise.getValue(startX / 200.0D, startZ / 200.0D);
@@ -90,7 +90,7 @@ public final class WorldGenModernMountainBiomes {
         }
     }
 
-    private void generateGrove(World world, Random random, int chunkX, int chunkZ) {
+    public void generateGrove(World world, Random random, int chunkX, int chunkZ) {
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
         int treeCount = 10 + (random.nextInt(10) == 0 ? 1 : 0);
@@ -128,7 +128,7 @@ public final class WorldGenModernMountainBiomes {
         }
     }
 
-    private void freezeTopLayer(World world, int chunkX, int chunkZ) {
+    public void freezeTopLayer(World world, int chunkX, int chunkZ) {
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
         for (int offsetX = 0; offsetX < 16; offsetX++) {
@@ -160,7 +160,7 @@ public final class WorldGenModernMountainBiomes {
         }
     }
 
-    private void generatePlantPatch(World world, Random random, int startX, int startZ,
+    public void generatePlantPatch(World world, Random random, int startX, int startZ,
                                     int attempts, int horizontalOffset, int verticalOffset,
                                     FFDVerticalBiome biome, IBlockState plant) {
         int originX = startX + random.nextInt(16);
@@ -176,7 +176,7 @@ public final class WorldGenModernMountainBiomes {
         }
     }
 
-    private void placeMeadowPlant(World world, BlockPos pos) {
+    public void placeMeadowPlant(World world, BlockPos pos) {
         if (!isSurfaceBiome(world, pos, FFDVerticalBiome.MEADOW)) {
             return;
         }
@@ -209,7 +209,7 @@ public final class WorldGenModernMountainBiomes {
         placePlant(world, pos, state);
     }
 
-    private static void placePlant(World world, BlockPos pos, IBlockState state) {
+    public static void placePlant(World world, BlockPos pos, IBlockState state) {
         IBlockState replaced = world.getBlockState(pos);
         if (!world.isAirBlock(pos) && replaced.getBlock() != Blocks.SNOW_LAYER
                 || !canSupportPlant(world.getBlockState(pos.down()))) {
@@ -234,21 +234,21 @@ public final class WorldGenModernMountainBiomes {
         }
     }
 
-    private static boolean canSupportPlant(IBlockState state) {
+    public static boolean canSupportPlant(IBlockState state) {
         return state.getBlock() == Blocks.GRASS || state.getBlock() == Blocks.DIRT;
     }
 
-    private static boolean canGrowTreeOn(IBlockState state) {
+    public static boolean canGrowTreeOn(IBlockState state) {
         return canSupportPlant(state);
     }
 
-    private static void clearSnowLayer(World world, BlockPos pos) {
+    public static void clearSnowLayer(World world, BlockPos pos) {
         if (world.getBlockState(pos).getBlock() == Blocks.SNOW_LAYER) {
             world.setBlockState(pos, Blocks.AIR.getDefaultState(), WORLDGEN_FLAGS);
         }
     }
 
-    private static IBlockState removeSnowLayer(World world, BlockPos pos) {
+    public static IBlockState removeSnowLayer(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         if (state.getBlock() == Blocks.SNOW_LAYER
                 && world.setBlockState(pos, Blocks.AIR.getDefaultState(), WORLDGEN_FLAGS)) {
@@ -257,23 +257,23 @@ public final class WorldGenModernMountainBiomes {
         return null;
     }
 
-    private static void restoreSnowLayer(World world, BlockPos pos, IBlockState state) {
+    public static void restoreSnowLayer(World world, BlockPos pos, IBlockState state) {
         if (state != null && world.isAirBlock(pos)) {
             world.setBlockState(pos, state, WORLDGEN_FLAGS);
         }
     }
 
-    private static boolean isSnowSurface(IBlockState state) {
+    public static boolean isSnowSurface(IBlockState state) {
         net.minecraft.block.Block powderSnow = FFDItems.effectiveBlock(FFDBlocks.POWDER_SNOW);
         return state.getBlock() == Blocks.SNOW
                 || powderSnow != null && state.getBlock() == powderSnow;
     }
 
-    private static boolean isSurfaceBiome(World world, BlockPos airPos, FFDVerticalBiome biome) {
+    public static boolean isSurfaceBiome(World world, BlockPos airPos, FFDVerticalBiome biome) {
         return surfaceBiome(world, airPos.down()) == biome;
     }
 
-    private static FFDVerticalBiome surfaceBiome(World world, BlockPos pos) {
+    public static FFDVerticalBiome surfaceBiome(World world, BlockPos pos) {
         FFDVerticalBiome sampled = FFDVerticalBiomeManager.getBiome(world, pos);
         if (!sampled.isMountain()) {
             return sampled;
@@ -282,14 +282,14 @@ public final class WorldGenModernMountainBiomes {
         return FFDVerticalBiome.adaptSurface(sampled, legacyBiome, pos);
     }
 
-    private static BlockPos surfacePosition(World world, int x, int z) {
+    public static BlockPos surfacePosition(World world, int x, int z) {
         int y = FFDHeightHooks.getWorldHeight(world, x, z);
         y = Math.max(FFDHeightHooks.minY(world) + 1,
                 Math.min(FFDHeightHooks.maxYExclusive(world) - 1, y));
         return new BlockPos(x, y, z);
     }
 
-    private Random chunkRandom(int chunkX, int chunkZ) {
+    public Random chunkRandom(int chunkX, int chunkZ) {
         Random random = new Random(worldSeed);
         long xSeed = random.nextLong() / 2L * 2L + 1L;
         long zSeed = random.nextLong() / 2L * 2L + 1L;
@@ -298,15 +298,15 @@ public final class WorldGenModernMountainBiomes {
         return random;
     }
 
-    private static int triangle(Random random, int radius) {
+    public static int triangle(Random random, int radius) {
         return random.nextInt(radius + 1) - random.nextInt(radius + 1);
     }
 
-    private static boolean isInChunk(BlockPos pos, int chunkX, int chunkZ) {
+    public static boolean isInChunk(BlockPos pos, int chunkX, int chunkZ) {
         return (pos.getX() >> 4) == chunkX && (pos.getZ() >> 4) == chunkZ;
     }
 
-    private double temperatureAt(FFDVerticalBiome biome, BlockPos pos) {
+    public double temperatureAt(FFDVerticalBiome biome, BlockPos pos) {
         double temperature;
         if (biome == FFDVerticalBiome.MEADOW) {
             temperature = 0.5D;

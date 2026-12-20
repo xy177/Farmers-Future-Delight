@@ -35,7 +35,7 @@ public final class BeeNestLeaves {
         return states.contains(state);
     }
 
-    private static void addStates(String configured, Set<IBlockState> parsed) {
+    public static void addStates(String configured, Set<IBlockState> parsed) {
         String entry = configured == null ? "" : configured.trim();
         if (entry.isEmpty()) {
             return;

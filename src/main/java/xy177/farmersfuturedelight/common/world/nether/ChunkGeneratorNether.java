@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.world.nether;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import javax.annotation.Nullable;
@@ -8,6 +9,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
@@ -15,10 +17,13 @@ import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraft.world.gen.structure.MapGenNetherBridge;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.terraingen.DecorateBiomeEvent;
 import net.minecraftforge.event.terraingen.InitMapGenEvent;
 import net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import net.minecraftforge.event.terraingen.TerrainGen;
+import xy177.farmersfuturedelight.common.world.biome.FFDChunkBiomes;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
+import xy177.farmersfuturedelight.common.worldgen.FFDStructureBeard;
 
 public final class ChunkGeneratorNether implements IChunkGenerator {
     private final World world;
@@ -48,11 +53,18 @@ public final class ChunkGeneratorNether implements IChunkGenerator {
     @Override
     public Chunk generateChunk(int chunkX, int chunkZ) {
         ChunkPrimer primer = new ChunkPrimer();
+        List<NetherFossils.Fossil> fossilPieces = structures ? fossils.prepare(chunkX, chunkZ) : Collections.emptyList();
+        FFDStructureBeard fossilTerrain = NetherFossils.terrain(fossilPieces, chunkX, chunkZ);
         float[] density = biomes.noise().lattice(chunkX, chunkZ);
         float[] column = new float[128];
         for (int localZ = 0; localZ < 16; localZ++) {
             for (int localX = 0; localX < 16; localX++) {
                 NetherNoise.column(density, localX, localZ, column);
+                if (!fossilTerrain.isEmpty()) {
+                    for (int blockY = 0; blockY < column.length; blockY++) {
+                        column[blockY] += fossilTerrain.sample(chunkX * 16 + localX, blockY, chunkZ * 16 + localZ);
+                    }
+                }
                 for (int blockY = 0; blockY < 128; blockY++) {
                     IBlockState state = column[blockY] > 0 ? Blocks.NETHERRACK.getDefaultState()
                             : blockY < 32 ? Blocks.LAVA.getDefaultState() : Blocks.AIR.getDefaultState();
@@ -62,17 +74,15 @@ public final class ChunkGeneratorNether implements IChunkGenerator {
         }
         surface.apply(primer, chunkX, chunkZ);
         carvers.apply(primer, chunkX, chunkZ);
-        if (structures) fossils.apply(primer, chunkX, chunkZ);
+        NetherFossils.apply(fossilPieces, primer, chunkX, chunkZ);
         if (structures) fortress.generate(world, chunkX, chunkZ, primer);
         if (structures) xy177.farmersfuturedelight.common.worldgen.FFDNetherStructures.prepare(world, chunkX, chunkZ);
         Chunk chunk = new Chunk(world, primer, chunkX, chunkZ);
-        byte[] legacy = chunk.getBiomeArray();
-        for (int localZ = 0; localZ < 16; localZ++) {
-            for (int localX = 0; localX < 16; localX++) {
-                legacy[localZ * 16 + localX] = (byte) Biome.getIdForBiome(NetherBiomeSource.legacy(
-                        biomes.get(chunkX * 16 + localX, 64, chunkZ * 16 + localZ)));
-            }
-        }
+        FFDChunkBiomes.setIds(chunk, index -> {
+            int x = (chunkX << 4) + (index & 15);
+            int z = (chunkZ << 4) + (index >> 4);
+            return Biome.getIdForBiome(NetherBiomeSource.legacy(biomes.get(x, 64, z)));
+        });
         FFDVerticalBiomeManager.put(world, chunkX, chunkZ, biomes.sampleChunk(chunkX, chunkZ));
         chunk.generateSkylightMap();
         NetherChunkLighting.initialize(chunk);
@@ -89,14 +99,17 @@ public final class ChunkGeneratorNether implements IChunkGenerator {
             if (structures) fortress.generateStructure(world, random, new net.minecraft.util.math.ChunkPos(chunkX, chunkZ));
             if (structures) xy177.farmersfuturedelight.common.worldgen.FFDNetherStructures.populate(world, chunkX, chunkZ, random);
             if (structures) xy177.farmersfuturedelight.common.worldgen.MapGenFFDRuinedPortal.generate(world, chunkX, chunkZ);
+            ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
+            MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, random, chunkPos));
             decoration.generate(chunkX, chunkZ);
+            MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, random, chunkPos));
             MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(this, world, random, chunkX, chunkZ, false));
         } finally {
             BlockFalling.fallInstantly = previous;
         }
     }
 
-    private Random decorationRandom(int chunkX, int chunkZ) {
+    public Random decorationRandom(int chunkX, int chunkZ) {
         Random random = new Random(seed);
         long first = random.nextLong() | 1;
         long second = random.nextLong() | 1;

@@ -67,7 +67,7 @@ public final class ModernWaterSounds {
         }
     }
 
-    private static void reset(Minecraft minecraft) {
+    public static void reset(Minecraft minecraft) {
         if (loop != null) {
             minecraft.getSoundHandler().stopSound(loop);
         }

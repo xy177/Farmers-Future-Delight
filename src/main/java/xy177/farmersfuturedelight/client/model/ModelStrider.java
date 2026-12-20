@@ -51,7 +51,7 @@ public final class ModelStrider extends ModelBase {
         }
     }
 
-    private ModelRenderer part(int textureX, int textureY, float posX, float posY, float posZ) {
+    public ModelRenderer part(int textureX, int textureY, float posX, float posY, float posZ) {
         ModelRenderer part = new ModelRenderer(this, textureX, textureY);
         part.setRotationPoint(posX, posY, posZ);
         return part;

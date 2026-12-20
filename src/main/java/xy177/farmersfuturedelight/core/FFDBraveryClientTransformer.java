@@ -93,9 +93,8 @@ final class FFDBraveryClientTransformer {
                     MethodInsnNode renderCall = (MethodInsnNode) insn;
                     if (RENDER_ITEM.equals(renderCall.owner) && ("renderItem".equals(renderCall.name)
                             || "func_180454_a".equals(renderCall.name)) && ("(" + STACK + BAKED_MODEL + ")V").equals(renderCall.desc)) {
-                        guiItem.instructions.set(renderCall, new MethodInsnNode(Opcodes.INVOKESTATIC,
-                                "xy177/farmersfuturedelight/client/BundleClientEvents", "renderBundleGuiModel",
-                                "(L" + RENDER_ITEM + ";" + STACK + BAKED_MODEL + ")V", false));
+                        guiItem.instructions.set(renderCall, call("renderGuiItem",
+                                "(L" + RENDER_ITEM + ";" + STACK + BAKED_MODEL + ")V"));
                     }
                 }
                 break;
@@ -129,7 +128,7 @@ final class FFDBraveryClientTransformer {
         return writer.toByteArray();
     }
 
-    private static void patchSplash(MethodNode draw) {
+    public static void patchSplash(MethodNode draw) {
         FieldInsnNode lastRead = null;
         for (AbstractInsnNode insn : draw.instructions.toArray()) {
             if (insn instanceof FieldInsnNode && insn.getOpcode() == Opcodes.GETFIELD) {
@@ -140,7 +139,7 @@ final class FFDBraveryClientTransformer {
         if (lastRead != null) draw.instructions.insert(lastRead, call("splash", "(Ljava/lang/String;)Ljava/lang/String;"));
     }
 
-    private static void patchRecovery(ClassNode node) {
+    public static void patchRecovery(ClassNode node) {
         MethodNode join = method(node, "joinWorld", "func_186774_a", "()V");
         String summary = "Lnet/minecraft/world/storage/WorldSummary;";
         String screen = "Lnet/minecraft/client/gui/GuiWorldSelection;";
@@ -154,7 +153,7 @@ final class FFDBraveryClientTransformer {
         guard(join, recovery, false);
     }
 
-    private static void patchRecipeBook(ClassNode node) {
+    public static void patchRecipeBook(ClassNode node) {
         for (MethodNode method : node.methods) {
             for (AbstractInsnNode insn : method.instructions.toArray()) {
                 if (!(insn instanceof MethodInsnNode)) continue;
@@ -183,7 +182,7 @@ final class FFDBraveryClientTransformer {
         guard(key, repeat, true);
     }
 
-    private static void guard(MethodNode method, InsnList check, boolean returnBoolean) {
+    public static void guard(MethodNode method, InsnList check, boolean returnBoolean) {
         LabelNode proceed = new LabelNode();
         check.add(new JumpInsnNode(Opcodes.IFEQ, proceed));
         if (returnBoolean) check.add(new InsnNode(Opcodes.ICONST_1));
@@ -193,21 +192,21 @@ final class FFDBraveryClientTransformer {
         method.instructions.insert(check);
     }
 
-    private static FieldInsnNode field(ClassNode node, String name, String srg, String descriptor) {
+    public static FieldInsnNode field(ClassNode node, String name, String srg, String descriptor) {
         return node.fields.stream().filter(field -> descriptor.equals(field.desc)
                 && (name.equals(field.name) || srg.equals(field.name)))
                 .findFirst().map(field -> new FieldInsnNode(Opcodes.GETFIELD, node.name, field.name, field.desc))
                 .orElseThrow(() -> new IllegalStateException("Missing field " + node.name + "." + name));
     }
 
-    private static MethodNode method(ClassNode node, String name, String srg, String descriptor) {
+    public static MethodNode method(ClassNode node, String name, String srg, String descriptor) {
         for (MethodNode method : node.methods) {
             if (method.desc.equals(descriptor) && (name.equals(method.name) || srg.equals(method.name))) return method;
         }
         throw new IllegalStateException("Missing method " + node.name + "." + name + descriptor);
     }
 
-    private static MethodInsnNode call(String name, String descriptor) {
+    public static MethodInsnNode call(String name, String descriptor) {
         return new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, name, descriptor, false);
     }
 }

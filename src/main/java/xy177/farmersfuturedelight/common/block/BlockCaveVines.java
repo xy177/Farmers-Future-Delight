@@ -80,7 +80,7 @@ public class BlockCaveVines extends BlockCaveVinesBase {
         return true;
     }
 
-    private static int getOrInitializeAge(World world, BlockPos pos, Random random) {
+    public static int getOrInitializeAge(World world, BlockPos pos, Random random) {
         TileEntity tile = world.getTileEntity(pos);
         if (tile instanceof TileEntityCaveVines && ((TileEntityCaveVines) tile).getAge() >= 0) {
             return ((TileEntityCaveVines) tile).getAge();

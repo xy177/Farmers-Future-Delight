@@ -97,10 +97,15 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
 
     @Nullable
     static BlockPos locate(World world, BlockPos pos, boolean unexplored, Climate climate) {
+        return locate(world, pos, unexplored, climate, 100);
+    }
+
+    @Nullable
+    static BlockPos locate(World world, BlockPos pos, boolean unexplored, Climate climate, int radius) {
         if (world.provider.getDimension() != 0 || !world.getWorldInfo().isMapFeaturesEnabled()) {
             return null;
         }
-        return new MapGenFFDOceanRuin(climate).getNearestStructurePos(world, pos, unexplored);
+        return new MapGenFFDOceanRuin(climate).findNearest(world, pos, unexplored, radius);
     }
 
     enum Climate {
@@ -128,7 +133,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
         }
     }
 
-    private boolean isCandidate(int chunkX, int chunkZ) {
+    public boolean isCandidate(int chunkX, int chunkZ) {
         int sourceX = chunkX < 0 ? chunkX - SPACING + 1 : chunkX;
         int sourceZ = chunkZ < 0 ? chunkZ - SPACING + 1 : chunkZ;
         int regionX = sourceX / SPACING;
@@ -139,7 +144,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
         return chunkX == candidateX && chunkZ == candidateZ;
     }
 
-    private static String[] names(String prefix, int first, int last) {
+    public static String[] names(String prefix, int first, int last) {
         String[] result = new String[last - first + 1];
         for (int value = first; value <= last; value++) {
             result[value - first] = prefix + value;
@@ -167,7 +172,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             updateBoundingBox();
         }
 
-        private static Piece addRuin(TemplateManager manager, List<StructureComponent> components,
+        public static Piece addRuin(TemplateManager manager, List<StructureComponent> components,
                                      Random random, BlockPos position, Rotation rotation,
                                      boolean warm, boolean large, float integrity,
                                      boolean primary) {
@@ -192,7 +197,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             return base;
         }
 
-        private static void addCluster(TemplateManager manager, List<StructureComponent> components,
+        public static void addCluster(TemplateManager manager, List<StructureComponent> components,
                                        Random random, BlockPos origin, Rotation mainRotation,
                                        boolean warm, StructureBoundingBox mainBounds) {
             int minX = mainBounds.minX;
@@ -228,7 +233,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             }
         }
 
-        private static Piece preview(TemplateManager manager, Random random, BlockPos position,
+        public static Piece preview(TemplateManager manager, Random random, BlockPos position,
                                      Rotation rotation, boolean warm) {
             if (warm) {
                 return new Piece(manager, WARM[random.nextInt(WARM.length)], position, rotation,
@@ -239,7 +244,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
                     false, false, true, index);
         }
 
-        private static void addColdOverlays(TemplateManager manager,
+        public static void addColdOverlays(TemplateManager manager,
                                             List<StructureComponent> components, Piece base,
                                             BlockPos position, Rotation rotation) {
             int index = base.variantIndex;
@@ -249,7 +254,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
                     false, false, false));
         }
 
-        private static int between(Random random, int min, int max) {
+        public static int between(Random random, int min, int max) {
             return min + random.nextInt(max - min + 1);
         }
     }
@@ -289,7 +294,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             loadTemplate(manager);
         }
 
-        private void loadTemplate(TemplateManager manager) {
+        public void loadTemplate(TemplateManager manager) {
             Template template = FFDJigsawPlacement.readTemplate(manager,
                     new ResourceLocation(FarmerFutureDelight.MODID,
                             "underwater_ruin/" + templateName));
@@ -341,7 +346,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             return placed;
         }
 
-        private void placeArchaeology(World world, StructureBoundingBox bounds) {
+        public void placeArchaeology(World world, StructureBoundingBox bounds) {
             Block sediment = warm ? Blocks.SAND : Blocks.GRAVEL;
             long seed = world.getSeed() ^ templatePosition.toLong() ^ templateName.hashCode();
             if (buriedFinds == null) {
@@ -398,14 +403,17 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
                             pos.getZ() + 0.5D, 0.0F, 0.0F);
                     drowned.onInitialSpawn(world.getDifficultyForLocation(pos),
                             (IEntityLivingData) null);
-                    world.spawnEntity(drowned);
+                    if (world.spawnEntity(drowned)
+                            && drowned instanceof xy177.farmersfuturedelight.common.entity.EntityDrowned) {
+                        ((xy177.farmersfuturedelight.common.entity.EntityDrowned) drowned).trySpawnNautilusMount(true);
+                    }
                 }
                 world.setBlockState(pos, pos.getY() <= world.getSeaLevel()
                         ? Blocks.WATER.getDefaultState() : Blocks.AIR.getDefaultState(), 2);
             }
         }
 
-        private void resolveHeight(World world) {
+        public void resolveHeight(World world) {
             int initial = FFDOceanStructures.oceanFloorY(world,
                     templatePosition.getX(), templatePosition.getZ());
             int minimum = Integer.MAX_VALUE;

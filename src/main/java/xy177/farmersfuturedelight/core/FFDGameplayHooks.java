@@ -1,6 +1,9 @@
 package xy177.farmersfuturedelight.core;
 
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.WeakHashMap;
 import com.google.common.collect.MapMaker;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -15,6 +18,9 @@ import net.minecraft.entity.IJumpingMount;
 import net.minecraft.entity.MoverType;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.monster.EntityShulker;
+import net.minecraft.entity.monster.EntityHusk;
+import net.minecraft.entity.passive.AbstractHorse;
+import net.minecraft.entity.passive.EntityZombieHorse;
 import net.minecraft.entity.projectile.EntityShulkerBullet;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.entity.projectile.EntityFireball;
@@ -38,11 +44,15 @@ import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.pathfinding.PathNavigate;
+import net.minecraft.pathfinding.PathNavigateFlying;
+import net.minecraft.pathfinding.PathNavigateGround;
 import net.minecraft.pathfinding.PathNodeType;
 import net.minecraft.pathfinding.Path;
 import net.minecraft.pathfinding.PathPoint;
@@ -64,9 +74,12 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityBeacon;
 import net.minecraft.item.ItemStack;
+import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemWritableBook;
 import net.minecraft.item.ItemWrittenBook;
 import net.minecraft.nbt.NBTTagCompound;
@@ -86,18 +99,30 @@ import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.compat.FFDWingsCompat;
 import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
 import xy177.farmersfuturedelight.common.fluid.FFDFluidloggedApiAccess;
+import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDPotions;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.item.INetheriteItem;
+import xy177.farmersfuturedelight.common.item.ItemSpear;
+import xy177.farmersfuturedelight.common.entity.EntityCamelHusk;
+import xy177.farmersfuturedelight.common.entity.EntityParched;
+import xy177.farmersfuturedelight.common.entity.FFDZombieHorseBehavior;
 
 public final class FFDGameplayHooks {
+    public static boolean canPackIceSupportCaveSnow(World world, BlockPos pos) {
+        return world.getBlockState(pos.down()).getBlock() == Blocks.PACKED_ICE
+                && xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager.isBiome(world, pos,
+                        xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome.ICE_CAVES);
+    }
     private static final Logger LOGGER = LogManager.getLogger("FFD Gameplay Hooks");
     public static final String PLAYERS_SLEEPING_PERCENTAGE_RULE = "playersSleepingPercentage";
     private static final int DEFAULT_SLEEPING_PERCENTAGE = 100;
     private static final float MODERN_CLOUD_HEIGHT = 192.0F;
     private static final int LIGHTNING_ROD_RANGE = 128;
+    private static final Map<Chunk, Map<Integer, BlockPos>> SURFACE_LIGHTNING_RODS =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private static final String XP_MERGE_COUNT_TAG = "ffdExperienceOrbCount";
     private static final int MAX_BOOK_PAGES = 100;
     private static final int MAX_BOOK_PAGE_LENGTH = 1024;
@@ -113,9 +138,19 @@ public final class FFDGameplayHooks {
     private FFDGameplayHooks() {
     }
 
+    public static boolean canAttachQuarkHorseWhistleGoal(Entity entity) {
+        if (!(entity instanceof AbstractHorse)) return false;
+        PathNavigate navigator = ((AbstractHorse) entity).getNavigator();
+        return navigator instanceof PathNavigateGround || navigator instanceof PathNavigateFlying;
+    }
+
     public static boolean canControlMountJump(IJumpingMount mount, EntityPlayer rider) {
-        return (!(mount instanceof xy177.farmersfuturedelight.common.entity.EntityCamel)
-                || ((Entity) mount).getControllingPassenger() == rider) && mount.canJump();
+        return checkMountJumpRider(true, mount, rider) && mount.canJump();
+    }
+
+    public static boolean checkMountJumpRider(boolean canJump, IJumpingMount mount, EntityPlayer rider) {
+        return canJump && (!(mount instanceof xy177.farmersfuturedelight.common.entity.EntityCamel)
+                || ((Entity) mount).getControllingPassenger() == rider);
     }
 
     public static boolean isWritableBookEditValid(NBTTagCompound tag) {
@@ -126,7 +161,11 @@ public final class FFDGameplayHooks {
         return ItemWrittenBook.validBookTagContents(tag) && isBookPageContentValid(tag);
     }
 
-    private static boolean isBookPageContentValid(NBTTagCompound tag) {
+    public static boolean isBookPageContentValid(boolean original, NBTTagCompound tag) {
+        return original && isBookPageContentValid(tag);
+    }
+
+    public static boolean isBookPageContentValid(NBTTagCompound tag) {
         NBTTagList pages = tag.getTagList("pages", 8);
         if (pages.tagCount() > MAX_BOOK_PAGES) return false;
         for (int index = 0; index < pages.tagCount(); index++) {
@@ -203,7 +242,17 @@ public final class FFDGameplayHooks {
             return data;
         }
         group.delegate = data;
-        if (entity instanceof EntityAgeable && group.groupSize > 0
+        if (entity instanceof xy177.farmersfuturedelight.common.entity.EntityDrowned) {
+            ((xy177.farmersfuturedelight.common.entity.EntityDrowned) entity).trySpawnNautilusMount(false);
+        }
+        if (entity.getClass() == EntityHusk.class && !group.triedCamelHusk) {
+            group.triedCamelHusk = tryCamelHuskJockey((EntityHusk) entity);
+        }
+        if (entity.getClass() == EntityZombieHorse.class) {
+            FFDZombieHorseBehavior.spawnRider((EntityZombieHorse) entity);
+        } else if (entity instanceof EntityAgeable
+                && !(data instanceof xy177.farmersfuturedelight.common.entity.FFDWolfVariants)
+                && group.groupSize > 0
                 && entity.world.rand.nextFloat() < 0.05F) {
             ((EntityAgeable) entity).setGrowingAge(-24000);
         }
@@ -211,9 +260,37 @@ public final class FFDGameplayHooks {
         return group;
     }
 
+    public static boolean tryCamelHuskJockey(EntityHusk husk) {
+        if (!xy177.farmersfuturedelight.common.FFDConfig.isContentEnabled("camel_husk") || husk.isRiding()) return false;
+        World world = husk.world;
+        EntityCamelHusk mount = new EntityCamelHusk(world);
+        mount.setLocationAndAngles(husk.posX, husk.posY, husk.posZ, husk.rotationYaw, 0.0F);
+        if (!world.getCollisionBoxes(mount, mount.getEntityBoundingBox()).isEmpty()
+                || !world.checkNoEntityCollision(mount.getEntityBoundingBox())) return false;
+        if (world.rand.nextFloat() >= 0.1F) return true;
+        mount.onInitialSpawn(world.getDifficultyForLocation(husk.getPosition()), null);
+        EntityParched parched = FFDConfig.isContentEnabled("parched") ? new EntityParched(world) : null;
+        if (parched != null) {
+            parched.setLocationAndAngles(husk.posX, husk.posY, husk.posZ, husk.rotationYaw, 0.0F);
+            parched.onInitialSpawn(world.getDifficultyForLocation(husk.getPosition()), null);
+        }
+        if (!husk.startRiding(mount, true)) return true;
+        if (!world.spawnEntity(mount)) {
+            husk.dismountRidingEntity();
+            return true;
+        }
+        if (FFDConfig.isContentEnabled("iron_spear")) {
+            husk.setItemStackToSlot(EntityEquipmentSlot.MAINHAND,
+                    new ItemStack(FFDItems.SPEARS[ItemSpear.Tier.IRON.ordinal()]));
+        }
+        if (parched != null && parched.startRiding(mount) && !world.spawnEntity(parched)) parched.dismountRidingEntity();
+        return true;
+    }
+
     private static final class FFDSpawnGroupData implements IEntityLivingData {
         private IEntityLivingData delegate;
         private int groupSize;
+        private boolean triedCamelHusk;
 
         private FFDSpawnGroupData(IEntityLivingData delegate) {
             this.delegate = delegate;
@@ -304,7 +381,7 @@ public final class FFDGameplayHooks {
         projectile.getEntityData().setTag("ffdCanDestroy", canDestroy.copy());
     }
 
-    private static boolean canProjectileBreak(Entity projectile, Block block) {
+    public static boolean canProjectileBreak(Entity projectile, Block block) {
         NBTTagCompound data = projectile.getEntityData();
         if (!data.hasKey("ffdCanDestroy", 9)) {
             return false;
@@ -381,8 +458,11 @@ public final class FFDGameplayHooks {
     }
 
     public static boolean cannotBePickedUpByBoat(Entity entity) {
-        return entity instanceof net.minecraft.entity.passive.EntityWaterMob
-                || entity instanceof xy177.farmersfuturedelight.common.entity.EntityDolphin;
+        return cannotBePickedUpByBoat(entity instanceof net.minecraft.entity.passive.EntityWaterMob, entity);
+    }
+
+    public static boolean cannotBePickedUpByBoat(boolean original, Entity entity) {
+        return original || entity instanceof xy177.farmersfuturedelight.common.entity.EntityDolphin;
     }
 
     public static int biomeCreatureTypeSwitch(int[] switchTable, int ordinal) {
@@ -430,6 +510,10 @@ public final class FFDGameplayHooks {
             if (!world.isAirBlock(new BlockPos(pos.getX(), y, pos.getZ()))) return true;
         }
         return false;
+    }
+
+    public static boolean isSurfaceSlimeBiome(Biome biome) {
+        return biome == Biomes.SWAMPLAND || biome == FFDBiomes.MANGROVE_SWAMP;
     }
 
     public static SoundEvent playerSplashSound(SoundEvent original, EntityPlayer player) {
@@ -588,8 +672,25 @@ public final class FFDGameplayHooks {
         ItemStack record = ((BlockJukebox.TileEntityJukebox) tile).getRecord();
         if (record.isEmpty()) return original;
         if (record.getItem() == FFDItems.MUSIC_DISC_OTHERSIDE || record.getItem() == FFDItems.MUSIC_DISC_RELIC) return 14;
+        if (record.getItem() == xy177.farmersfuturedelight.common.registry.FFDSulfurContent.MUSIC_DISC_BOUNCE) return 8;
+        if (record.getItem() == FFDItems.MUSIC_DISC_FLURRY) return 7;
+        if (record.getItem() == FFDItems.MUSIC_DISC_LAVA_CHICKEN) return 9;
+        if (record.getItem() == FFDItems.MUSIC_DISC_TEARS) return 10;
+        if (record.getItem() == FFDItems.MUSIC_DISC_CREATOR) return 12;
+        if (record.getItem() == FFDItems.MUSIC_DISC_CREATOR_MUSIC_BOX) return 11;
+        if (record.getItem() == FFDItems.MUSIC_DISC_PRECIPICE) return 13;
         if (record.getItem() == FFDItems.MUSIC_DISC_5) return 15;
         return record.getItem() == FFDItems.MUSIC_DISC_PIGSTEP ? 13 : original;
+    }
+
+    public static final int BEACON_FINAL_BEAM_HEIGHT = 2048;
+
+    public static AxisAlignedBB getBeaconRenderBounds(TileEntityBeacon beacon) {
+        BlockPos pos = beacon.getPos();
+        World world = beacon.getWorld();
+        int top = world == null ? pos.getY() : Math.max(pos.getY(), world.getActualHeight());
+        return new AxisAlignedBB(pos.getX() - 4.0D, pos.getY(), pos.getZ() - 4.0D,
+                pos.getX() + 5.0D, top + (double) BEACON_FINAL_BEAM_HEIGHT, pos.getZ() + 5.0D);
     }
 
     public static boolean updateBeaconSounds(TileEntityBeacon beacon, boolean active,
@@ -642,7 +743,7 @@ public final class FFDGameplayHooks {
         }
     }
 
-    private static void modernSound(Block block, net.minecraft.block.SoundType sound) {
+    public static void modernSound(Block block, net.minecraft.block.SoundType sound) {
         ObfuscationReflectionHelper.setPrivateValue(Block.class, block, sound,
                 "blockSoundType", "field_149762_H");
     }
@@ -744,6 +845,15 @@ public final class FFDGameplayHooks {
         return WaterloggedBlockApi.isWaterlogged(world, pos)
                 ? WaterloggedBlockApi.restoreFluid(world, pos, state, 3)
                 : world.setBlockToAir(pos);
+    }
+
+    public static void updateWaterloggedTrapdoor(boolean changed, World world, BlockPos pos) {
+        if (!changed || world.isRemote || !WaterloggedBlockApi.isWaterlogged(world, pos)) {
+            return;
+        }
+        Block block = world.getBlockState(pos).getBlock();
+        WaterloggedBlockApi.onNeighborChanged(world, pos, block);
+        world.notifyNeighborsOfStateChange(pos, block, false);
     }
 
     public static void handleUniversalWaterloggedNeighborChanged(World world, BlockPos pos) {
@@ -939,7 +1049,7 @@ public final class FFDGameplayHooks {
                 : isContainedMaterial(state, world, pos, material) ? Boolean.TRUE : null;
     }
 
-    private static boolean isContainedMaterial(IBlockState state, World world, BlockPos pos,
+    public static boolean isContainedMaterial(IBlockState state, World world, BlockPos pos,
                                                Material material) {
         if (!WaterloggedBlockApi.isWaterlogged(world, pos)) {
             return false;
@@ -950,10 +1060,13 @@ public final class FFDGameplayHooks {
 
     public static boolean hasWaterBreathingOrConduit(EntityLivingBase entity, Potion potion) {
         return entity != null && (entity.isPotionActive(potion)
-                || potion == MobEffects.WATER_BREATHING
-                        && (FFDPotions.hasConduitPower(entity)
-                                || FFDConfig.isConfiguredEntity(FFDConfig.waterDrowningImmuneMobs,
-                                        entity)));
+                || potion == MobEffects.WATER_BREATHING && hasWaterBreathingEffect(false, entity));
+    }
+
+    public static boolean hasWaterBreathingEffect(boolean original, EntityLivingBase entity) {
+        return original || FFDPotions.hasConduitPower(entity)
+                || entity.isPotionActive(FFDPotions.BREATH_OF_THE_NAUTILUS)
+                || FFDConfig.isConfiguredEntity(FFDConfig.waterDrowningImmuneMobs, entity);
     }
 
     public static boolean isSubmergedForBreathing(EntityLivingBase entity, Material material) {
@@ -961,13 +1074,14 @@ public final class FFDGameplayHooks {
                 && (material != Material.WATER || !isInBubbleColumn(entity));
     }
 
-    private static boolean isInBubbleColumn(EntityLivingBase entity) {
+    public static boolean isInBubbleColumn(EntityLivingBase entity) {
         return entity.world.getBlockState(new BlockPos(entity.posX,
                 entity.posY + entity.getEyeHeight(), entity.posZ)).getBlock() == FFDBlocks.BUBBLE_COLUMN;
     }
 
     public static int recoverAirSupply(int original, EntityLivingBase entity) {
-        return entity instanceof EntityPlayer && (isSwimmingSystemEnabled() || isInBubbleColumn(entity))
+        return FFDConfig.gradualAirRecovery && entity instanceof EntityPlayer
+                && (isSwimmingSystemEnabled() || isInBubbleColumn(entity))
                 ? Math.min(original, entity.getAir() + 4) : original;
     }
 
@@ -988,9 +1102,13 @@ public final class FFDGameplayHooks {
     }
 
     public static Material blockReplacementMaterial(IBlockState state) {
+        return blockReplacementState(state).getMaterial();
+    }
+
+    public static IBlockState blockReplacementState(IBlockState state) {
         IBlockState dry = WaterloggedBlockApi.isWaterlogged(state)
                 ? WaterloggedBlockApi.withWaterlogged(state, false) : null;
-        return dry == null ? state.getMaterial() : dry.getMaterial();
+        return dry == null ? state : dry;
     }
 
     public static boolean canReplaceFluidloggedBlock(boolean allowed, World world, BlockPos pos) {
@@ -1089,6 +1207,10 @@ public final class FFDGameplayHooks {
         return shouldSinkInWater(entity) ? 0.005D : original;
     }
 
+    public static boolean canLavaIgniteBlock(boolean canBurn, World world, BlockPos pos) {
+        return canBurn && !FFDItems.isNonFlammableNetherWood(world.getBlockState(pos).getBlock());
+    }
+
     public static void applyLavaCurrent(Entity entity) {
         if (!entity.isPushedByWater()) return;
         World world = entity.world;
@@ -1135,7 +1257,7 @@ public final class FFDGameplayHooks {
         entity.motionZ += impulse.z;
     }
 
-    private static IBlockState lavaCurrentState(World world, BlockPos pos) {
+    public static IBlockState lavaCurrentState(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         if (state.getMaterial() == Material.LAVA || state.getMaterial() == Material.WATER
                 || state.getMaterial() == Material.AIR) return state;
@@ -1145,7 +1267,7 @@ public final class FFDGameplayHooks {
         return external != null && external.getMaterial() == Material.LAVA ? external : state;
     }
 
-    private static Vec3d lavaCurrentFlow(World world, BlockPos pos, IBlockState state, Entity entity) {
+    public static Vec3d lavaCurrentFlow(World world, BlockPos pos, IBlockState state, Entity entity) {
         if (world.getBlockState(pos).getBlock() instanceof BlockLiquid
                 || state.equals(FFDFluidloggedApiAccess.getState(world, pos))) {
             return state.getBlock().modifyAcceleration(world, pos, entity, Vec3d.ZERO);
@@ -1203,7 +1325,7 @@ public final class FFDGameplayHooks {
         return true;
     }
 
-    private static boolean isItemSubmerged(EntityItem item, Material material) {
+    public static boolean isItemSubmerged(EntityItem item, Material material) {
         double y = item.getEntityBoundingBox().minY + (double) 0.1F;
         BlockPos pos = new BlockPos(item.posX, y, item.posZ);
         IBlockState state = item.world.getBlockState(pos);
@@ -1222,7 +1344,7 @@ public final class FFDGameplayHooks {
         return item.world.isMaterialInBB(slice, material);
     }
 
-    private static void applyItemFluidMovement(EntityItem item, double drag) {
+    public static void applyItemFluidMovement(EntityItem item, double drag) {
         if (item.motionY < (double) 0.06F) {
             item.motionY += (double) 0.0005F;
         }
@@ -1353,8 +1475,11 @@ public final class FFDGameplayHooks {
     }
 
     public static boolean shouldUseElytraPose(EntityLivingBase entity) {
-        return entity.isElytraFlying()
-                && (!(entity instanceof EntityPlayer) || !isSwimming((EntityPlayer) entity));
+        return shouldUseElytraPose(entity.isElytraFlying(), entity);
+    }
+
+    public static boolean shouldUseElytraPose(boolean flying, EntityLivingBase entity) {
+        return flying && (!(entity instanceof EntityPlayer) || !isSwimming((EntityPlayer) entity));
     }
 
     public static float crouchingHeight(float original) {
@@ -1388,7 +1513,7 @@ public final class FFDGameplayHooks {
                 && isSwimmingSystemEnabled() ? entity.height == 1.5F : sneaking;
     }
 
-    private static boolean canPlayerFitAtHeight(EntityPlayer player, double height) {
+    public static boolean canPlayerFitAtHeight(EntityPlayer player, double height) {
         AxisAlignedBB bounds = player.getEntityBoundingBox();
         AxisAlignedBB candidate = new AxisAlignedBB(bounds.minX, bounds.minY, bounds.minZ,
                 bounds.maxX, bounds.minY + height, bounds.maxZ).shrink(1.0E-7D);
@@ -1462,20 +1587,24 @@ public final class FFDGameplayHooks {
         return true;
     }
 
-    private static void setSwimming(EntityPlayer player, boolean swimming) {
+    public static void setSwimming(EntityPlayer player, boolean swimming) {
+        setEntityFlag(player, 16, swimming);
+    }
+
+    static void setEntityFlag(Entity entity, int mask, boolean enabled) {
         DataParameter<Byte> flags = entityFlags();
         if (flags == null) {
             return;
         }
-        byte value = player.getDataManager().get(flags).byteValue();
-        byte updated = swimming ? (byte) (value | 16) : (byte) (value & ~16);
+        byte value = entity.getDataManager().get(flags).byteValue();
+        byte updated = (byte) (enabled ? value | mask : value & ~mask);
         if (value != updated) {
-            player.getDataManager().set(flags, Byte.valueOf(updated));
+            entity.getDataManager().set(flags, Byte.valueOf(updated));
         }
     }
 
     @SuppressWarnings("unchecked")
-    private static DataParameter<Byte> entityFlags() {
+    public static DataParameter<Byte> entityFlags() {
         if (entityFlagsResolved) {
             return entityFlags;
         }
@@ -1495,6 +1624,7 @@ public final class FFDGameplayHooks {
 
     public static double powderSnowHorizontalMovementMultiplier(Entity entity, MoverType type) {
         if (entity == null || type == MoverType.PISTON || entity.world == null
+                || entity instanceof xy177.farmersfuturedelight.common.entity.EntityFrostbite
                 || !FFDItems.isPowderSnowEnabled()) {
             return 1.0D;
         }
@@ -1535,7 +1665,8 @@ public final class FFDGameplayHooks {
 
     public static void spawnPistonDestroyParticles(World world, BlockPos pos, IBlockState state) {
         if (!FFDConfig.pistonBreakParticles || world == null || !world.isRemote
-                || pos == null || state == null || state.getBlock() == Blocks.FIRE) {
+                || pos == null || state == null
+                || state.getBlock() == Blocks.FIRE || state.getBlock() == FFDBlocks.SOUL_FIRE) {
             return;
         }
         world.playEvent(2001, pos, Block.getStateId(state));
@@ -1570,7 +1701,7 @@ public final class FFDGameplayHooks {
         shulker.world.spawnEntity(copy);
     }
 
-    private static void copyShulkerColor(EntityShulker source, EntityShulker target) {
+    public static void copyShulkerColor(EntityShulker source, EntityShulker target) {
         NBTTagCompound sourceData = new NBTTagCompound();
         NBTTagCompound targetData = new NBTTagCompound();
         source.writeEntityToNBT(sourceData);
@@ -1579,7 +1710,7 @@ public final class FFDGameplayHooks {
         target.readEntityFromNBT(targetData);
     }
 
-    private static boolean tryShulkerTeleport(EntityShulker shulker) {
+    public static boolean tryShulkerTeleport(EntityShulker shulker) {
         if (shulkerTeleportMethod == null) {
             String[] names = {"tryTeleportToNewPosition", "func_184689_o"};
             for (String name : names) {
@@ -1621,56 +1752,84 @@ public final class FFDGameplayHooks {
     }
 
     public static void finishExperienceOrbPickup(EntityXPOrb orb) {
-        if (orb == null) {
-            return;
-        }
-        int count = getExperienceOrbCount(orb);
-        if (count > 1) {
-            setExperienceOrbCount(orb, count - 1);
-        } else {
-            orb.setDead();
-        }
+        if (orb != null && !retainExperienceOrb(orb)) orb.setDead();
     }
 
-    private static int getExperienceOrbCount(EntityXPOrb orb) {
+    public static boolean retainExperienceOrb(EntityXPOrb orb) {
+        int count = getExperienceOrbCount(orb);
+        if (count <= 1) return false;
+        setExperienceOrbCount(orb, count - 1);
+        return true;
+    }
+
+    public static int getExperienceOrbCount(EntityXPOrb orb) {
         int count = orb.getEntityData().getInteger(XP_MERGE_COUNT_TAG);
         return count > 0 ? count : 1;
     }
 
-    private static void setExperienceOrbCount(EntityXPOrb orb, int count) {
+    public static void setExperienceOrbCount(EntityXPOrb orb, int count) {
         orb.getEntityData().setInteger(XP_MERGE_COUNT_TAG, Math.max(1, count));
     }
 
-    private static BlockPos findClosestLightningRod(WorldServer world, BlockPos center) {
-        if (!FFDItems.isCopperEnabled()) {
-            return null;
-        }
+    public static BlockPos findClosestLightningRod(WorldServer world, BlockPos center) {
+        if (!FFDItems.isCopperEnabled()) return null;
 
         BlockPos closest = null;
-        double closestDistance = Double.MAX_VALUE;
-        int minX = center.getX() - LIGHTNING_ROD_RANGE;
-        int maxX = center.getX() + LIGHTNING_ROD_RANGE;
-        int minZ = center.getZ() - LIGHTNING_ROD_RANGE;
-        int maxZ = center.getZ() + LIGHTNING_ROD_RANGE;
-        BlockPos.MutableBlockPos column = new BlockPos.MutableBlockPos();
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                column.setPos(x, center.getY(), z);
-                if (!world.isBlockLoaded(column, false)) {
-                    continue;
-                }
-                BlockPos candidate = world.getHeight(column).down();
-                if (!(world.getBlockState(candidate).getBlock() instanceof BlockLightningRod)) {
-                    continue;
-                }
-                double distance = candidate.distanceSq(center);
-                if (distance <= (double) LIGHTNING_ROD_RANGE * LIGHTNING_ROD_RANGE
-                        && distance < closestDistance) {
-                    closestDistance = distance;
-                    closest = candidate;
+        double closestDistance = Double.POSITIVE_INFINITY;
+        int minChunkX = (center.getX() - LIGHTNING_ROD_RANGE) >> 4;
+        int maxChunkX = (center.getX() + LIGHTNING_ROD_RANGE) >> 4;
+        int minChunkZ = (center.getZ() - LIGHTNING_ROD_RANGE) >> 4;
+        int maxChunkZ = (center.getZ() + LIGHTNING_ROD_RANGE) >> 4;
+        for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+                Chunk chunk = world.getChunkProvider().getLoadedChunk(chunkX, chunkZ);
+                if (chunk == null || chunk.isEmpty()) continue;
+                Map<Integer, BlockPos> rods = SURFACE_LIGHTNING_RODS.computeIfAbsent(
+                        chunk, FFDGameplayHooks::indexSurfaceLightningRods);
+                for (BlockPos rod : rods.values()) {
+                    double distance = rod.distanceSq(center);
+                    if (distance > LIGHTNING_ROD_RANGE * LIGHTNING_ROD_RANGE || !world.isValid(rod)) continue;
+                    if (distance < closestDistance || distance == closestDistance
+                            && (rod.getX() < closest.getX()
+                            || rod.getX() == closest.getX() && rod.getZ() < closest.getZ())) {
+                        closestDistance = distance;
+                        closest = rod;
+                    }
                 }
             }
         }
         return closest;
+    }
+
+    public static Map<Integer, BlockPos> indexSurfaceLightningRods(Chunk chunk) {
+        Map<Integer, BlockPos> rods = new HashMap<>();
+        BlockPos.MutableBlockPos column = new BlockPos.MutableBlockPos();
+        for (int localX = 0; localX < 16; localX++) {
+            for (int localZ = 0; localZ < 16; localZ++) {
+                updateSurfaceLightningRod(chunk, rods, localX, localZ, column);
+            }
+        }
+        return rods;
+    }
+
+    public static void onLightningRodColumnChanged(IBlockState previous, Chunk chunk, BlockPos pos) {
+        if (previous == null || chunk.getWorld().isRemote) return;
+        Map<Integer, BlockPos> rods = SURFACE_LIGHTNING_RODS.get(chunk);
+        if (rods != null) {
+            updateSurfaceLightningRod(chunk, rods, pos.getX() & 15, pos.getZ() & 15,
+                    new BlockPos.MutableBlockPos());
+        }
+    }
+
+    public static void updateSurfaceLightningRod(Chunk chunk, Map<Integer, BlockPos> rods,
+                                                    int localX, int localZ, BlockPos.MutableBlockPos column) {
+        int key = localX * 16 + localZ;
+        column.setPos((chunk.x << 4) + localX, 0, (chunk.z << 4) + localZ);
+        column.setY(chunk.getPrecipitationHeight(column).getY() - 1);
+        if (chunk.getBlockState(column).getBlock() instanceof BlockLightningRod) {
+            rods.put(key, column.toImmutable());
+        } else {
+            rods.remove(key);
+        }
     }
 }

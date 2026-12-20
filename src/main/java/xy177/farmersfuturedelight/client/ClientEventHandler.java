@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 import net.minecraft.client.renderer.block.model.IBakedModel;
@@ -14,6 +15,7 @@ import net.minecraft.client.renderer.color.BlockColors;
 import net.minecraft.client.renderer.color.IBlockColor;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.audio.SoundManager;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiChat;
@@ -33,6 +35,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntityHorse;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumHandSide;
@@ -87,6 +90,7 @@ import xy177.farmersfuturedelight.client.model.TridentBakedModel;
 import xy177.farmersfuturedelight.client.model.SignParticleBakedModel;
 import xy177.farmersfuturedelight.client.render.LayerLeatherHorseArmor;
 import xy177.farmersfuturedelight.client.render.LayerIronGolemCracks;
+import xy177.farmersfuturedelight.client.render.LayerWolfArmor;
 import xy177.farmersfuturedelight.client.model.CustomRawOreModelLoader;
 import xy177.farmersfuturedelight.client.model.CustomDeepslateOreModelLoader;
 import xy177.farmersfuturedelight.client.model.CustomStrippedWoodModelLoader;
@@ -103,6 +107,7 @@ import xy177.farmersfuturedelight.common.entity.EntityChestBoat;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.common.item.ItemBrush;
 import xy177.farmersfuturedelight.common.item.ItemCrossbow;
+import xy177.farmersfuturedelight.common.item.ItemSpear;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDCustomRawOres;
 import xy177.farmersfuturedelight.common.registry.FFDCustomDeepslateOres;
@@ -118,6 +123,17 @@ import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class ClientEventHandler {
+    public static boolean spearJab() {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        EntityPlayerSP player = minecraft.player;
+        if (player == null || player.isSpectator() || !(player.getHeldItemMainhand().getItem() instanceof ItemSpear)) return false;
+        if (!player.isHandActive() && !player.isRowingBoat() && player.getCooledAttackStrength(0.5F) >= 1.0F) {
+            FFDNetwork.requestSpearJab();
+            SpearClientEffects.startJabCooldown(player);
+            player.swingArm(EnumHand.MAIN_HAND);
+        }
+        return true;
+    }
     private static final int MANGROVE_LEAF_ITEM_COLOR = 0x92C648;
     private static final ResourceLocation CAMEL_JUMP_BACKGROUND = new ResourceLocation(FarmerFutureDelight.MODID,
             "textures/gui/sprites/hud/jump_bar_background.png");
@@ -138,6 +154,8 @@ public final class ClientEventHandler {
     private static final Map<RenderLivingBase<?>, Boolean> HORSE_ARMOR_RENDERERS =
             new WeakHashMap<>();
     private static final Map<RenderLivingBase<?>, Boolean> IRON_GOLEM_CRACK_RENDERERS =
+            new WeakHashMap<>();
+    private static final Map<RenderLivingBase<?>, Boolean> WOLF_ARMOR_RENDERERS =
             new WeakHashMap<>();
     private static final Map<RenderLivingBase<?>, Boolean> ILLAGER_HEAD_RENDERERS =
             new WeakHashMap<>();
@@ -300,16 +318,27 @@ public final class ClientEventHandler {
 
     @SubscribeEvent
     public static void stitchParticles(TextureStitchEvent.Pre event) {
+        event.getMap().setTextureEntry(new xy177.farmersfuturedelight.client.model.GrayKeySprite(
+                id("item/iron_nautilus_armor"), event.getMap()));
+        event.getMap().setTextureEntry(new xy177.farmersfuturedelight.client.model.GrayKeySprite(
+                id("particle/glow"), event.getMap()));
+        xy177.farmersfuturedelight.client.particle.ParticleWindGust.stitchSprites(event.getMap());
+        xy177.farmersfuturedelight.client.particle.ParticleCopperInteraction.stitchSprites(event.getMap());
+        xy177.farmersfuturedelight.client.particle.ParticleTrialEffect.stitchSprites(event.getMap());
+        xy177.farmersfuturedelight.client.particle.ParticleSulfur.stitchSprites(event.getMap());
         xy177.farmersfuturedelight.client.particle.ParticleVibration.stitchSprites(event.getMap());
         xy177.farmersfuturedelight.client.particle.ParticleSculk.stitchSprites(event.getMap());
         event.getMap().registerSprite(id("block/powder_snow"));
-        event.getMap().registerSprite(id("particle/glow"));
         event.getMap().registerSprite(id("particle/soul_fire_flame"));
+        event.getMap().registerSprite(id("particle/copper_fire_flame"));
         for(int frame=0;frame<11;frame++)event.getMap().registerSprite(id("particle/soul_"+frame));
         event.getMap().registerSprite(id("particle/drip_hang"));
         event.getMap().registerSprite(id("particle/drip_fall"));
         event.getMap().registerSprite(id("particle/age_lock_glint"));
+        event.getMap().registerSprite(id("particle/firefly"));
+        event.getMap().registerSprite(id("particle/pale_trail"));
         xy177.farmersfuturedelight.client.particle.ParticleCherryLeaf.stitchSprites(event.getMap());
+        xy177.farmersfuturedelight.client.particle.ParticleTintedLeaf.stitchSprites(event.getMap());
         event.getMap().registerSprite(id("particle/glint"));
         event.getMap().registerSprite(id("particle/drip_land"));
         event.getMap().registerSprite(id("particle/bubble"));
@@ -334,18 +363,29 @@ public final class ClientEventHandler {
         for (net.minecraft.block.Block block : WaterloggedBlockApi.renderedBlocks()) {
             waterloggedModels.addAll(mapper.getVariants(block).values());
         }
+        Set<ResourceLocation> waterloggedModelNames = WaterloggedBlockApi.renderedModelNames();
         for (ModelResourceLocation location : new ArrayList<>(event.getModelRegistry().getKeys())) {
             if ("inventory".equals(location.getVariant())) {
                 continue;
             }
-            if (!WaterloggedBlockApi.isRenderedModel(location)
-                    && !waterloggedModels.contains(location)) {
+            if (!waterloggedModels.contains(location)
+                    && !waterloggedModelNames.contains(new ResourceLocation(
+                            location.getResourceDomain(), location.getResourcePath()))) {
                 continue;
             }
             IBakedModel model = event.getModelRegistry().getObject(location);
             if (model != null && !(model instanceof WaterloggedPlantBakedModel)) {
                 event.getModelRegistry().putObject(location, new WaterloggedPlantBakedModel(model));
             }
+        }
+        for (Item spear : FFDItems.SPEARS) {
+            ResourceLocation id = spear.getRegistryName();
+            ModelResourceLocation icon = new ModelResourceLocation(id, "inventory");
+            ModelResourceLocation held = new ModelResourceLocation(
+                    new ResourceLocation(id.getResourceDomain(), id.getResourcePath() + "_in_hand"), "inventory");
+            IBakedModel flat = event.getModelRegistry().getObject(icon);
+            IBakedModel hand = event.getModelRegistry().getObject(held);
+            if (flat != null && hand != null) event.getModelRegistry().putObject(icon, new SpyglassBakedModel(flat, hand));
         }
         if (FFDItems.isItemRegistered(FFDItems.SPYGLASS)) {
             ModelResourceLocation flatLocation = new ModelResourceLocation(
@@ -399,7 +439,7 @@ public final class ClientEventHandler {
         }
     }
 
-    private static void bakeGlowFrameModel(ModelBakeEvent event, String sourceModel,
+    public static void bakeGlowFrameModel(ModelBakeEvent event, String sourceModel,
                                             String targetModel, String variant) {
         IModel model = ModelLoaderRegistry.getModelOrMissing(id("block/" + sourceModel));
         IBakedModel baked = model.bake(model.getDefaultState(), DefaultVertexFormats.BLOCK,
@@ -410,10 +450,11 @@ public final class ClientEventHandler {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void registerWaterColors(ColorHandlerEvent.Block event) {
+        SpringPlantModels.registerColors(event.getBlockColors());
         ModernWaterRendering.registerWaterBlockColors(event);
         if (FFDItems.isBlockRegistered(FFDBlocks.MANGROVE_LEAVES)) {
             event.getBlockColors().registerBlockColorHandler((state, world, pos, tintIndex) -> {
-                if (tintIndex != 0) return 0xFFFFFF;
+                if (tintIndex != 0 && tintIndex != 1) return 0xFFFFFF;
                 return world == null || pos == null ? MANGROVE_LEAF_ITEM_COLOR
                         : BiomeColorHelper.getFoliageColorAtPos(world, pos);
             }, FFDBlocks.MANGROVE_LEAVES);
@@ -470,6 +511,10 @@ public final class ClientEventHandler {
 
     @SubscribeEvent
     public static void registerCustomRawOreItemColors(ColorHandlerEvent.Item event) {
+        event.getItemColors().registerItemColorHandler((stack, tintIndex) -> tintIndex == 1
+                ? xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor.getColor(stack) : -1, FFDItems.WOLF_ARMOR);
+        event.getItemColors().registerItemColorHandler((stack, tintIndex) ->
+                tintIndex == 0 ? net.minecraft.world.ColorizerGrass.getGrassColor(0.5D, 1.0D) : -1, FFDItems.BUSH);
         if (FFDItems.isItemRegistered(FFDItems.MANGROVE_LEAVES)) {
             event.getItemColors().registerItemColorHandler((stack, tintIndex) ->
                     tintIndex == 0 ? MANGROVE_LEAF_ITEM_COLOR : 0xFFFFFF, FFDItems.MANGROVE_LEAVES);
@@ -530,7 +575,7 @@ public final class ClientEventHandler {
         }
     }
 
-    private static void registerWaterColor(ColorHandlerEvent.Block event,
+    public static void registerWaterColor(ColorHandlerEvent.Block event,
                                            net.minecraft.block.Block... candidates) {
         ArrayList<net.minecraft.block.Block> registered = new ArrayList<>();
         for (net.minecraft.block.Block block : candidates) {
@@ -802,7 +847,7 @@ public final class ClientEventHandler {
         }
     }
 
-    private static void applyRiptideTransform(EnumHandSide side, float equipProgress) {
+    public static void applyRiptideTransform(EnumHandSide side, float equipProgress) {
         int direction = side == EnumHandSide.RIGHT ? 1 : -1;
         GlStateManager.translate(direction * 0.56F, -0.52F + equipProgress * -0.6F, -0.72F);
         GlStateManager.translate(direction * -0.4F, 0.8F, 0.3F);
@@ -857,11 +902,11 @@ public final class ClientEventHandler {
         drawSpyglassScope(null);
     }
 
-    private static boolean useLiveSpyglassOverlay() {
+    public static boolean useLiveSpyglassOverlay() {
         return FFDCoreCompat.isGnetumSpyglassHookInstalled() && Loader.isModLoaded("gnetum");
     }
 
-    private static void drawSpyglassScope(ScaledResolution resolution) {
+    public static void drawSpyglassScope(ScaledResolution resolution) {
         if (!isUsingSpyglass() || Minecraft.getMinecraft().gameSettings.thirdPersonView != 0) {
             scopeScale = 0.5F;
             return;
@@ -953,7 +998,7 @@ public final class ClientEventHandler {
         }
     }
 
-    private static void bindFrozenHeartTexture(RenderGameOverlayEvent.Pre event) {
+    public static void bindFrozenHeartTexture(RenderGameOverlayEvent.Pre event) {
         Minecraft minecraft = Minecraft.getMinecraft();
         if (event.getType() == RenderGameOverlayEvent.ElementType.HEALTH
                 && minecraft.player != null
@@ -1005,6 +1050,15 @@ public final class ClientEventHandler {
         RenderLivingBase<?> renderer = event.getRenderer();
         renderer.addLayer(new LayerIronGolemCracks(renderer));
         IRON_GOLEM_CRACK_RENDERERS.put(renderer, Boolean.TRUE);
+    }
+
+    @SubscribeEvent
+    public static void addWolfArmorLayer(RenderLivingEvent.Pre<?> event) {
+        if (event.getEntity().getClass() != net.minecraft.entity.passive.EntityWolf.class
+                || !(event.getRenderer().getMainModel() instanceof xy177.farmersfuturedelight.client.model.ModelModernAdultWolf)
+                || WOLF_ARMOR_RENDERERS.containsKey(event.getRenderer())) return;
+        event.getRenderer().addLayer(new LayerWolfArmor());
+        WOLF_ARMOR_RENDERERS.put(event.getRenderer(), Boolean.TRUE);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -1095,7 +1149,7 @@ public final class ClientEventHandler {
         GlStateManager.setFogEnd(spectator ? event.getFarPlaneDistance() * 0.5F : 2.0F);
     }
 
-    private static boolean isUsingSpyglass() {
+    public static boolean isUsingSpyglass() {
         Minecraft minecraft = Minecraft.getMinecraft();
         if (minecraft.player == null || !minecraft.player.isHandActive()) {
             return false;
@@ -1104,7 +1158,7 @@ public final class ClientEventHandler {
         return !active.isEmpty() && active.getItem() == FFDItems.SPYGLASS;
     }
 
-    private static int findBiomeLine(java.util.List<String> lines) {
+    public static int findBiomeLine(java.util.List<String> lines) {
         for (int index = 0; index < lines.size(); index++) {
             String line = lines.get(index);
             if (line != null && line.startsWith("Biome: ")) {
@@ -1114,7 +1168,7 @@ public final class ClientEventHandler {
         return -1;
     }
 
-    private static int waterColor(net.minecraft.block.state.IBlockState state, IBlockAccess world,
+    public static int waterColor(net.minecraft.block.state.IBlockState state, IBlockAccess world,
                                   BlockPos pos, int tintIndex) {
         if (tintIndex != WaterloggedPlantBakedModel.FLUID_TINT_INDEX
                 || world == null || pos == null) {
@@ -1130,7 +1184,7 @@ public final class ClientEventHandler {
         return ModernWaterRendering.getWaterColor(world, pos);
     }
 
-    private static ResourceLocation id(String path) {
+    public static ResourceLocation id(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID, path);
     }
 }

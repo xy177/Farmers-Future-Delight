@@ -10,22 +10,37 @@ import net.minecraft.world.World;
 public final class ParticleSoulFlame extends Particle {
     private final float flameScale;
 
-    private ParticleSoulFlame(World world, double x, double y, double z) {
-        super(world, x, y, z, 0.0D, 0.0D, 0.0D);
-        motionX *= 0.01D;
-        motionY *= 0.01D;
-        motionZ *= 0.01D;
+    private ParticleSoulFlame(World world, double x, double y, double z, String texture) {
+        this(world, x, y, z, 0, 0, 0, 1, texture);
+    }
+
+    private ParticleSoulFlame(World world, double x, double y, double z,
+                              double dx, double dy, double dz, float scale, String texture) {
+        super(world, x, y, z, dx, dy, dz);
+        motionX = motionX * 0.01F + dx;
+        motionY = motionY * 0.01F + dy;
+        motionZ = motionZ * 0.01F + dz;
         posX += (rand.nextFloat() - rand.nextFloat()) * 0.05F;
         posY += (rand.nextFloat() - rand.nextFloat()) * 0.05F;
         posZ += (rand.nextFloat() - rand.nextFloat()) * 0.05F;
-        flameScale = particleScale;
+        flameScale = particleScale * scale;
         particleMaxAge = (int) (8.0D / (rand.nextDouble() * 0.8D + 0.2D)) + 4;
         setParticleTexture(Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(
-                "farmers_future_delight:particle/soul_fire_flame"));
+                "farmers_future_delight:particle/" + texture));
     }
 
     public static ParticleSoulFlame create(World world, double x, double y, double z) {
-        return new ParticleSoulFlame(world, x, y, z);
+        return new ParticleSoulFlame(world, x, y, z, "soul_fire_flame");
+    }
+
+    public static ParticleSoulFlame createCopper(World world, double x, double y, double z) {
+        return new ParticleSoulFlame(world, x, y, z, "copper_fire_flame");
+    }
+
+    static ParticleSoulFlame createTrial(World world, double x, double y, double z,
+                                        double dx, double dy, double dz, boolean ominous, boolean small) {
+        return new ParticleSoulFlame(world, x, y, z, dx, dy, dz, small ? 0.5F : 1,
+                ominous ? "soul_fire_flame" : "flame");
     }
 
     @Override

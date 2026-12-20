@@ -1,0 +1,35 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:dried_ghast" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ghast_tear": {
+      "conditions": {
+        "items": [
+          {
+            "item": "minecraft:ghast_tear"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "farmers_future_delight:dried_ghast"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ghast_tear"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "farmers_future_delight:dried_ghast"
+    ]
+  }
+}

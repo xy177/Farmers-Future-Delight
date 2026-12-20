@@ -47,7 +47,7 @@ public final class ModelWarden extends ModelBase {
         parts.render(scale);
     }
 
-    private void pose(EntityWarden warden, float swing, float amount, float age, float yaw, float pitch) {
+    public void pose(EntityWarden warden, float swing, float amount, float age, float yaw, float pitch) {
         parts.reset();
         float phase = swing * 0.8662F;
         float walkWeight = Math.min(0.5F, amount * 3.0F);

@@ -50,7 +50,7 @@ public final class ModernGenerationSettings {
         return new ModernGenerationSettings(workers, lookahead, capacity);
     }
 
-    private static JsonObject parseOptions(String options) {
+    public static JsonObject parseOptions(String options) {
         if (options == null || options.trim().isEmpty()) return null;
         try {
             JsonElement parsed = new JsonParser().parse(options);
@@ -61,7 +61,7 @@ public final class ModernGenerationSettings {
         }
     }
 
-    private static int integer(JsonObject json, String key, int fallback, int minimum, int maximum) {
+    public static int integer(JsonObject json, String key, int fallback, int minimum, int maximum) {
         if (!json.has(key)) return fallback;
         JsonElement element = json.get(key);
         if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {

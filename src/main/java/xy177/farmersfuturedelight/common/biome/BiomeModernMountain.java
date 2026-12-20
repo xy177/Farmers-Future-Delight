@@ -22,7 +22,7 @@ public final class BiomeModernMountain extends Biome implements ModernWaterBiome
         configureCreatureSpawns(spawnProfile);
     }
 
-    private static BiomeProperties properties(String name, float temperature,
+    public static BiomeProperties properties(String name, float temperature,
                                               float rainfall, int waterColor,
                                               boolean snow) {
         BiomeProperties properties = new BiomeProperties(name)
@@ -43,7 +43,7 @@ public final class BiomeModernMountain extends Biome implements ModernWaterBiome
         return 0x050533;
     }
 
-    private void configureCreatureSpawns(SpawnProfile profile) {
+    public void configureCreatureSpawns(SpawnProfile profile) {
         spawnableCreatureList.clear();
         switch (profile) {
             case MEADOW:

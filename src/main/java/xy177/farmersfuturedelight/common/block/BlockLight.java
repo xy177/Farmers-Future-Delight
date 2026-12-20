@@ -148,7 +148,7 @@ public class BlockLight extends Block {
         return true;
     }
 
-    private static boolean canUseGameMasterBlocks(EntityPlayer player) {
+    public static boolean canUseGameMasterBlocks(EntityPlayer player) {
         return player.capabilities.isCreativeMode && player.canUseCommand(2, "");
     }
 

@@ -1,0 +1,27 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:wolf_armor" }
+  ],
+  "parent": "minecraft:husbandry/tame_an_animal",
+  "criteria": {
+    "repair_wolf_armor": {
+      "trigger": "farmers_future_delight:repair_wolf_armor"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.husbandry.repair_wolf_armor.description"
+    },
+    "icon": {
+      "item": "farmers_future_delight:wolf_armor"
+    },
+    "title": {
+      "translate": "advancements.husbandry.repair_wolf_armor.title"
+    }
+  },
+  "requirements": [
+    [
+      "repair_wolf_armor"
+    ]
+  ]
+}

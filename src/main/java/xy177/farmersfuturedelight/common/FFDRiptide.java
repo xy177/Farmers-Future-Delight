@@ -106,7 +106,7 @@ public final class FFDRiptide {
         }
     }
 
-    private static boolean attackFirstTarget(EntityPlayer player, AxisAlignedBB area) {
+    public static boolean attackFirstTarget(EntityPlayer player, AxisAlignedBB area) {
         List<Entity> entities = player.world.getEntitiesWithinAABBExcludingEntity(player, area);
         for (Entity entity : entities) {
             if (!(entity instanceof EntityLivingBase) || !entity.canBeCollidedWith()
@@ -131,7 +131,7 @@ public final class FFDRiptide {
         return false;
     }
 
-    private static void setTicks(EntityPlayer player, int ticks) {
+    public static void setTicks(EntityPlayer player, int ticks) {
         NBTTagCompound data = player.getEntityData();
         if (ticks > 0) {
             data.setInteger(TICKS_TAG, ticks);

@@ -14,12 +14,12 @@ public final class FFDStructureBanners {
     private FFDStructureBanners() {
     }
 
-    private static NBTTagCompound components(ItemStack stack) {
+    public static NBTTagCompound components(ItemStack stack) {
         NBTTagCompound block = stack.getSubCompound("BlockEntityTag");
         return block == null ? new NBTTagCompound() : block.getCompoundTag("ForgeData").getCompoundTag(COMPONENTS);
     }
 
-    private static boolean ominous(NBTTagCompound components) {
+    public static boolean ominous(NBTTagCompound components) {
         return "block.minecraft.ominous_banner".equals(
                 components.getCompoundTag("minecraft:item_name").getString("translate"));
     }

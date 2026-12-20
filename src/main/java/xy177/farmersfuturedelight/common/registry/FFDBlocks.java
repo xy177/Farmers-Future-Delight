@@ -16,9 +16,20 @@ import xy177.farmersfuturedelight.common.block.BlockSculkVein;
 import xy177.farmersfuturedelight.common.block.BlockSuspiciousSediment;
 import xy177.farmersfuturedelight.common.block.BlockCherryLeaves;
 import xy177.farmersfuturedelight.common.block.BlockCherrySapling;
+import xy177.farmersfuturedelight.common.block.BlockEyeblossom;
+import xy177.farmersfuturedelight.common.block.BlockPaleHangingMoss;
+import xy177.farmersfuturedelight.common.block.BlockPaleMoss;
+import xy177.farmersfuturedelight.common.block.BlockPaleMossCarpet;
+import xy177.farmersfuturedelight.common.block.BlockPaleOakLeaves;
+import xy177.farmersfuturedelight.common.block.BlockPoplarLeaves;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenPoplar;
+import xy177.farmersfuturedelight.common.block.BlockPaleOakSapling;
 import xy177.farmersfuturedelight.common.block.BlockMangroveLeaves;
 import xy177.farmersfuturedelight.common.block.BlockMangrovePropagule;
 import xy177.farmersfuturedelight.common.block.BlockMangroveRoots;
+import xy177.farmersfuturedelight.common.block.BlockFlowerBed;
+import xy177.farmersfuturedelight.common.block.BlockLeafLitter;
+import xy177.farmersfuturedelight.common.block.BlockSpringVegetation;
 import xy177.farmersfuturedelight.common.block.BlockPinkPetals;
 import xy177.farmersfuturedelight.common.block.BlockSurfaceLog;
 import xy177.farmersfuturedelight.common.block.BlockSurfacePlanks;
@@ -28,15 +39,19 @@ import xy177.farmersfuturedelight.common.block.BlockWoodStandingSign;
 import xy177.farmersfuturedelight.common.block.BlockWoodWallSign;
 import net.minecraft.block.material.MapColor;
 
+import xy177.farmersfuturedelight.api.IWaterloggableBlock;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.block.BlockAzalea;
 import xy177.farmersfuturedelight.common.block.BlockAzaleaLeaves;
 import xy177.farmersfuturedelight.common.block.BlockAmethyst;
 import xy177.farmersfuturedelight.common.block.BlockAmethystCluster;
+import xy177.farmersfuturedelight.common.block.BlockBrittleIce;
 import xy177.farmersfuturedelight.common.block.BlockBeehive;
 import xy177.farmersfuturedelight.common.block.BlockBigDripleaf;
 import xy177.farmersfuturedelight.common.block.BlockBigDripleafStem;
 import xy177.farmersfuturedelight.common.block.BlockBlueIce;
+import xy177.farmersfuturedelight.common.block.BlockIceCrystal;
+import xy177.farmersfuturedelight.common.block.BlockIcicle;
 import xy177.farmersfuturedelight.common.block.BlockBubbleColumn;
 import xy177.farmersfuturedelight.common.block.BlockBuddingAmethyst;
 import xy177.farmersfuturedelight.common.block.BlockCandle;
@@ -60,6 +75,7 @@ import xy177.farmersfuturedelight.common.block.BlockFutureSlab;
 import xy177.farmersfuturedelight.common.block.BlockFutureStairs;
 import xy177.farmersfuturedelight.common.block.BlockFutureWall;
 import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
+import xy177.farmersfuturedelight.common.block.BlockCreakingHeart;
 import xy177.farmersfuturedelight.common.block.BlockHoney;
 import xy177.farmersfuturedelight.common.block.BlockHangingRoots;
 import xy177.farmersfuturedelight.common.block.BlockHoneycomb;
@@ -138,6 +154,15 @@ public final class FFDBlocks {
             new xy177.farmersfuturedelight.common.block.BlockComposter();
     public static final xy177.farmersfuturedelight.common.block.BlockStonecutter STONECUTTER =
             new xy177.farmersfuturedelight.common.block.BlockStonecutter();
+    public static final xy177.farmersfuturedelight.common.block.BlockDriedGhast DRIED_GHAST =
+            new xy177.farmersfuturedelight.common.block.BlockDriedGhast(false);
+    public static final xy177.farmersfuturedelight.common.block.BlockDriedGhast DRIED_GHAST_WATERLOGGED =
+            new xy177.farmersfuturedelight.common.block.BlockDriedGhast(true);
+    public static final xy177.farmersfuturedelight.common.block.BlockCrafter CRAFTER =
+            new xy177.farmersfuturedelight.common.block.BlockCrafter();
+    public static final Block HEAVY_CORE = new xy177.farmersfuturedelight.common.block.BlockHeavyCore();
+    public static final Block TRIAL_SPAWNER = new xy177.farmersfuturedelight.common.block.BlockTrialSpawner();
+    public static final Block VAULT = new xy177.farmersfuturedelight.common.block.BlockVault();
     public static final xy177.farmersfuturedelight.common.block.BlockGrindstone GRINDSTONE =
             new xy177.farmersfuturedelight.common.block.BlockGrindstone();
     public static final xy177.farmersfuturedelight.common.block.BlockCartographyTable CARTOGRAPHY_TABLE =
@@ -213,7 +238,85 @@ public final class FFDBlocks {
     public static final BlockWoodWallSign CHERRY_WALL_SIGN = new BlockWoodWallSign("cherry", FFDSounds.CHERRY_WOOD);
     public static final BlockCherrySapling CHERRY_SAPLING = new BlockCherrySapling();
     public static final BlockCherryLeaves CHERRY_LEAVES = new BlockCherryLeaves();
+    public static final BlockSurfaceLog PALE_OAK_LOG = new BlockSurfaceLog("pale_oak_log", MapColor.CLOTH,
+            SoundType.WOOD);
+    public static final BlockSurfaceLog PALE_OAK_WOOD = new BlockSurfaceLog("pale_oak_wood", MapColor.CLOTH,
+            SoundType.WOOD);
+    public static final BlockSurfaceLog STRIPPED_PALE_OAK_LOG = new BlockSurfaceLog("stripped_pale_oak_log", MapColor.SAND,
+            SoundType.WOOD);
+    public static final BlockSurfaceLog STRIPPED_PALE_OAK_WOOD = new BlockSurfaceLog("stripped_pale_oak_wood", MapColor.SAND,
+            SoundType.WOOD);
+    public static final BlockSurfacePlanks PALE_OAK_PLANKS = new BlockSurfacePlanks("pale_oak_planks", MapColor.SAND,
+            SoundType.WOOD);
+    public static final BlockFutureStairs PALE_OAK_STAIRS = new BlockFutureStairs("pale_oak_stairs",
+            PALE_OAK_PLANKS.getDefaultState(), SoundType.WOOD, 2.0F, 5.0F, "axe");
+    public static final BlockFutureSlab.Half PALE_OAK_SLAB = new BlockFutureSlab.Half("pale_oak_slab",
+            SoundType.WOOD, MapColor.SAND);
+    public static final BlockFutureSlab.Double PALE_OAK_DOUBLE_SLAB = new BlockFutureSlab.Double("pale_oak_double_slab",
+            SoundType.WOOD, PALE_OAK_SLAB, MapColor.SAND);
+    public static final BlockNetherFence PALE_OAK_FENCE = new BlockNetherFence("pale_oak_fence", MapColor.SAND,
+            SoundType.WOOD);
+    public static final BlockNetherFenceGate PALE_OAK_FENCE_GATE = new BlockNetherFenceGate("pale_oak_fence_gate",
+            SoundType.WOOD, SoundEvents.BLOCK_FENCE_GATE_OPEN, SoundEvents.BLOCK_FENCE_GATE_CLOSE);
+    public static final BlockNetherDoor PALE_OAK_DOOR = new BlockNetherDoor("pale_oak_door", SoundType.WOOD,
+            SoundEvents.BLOCK_WOODEN_DOOR_OPEN, SoundEvents.BLOCK_WOODEN_DOOR_CLOSE);
+    public static final BlockNetherTrapDoor PALE_OAK_TRAPDOOR = paleOakTrapdoor(false);
+    public static final BlockNetherTrapDoor PALE_OAK_TRAPDOOR_WATERLOGGED = paleOakTrapdoor(true);
+    public static final BlockNetherButton PALE_OAK_BUTTON = new BlockNetherButton("pale_oak_button", SoundType.WOOD,
+            SoundEvents.BLOCK_WOOD_BUTTON_CLICK_ON, SoundEvents.BLOCK_WOOD_BUTTON_CLICK_OFF);
+    public static final BlockOverworldPressurePlate PALE_OAK_PRESSURE_PLATE = new BlockOverworldPressurePlate(
+            "pale_oak_pressure_plate", SoundType.WOOD);
+    public static final BlockWoodStandingSign PALE_OAK_SIGN = new BlockWoodStandingSign("pale_oak", SoundType.WOOD);
+    public static final BlockWoodWallSign PALE_OAK_WALL_SIGN = new BlockWoodWallSign("pale_oak", SoundType.WOOD);
+    public static final BlockPaleOakSapling PALE_OAK_SAPLING = new BlockPaleOakSapling();
+    public static final BlockPaleOakLeaves PALE_OAK_LEAVES = new BlockPaleOakLeaves();
+    public static final BlockPottedNetherPlant POTTED_PALE_OAK_SAPLING = flowerPot("potted_pale_oak_sapling", PALE_OAK_SAPLING);
+    public static final BlockSurfaceLog POPLAR_LOG = new BlockSurfaceLog("poplar_log", MapColor.BROWN,
+            SoundType.WOOD);
+    public static final BlockSurfaceLog POPLAR_WOOD = new BlockSurfaceLog("poplar_wood", MapColor.BROWN,
+            SoundType.WOOD);
+    public static final BlockSurfaceLog STRIPPED_POPLAR_LOG = new BlockSurfaceLog("stripped_poplar_log", MapColor.WOOD,
+            SoundType.WOOD);
+    public static final BlockSurfaceLog STRIPPED_POPLAR_WOOD = new BlockSurfaceLog("stripped_poplar_wood", MapColor.WOOD,
+            SoundType.WOOD);
+    public static final BlockSurfacePlanks POPLAR_PLANKS = new BlockSurfacePlanks("poplar_planks", MapColor.WOOD,
+            SoundType.WOOD);
+    public static final BlockFutureStairs POPLAR_STAIRS = new BlockFutureStairs("poplar_stairs",
+            POPLAR_PLANKS.getDefaultState(), SoundType.WOOD, 2.0F, 5.0F, "axe");
+    public static final BlockFutureSlab.Half POPLAR_SLAB = new BlockFutureSlab.Half("poplar_slab",
+            SoundType.WOOD, MapColor.WOOD);
+    public static final BlockFutureSlab.Double POPLAR_DOUBLE_SLAB = new BlockFutureSlab.Double("poplar_double_slab",
+            SoundType.WOOD, POPLAR_SLAB, MapColor.WOOD);
+    public static final BlockNetherFence POPLAR_FENCE = new BlockNetherFence("poplar_fence", MapColor.WOOD,
+            SoundType.WOOD);
+    public static final BlockNetherFenceGate POPLAR_FENCE_GATE = new BlockNetherFenceGate("poplar_fence_gate",
+            SoundType.WOOD, SoundEvents.BLOCK_FENCE_GATE_OPEN, SoundEvents.BLOCK_FENCE_GATE_CLOSE);
+    public static final BlockNetherDoor POPLAR_DOOR = new BlockNetherDoor("poplar_door", SoundType.WOOD,
+            SoundEvents.BLOCK_WOODEN_DOOR_OPEN, SoundEvents.BLOCK_WOODEN_DOOR_CLOSE);
+    public static final BlockNetherTrapDoor POPLAR_TRAPDOOR = poplarTrapdoor(false);
+    public static final BlockNetherTrapDoor POPLAR_TRAPDOOR_WATERLOGGED = poplarTrapdoor(true);
+    public static final BlockNetherButton POPLAR_BUTTON = new BlockNetherButton("poplar_button", SoundType.WOOD,
+            SoundEvents.BLOCK_WOOD_BUTTON_CLICK_ON, SoundEvents.BLOCK_WOOD_BUTTON_CLICK_OFF);
+    public static final BlockOverworldPressurePlate POPLAR_PRESSURE_PLATE = new BlockOverworldPressurePlate(
+            "poplar_pressure_plate", SoundType.WOOD);
+    public static final BlockWoodStandingSign POPLAR_SIGN = new BlockWoodStandingSign("poplar", SoundType.WOOD);
+    public static final BlockWoodWallSign POPLAR_WALL_SIGN = new BlockWoodWallSign("poplar", SoundType.WOOD);
+    public static final BlockPaleOakSapling POPLAR_SAPLING = new BlockPaleOakSapling("poplar_sapling", WorldGenPoplar::growSapling);
+    public static final BlockPoplarLeaves RED_POPLAR_LEAVES = new BlockPoplarLeaves("red", MapColor.RED);
+    public static final BlockPoplarLeaves ORANGE_POPLAR_LEAVES = new BlockPoplarLeaves("orange", MapColor.ADOBE);
+    public static final BlockPoplarLeaves YELLOW_POPLAR_LEAVES = new BlockPoplarLeaves("yellow", MapColor.YELLOW);
+    public static final BlockPottedNetherPlant POTTED_POPLAR_SAPLING = flowerPot("potted_poplar_sapling", POPLAR_SAPLING);
+    public static final BlockSpringVegetation.Growing RED_SHRUB = BlockSpringVegetation.redShrub();
+    public static final xy177.farmersfuturedelight.common.block.BlockShelfMushroom SHELF_MUSHROOM =
+            new xy177.farmersfuturedelight.common.block.BlockShelfMushroom();
     public static final BlockPinkPetals PINK_PETALS = new BlockPinkPetals();
+    public static final BlockFlowerBed WILDFLOWERS = new BlockFlowerBed("wildflowers", FFDSounds.WILDFLOWERS);
+    public static final BlockLeafLitter LEAF_LITTER = new BlockLeafLitter();
+    public static final BlockSpringVegetation.Growing BUSH = BlockSpringVegetation.bush();
+    public static final BlockSpringVegetation.Growing SHORT_DRY_GRASS = BlockSpringVegetation.dryGrass(false);
+    public static final BlockSpringVegetation.Growing TALL_DRY_GRASS = BlockSpringVegetation.dryGrass(true);
+    public static final BlockSpringVegetation CACTUS_FLOWER = BlockSpringVegetation.cactusFlower();
+    public static final BlockSpringVegetation.FireflyBush FIREFLY_BUSH = BlockSpringVegetation.fireflyBush();
     public static final BlockPottedNetherPlant POTTED_CHERRY_SAPLING = flowerPot("potted_cherry_sapling", CHERRY_SAPLING);
     public static final BlockSurfaceLog MANGROVE_LOG = new BlockSurfaceLog("mangrove_log", MapColor.BROWN);
     public static final BlockSurfaceLog MANGROVE_WOOD = new BlockSurfaceLog("mangrove_wood", MapColor.BROWN);
@@ -283,16 +386,16 @@ public final class FFDBlocks {
     public static final BlockWoodStandingSign BAMBOO_SIGN = new BlockWoodStandingSign("bamboo", FFDSounds.BAMBOO_WOOD);
     public static final BlockWoodWallSign BAMBOO_WALL_SIGN = new BlockWoodWallSign("bamboo", FFDSounds.BAMBOO_WOOD);
     public static final BlockFutureStone PACKED_MUD = new BlockFutureStone(
-            "packed_mud", 1.0F, 3.0F, SoundType.GROUND).setMapColor(MapColor.DIRT);
+            "packed_mud", 1.0F, 3.0F, FFDSounds.PACKED_MUD).setMapColor(MapColor.DIRT);
     public static final BlockFutureStone MUD_BRICKS = new BlockFutureStone(
-            "mud_bricks", 1.5F, 3.0F, SoundType.STONE).setMapColor(MapColor.SAND);
+            "mud_bricks", 1.5F, 3.0F, FFDSounds.MUD_BRICKS).setMapColor(MapColor.SAND);
     public static final BlockFutureStairs MUD_BRICK_STAIRS = new BlockFutureStairs(
-            "mud_brick_stairs", MUD_BRICKS.getDefaultState(), SoundType.STONE);
-    public static final BlockFutureSlab.Half MUD_BRICK_SLAB = new BlockFutureSlab.Half("mud_brick_slab", SoundType.STONE);
+            "mud_brick_stairs", MUD_BRICKS.getDefaultState(), FFDSounds.MUD_BRICKS);
+    public static final BlockFutureSlab.Half MUD_BRICK_SLAB = new BlockFutureSlab.Half("mud_brick_slab", FFDSounds.MUD_BRICKS);
     public static final BlockFutureSlab.Double MUD_BRICK_DOUBLE_SLAB = new BlockFutureSlab.Double(
-            "mud_brick_double_slab", SoundType.STONE, MUD_BRICK_SLAB);
+            "mud_brick_double_slab", FFDSounds.MUD_BRICKS, MUD_BRICK_SLAB);
     public static final BlockModernWall MUD_BRICK_WALL = new BlockModernWall(
-            "mud_brick_wall", MUD_BRICKS.getDefaultState(), 1.5F, 3.0F);
+            "mud_brick_wall", MUD_BRICKS.getDefaultState(), 1.5F, 3.0F, FFDSounds.MUD_BRICKS);
 
     static {
         MUD_BRICK_STAIRS.setHardness(1.5F).setResistance(1.0F);
@@ -314,7 +417,7 @@ public final class FFDBlocks {
     public static final xy177.farmersfuturedelight.common.block.BlockJigsaw JIGSAW =
             new xy177.farmersfuturedelight.common.block.BlockJigsaw();
 
-    private static BlockFutureStone netherBricks(String name) {
+    public static BlockFutureStone netherBricks(String name) {
         BlockFutureStone block = new BlockFutureStone(name, 2.0F, 6.0F, FFDSounds.NETHER_BRICKS);
         block.setResistance(10.0F);
         block.setMapColor(MapColor.NETHERRACK);
@@ -334,7 +437,7 @@ public final class FFDBlocks {
     };
     public static final String[] HANGING_SIGN_NAMES = {
             "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "crimson", "warped",
-            "mangrove", "cherry", "bamboo"
+            "mangrove", "cherry", "bamboo", "pale_oak", "poplar"
     };
     public static final xy177.farmersfuturedelight.common.block.BlockChiseledBookshelf CHISELED_BOOKSHELF =
             new xy177.farmersfuturedelight.common.block.BlockChiseledBookshelf();
@@ -359,6 +462,15 @@ public final class FFDBlocks {
     public static final BlockSweetBerryBush SWEET_BERRY_BUSH = new BlockSweetBerryBush();
     public static final BlockMoss MOSS_BLOCK = new BlockMoss();
     public static final BlockMossCarpet MOSS_CARPET = new BlockMossCarpet();
+    public static final BlockPaleMoss PALE_MOSS_BLOCK = new BlockPaleMoss();
+    public static final BlockPaleMossCarpet PALE_MOSS_CARPET = new BlockPaleMossCarpet();
+    public static final BlockPaleHangingMoss PALE_HANGING_MOSS = new BlockPaleHangingMoss();
+    public static final BlockEyeblossom OPEN_EYEBLOSSOM = new BlockEyeblossom(true);
+    public static final BlockEyeblossom CLOSED_EYEBLOSSOM = new BlockEyeblossom(false);
+    public static final BlockPottedNetherPlant POTTED_OPEN_EYEBLOSSOM =
+            flowerPot("potted_open_eyeblossom", OPEN_EYEBLOSSOM);
+    public static final BlockPottedNetherPlant POTTED_CLOSED_EYEBLOSSOM =
+            flowerPot("potted_closed_eyeblossom", CLOSED_EYEBLOSSOM);
     public static final BlockCaveVines CAVE_VINES = new BlockCaveVines();
     public static final BlockCaveVinesPlant CAVE_VINES_PLANT = new BlockCaveVinesPlant();
     public static final BlockAzalea AZALEA = new BlockAzalea(false);
@@ -388,6 +500,36 @@ public final class FFDBlocks {
             new BlockGlowLichen("glow_lichen_6", 6),
             new BlockGlowLichen("glow_lichen_7", 7)
     };
+    public static final BlockCreakingHeart CREAKING_HEART = new BlockCreakingHeart();
+    public static final BlockGlowLichen RESIN_CLUMP = new BlockGlowLichen("resin_clump", 0, true);
+    public static final BlockGlowLichen[] RESIN_CLUMP_VARIANTS = {
+            RESIN_CLUMP,
+            new BlockGlowLichen("resin_clump_1", 1, true),
+            new BlockGlowLichen("resin_clump_2", 2, true),
+            new BlockGlowLichen("resin_clump_3", 3, true),
+            new BlockGlowLichen("resin_clump_4", 4, true),
+            new BlockGlowLichen("resin_clump_5", 5, true),
+            new BlockGlowLichen("resin_clump_6", 6, true),
+            new BlockGlowLichen("resin_clump_7", 7, true)
+    };
+    public static final BlockFutureStone RESIN_BLOCK = new BlockFutureStone("resin_block", 0.0F, 0.0F, FFDSounds.RESIN) {
+        @Override
+        public boolean canHarvestBlock(net.minecraft.world.IBlockAccess world, net.minecraft.util.math.BlockPos pos,
+                                       net.minecraft.entity.player.EntityPlayer player) {
+            return true;
+        }
+    }.setMapColor(MapColor.ADOBE);
+    public static final BlockFutureStone RESIN_BRICKS = new BlockFutureStone("resin_bricks", 1.5F, 6.0F, FFDSounds.RESIN_BRICKS)
+            .setMapColor(MapColor.ADOBE);
+    public static final BlockFutureStone CHISELED_RESIN_BRICKS =
+            new BlockFutureStone("chiseled_resin_bricks", 1.5F, 6.0F, FFDSounds.RESIN_BRICKS).setMapColor(MapColor.ADOBE);
+    public static final BlockFutureStairs RESIN_BRICK_STAIRS = new BlockFutureStairs(
+            "resin_brick_stairs", RESIN_BRICKS.getDefaultState(), FFDSounds.RESIN_BRICKS, 1.5F, 6.0F, "pickaxe");
+    public static final BlockFutureSlab.Half RESIN_BRICK_SLAB = new BlockFutureSlab.Half(
+            "resin_brick_slab", FFDSounds.RESIN_BRICKS, MapColor.ADOBE);
+    public static final BlockFutureSlab.Double RESIN_BRICK_DOUBLE_SLAB = new BlockFutureSlab.Double(
+            "resin_brick_double_slab", FFDSounds.RESIN_BRICKS, RESIN_BRICK_SLAB, MapColor.ADOBE);
+    public static final BlockFutureWall RESIN_BRICK_WALL = new BlockFutureWall("resin_brick_wall", RESIN_BRICKS);
     public static final BlockAmethyst AMETHYST_BLOCK =
             new BlockAmethyst("amethyst_block", FFDSounds.AMETHYST);
     public static final BlockBuddingAmethyst BUDDING_AMETHYST = new BlockBuddingAmethyst();
@@ -403,8 +545,10 @@ public final class FFDBlocks {
     public static final BlockAmethystCluster AMETHYST_CLUSTER =
             new BlockAmethystCluster("amethyst_cluster", 7.0F, 10.0F, 5,
                     FFDSounds.AMETHYST_CLUSTER, true);
+    public static final BlockIceCrystal ICE_CRYSTAL = new BlockIceCrystal();
     public static final BlockFutureStone CALCITE =
-            new BlockFutureStone("calcite", 0.75F, 0.75F, FFDSounds.CALCITE);
+            new BlockFutureStone("calcite", 0.75F, 0.75F, FFDSounds.CALCITE)
+                    .setMapColor(MapColor.WHITE_STAINED_HARDENED_CLAY);
     public static final xy177.farmersfuturedelight.common.block.BlockBasalt BASALT = new xy177.farmersfuturedelight.common.block.BlockBasalt("basalt");
     public static final xy177.farmersfuturedelight.common.block.BlockBasalt POLISHED_BASALT = new xy177.farmersfuturedelight.common.block.BlockBasalt("polished_basalt");
     public static final xy177.farmersfuturedelight.common.block.BlockNetherGoldOre NETHER_GOLD_ORE = new xy177.farmersfuturedelight.common.block.BlockNetherGoldOre();
@@ -414,6 +558,8 @@ public final class FFDBlocks {
     public static final BlockFutureStone DRIPSTONE_BLOCK =
             new BlockFutureStone("dripstone_block", 1.5F, 1.0F, FFDSounds.DRIPSTONE_BLOCK);
     public static final BlockPointedDripstone POINTED_DRIPSTONE = new BlockPointedDripstone();
+    public static final BlockIcicle ICICLE = new BlockIcicle();
+    public static final BlockBrittleIce BRITTLE_ICE = new BlockBrittleIce();
     public static final BlockIronChain IRON_CHAIN = new BlockIronChain();
     public static final BlockLantern LANTERN = new BlockLantern();
     public static final xy177.farmersfuturedelight.common.block.BlockSoulSoil SOUL_SOIL =
@@ -507,7 +653,8 @@ public final class FFDBlocks {
     public static final BlockFutureStone CHISELED_DEEPSLATE =
             new BlockFutureStone("chiseled_deepslate", 3.5F, 6.0F, FFDSounds.DEEPSLATE_BRICKS);
     public static final BlockFutureStone TUFF =
-            new BlockFutureStone("tuff", 1.5F, 6.0F, FFDSounds.TUFF);
+            new BlockFutureStone("tuff", 1.5F, 6.0F, FFDSounds.TUFF)
+                    .setMapColor(MapColor.GRAY_STAINED_HARDENED_CLAY);
     public static final BlockInfestedDeepslate INFESTED_DEEPSLATE = new BlockInfestedDeepslate();
 
     public static final BlockFutureStairs COBBLED_DEEPSLATE_STAIRS = new BlockFutureStairs(
@@ -738,6 +885,9 @@ public final class FFDBlocks {
 
     static {
         registerWaterloggedRendering(FFDStoneDecor.blocks().toArray(new Block[0]));
+        registerWaterloggedRendering(FFDDeepFreezeDecor.blocks().toArray(new Block[0]));
+        registerWaterloggedRendering(FFDSulfurContent.blocks().stream()
+                .filter(IWaterloggableBlock.class::isInstance).toArray(Block[]::new));
         SHROOMLIGHT.setLightLevel(1.0F);
         registerCopperFamily(COPPER_BLOCKS, WAXED_COPPER_BLOCKS);
         registerCopperFamily(CUT_COPPER_BLOCKS, WAXED_CUT_COPPER_BLOCKS);
@@ -762,6 +912,8 @@ public final class FFDBlocks {
                 DEEPSLATE_BRICK_WALL, DEEPSLATE_TILE_WALL);
         registerWaterloggedRendering(CANDLES);
         registerWaterloggedRendering(GLOW_LICHEN_VARIANTS);
+        registerWaterloggedRendering(RESIN_CLUMP_VARIANTS);
+        registerWaterloggedRendering(RESIN_BRICK_STAIRS, RESIN_BRICK_SLAB, RESIN_BRICK_DOUBLE_SLAB, RESIN_BRICK_WALL);
         registerWaterloggedRendering(DEAD_CORALS);
         registerWaterloggedRendering(CORALS);
         registerWaterloggedRendering(DEAD_CORAL_FANS);
@@ -793,6 +945,7 @@ public final class FFDBlocks {
                 CHERRY_TRAPDOOR, CHERRY_TRAPDOOR_WATERLOGGED);
         registerWaterloggedRendering(SCULK_SENSOR, SCULK_SHRIEKER, CALIBRATED_SCULK_SENSOR);
         registerWaterloggedRendering(DECORATED_POT);
+        registerWaterloggedRendering(DRIED_GHAST, DRIED_GHAST_WATERLOGGED);
         registerWaterloggedRenderingArrays(HANGING_SIGNS, WALL_HANGING_SIGNS);
         registerWaterloggedRendering(SCULK_VEINS);
         registerWaterloggedRendering(MANGROVE_STAIRS, MANGROVE_SLAB, MANGROVE_FENCE,
@@ -802,25 +955,37 @@ public final class FFDBlocks {
                 BAMBOO_FENCE, BAMBOO_TRAPDOOR, BAMBOO_TRAPDOOR_WATERLOGGED);
     }
 
-    private static BlockNetherTrapDoor bambooTrapdoor(boolean waterlogged) {
+    public static BlockNetherTrapDoor bambooTrapdoor(boolean waterlogged) {
         return new BlockNetherTrapDoor("bamboo_trapdoor", waterlogged,
                 wet -> wet ? BAMBOO_TRAPDOOR_WATERLOGGED : BAMBOO_TRAPDOOR, FFDSounds.BAMBOO_WOOD,
                 FFDSounds.BAMBOO_WOOD_TRAPDOOR_OPEN, FFDSounds.BAMBOO_WOOD_TRAPDOOR_CLOSE);
     }
 
-    private static BlockNetherTrapDoor mangroveTrapdoor(boolean waterlogged) {
+    public static BlockNetherTrapDoor mangroveTrapdoor(boolean waterlogged) {
         return new BlockNetherTrapDoor("mangrove_trapdoor", waterlogged,
                 wet -> wet ? MANGROVE_TRAPDOOR_WATERLOGGED : MANGROVE_TRAPDOOR, SoundType.WOOD,
                 SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN, SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE);
     }
 
-    private static BlockNetherTrapDoor cherryTrapdoor(boolean waterlogged) {
+    public static BlockNetherTrapDoor cherryTrapdoor(boolean waterlogged) {
         return new BlockNetherTrapDoor("cherry_trapdoor", waterlogged,
                 wet -> wet ? CHERRY_TRAPDOOR_WATERLOGGED : CHERRY_TRAPDOOR,
                 FFDSounds.CHERRY_WOOD, FFDSounds.CHERRY_WOOD_TRAPDOOR_OPEN, FFDSounds.CHERRY_WOOD_TRAPDOOR_CLOSE);
     }
 
-    private static BlockPottedNetherPlant flowerPot(String name, Block flower) {
+    public static BlockNetherTrapDoor paleOakTrapdoor(boolean waterlogged) {
+        return new BlockNetherTrapDoor("pale_oak_trapdoor", waterlogged,
+                wet -> wet ? PALE_OAK_TRAPDOOR_WATERLOGGED : PALE_OAK_TRAPDOOR,
+                SoundType.WOOD, SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN, SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE);
+    }
+
+    public static BlockNetherTrapDoor poplarTrapdoor(boolean waterlogged) {
+        return new BlockNetherTrapDoor("poplar_trapdoor", waterlogged,
+                wet -> wet ? POPLAR_TRAPDOOR_WATERLOGGED : POPLAR_TRAPDOOR,
+                SoundType.WOOD, SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN, SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE);
+    }
+
+    public static BlockPottedNetherPlant flowerPot(String name, Block flower) {
         return new BlockPottedNetherPlant(name, flower) {
             @Override
             protected net.minecraft.item.ItemStack plantStack() {
@@ -831,7 +996,7 @@ public final class FFDBlocks {
         };
     }
 
-    private static BlockCoralBlock[] coralBlocks(BlockCoralBlock[] deadVariants) {
+    public static BlockCoralBlock[] coralBlocks(BlockCoralBlock[] deadVariants) {
         BlockCoralBlock[] blocks = new BlockCoralBlock[CORAL_NAMES.length];
         for (int i = 0; i < blocks.length; i++) {
             String prefix = deadVariants == null ? "dead_" : "";
@@ -841,7 +1006,7 @@ public final class FFDBlocks {
         return blocks;
     }
 
-    private static BlockCoralPlant[] corals(boolean fan, BlockCoralPlant[] deadVariants) {
+    public static BlockCoralPlant[] corals(boolean fan, BlockCoralPlant[] deadVariants) {
         BlockCoralPlant[] blocks = new BlockCoralPlant[CORAL_NAMES.length];
         for (int i = 0; i < blocks.length; i++) {
             String prefix = deadVariants == null ? "dead_" : "";
@@ -852,14 +1017,14 @@ public final class FFDBlocks {
         return blocks;
     }
 
-    private static <T extends Block> T blackstoneProperties(T block, float hardness) {
+    public static <T extends Block> T blackstoneProperties(T block, float hardness) {
         block.setHardness(hardness);
         block.setResistance(6.0F / 3.0F);
         if (block instanceof BlockFutureSlab) ((BlockFutureSlab) block).setMapColor(MapColor.BLACK);
         return block;
     }
 
-    private static BlockCoralWallFan[] coralWallFans(BlockCoralWallFan[] deadVariants) {
+    public static BlockCoralWallFan[] coralWallFans(BlockCoralWallFan[] deadVariants) {
         BlockCoralWallFan[] blocks = new BlockCoralWallFan[CORAL_NAMES.length];
         for (int i = 0; i < blocks.length; i++) {
             String prefix = deadVariants == null ? "dead_" : "";
@@ -869,13 +1034,13 @@ public final class FFDBlocks {
         return blocks;
     }
 
-    private static BlockWeatheringCopper copperBlock(String name,
+    public static BlockWeatheringCopper copperBlock(String name,
                                                       CopperWeathering.WeatherState age,
                                                       boolean waxed) {
         return new BlockWeatheringCopper(name, age, waxed);
     }
 
-    private static BlockStrippedLog[] overworldWoods() {
+    public static BlockStrippedLog[] overworldWoods() {
         BlockStrippedLog[] blocks = new BlockStrippedLog[OVERWORLD_WOOD_NAMES.length];
         for (int i = 0; i < blocks.length; i++) {
             blocks[i] = new BlockStrippedLog(OVERWORLD_WOOD_NAMES[i] + "_wood",
@@ -884,7 +1049,7 @@ public final class FFDBlocks {
         return blocks;
     }
 
-    private static BlockStrippedLog[] strippedLogs(boolean wood) {
+    public static BlockStrippedLog[] strippedLogs(boolean wood) {
         BlockStrippedLog[] blocks = new BlockStrippedLog[OVERWORLD_WOOD_NAMES.length];
         for (int i = 0; i < blocks.length; i++) {
             blocks[i] = new BlockStrippedLog("stripped_" + OVERWORLD_WOOD_NAMES[i]
@@ -893,7 +1058,7 @@ public final class FFDBlocks {
         return blocks;
     }
 
-    private static BlockOverworldTrapDoor[] overworldTrapdoors(boolean waterlogged) {
+    public static BlockOverworldTrapDoor[] overworldTrapdoors(boolean waterlogged) {
         BlockOverworldTrapDoor[] blocks = new BlockOverworldTrapDoor[OVERWORLD_WOOD_NAMES.length];
         for (int i = 0; i < blocks.length; i++) {
             blocks[i] = new BlockOverworldTrapDoor(OVERWORLD_WOOD_NAMES[i] + "_trapdoor", i,
@@ -902,7 +1067,7 @@ public final class FFDBlocks {
         return blocks;
     }
 
-    private static BlockOverworldButton[] overworldButtons() {
+    public static BlockOverworldButton[] overworldButtons() {
         BlockOverworldButton[] blocks = new BlockOverworldButton[OVERWORLD_WOOD_NAMES.length];
         for (int i = 0; i < blocks.length; i++) {
             blocks[i] = new BlockOverworldButton(OVERWORLD_WOOD_NAMES[i] + "_button");
@@ -910,7 +1075,7 @@ public final class FFDBlocks {
         return blocks;
     }
 
-    private static BlockOverworldPressurePlate[] overworldPressurePlates() {
+    public static BlockOverworldPressurePlate[] overworldPressurePlates() {
         BlockOverworldPressurePlate[] blocks =
                 new BlockOverworldPressurePlate[OVERWORLD_WOOD_NAMES.length];
         for (int i = 0; i < blocks.length; i++) {
@@ -920,7 +1085,7 @@ public final class FFDBlocks {
         return blocks;
     }
 
-    private static BlockWoodStandingSign[] standingWoodSigns() {
+    public static BlockWoodStandingSign[] standingWoodSigns() {
         BlockWoodStandingSign[] signs = new BlockWoodStandingSign[WOOD_SIGN_NAMES.length];
         for (int i = 0; i < signs.length; i++) {
             signs[i] = new BlockWoodStandingSign(WOOD_SIGN_NAMES[i]);
@@ -928,7 +1093,7 @@ public final class FFDBlocks {
         return signs;
     }
 
-    private static BlockWoodWallSign[] wallWoodSigns() {
+    public static BlockWoodWallSign[] wallWoodSigns() {
         BlockWoodWallSign[] signs = new BlockWoodWallSign[WOOD_SIGN_NAMES.length];
         for (int i = 0; i < signs.length; i++) {
             signs[i] = new BlockWoodWallSign(WOOD_SIGN_NAMES[i]);
@@ -936,7 +1101,7 @@ public final class FFDBlocks {
         return signs;
     }
 
-    private static xy177.farmersfuturedelight.common.block.BlockHangingSign[] hangingSigns(boolean wall) {
+    public static xy177.farmersfuturedelight.common.block.BlockHangingSign[] hangingSigns(boolean wall) {
         xy177.farmersfuturedelight.common.block.BlockHangingSign[] signs =
                 new xy177.farmersfuturedelight.common.block.BlockHangingSign[HANGING_SIGN_NAMES.length];
         for (int index = 0; index < signs.length; index++) {
@@ -952,7 +1117,7 @@ public final class FFDBlocks {
         return signs;
     }
 
-    private static BlockFutureStairs[] prismarineStairs() {
+    public static BlockFutureStairs[] prismarineStairs() {
         net.minecraft.block.state.IBlockState[] states = {
                 net.minecraft.init.Blocks.PRISMARINE.getStateFromMeta(0),
                 net.minecraft.init.Blocks.PRISMARINE.getStateFromMeta(1),
@@ -969,7 +1134,7 @@ public final class FFDBlocks {
         return stairs;
     }
 
-    private static BlockFutureSlab.Half[] prismarineSlabs() {
+    public static BlockFutureSlab.Half[] prismarineSlabs() {
         String[] names = {"prismarine_slab", "prismarine_brick_slab",
                 "dark_prismarine_slab"};
         BlockFutureSlab.Half[] slabs = new BlockFutureSlab.Half[names.length];
@@ -981,7 +1146,7 @@ public final class FFDBlocks {
         return slabs;
     }
 
-    private static BlockFutureSlab.Double[] prismarineDoubleSlabs(
+    public static BlockFutureSlab.Double[] prismarineDoubleSlabs(
             BlockFutureSlab.Half[] itemSlabs) {
         String[] names = {"prismarine_double_slab", "prismarine_brick_double_slab",
                 "dark_prismarine_double_slab"};
@@ -995,7 +1160,7 @@ public final class FFDBlocks {
         return slabs;
     }
 
-    private static BlockFutureMetal[] rawOreBlocks() {
+    public static BlockFutureMetal[] rawOreBlocks() {
         BlockFutureMetal[] blocks = new BlockFutureMetal[FFDRawOres.NAMES.length];
         blocks[0] = RAW_GOLD_BLOCK;
         blocks[1] = RAW_IRON_BLOCK;
@@ -1006,7 +1171,7 @@ public final class FFDBlocks {
         return blocks;
     }
 
-    private static BlockWeatheringCopperStairs[] copperStairs(String[] names,
+    public static BlockWeatheringCopperStairs[] copperStairs(String[] names,
                                                                BlockWeatheringCopper[] modelBlocks,
                                                                boolean waxed) {
         BlockWeatheringCopperStairs[] stairs = new BlockWeatheringCopperStairs[names.length];
@@ -1018,7 +1183,7 @@ public final class FFDBlocks {
         return stairs;
     }
 
-    private static BlockWeatheringCopperSlab.Half[] copperSlabs(String[] names, boolean waxed) {
+    public static BlockWeatheringCopperSlab.Half[] copperSlabs(String[] names, boolean waxed) {
         BlockWeatheringCopperSlab.Half[] slabs =
                 new BlockWeatheringCopperSlab.Half[names.length];
         CopperWeathering.WeatherState[] ages = CopperWeathering.WeatherState.values();
@@ -1028,7 +1193,7 @@ public final class FFDBlocks {
         return slabs;
     }
 
-    private static BlockWeatheringCopperSlab.Double[] copperDoubleSlabs(
+    public static BlockWeatheringCopperSlab.Double[] copperDoubleSlabs(
             String[] names, BlockWeatheringCopperSlab.Half[] itemSlabs, boolean waxed) {
         BlockWeatheringCopperSlab.Double[] slabs =
                 new BlockWeatheringCopperSlab.Double[names.length];
@@ -1039,11 +1204,11 @@ public final class FFDBlocks {
         return slabs;
     }
 
-    private static BlockLightningRod[] lightningRods(String[] names, boolean waxed) {
+    public static BlockLightningRod[] lightningRods(String[] names, boolean waxed) {
         return lightningRods(names, waxed, false);
     }
 
-    private static BlockLightningRod[] lightningRods(String[] names, boolean waxed,
+    public static BlockLightningRod[] lightningRods(String[] names, boolean waxed,
                                                       boolean waterlogged) {
         BlockLightningRod[] rods = new BlockLightningRod[names.length];
         CopperWeathering.WeatherState[] ages = CopperWeathering.WeatherState.values();
@@ -1053,7 +1218,7 @@ public final class FFDBlocks {
         return rods;
     }
 
-    private static BlockCandle[] candles() {
+    public static BlockCandle[] candles() {
         BlockCandle[] candles = new BlockCandle[CANDLE_NAMES.length];
         for (int i = 0; i < CANDLE_NAMES.length; i++) {
             candles[i] = new BlockCandle(CANDLE_NAMES[i]);
@@ -1061,7 +1226,7 @@ public final class FFDBlocks {
         return candles;
     }
 
-    private static BlockCandleCake[] candleCakes(BlockCandle[] candles) {
+    public static BlockCandleCake[] candleCakes(BlockCandle[] candles) {
         BlockCandleCake[] cakes = new BlockCandleCake[candles.length];
         for (int i = 0; i < candles.length; i++) {
             cakes[i] = new BlockCandleCake(CANDLE_NAMES[i] + "_cake", candles[i]);
@@ -1069,21 +1234,21 @@ public final class FFDBlocks {
         return cakes;
     }
 
-    private static void registerCopperFamily(Block[] unwaxed, Block[] waxed) {
+    public static void registerCopperFamily(Block[] unwaxed, Block[] waxed) {
         CopperWeathering.registerWeatheringSequence(unwaxed);
         for (int i = 0; i < unwaxed.length; i++) {
             CopperWeathering.registerWaxedPair(unwaxed[i], waxed[i]);
         }
     }
 
-    private static void registerWaterloggedRendering(Block... blocks) {
+    public static void registerWaterloggedRendering(Block... blocks) {
         for (Block block : blocks) {
             WaterloggedBlockApi.registerRenderedBlock(block);
             WaterloggedBlockApi.registerWaterColorBlock(block);
         }
     }
 
-    private static void registerWaterloggedRenderingArrays(Block[]... groups) {
+    public static void registerWaterloggedRenderingArrays(Block[]... groups) {
         for (Block[] group : groups) {
             registerWaterloggedRendering(group);
         }

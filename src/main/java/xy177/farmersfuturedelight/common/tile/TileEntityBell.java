@@ -106,7 +106,7 @@ public class TileEntityBell extends TileEntity implements ITickable {
         }
     }
 
-    private void updateEntities() {
+    public void updateEntities() {
         long now = world.getTotalWorldTime();
         if (nearbyEntities == null || now > lastRingTimestamp + 60L) {
             lastRingTimestamp = now;
@@ -122,11 +122,11 @@ public class TileEntityBell extends TileEntity implements ITickable {
         }
     }
 
-    private boolean withinRange(EntityLivingBase entity, double range) {
+    public boolean withinRange(EntityLivingBase entity, double range) {
         return entity.isEntityAlive() && !entity.isDead && entity.getDistanceSqToCenter(pos) < range * range;
     }
 
-    private boolean hasNearbyRaider() {
+    public boolean hasNearbyRaider() {
         if (nearbyEntities == null) return false;
         for (EntityLivingBase entity : nearbyEntities) {
             if (withinRange(entity, 32.0D) && FFDRaidCaptains.isRaider(entity)) return true;
@@ -134,7 +134,7 @@ public class TileEntityBell extends TileEntity implements ITickable {
         return false;
     }
 
-    private void finishResonating() {
+    public void finishResonating() {
         if (nearbyEntities == null) return;
         int nearbyCount = 0;
         for (EntityLivingBase entity : nearbyEntities) {

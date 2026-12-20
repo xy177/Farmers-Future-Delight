@@ -37,7 +37,7 @@ public final class PotionDarkness extends Potion {
     }
 
     @SideOnly(Side.CLIENT)
-    private static void drawIcon(int left, int top, float alpha) {
+    public static void drawIcon(int left, int top, float alpha) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(ICON);
         GlStateManager.color(1.0F, 1.0F, 1.0F, alpha);
         Gui.drawModalRectWithCustomSizedTexture(left, top, 0.0F, 0.0F, 18, 18, 18.0F, 18.0F);

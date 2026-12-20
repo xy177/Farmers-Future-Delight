@@ -8,6 +8,8 @@ import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDDeepslateOreCompat;
+import xy177.farmersfuturedelight.common.registry.FFDBlocks;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 
@@ -35,7 +37,7 @@ public final class WorldGenModernOres {
         }
     }
 
-    private void generateFromOrigin(int chunkX, int chunkZ, Access access) {
+    public void generateFromOrigin(int chunkX, int chunkZ, Access access) {
         placeCount(chunkX, chunkZ, 0x01L, FFDConfig.modernDirtCount,
                 HeightRange.uniform(0, 160), Vein.DIRT, 33, 0.0F, Filter.ANY, access);
         placeCount(chunkX, chunkZ, 0x02L, FFDConfig.modernGravelCount,
@@ -87,6 +89,10 @@ public final class WorldGenModernOres {
         placeRarity(chunkX, chunkZ, 0x1DL, FFDConfig.modernDiamondLargeRarity,
                 HeightRange.trapezoid(MIN_Y - 80, MIN_Y + 80),
                 Vein.DIAMOND, 12, 0.7F, Filter.ANY, access);
+        if (FFDConfig.modernDiamondCount > 0) {
+            placeCount(chunkX, chunkZ, 0x23L, 2,
+                    HeightRange.uniform(MIN_Y, -4), Vein.DIAMOND, 8, 0.5F, Filter.ICE_CAVES, access);
+        }
         placeCount(chunkX, chunkZ, 0x1EL, FFDConfig.modernLapisCount,
                 HeightRange.trapezoid(-32, 32), Vein.LAPIS, 7, 0.0F, Filter.ANY, access);
         placeCount(chunkX, chunkZ, 0x1FL, FFDConfig.modernLapisBuriedCount,
@@ -114,7 +120,7 @@ public final class WorldGenModernOres {
         return Math.max(1, (maximumReach(scaledSize(64)) + 15) / 16);
     }
 
-    private void placeCount(int chunkX, int chunkZ, long salt, int count,
+    public void placeCount(int chunkX, int chunkZ, long salt, int count,
                             HeightRange height, Vein vein, int size,
                             float discardChance, Filter filter, Access access) {
         FFDXoroshiroRandom random = random(chunkX, chunkZ, salt);
@@ -122,7 +128,7 @@ public final class WorldGenModernOres {
                 discardChance, filter, access, random);
     }
 
-    private void placeRandomCount(int chunkX, int chunkZ, long salt, int maximumCount,
+    public void placeRandomCount(int chunkX, int chunkZ, long salt, int maximumCount,
                                   HeightRange height, Vein vein, int size,
                                   float discardChance, Filter filter, Access access) {
         FFDXoroshiroRandom random = random(chunkX, chunkZ, salt);
@@ -131,7 +137,7 @@ public final class WorldGenModernOres {
                 discardChance, filter, access, random);
     }
 
-    private void placeRarity(int chunkX, int chunkZ, long salt, int rarity,
+    public void placeRarity(int chunkX, int chunkZ, long salt, int rarity,
                              HeightRange height, Vein vein, int size,
                              float discardChance, Filter filter, Access access) {
         FFDXoroshiroRandom random = random(chunkX, chunkZ, salt);
@@ -142,23 +148,32 @@ public final class WorldGenModernOres {
                 discardChance, filter, access, random);
     }
 
-    private void placeAttempts(int chunkX, int chunkZ, int count, HeightRange height,
+    public void placeAttempts(int chunkX, int chunkZ, int count, HeightRange height,
                                Vein vein, int size, float discardChance,
                                Filter filter, Access access, FFDXoroshiroRandom random) {
         int scaledSize = scaledSize(size);
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
+        WorldGenVerticalCaveBiomes.Access caves = access.caveBiomes();
+        boolean hasIceCaves = count > 0 && filter != Filter.BADLANDS && filter != Filter.MOUNTAIN
+                && caves.containsPlanningBiome(chunkX, chunkZ, FFDVerticalBiome.ICE_CAVES);
+        if (filter == Filter.ICE_CAVES && !hasIceCaves) return;
         for (int attempt = 0; attempt < count; attempt++) {
             int x = startX + random.nextInt(16);
             int y = height.sample(random);
             int z = startZ + random.nextInt(16);
-            if (filter == Filter.ANY || filter.matches(access.getBiome(x, z))) {
-                generateVein(x, y, z, scaledSize, vein, discardChance, access, random);
+            boolean iceCave = hasIceCaves && caves.getBiome(x, y, z) == FFDVerticalBiome.ICE_CAVES;
+            if (filter == Filter.ICE_CAVES ? !iceCave
+                    : filter != Filter.ANY && !filter.matches(access.getBiome(x, z))) continue;
+            if (iceCave && (vein == Vein.DIRT || vein == Vein.GRANITE)) continue;
+            if (iceCave && vein.clearsIceForOre()) {
+                generateVein(x, y, z, scaledSize(20), Vein.ICE_ORE_HOST, 0.0F, access, random, true);
             }
+            generateVein(x, y, z, scaledSize, vein, discardChance, access, random, iceCave);
         }
     }
 
-    private void placeCompatCount(int chunkX, int chunkZ,
+    public void placeCompatCount(int chunkX, int chunkZ,
                                   FFDDeepslateOreCompat.Generation generation, Access access) {
         FFDXoroshiroRandom random = random(chunkX, chunkZ, generation.salt());
         int count = generation.count();
@@ -175,7 +190,7 @@ public final class WorldGenModernOres {
         }
     }
 
-    private void generateCompatVein(int originX, int originY, int originZ, int size,
+    public void generateCompatVein(int originX, int originY, int originZ, int size,
                                     IBlockState replacement, int minimumY, int maximumY,
                                     float discardChance, Access access,
                                     FFDXoroshiroRandom random) {
@@ -253,9 +268,9 @@ public final class WorldGenModernOres {
         }
     }
 
-    private void generateVein(int originX, int originY, int originZ, int size,
+    public void generateVein(int originX, int originY, int originZ, int size,
                               Vein vein, float discardChance, Access access,
-                              FFDXoroshiroRandom random) {
+                              FFDXoroshiroRandom random, boolean iceCave) {
         int reach = maximumReach(size);
         if (originX + reach < access.targetMinX() || originX - reach > access.targetMaxX()
                 || originZ + reach < access.targetMinZ() || originZ - reach > access.targetMaxZ()
@@ -322,7 +337,7 @@ public final class WorldGenModernOres {
                             continue;
                         }
                         IBlockState current = access.getState(x, y, z);
-                        IBlockState replacement = replacement(current, vein);
+                        IBlockState replacement = replacement(current, vein, y, iceCave);
                         if (replacement == null || discardChance > 0.0F
                                 && random.nextFloat() < discardChance
                                 && isAdjacentToAir(access, x, y, z)) {
@@ -335,7 +350,7 @@ public final class WorldGenModernOres {
         }
     }
 
-    private static void removeContainedSpheres(double[] spheres, int size) {
+    public static void removeContainedSpheres(double[] spheres, int size) {
         for (int first = 0; first < size - 1; first++) {
             int firstOffset = first * 4;
             if (spheres[firstOffset + 3] <= 0.0D) {
@@ -362,9 +377,23 @@ public final class WorldGenModernOres {
         }
     }
 
-    private IBlockState replacement(IBlockState current, Vein vein) {
+    public IBlockState replacement(IBlockState current, Vein vein, int y, boolean iceCave) {
         boolean deep = stones.isDeepBase(current);
         boolean baseStone = current.getBlock() == Blocks.STONE || deep;
+        boolean iceHost = iceCave && (current.getBlock() == Blocks.PACKED_ICE
+                || current.getBlock() == FFDBlocks.CALCITE);
+        boolean tuff = iceCave && stones.hasTuff() && current.getBlock() == stones.tuff().getBlock();
+        if (vein == Vein.ICE_ORE_HOST) {
+            if (!iceHost && !tuff) return null;
+            return y < 4 && stones.hasDeepBase() ? stones.deepslate() : Blocks.STONE.getDefaultState();
+        }
+        if (iceHost && (vein == Vein.GRAVEL || vein == Vein.ANDESITE || vein == Vein.DIORITE)) {
+            baseStone = true;
+        }
+        if (tuff) {
+            baseStone = true;
+            deep = y < 4 && stones.hasDeepBase();
+        }
         if (!baseStone) {
             return null;
         }
@@ -420,7 +449,7 @@ public final class WorldGenModernOres {
         }
     }
 
-    private static boolean isAdjacentToAir(Access access, int x, int y, int z) {
+    public static boolean isAdjacentToAir(Access access, int x, int y, int z) {
         return access.getState(x - 1, y, z).getBlock() == Blocks.AIR
                 || access.getState(x + 1, y, z).getBlock() == Blocks.AIR
                 || access.getState(x, y - 1, z).getBlock() == Blocks.AIR
@@ -429,30 +458,30 @@ public final class WorldGenModernOres {
                 || access.getState(x, y, z + 1).getBlock() == Blocks.AIR;
     }
 
-    private FFDXoroshiroRandom random(int chunkX, int chunkZ, long salt) {
+    public FFDXoroshiroRandom random(int chunkX, int chunkZ, long salt) {
         long mixed = mix64(worldSeed ^ salt * 0x9E3779B97F4A7C15L
                 ^ (long) chunkX * 341873128712L ^ (long) chunkZ * 132897987541L);
         return new FFDXoroshiroRandom(mixed);
     }
 
-    private static int scaledSize(int size) {
+    public static int scaledSize(int size) {
         return Math.max(1, Math.round(size * FFDConfig.modernOreVeinSizePercent / 100.0F));
     }
 
-    private static int maximumReach(int size) {
+    public static int maximumReach(int size) {
         return (int) Math.ceil(size / 8.0D + size / 16.0D + 1.0D);
     }
 
-    private static double lerp(double amount, double start, double end) {
+    public static double lerp(double amount, double start, double end) {
         return start + amount * (end - start);
     }
 
-    private static int floor(double value) {
+    public static int floor(double value) {
         int integer = (int) value;
         return value < integer ? integer - 1 : integer;
     }
 
-    private static long mix64(long value) {
+    public static long mix64(long value) {
         value = (value ^ value >>> 30) * 0xBF58476D1CE4E5B9L;
         value = (value ^ value >>> 27) * 0x94D049BB133111EBL;
         return value ^ value >>> 31;
@@ -464,6 +493,7 @@ public final class WorldGenModernOres {
         void setState(int x, int y, int z, IBlockState state);
 
         Biome getBiome(int x, int z);
+        WorldGenVerticalCaveBiomes.Access caveBiomes();
 
         int targetMinX();
 
@@ -489,7 +519,13 @@ public final class WorldGenModernOres {
         LAPIS,
         DIAMOND,
         EMERALD,
-        INFESTED
+        INFESTED,
+        ICE_ORE_HOST;
+
+        boolean clearsIceForOre() {
+            return this == COAL || this == IRON || this == COPPER || this == GOLD
+                    || this == REDSTONE || this == LAPIS || this == DIAMOND;
+        }
     }
 
     private enum Filter {
@@ -509,6 +545,12 @@ public final class WorldGenModernOres {
             @Override
             boolean matches(Biome biome) {
                 return BiomeDictionary.hasType(biome, BiomeDictionary.Type.MOUNTAIN);
+            }
+        },
+        ICE_CAVES {
+            @Override
+            boolean matches(Biome biome) {
+                return false;
             }
         };
 

@@ -1,0 +1,21 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:waxed_exposed_chiseled_copper" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:waxed_exposed_cut_copper_slab" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "group": "waxed_exposed_chiseled_copper",
+  "key": {
+    "M": {
+      "item": "farmers_future_delight:waxed_exposed_cut_copper_slab",
+      "data": 0
+    }
+  },
+  "pattern": [
+    "M",
+    "M"
+  ],
+  "result": {
+    "item": "farmers_future_delight:waxed_exposed_chiseled_copper"
+  }
+}

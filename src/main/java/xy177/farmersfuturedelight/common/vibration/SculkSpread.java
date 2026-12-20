@@ -35,7 +35,7 @@ public final class SculkSpread {
     private SculkSpread() {
     }
 
-    private static List<BlockPos> movementOffsets() {
+    public static List<BlockPos> movementOffsets() {
         List<BlockPos> offsets = new ArrayList<>(18);
         for (BlockPos offset : BlockPos.getAllInBox(new BlockPos(-1, -1, -1), new BlockPos(1, 1, 1))) {
             int distance = Math.abs(offset.getX()) + Math.abs(offset.getY()) + Math.abs(offset.getZ());
@@ -58,11 +58,11 @@ public final class SculkSpread {
         return Substrates.BLOCKS.contains(block);
     }
 
-    private static boolean ordinarySculk(IBlockState state) {
+    public static boolean ordinarySculk(IBlockState state) {
         return state.getBlock() == FFDBlocks.SCULK;
     }
 
-    private static boolean canSpreadFace(World world, BlockPos start, BlockPos target, EnumFacing face,
+    public static boolean canSpreadFace(World world, BlockPos start, BlockPos target, EnumFacing face,
                                          boolean replacePlants) {
         if (!world.isBlockLoaded(target, false) || !world.isBlockLoaded(target.offset(face), false)) return false;
         Block support = world.getBlockState(target.offset(face)).getBlock();
@@ -71,7 +71,7 @@ public final class SculkSpread {
         return BlockSculkVein.growFace(world, target, face, replacePlants);
     }
 
-    private static boolean growVeins(World world, BlockPos pos, int faces, int previousFaces, boolean nonVein, boolean sameOnly) {
+    public static boolean growVeins(World world, BlockPos pos, int faces, int previousFaces, boolean nonVein, boolean sameOnly) {
         boolean changed = false;
         if (nonVein && previousFaces > 0 && sameOnly) {
             IBlockState state = world.getBlockState(pos);
@@ -139,7 +139,7 @@ public final class SculkSpread {
                 || block == FFDBlocks.CRACKED_DEEPSLATE_TILES;
     }
 
-    private static boolean replaceSubstrate(World world, BlockPos pos, int faces, Random random, boolean worldgen) {
+    public static boolean replaceSubstrate(World world, BlockPos pos, int faces, Random random, boolean worldgen) {
         List<EnumFacing> order = new ArrayList<>(Arrays.asList(EnumFacing.VALUES));
         Collections.shuffle(order, random);
         for (EnumFacing face : order) {
@@ -159,7 +159,7 @@ public final class SculkSpread {
         return false;
     }
 
-    private static void discharge(World world, BlockPos pos) {
+    public static void discharge(World world, BlockPos pos) {
         if (!world.isBlockLoaded(pos, false)) return;
         IBlockState state = world.getBlockState(pos);
         int mask = BlockSculkVein.mask(state);
@@ -174,7 +174,7 @@ public final class SculkSpread {
         else world.setBlockState(pos, BlockSculkVein.stateFor(remaining, WaterloggedBlockApi.isWaterlogged(world, pos)), 3);
     }
 
-    private static boolean substrateAccess(World world, BlockPos pos, int mask) {
+    public static boolean substrateAccess(World world, BlockPos pos, int mask) {
         for (EnumFacing face : EnumFacing.VALUES) {
             BlockPos support = pos.offset(face);
             if ((mask & BlockSculkVein.bit(face)) != 0 && world.isBlockLoaded(support, false)
@@ -183,18 +183,18 @@ public final class SculkSpread {
         return false;
     }
 
-    private static boolean openSide(World world, BlockPos pos, EnumFacing face) {
+    public static boolean openSide(World world, BlockPos pos, EnumFacing face) {
         return world.isBlockLoaded(pos.offset(face), false) && !BlockSculkVein.hasSupport(world, pos, face);
     }
 
-    private static boolean openPath(World world, BlockPos from, BlockPos offset) {
+    public static boolean openPath(World world, BlockPos from, BlockPos offset) {
         if (offset.distanceSq(BlockPos.ORIGIN) == 1) return true;
         return offset.getX() != 0 && openSide(world, from, offset.getX() > 0 ? EnumFacing.EAST : EnumFacing.WEST)
                 || offset.getY() != 0 && openSide(world, from, offset.getY() > 0 ? EnumFacing.UP : EnumFacing.DOWN)
                 || offset.getZ() != 0 && openSide(world, from, offset.getZ() > 0 ? EnumFacing.SOUTH : EnumFacing.NORTH);
     }
 
-    private static BlockPos movement(World world, BlockPos pos, BlockPos origin, Random random, boolean worldgen) {
+    public static BlockPos movement(World world, BlockPos pos, BlockPos origin, Random random, boolean worldgen) {
         List<BlockPos> offsets = new ArrayList<>(NEIGHBORS);
         Collections.shuffle(offsets, random);
         BlockPos result = pos;
@@ -216,7 +216,7 @@ public final class SculkSpread {
         return result;
     }
 
-    private static boolean canPlaceGrowth(World world, BlockPos pos) {
+    public static boolean canPlaceGrowth(World world, BlockPos pos) {
         IBlockState above = world.getBlockState(pos.up());
         if (above.getMaterial() != Material.AIR && !BlockSculkVein.isSourceWater(above)) return false;
         int count = 0;
@@ -230,7 +230,7 @@ public final class SculkSpread {
         return true;
     }
 
-    private static int chargeOnSculk(World world, BlockPos pos, BlockPos origin, int charge, Random random, boolean worldgen) {
+    public static int chargeOnSculk(World world, BlockPos pos, BlockPos origin, int charge, Random random, boolean worldgen) {
         if (random.nextInt(worldgen ? 5 : 10) != 0) return charge;
         int radius = worldgen ? 1 : 4;
         int cost = worldgen ? 50 : 10;
@@ -260,7 +260,7 @@ public final class SculkSpread {
         return growth.withProperty(WaterloggedBlockApi.UNIVERSAL_WATERLOGGED, waterlogged);
     }
 
-    private static void playSpread(World world, BlockPos pos) {
+    public static void playSpread(World world, BlockPos pos) {
         world.playSound(null, pos, FFDSounds.SCULK_SPREAD, SoundCategory.BLOCKS, 1.0F, 1.0F);
     }
 
@@ -280,7 +280,7 @@ public final class SculkSpread {
             return update(world, origin, world.rand, false);
         }
 
-        private boolean update(World world, BlockPos origin, Random random, boolean worldgen) {
+        public boolean update(World world, BlockPos origin, Random random, boolean worldgen) {
             if (Math.abs(pos.getX() - origin.getX()) > MAX_DISTANCE || Math.abs(pos.getY() - origin.getY()) > MAX_DISTANCE
                     || Math.abs(pos.getZ() - origin.getZ()) > MAX_DISTANCE) {
                 charge = 0;

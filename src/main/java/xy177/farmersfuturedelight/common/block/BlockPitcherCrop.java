@@ -147,14 +147,14 @@ public final class BlockPitcherCrop extends BlockCrops {
         }
     }
 
-    private boolean canAdvance(World world, BlockPos pos, int age) {
+    public boolean canAdvance(World world, BlockPos pos, int age) {
         if (age >= getMaxAge() || pos.getY() + 1 >= world.getHeight()
                 || world.getLight(pos) < 8 && !world.canSeeSky(pos)) return false;
         if (age + 1 < TALL_AGE) return true;
         return world.isAirBlock(pos.up()) || isHalf(world.getBlockState(pos.up()), this, EnumBlockHalf.UPPER);
     }
 
-    private boolean advance(World world, BlockPos pos, IBlockState old) {
+    public boolean advance(World world, BlockPos pos, IBlockState old) {
         int age = getAge(old) + 1;
         IBlockState grown = old.withProperty(STAGE, age);
         if (!world.setBlockState(pos, grown, 2)) return false;

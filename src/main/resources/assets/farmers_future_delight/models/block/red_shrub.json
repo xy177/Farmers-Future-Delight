@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "farmers_future_delight:blocks/red_shrub"
+  }
+}

@@ -100,7 +100,7 @@ public class BlockCandleCake extends BlockAbstractCandle {
         }
     }
 
-    private static boolean canStay(World world, BlockPos pos) {
+    public static boolean canStay(World world, BlockPos pos) {
         return world.getBlockState(pos.down()).getMaterial().isSolid();
     }
 

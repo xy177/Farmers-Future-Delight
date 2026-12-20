@@ -47,11 +47,11 @@ public final class FFDNetherUpdateGameplay {
                 || effective(block, FFDBlocks.TARGET);
     }
 
-    private static boolean effective(Block actual, Block local) {
+    public static boolean effective(Block actual, Block local) {
         return actual == local || actual == FFDItems.effectiveBlock(local);
     }
 
-    private static Item.ToolMaterial hoeMaterial(Item item) {
+    public static Item.ToolMaterial hoeMaterial(Item item) {
         try {
             return (Item.ToolMaterial) HOE_MATERIAL.get(item);
         } catch (IllegalAccessException exception) {

@@ -28,6 +28,10 @@ final class FFDRenderLayerBridge<T extends EntityLivingBase> {
         return true;
     }
 
+    static boolean cancelOriginalModernRender(RenderLivingEvent.Pre<?> event) {
+        return FFDMoBendsCompat.beginModernRender(event);
+    }
+
     static boolean supports(LayerRenderer<?> layer) {
         switch (layer.getClass().getName()) {
             case "com.github.alexthe666.iceandfire.client.render.entity.layer.LayerStoneEntity":
@@ -88,7 +92,7 @@ final class FFDRenderLayerBridge<T extends EntityLivingBase> {
     }
 
     @SuppressWarnings("unchecked")
-    private LayerRenderer<T> bind(LayerRenderer<?> layer, RenderLivingBase<T> renderer,
+    public LayerRenderer<T> bind(LayerRenderer<?> layer, RenderLivingBase<T> renderer,
                                   List<LayerRenderer<T>> destination)
             throws ReflectiveOperationException {
         if ("sillyarmorrender.client.LayerCosmic".equals(layer.getClass().getName())) {

@@ -67,7 +67,7 @@ public final class RaidScriptRules {
         hostiles = selectors("Hostiles");
     }
 
-    private List<String> selectors(String key) {
+    public List<String> selectors(String key) {
         List<String> result = new ArrayList<>();
         NBTTagList list = data.getTagList(key, 8);
         for (int index = 0; index < list.tagCount(); index++) {
@@ -151,7 +151,7 @@ public final class RaidScriptRules {
         return isTarget(entity) || entity instanceof EntityPlayer && "hostile".equals(playerAttitude()) || matches(hostiles, entity);
     }
 
-    private static boolean matches(List<String> values, EntityLivingBase entity) {
+    public static boolean matches(List<String> values, EntityLivingBase entity) {
         ResourceLocation type = EntityList.getKey(entity);
         for (String value : values) {
             if (value.equals("uuid:" + entity.getUniqueID()) || type != null && value.equals(type.toString())) return true;
@@ -185,7 +185,7 @@ public final class RaidScriptRules {
         }
     }
 
-    private static List<String> concat(List<String> first, List<String> second) {
+    public static List<String> concat(List<String> first, List<String> second) {
         List<String> result = new ArrayList<>(first);
         result.addAll(second);
         return result;
@@ -265,13 +265,13 @@ public final class RaidScriptRules {
             return result;
         }
 
-        private static int count(List<RaidEventDefinition.Participant> participants) {
+        public static int count(List<RaidEventDefinition.Participant> participants) {
             int count = 0;
             for (RaidEventDefinition.Participant participant : participants) count += participant.getCount();
             return count;
         }
 
-        private static int pick(Random random, double[] weights) {
+        public static int pick(Random random, double[] weights) {
             double total = 0;
             for (double weight : weights) total += weight;
             if (total <= 0) return -1;

@@ -6,6 +6,11 @@
       "entries": [
         {
           "type": "item",
+          "name": "minecraft:stick", "entryName": "farmers_future_delight:dried_ghast",
+          "weight": 10, "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:dried_ghast" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:dried_ghast" }]
+        },
+        {
+          "type": "item",
           "name": "minecraft:book",
           "weight": 5,
           "functions": [

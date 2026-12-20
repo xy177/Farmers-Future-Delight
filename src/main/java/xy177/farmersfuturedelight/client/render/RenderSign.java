@@ -17,7 +17,6 @@ import net.minecraft.util.text.ITextComponent;
 
 import xy177.farmersfuturedelight.common.FFDSignText;
 import xy177.farmersfuturedelight.client.SignTextRendering;
-import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.block.IBlockWoodSign;
 import xy177.farmersfuturedelight.common.block.BlockHangingSign;
 
@@ -43,6 +42,9 @@ public class RenderSign extends TileEntitySpecialRenderer<TileEntitySign> {
             GlStateManager.popMatrix();
             return;
         }
+        IBlockWoodSign woodSign = block instanceof IBlockWoodSign ? (IBlockWoodSign) block : null;
+        boolean baked = woodSign != null && woodSign.usesBlockModel();
+        if (baked && destroyStage >= 0) return;
         GlStateManager.pushMatrix();
         if (block instanceof BlockStandingSign) {
             GlStateManager.translate((float) x + 0.5F, (float) y + 0.5F, (float) z + 0.5F);
@@ -66,18 +68,20 @@ public class RenderSign extends TileEntitySpecialRenderer<TileEntitySign> {
             GlStateManager.scale(4.0F, 2.0F, 1.0F);
             GlStateManager.translate(0.0625F, 0.0625F, 0.0625F);
             GlStateManager.matrixMode(5888);
-        } else {
-            bindTexture(block instanceof IBlockWoodSign
-                    ? new ResourceLocation(FarmerFutureDelight.MODID, "textures/entity/signs/"
-                            + ((IBlockWoodSign) block).getWoodName() + ".png")
+        } else if (!baked) {
+            bindTexture(woodSign != null
+                    ? new ResourceLocation(woodSign.getWoodNamespace(),
+                            "textures/entity/signs/" + woodSign.getWoodName() + ".png")
                     : SIGN_TEXTURE);
         }
 
-        GlStateManager.enableRescaleNormal();
-        GlStateManager.pushMatrix();
-        GlStateManager.scale(0.6666667F, -0.6666667F, -0.6666667F);
-        model.renderSign();
-        GlStateManager.popMatrix();
+        if (!baked) {
+            GlStateManager.enableRescaleNormal();
+            GlStateManager.pushMatrix();
+            GlStateManager.scale(0.6666667F, -0.6666667F, -0.6666667F);
+            model.renderSign();
+            GlStateManager.popMatrix();
+        }
 
         FontRenderer font = getFontRenderer();
         GlStateManager.depthMask(false);
@@ -98,7 +102,7 @@ public class RenderSign extends TileEntitySpecialRenderer<TileEntitySign> {
         }
     }
 
-    private void drawTextSide(TileEntitySign sign, ITextComponent[] lines,
+    public void drawTextSide(TileEntitySign sign, ITextComponent[] lines,
                               FontRenderer font, boolean back, boolean hanging) {
         GlStateManager.pushMatrix();
         if (back) {

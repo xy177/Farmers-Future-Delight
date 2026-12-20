@@ -56,7 +56,7 @@ public class RenderDrowned extends RenderBiped<EntityDrowned> {
         return modernBaby(entity) ? BABY_TEXTURE : TEXTURE;
     }
 
-    private static boolean modernBaby(EntityDrowned entity) {
+    public static boolean modernBaby(EntityDrowned entity) {
         return entity.isChild() && FFDConfig.modernBabyModels;
     }
 
@@ -103,7 +103,7 @@ public class RenderDrowned extends RenderBiped<EntityDrowned> {
             GlStateManager.popMatrix();
         }
 
-        private void renderHeldItem(EntityDrowned drowned, ItemStack stack,
+        public void renderHeldItem(EntityDrowned drowned, ItemStack stack,
                                     ItemCameraTransforms.TransformType transform,
                                     EnumHandSide hand) {
             if (stack.isEmpty()) {

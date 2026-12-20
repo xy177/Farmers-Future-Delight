@@ -88,7 +88,7 @@ public final class FFDFriendsMenu {
         }
     }
 
-    private boolean overlap(GuiButton button, int x, int y, int width, int height) {
+    public boolean overlap(GuiButton button, int x, int y, int width, int height) {
         return x < button.x + button.width && x + width > button.x
                 && y < button.y + button.height && y + height > button.y;
     }

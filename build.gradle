@@ -12,7 +12,7 @@ apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
 apply plugin: 'maven-publish'
 
-version = '1.6.1'
+version = '1.8.2'
 group = 'xy177.farmersfuturedelight'
 archivesBaseName = 'farmers-future-delight'
 
@@ -20,6 +20,10 @@ sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = co
 
 tasks.withType(JavaCompile) {
     options.encoding = 'UTF-8'
+}
+
+sourceSets {
+    actiniumApi
 }
 
 sourceSets.main.output.resourcesDir = sourceSets.main.output.classesDir
@@ -69,6 +73,7 @@ repositories {
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
+    compileOnly sourceSets.actiniumApi.output
     compileOnly fg.deobf('CraftTweaker2:CraftTweaker2-MC1120-Main:1.12-4.1.20.716')
     compileOnly fg.deobf('CraftTweaker2:CraftTweaker2-API:4.1.20.716')
     compileOnly fg.deobf('CraftTweaker2:ZenScript:4.1.20.716')
@@ -104,7 +109,7 @@ jar {
     }
 }
 
-jar.finalizedBy('reobfJar') 
+jar.finalizedBy('reobfJar')
 
 publishing {
     publications {

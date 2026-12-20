@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/cross_emissive",
+  "textures": {
+    "cross": "farmers_future_delight:block/firefly_bush",
+    "cross_emissive": "farmers_future_delight:block/firefly_bush_emissive"
+  }
+}

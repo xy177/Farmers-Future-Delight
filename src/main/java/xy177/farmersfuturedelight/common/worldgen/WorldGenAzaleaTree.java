@@ -79,7 +79,7 @@ public class WorldGenAzaleaTree extends WorldGenerator {
         return true;
     }
 
-    private static void placeRandomFoliage(World world, Random random, BlockPos origin) {
+    public static void placeRandomFoliage(World world, Random random, BlockPos origin) {
         for (int attempt = 0; attempt < 50; attempt++) {
             BlockPos leavesPos = origin.add(
                     random.nextInt(3) - random.nextInt(3),
@@ -95,13 +95,13 @@ public class WorldGenAzaleaTree extends WorldGenerator {
         }
     }
 
-    private static IBlockState oakLog() {
+    public static IBlockState oakLog() {
         return Blocks.LOG.getDefaultState()
                 .withProperty(BlockOldLog.VARIANT, BlockPlanks.EnumType.OAK)
                 .withProperty(BlockLog.LOG_AXIS, BlockLog.EnumAxis.Y);
     }
 
-    private static boolean canReplace(World world, BlockPos pos) {
+    public static boolean canReplace(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
         return state.getMaterial() != Material.WATER
@@ -110,7 +110,7 @@ public class WorldGenAzaleaTree extends WorldGenerator {
                 || lushBlocks().isCaveVine(state));
     }
 
-    private static FFDLushCaveBlockProvider lushBlocks() {
+    public static FFDLushCaveBlockProvider lushBlocks() {
         return FFDLushCaveBlockProvider.get();
     }
 }

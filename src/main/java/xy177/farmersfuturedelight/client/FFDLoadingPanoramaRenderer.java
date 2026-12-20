@@ -81,7 +81,7 @@ final class FFDLoadingPanoramaRenderer {
         GlStateManager.color(1, 1, 1, 1);
     }
 
-    private void advanceRotation() {
+    public void advanceRotation() {
         long now = Minecraft.getSystemTime();
         float delta = lastTime < 0L ? 0.0F : (now - lastTime) / 50.0F;
         lastTime = now;
@@ -94,7 +94,7 @@ final class FFDLoadingPanoramaRenderer {
         }
     }
 
-    private void drawCube(Minecraft minecraft, int framebufferWidth, int framebufferHeight) {
+    public void drawCube(Minecraft minecraft, int framebufferWidth, int framebufferHeight) {
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
         GlStateManager.matrixMode(5889);
@@ -144,7 +144,7 @@ final class FFDLoadingPanoramaRenderer {
         GlStateManager.enableAlpha();
     }
 
-    private static void addFace(BufferBuilder buffer, int face, int alpha) {
+    public static void addFace(BufferBuilder buffer, int face, int alpha) {
         switch (face) {
             case 0:
                 vertex(buffer, -1, -1, 1, 0, 0, alpha);
@@ -185,12 +185,12 @@ final class FFDLoadingPanoramaRenderer {
         }
     }
 
-    private static void vertex(BufferBuilder buffer, double x, double y, double z,
+    public static void vertex(BufferBuilder buffer, double x, double y, double z,
                                double u, double v, int alpha) {
         buffer.pos(x, y, z).tex(u, v).color(255, 255, 255, alpha).endVertex();
     }
 
-    private void drawPanoramaOverlay(Minecraft minecraft, int width, int height) {
+    public void drawPanoramaOverlay(Minecraft minecraft, int width, int height) {
         GlStateManager.enableBlend();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         minecraft.getTextureManager().bindTexture(PANORAMA_OVERLAY);
@@ -199,7 +199,7 @@ final class FFDLoadingPanoramaRenderer {
         GlStateManager.disableBlend();
     }
 
-    private void applyBlur(Minecraft minecraft, Framebuffer target) {
+    public void applyBlur(Minecraft minecraft, Framebuffer target) {
         int radius = FFDClientOptions.menuBackgroundBlur();
         if (radius == 0) return;
         if (blurUnavailable || !OpenGlHelper.isFramebufferEnabled()
@@ -253,7 +253,7 @@ final class FFDLoadingPanoramaRenderer {
         }
     }
 
-    private static void configureBlurFramebuffer(Framebuffer framebuffer) {
+    public static void configureBlurFramebuffer(Framebuffer framebuffer) {
         framebuffer.setFramebufferFilter(9729);
         GlStateManager.bindTexture(framebuffer.framebufferTexture);
         GlStateManager.glTexParameteri(3553, 10242, 33071);
@@ -261,7 +261,7 @@ final class FFDLoadingPanoramaRenderer {
         GlStateManager.bindTexture(0);
     }
 
-    private static void setupGuiProjection(int width, int height) {
+    public static void setupGuiProjection(int width, int height) {
         GlStateManager.matrixMode(5889);
         GlStateManager.loadIdentity();
         GlStateManager.ortho(0.0D, width, height, 0.0D, 1000.0D, 3000.0D);
@@ -270,7 +270,7 @@ final class FFDLoadingPanoramaRenderer {
         GlStateManager.translate(0.0F, 0.0F, -2000.0F);
     }
 
-    private static ResourceLocation id(String path) {
+    public static ResourceLocation id(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID, path);
     }
 }

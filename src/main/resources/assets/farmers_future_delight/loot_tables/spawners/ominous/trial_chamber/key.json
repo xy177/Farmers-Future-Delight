@@ -1,0 +1,15 @@
+{
+  "pools": [
+    {
+      "name": "pool_0",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_0", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:ominous_trial_key" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:ominous_trial_key" }]
+        }
+      ]
+    }
+  ]
+}

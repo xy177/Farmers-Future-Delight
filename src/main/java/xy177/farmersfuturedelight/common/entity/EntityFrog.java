@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.entity;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -46,10 +47,14 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeMesa;
 import net.minecraftforge.common.BiomeDictionary;
+import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.FFDEntityLootTables;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
+import xy177.farmersfuturedelight.common.world.biome.FFDBiomeCompatibility;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 
 public final class EntityFrog extends EntityAnimal {
     public static final int IDLE = 0;
@@ -58,8 +63,10 @@ public final class EntityFrog extends EntityAnimal {
     public static final int JUMP = 3;
     private static final DataParameter<Byte> VARIANT = EntityDataManager.createKey(EntityFrog.class, DataSerializers.BYTE);
     private static final DataParameter<Byte> ACTION = EntityDataManager.createKey(EntityFrog.class, DataSerializers.BYTE);
+    private static final DataParameter<String> EXTERNAL_VARIANT =
+            EntityDataManager.createKey(EntityFrog.class, DataSerializers.STRING);
     private static final Set<String> COLD_BIOMES = new HashSet<>(Arrays.asList("ice_flats", "ice_mountains", "mutated_ice_flats",
-            "cold_beach", "cold_taiga", "cold_taiga_hills", "mutated_cold_taiga", "frozen_river", "frozen_ocean",
+            "cold_beach", "taiga_cold", "taiga_cold_hills", "mutated_taiga_cold", "frozen_river", "frozen_ocean",
             "snowy_plains", "snowy_taiga", "ice_spikes", "snowy_beach", "deep_frozen_ocean", "snowy_slopes",
             "frozen_peaks", "jagged_peaks", "grove", "deep_dark", "ice_caves"));
     private boolean pregnant;
@@ -80,6 +87,7 @@ public final class EntityFrog extends EntityAnimal {
         super.entityInit();
         dataManager.register(VARIANT, (byte) Variant.TEMPERATE.ordinal());
         dataManager.register(ACTION, (byte) IDLE);
+        dataManager.register(EXTERNAL_VARIANT, "");
     }
 
     @Override
@@ -176,15 +184,25 @@ public final class EntityFrog extends EntityAnimal {
 
     @Override
     public boolean getCanSpawnHere() {
-        Block floor = world.getBlockState(getPosition().down()).getBlock();
+        BlockPos feet = new BlockPos(posX, posY, posZ);
+        FFDFrogVariants.Definition external = FFDFrogVariants.match(world, feet);
+        if (external != null) return external.spawnAllowed.test(world, feet);
+        BlockPos pos = getPosition();
+        Block floor = world.getBlockState(pos.down()).getBlock();
         return (floor == Blocks.GRASS || floor == FFDBlocks.MUD || floor == FFDBlocks.MANGROVE_ROOTS
-                || floor == FFDBlocks.MUDDY_MANGROVE_ROOTS) && world.getLight(getPosition()) > 8;
+                || floor == FFDBlocks.MUDDY_MANGROVE_ROOTS) && world.getLight(pos) > 8;
     }
 
     @Nullable
     @Override
     public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, @Nullable IEntityLivingData spawnData) {
-        setVariant(Variant.forBiome(world.getBiome(getPosition())));
+        FFDFrogVariants.Definition external = FFDFrogVariants.match(world, new BlockPos(posX, posY, posZ));
+        if (external == null) {
+            setVariant(Variant.forPosition(world, getPosition()));
+        } else {
+            setVariant(Variant.TEMPERATE);
+            dataManager.set(EXTERNAL_VARIANT, external.id.toString());
+        }
         return super.onInitialSpawn(difficulty, spawnData);
     }
 
@@ -196,7 +214,7 @@ public final class EntityFrog extends EntityAnimal {
         }
     }
 
-    private void startAction(int action, int duration) {
+    public void startAction(int action, int duration) {
         actionUntil = ticksExisted + duration;
         dataManager.set(ACTION, (byte) action);
     }
@@ -217,21 +235,31 @@ public final class EntityFrog extends EntityAnimal {
         return Variant.values()[dataManager.get(VARIANT)];
     }
 
+    public ResourceLocation getVariantId() {
+        String external = dataManager.get(EXTERNAL_VARIANT);
+        return external.isEmpty() ? getVariant().getRegistryName() : new ResourceLocation(external);
+    }
+
     public void setVariant(Variant variant) {
         dataManager.set(VARIANT, (byte) variant.ordinal());
+        dataManager.set(EXTERNAL_VARIANT, "");
     }
 
     @Override
     public void writeEntityToNBT(NBTTagCompound data) {
         super.writeEntityToNBT(data);
-        data.setString("Variant", getVariant().id);
+        String external = dataManager.get(EXTERNAL_VARIANT);
+        data.setString("Variant", external.isEmpty() ? getVariant().id : external);
         data.setBoolean("IsPregnant", pregnant);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound data) {
         super.readEntityFromNBT(data);
-        setVariant(Variant.byName(data.getString("Variant")));
+        String name = data.getString("Variant");
+        Variant builtin = Variant.byName(name);
+        setVariant(builtin == null ? Variant.TEMPERATE : builtin);
+        if (builtin == null && name.indexOf(':') >= 0) dataManager.set(EXTERNAL_VARIANT, name);
         pregnant = data.getBoolean("IsPregnant");
     }
 
@@ -272,16 +300,31 @@ public final class EntityFrog extends EntityAnimal {
         TEMPERATE("temperate"), WARM("warm"), COLD("cold");
 
         public final String id;
+        private final ResourceLocation registryName;
 
         Variant(String id) {
             this.id = id;
+            registryName = new ResourceLocation("minecraft", id);
         }
 
-        private static Variant byName(String name) {
+        public ResourceLocation getRegistryName() {
+            return registryName;
+        }
+
+        @Nullable
+        public static Variant byName(String name) {
             for (Variant variant : values()) {
-                if (variant.id.equals(name)) return variant;
+                if (variant.id.equals(name) || variant.registryName.toString().equals(name)) return variant;
             }
-            return TEMPERATE;
+            return null;
+        }
+
+        public static Variant forPosition(World world, BlockPos pos) {
+            Biome surface = world.getBiome(pos);
+            FFDVerticalBiome vertical = FFDBiomeCompatibility.getEffectiveVerticalBiome(world, pos, surface);
+            if (vertical == FFDVerticalBiome.NONE) return forBiome(surface);
+            if (COLD_BIOMES.contains(vertical.registryPath())) return COLD;
+            return vertical.definition().getCategory() == VerticalBiomeDefinition.Category.NETHER ? WARM : TEMPERATE;
         }
 
         public static Variant forBiome(Biome biome) {
@@ -292,7 +335,8 @@ public final class EntityFrog extends EntityAnimal {
             }
             if ("mangrove_swamp".equals(name) || "warm_ocean".equals(name) || "desert".equals(name)
                     || "desert_hills".equals(name) || "mutated_desert".equals(name)
-                    || name.startsWith("mesa") || types.contains(BiomeDictionary.Type.JUNGLE)
+                    || biome instanceof BiomeMesa || types.contains(BiomeDictionary.Type.MESA)
+                    || types.contains(BiomeDictionary.Type.JUNGLE)
                     || types.contains(BiomeDictionary.Type.SAVANNA) || types.contains(BiomeDictionary.Type.NETHER)) {
                 return WARM;
             }
@@ -382,10 +426,10 @@ public final class EntityFrog extends EntityAnimal {
         }
 
         @Nullable
-        private BlockPos findEggPosition(BlockPos feet) {
+        public BlockPos findEggPosition(BlockPos feet) {
             for (EnumFacing side : EnumFacing.HORIZONTALS) {
                 BlockPos eggs = feet.offset(side);
-                if (!world.isBlockLoaded(eggs) || !FFDBlocks.FROGSPAWN.canPlaceBlockAt(world, eggs)) continue;
+                if (!FFDConfig.isContentEnabled("frogspawn") || !world.isBlockLoaded(eggs) || !FFDBlocks.FROGSPAWN.canPlaceBlockAt(world, eggs)) continue;
                 BlockPos water = eggs.down();
                 AxisAlignedBB collision = world.getBlockState(water).getCollisionBoundingBox(world, water);
                 if (collision == Block.NULL_AABB || collision.maxY < 1.0D) return eggs;

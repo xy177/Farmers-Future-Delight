@@ -35,7 +35,7 @@ public final class ModernGenerationLifecycle {
         return world instanceof WorldServer ? schedulerFor(((WorldServer) world).getChunkProvider()) : null;
     }
 
-    private static ModernGenerationScheduler schedulerFor(ChunkProviderServer provider) {
+    public static ModernGenerationScheduler schedulerFor(ChunkProviderServer provider) {
         if (provider == null || !(provider.chunkGenerator instanceof ScheduledGenerator)) return null;
         ModernGenerationScheduler scheduler = ((ScheduledGenerator) provider.chunkGenerator).generationScheduler();
         return scheduler.isClosed() ? null : scheduler;
@@ -48,6 +48,8 @@ public final class ModernGenerationLifecycle {
             NetherGeneration.beginPlayerTick(world);
             return;
         }
+        scheduler.discardUntrackedRequests((x, z) -> world.getPlayerChunkMap().contains(x, z)
+                || ModernSpawnPreparation.hasPendingRequest(world, x, z));
         scheduler.beginPlayerTick();
         Comparator<PlayerChunkMapEntry> closest = Comparator
                 .comparingLong((PlayerChunkMapEntry entry) -> nearestPlayerRing(world, entry.getPos()))
@@ -56,7 +58,7 @@ public final class ModernGenerationLifecycle {
         sending.sort(closest);
     }
 
-    private static long nearestPlayerRing(WorldServer world, ChunkPos position) {
+    public static long nearestPlayerRing(WorldServer world, ChunkPos position) {
         long nearest = Long.MAX_VALUE;
         for (EntityPlayer player : world.playerEntities) {
             int playerX = MathHelper.floor(player.posX) >> 4;

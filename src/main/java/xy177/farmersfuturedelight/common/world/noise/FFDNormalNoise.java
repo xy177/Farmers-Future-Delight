@@ -35,7 +35,7 @@ public final class FFDNormalNoise {
         return maxValue;
     }
 
-    private static double expectedDeviation(int octaveSpan) {
+    public static double expectedDeviation(int octaveSpan) {
         return 0.1D * (1.0D + 1.0D / (octaveSpan + 1.0D));
     }
 }

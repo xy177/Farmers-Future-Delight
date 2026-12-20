@@ -101,7 +101,7 @@ public final class FFDWardenWarning {
         warning.setInteger("UntilDecay", untilDecay);
     }
 
-    private static NBTTagCompound persistent(EntityPlayer player) {
+    public static NBTTagCompound persistent(EntityPlayer player) {
         return player.getEntityData().getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG);
     }
 }

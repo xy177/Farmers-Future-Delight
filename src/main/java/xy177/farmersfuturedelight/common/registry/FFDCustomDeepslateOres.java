@@ -124,7 +124,7 @@ public final class FFDCustomDeepslateOres {
         return entry.fallbackName(FarmerFutureDelight.proxy.getLanguageCode());
     }
 
-    private static void loadFile(File file) {
+    public static void loadFile(File file) {
         try (Reader reader = new InputStreamReader(new FileInputStream(file),
                 StandardCharsets.UTF_8)) {
             JsonElement root = new JsonParser().parse(reader);
@@ -154,7 +154,7 @@ public final class FFDCustomDeepslateOres {
         }
     }
 
-    private static String requiredString(JsonObject json, String name) {
+    public static String requiredString(JsonObject json, String name) {
         JsonElement value = json.get(name);
         if (value == null || !value.isJsonPrimitive()
                 || !value.getAsJsonPrimitive().isString()
@@ -164,7 +164,7 @@ public final class FFDCustomDeepslateOres {
         return value.getAsString();
     }
 
-    private static List<GenerationSpec> generationList(JsonElement value) {
+    public static List<GenerationSpec> generationList(JsonElement value) {
         if (value == null || !value.isJsonArray() || value.getAsJsonArray().size() == 0) {
             throw new IllegalArgumentException("generation must be a non-empty array");
         }
@@ -178,7 +178,7 @@ public final class FFDCustomDeepslateOres {
         return Collections.unmodifiableList(result);
     }
 
-    private static GenerationSpec generation(JsonObject json) {
+    public static GenerationSpec generation(JsonObject json) {
         Template template = Template.parse(requiredString(json, "template"));
         int count = optionalInt(json, "count", template.count, 0, 1000);
         int size = optionalInt(json, "size", template.size, 1, 64);
@@ -205,7 +205,7 @@ public final class FFDCustomDeepslateOres {
                 distribution != Distribution.UNIFORM, discardChance, plateau);
     }
 
-    private static String optionalString(JsonObject json, String name, String fallback) {
+    public static String optionalString(JsonObject json, String name, String fallback) {
         JsonElement value = json.get(name);
         if (value == null || value.isJsonNull()) {
             return fallback;
@@ -217,7 +217,7 @@ public final class FFDCustomDeepslateOres {
         return value.getAsString().trim();
     }
 
-    private static int optionalInt(JsonObject json, String name, int fallback,
+    public static int optionalInt(JsonObject json, String name, int fallback,
                                    int minimum, int maximum) {
         JsonElement value = json.get(name);
         if (value == null || value.isJsonNull()) {
@@ -233,7 +233,7 @@ public final class FFDCustomDeepslateOres {
         return result;
     }
 
-    private static float optionalFloat(JsonObject json, String name, float fallback,
+    public static float optionalFloat(JsonObject json, String name, float fallback,
                                        float minimum, float maximum) {
         JsonElement value = json.get(name);
         if (value == null || value.isJsonNull()) {
@@ -250,7 +250,7 @@ public final class FFDCustomDeepslateOres {
         return result;
     }
 
-    private static Map<String, String> languageMap(JsonElement value) {
+    public static Map<String, String> languageMap(JsonElement value) {
         if (value == null || value.isJsonNull()) {
             return Collections.emptyMap();
         }
@@ -269,7 +269,7 @@ public final class FFDCustomDeepslateOres {
         return Collections.unmodifiableMap(result);
     }
 
-    private static void createExampleFile() {
+    public static void createExampleFile() {
         File file = new File(directory, "_example.json");
         if (file.exists()) {
             return;
@@ -330,7 +330,7 @@ public final class FFDCustomDeepslateOres {
         }
     }
 
-    private static JsonObject bilingualGuide(String chinese, String english) {
+    public static JsonObject bilingualGuide(String chinese, String english) {
         JsonObject guide = new JsonObject();
         guide.addProperty("zh_cn", chinese);
         guide.addProperty("en_us", english);
@@ -399,7 +399,7 @@ public final class FFDCustomDeepslateOres {
             return colorResolved;
         }
 
-        private String fallbackName(String language) {
+        public String fallbackName(String language) {
             String normalized = language == null ? "en_us" : language.toLowerCase(Locale.ROOT);
             String value = lang.get(normalized);
             if (value == null) {
@@ -500,7 +500,7 @@ public final class FFDCustomDeepslateOres {
             this.metadata = metadata;
         }
 
-        private static SourceSelector parse(String value) {
+        public static SourceSelector parse(String value) {
             String text = value == null ? "" : value.trim();
             if (text.startsWith("oredict:")) {
                 String name = text.substring("oredict:".length()).trim();
@@ -521,7 +521,7 @@ public final class FFDCustomDeepslateOres {
                     "ore must start with block:, item:, or oredict:");
         }
 
-        private List<Source> resolve(IForgeRegistry<Block> registry) {
+        public List<Source> resolve(IForgeRegistry<Block> registry) {
             List<Source> result = new ArrayList<>();
             Set<String> seen = new HashSet<>();
             if (blockName != null) {
@@ -542,7 +542,7 @@ public final class FFDCustomDeepslateOres {
             return result;
         }
 
-        private static void addSelected(List<Source> result, Set<String> seen,
+        public static void addSelected(List<Source> result, Set<String> seen,
                                         Block block, int metadata) {
             if (block == null || block == Blocks.AIR) {
                 return;
@@ -559,7 +559,7 @@ public final class FFDCustomDeepslateOres {
             }
         }
 
-        private static void add(List<Source> result, Set<String> seen,
+        public static void add(List<Source> result, Set<String> seen,
                                 Block block, int metadata) {
             if (block == null || block == Blocks.AIR || block.getRegistryName() == null) {
                 return;
@@ -590,7 +590,7 @@ public final class FFDCustomDeepslateOres {
             this.metadata = metadata;
         }
 
-        private static ParsedName parse(String value) {
+        public static ParsedName parse(String value) {
             String text = value == null ? "" : value.trim();
             int metadata = 0;
             int separator = text.lastIndexOf('@');
@@ -621,7 +621,7 @@ public final class FFDCustomDeepslateOres {
             this.key = key;
         }
 
-        private static Distribution parse(String value) {
+        public static Distribution parse(String value) {
             for (Distribution distribution : values()) {
                 if (distribution.key.equalsIgnoreCase(value)) {
                     return distribution;
@@ -660,7 +660,7 @@ public final class FFDCustomDeepslateOres {
             this.plateau = plateau;
         }
 
-        private static Template parse(String value) {
+        public static Template parse(String value) {
             for (Template template : values()) {
                 if (template.key.equalsIgnoreCase(value)) {
                     return template;
@@ -671,7 +671,7 @@ public final class FFDCustomDeepslateOres {
         }
     }
 
-    private static String displayMaterial(String material) {
+    public static String displayMaterial(String material) {
         StringBuilder result = new StringBuilder();
         boolean upper = true;
         for (int index = 0; index < material.length(); index++) {

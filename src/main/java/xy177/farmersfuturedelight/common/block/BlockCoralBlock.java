@@ -36,7 +36,7 @@ public class BlockCoralBlock extends Block {
         setSoundType(deadVariant == null ? SoundType.STONE : FFDSounds.CORAL);
     }
 
-    private static MapColor mapColor(int coralIndex, boolean alive) {
+    public static MapColor mapColor(int coralIndex, boolean alive) {
         if (!alive) {
             return MapColor.GRAY;
         }
@@ -79,13 +79,13 @@ public class BlockCoralBlock extends Block {
         }
     }
 
-    private void scheduleDeath(World world, BlockPos pos) {
+    public void scheduleDeath(World world, BlockPos pos) {
         if (!world.isRemote && isAlive() && !hasWater(world, pos)) {
             world.scheduleUpdate(pos, this, 60 + world.rand.nextInt(40));
         }
     }
 
-    private static boolean hasWater(World world, BlockPos pos) {
+    public static boolean hasWater(World world, BlockPos pos) {
         for (EnumFacing facing : EnumFacing.values()) {
             if (WaterloggedBlockApi.containsWater(world, pos.offset(facing))) {
                 return true;

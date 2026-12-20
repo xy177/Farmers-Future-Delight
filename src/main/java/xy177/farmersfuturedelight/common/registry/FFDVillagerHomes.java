@@ -226,7 +226,7 @@ public final class FFDVillagerHomes {
         }
     }
 
-    private static boolean hasSleepingPlayer(EntityVillager villager, BlockPos position) {
+    public static boolean hasSleepingPlayer(EntityVillager villager, BlockPos position) {
         for (EntityPlayer player : villager.world.playerEntities) {
             if (player.isPlayerSleeping() && position.equals(player.bedLocation)) return true;
         }
@@ -245,7 +245,7 @@ public final class FFDVillagerHomes {
                 && state.getValue(BlockBed.PART) == BlockBed.EnumPartType.HEAD;
     }
 
-    private static FFDWorkstationData homes(EntityVillager villager) {
+    public static FFDWorkstationData homes(EntityVillager villager) {
         return FFDWorkstationData.getHomes((WorldServer) villager.world);
     }
 }

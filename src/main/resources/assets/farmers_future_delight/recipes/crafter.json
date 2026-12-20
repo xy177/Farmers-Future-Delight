@@ -1,0 +1,28 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:crafter" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "#C#",
+    "RDR"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:crafting_table"
+    },
+    "D": {
+      "item": "minecraft:dropper"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "item": "farmers_future_delight:crafter"
+  }
+}

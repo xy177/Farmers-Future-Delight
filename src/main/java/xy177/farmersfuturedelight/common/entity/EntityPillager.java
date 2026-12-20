@@ -155,7 +155,7 @@ public class EntityPillager extends AbstractIllager implements IRangedAttackMob 
         equipCrossbow();
     }
 
-    private void equipCrossbow() {
+    public void equipCrossbow() {
         net.minecraft.item.Item crossbow = FFDItems.effectiveItem(FFDItems.CROSSBOW);
         if (crossbow != null) {
             setItemStackToSlot(net.minecraft.inventory.EntityEquipmentSlot.MAINHAND,
@@ -195,7 +195,7 @@ public class EntityPillager extends AbstractIllager implements IRangedAttackMob 
         }
     }
 
-    private ItemStack getCrossbow() {
+    public ItemStack getCrossbow() {
         return getHeldItemMainhand().getItem() instanceof ItemCrossbow
                 ? getHeldItemMainhand() : getHeldItemOffhand();
     }

@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.world;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import net.minecraft.world.WorldType;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.IChunkGenerator;
@@ -10,6 +11,11 @@ import xy177.farmersfuturedelight.common.world.modern.ModernGenerationSettings;
 public final class WorldTypeExtended extends WorldType {
     WorldTypeExtended() {
         super(FFDHeightHooks.WORLD_TYPE_NAME);
+    }
+
+    @Override
+    public boolean canBeCreated() {
+        return FFDConfig.isContentEnabled("caves_and_cliffs_world_type") && super.canBeCreated();
     }
 
     @Override

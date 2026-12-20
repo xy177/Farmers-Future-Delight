@@ -68,7 +68,7 @@ public final class ParticleDripstone extends Particle {
         }
     }
 
-    private void land() {
+    public void land() {
         world.playSound(posX, posY, posZ,
                 lava ? FFDSounds.POINTED_DRIPSTONE_DRIP_LAVA
                         : FFDSounds.POINTED_DRIPSTONE_DRIP_WATER,
@@ -87,14 +87,14 @@ public final class ParticleDripstone extends Particle {
         particleGravity = 0.06F;
     }
 
-    private void resetPhase(int maxAge, ResourceLocation texture) {
+    public void resetPhase(int maxAge, ResourceLocation texture) {
         particleAge = 0;
         particleMaxAge = maxAge;
         particleScale = (rand.nextFloat() * 0.5F + 0.5F) * 2.0F;
         setTexture(texture);
     }
 
-    private void updateColor() {
+    public void updateColor() {
         if (!lava) {
             setRBGColorF(0.2F, 0.3F, 1.0F);
             return;
@@ -108,7 +108,7 @@ public final class ParticleDripstone extends Particle {
         }
     }
 
-    private void setTexture(ResourceLocation texture) {
+    public void setTexture(ResourceLocation texture) {
         setParticleTexture(Minecraft.getMinecraft().getTextureMapBlocks()
                 .getAtlasSprite(texture.toString()));
     }
@@ -118,7 +118,7 @@ public final class ParticleDripstone extends Particle {
         return 1;
     }
 
-    private static ResourceLocation id(String path) {
+    public static ResourceLocation id(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID, path);
     }
 

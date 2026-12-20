@@ -162,7 +162,7 @@ public final class NetherApiCompat {
         }
     }
 
-    private static void addBiome(Object registry, Method method, List<?> entries, Biome biome,
+    public static void addBiome(Object registry, Method method, List<?> entries, Biome biome,
                                  FFDVerticalBiome kind) throws ReflectiveOperationException {
         if (net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES.getValue(biome.getRegistryName()) != biome) return;
         for (Object entry : entries) {
@@ -171,7 +171,7 @@ public final class NetherApiCompat {
         method.invoke(registry, biome, BIOME_WEIGHT);
     }
 
-    private static IBlockState surface(Block requested, Block fallback) {
+    public static IBlockState surface(Block requested, Block fallback) {
         IBlockState state = FFDItems.effectiveBlockState(requested);
         return state == null ? fallback.getDefaultState() : state;
     }

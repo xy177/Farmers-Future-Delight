@@ -36,6 +36,10 @@ public final class GenLayerModernOcean extends GenLayer {
         this.temperatureNoise = new NoiseGeneratorImproved(new Random(worldSeed ^ 0x6A09E667F3BCC909L));
     }
 
+    public boolean wraps(GenLayer layer) {
+        return parent == layer;
+    }
+
     @Override
     public int[] getInts(int areaX, int areaZ, int areaWidth, int areaHeight) {
         int coastRadius = Math.max(1, 32 / coordinateScale);
@@ -102,11 +106,11 @@ public final class GenLayerModernOcean extends GenLayer {
         return result;
     }
 
-    private static double lerp(double first, double second, double fraction) {
+    public static double lerp(double first, double second, double fraction) {
         return first + (second - first) * fraction;
     }
 
-    private static int classify(double value) {
+    public static int classify(double value) {
         if (value > 0.4D) {
             return WARM;
         }
@@ -119,7 +123,7 @@ public final class GenLayerModernOcean extends GenLayer {
         return value < -0.2D ? COLD : NORMAL;
     }
 
-    private static int biomeId(int temperature, boolean deep) {
+    public static int biomeId(int temperature, boolean deep) {
         if (temperature == WARM) {
             return Biome.getIdForBiome(FFDBiomes.WARM_OCEAN);
         }
@@ -138,7 +142,7 @@ public final class GenLayerModernOcean extends GenLayer {
         return Biome.getIdForBiome(deep ? Biomes.DEEP_OCEAN : Biomes.OCEAN);
     }
 
-    private static int[] horizontalCoastDistances(int[] biomes, int width, int height, int radius,
+    public static int[] horizontalCoastDistances(int[] biomes, int width, int height, int radius,
                                                   int oceanId, int deepOceanId, int frozenOceanId) {
         int[] distances = IntCache.getIntCache(width * height);
         boolean hasCoast = false;
@@ -169,7 +173,7 @@ public final class GenLayerModernOcean extends GenLayer {
         return hasCoast ? distances : NO_COAST;
     }
 
-    private static int closestCoastSquared(int[] distances, int width, int x, int z,
+    public static int closestCoastSquared(int[] distances, int width, int x, int z,
                                            int radius, int radiusSquared) {
         int center = x + z * width;
         int horizontal = distances[center];
@@ -185,7 +189,7 @@ public final class GenLayerModernOcean extends GenLayer {
         return Math.min(best, radiusSquared);
     }
 
-    private static boolean isAnyOcean(int id) {
+    public static boolean isAnyOcean(int id) {
         Biome biome = Biome.getBiome(id);
         return biome != null && BiomeDictionary.hasType(biome, BiomeDictionary.Type.OCEAN);
     }

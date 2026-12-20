@@ -63,7 +63,7 @@ public class ModelAxolotl extends ModelBase {
         body.addChild(tail);
     }
 
-    private ModelRenderer rightLeg(float x, float z) {
+    public ModelRenderer rightLeg(float x, float z) {
         ModelRenderer leg = new ModelRenderer(this, 2, 13);
         leg.setRotationPoint(x, 1.0F, z);
         leg.addBox(-2.0F, 0.0F, 0.0F, 3, 5, 0, 0.001F);
@@ -71,7 +71,7 @@ public class ModelAxolotl extends ModelBase {
         return leg;
     }
 
-    private ModelRenderer leftLeg(float x, float z) {
+    public ModelRenderer leftLeg(float x, float z) {
         ModelRenderer leg = new ModelRenderer(this, 2, 13);
         leg.setRotationPoint(x, 1.0F, z);
         leg.addBox(-1.0F, 0.0F, 0.0F, 3, 5, 0, 0.001F);
@@ -108,7 +108,7 @@ public class ModelAxolotl extends ModelBase {
         mirrorLegs(mirroredLegsFactor);
     }
 
-    private void resetPose() {
+    public void resetPose() {
         body.rotationPointY = 19.5F;
         body.rotateAngleX = 0.0F;
         body.rotateAngleY = 0.0F;
@@ -126,13 +126,13 @@ public class ModelAxolotl extends ModelBase {
         resetLeg(rightFrontLeg);
     }
 
-    private static void resetLeg(ModelRenderer leg) {
+    public static void resetLeg(ModelRenderer leg) {
         leg.rotateAngleX = 0.0F;
         leg.rotateAngleY = 0.0F;
         leg.rotateAngleZ = 0.0F;
     }
 
-    private void setSwimmingPose(float age, float headPitch, float factor) {
+    public void setSwimmingPose(float age, float headPitch, float factor) {
         if (factor <= 1.0E-5F) {
             return;
         }
@@ -156,7 +156,7 @@ public class ModelAxolotl extends ModelBase {
         leftFrontLeg.rotateAngleZ += 1.5707964F * factor;
     }
 
-    private void setHoveringPose(float age, float factor) {
+    public void setHoveringPose(float age, float factor) {
         if (factor <= 1.0E-5F) {
             return;
         }
@@ -178,7 +178,7 @@ public class ModelAxolotl extends ModelBase {
         tail.rotateAngleY += 0.5F * cosine * factor;
     }
 
-    private void setCrawlingPose(float age, float factor) {
+    public void setCrawlingPose(float age, float factor) {
         if (factor <= 1.0E-5F) {
             return;
         }
@@ -204,7 +204,7 @@ public class ModelAxolotl extends ModelBase {
         rightFrontLeg.rotateAngleY += (-1.5707964F - frontSway) * factor;
     }
 
-    private void setGroundIdlePose(float age, float factor) {
+    public void setGroundIdlePose(float age, float factor) {
         if (factor <= 1.0E-5F) {
             return;
         }
@@ -226,7 +226,7 @@ public class ModelAxolotl extends ModelBase {
         leftFrontLeg.rotateAngleZ -= 0.5F * factor;
     }
 
-    private void setPlayDeadPose(float factor) {
+    public void setPlayDeadPose(float factor) {
         if (factor <= 1.0E-5F) {
             return;
         }
@@ -239,7 +239,7 @@ public class ModelAxolotl extends ModelBase {
         body.rotateAngleZ += 0.35F * factor;
     }
 
-    private void mirrorLegs(float factor) {
+    public void mirrorLegs(float factor) {
         if (factor <= 1.0E-5F) {
             return;
         }

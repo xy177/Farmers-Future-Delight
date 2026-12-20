@@ -39,7 +39,7 @@ public class GuiLecternBook extends GuiContainer {
         updateBook();
     }
 
-    private void updateBook() {
+    public void updateBook() {
         if (view == null || !ItemStack.areItemStacksEqual(displayedBook, container.getBook())) {
             displayedBook = container.getBook().copy();
             view = new BookView(displayedBook);
@@ -79,7 +79,7 @@ public class GuiLecternBook extends GuiContainer {
         super.onGuiClosed();
     }
 
-    private void sendButton(int button) {
+    public void sendButton(int button) {
         mc.playerController.sendEnchantPacket(container.windowId, button);
     }
 
@@ -135,7 +135,7 @@ public class GuiLecternBook extends GuiContainer {
             return handled;
         }
 
-        private void setPage(int page) {
+        public void setPage(int page) {
             ObfuscationReflectionHelper.setPrivateValue(GuiScreenBook.class, this,
                     page, "field_146484_x");
             try {
@@ -145,12 +145,12 @@ public class GuiLecternBook extends GuiContainer {
             }
         }
 
-        private void click(int mouseX, int mouseY, int button) throws IOException {
+        public void click(int mouseX, int mouseY, int button) throws IOException {
             super.mouseClicked(mouseX, mouseY, button);
         }
     }
 
-    private static ItemStack readableBook(ItemStack book) {
+    public static ItemStack readableBook(ItemStack book) {
         if (book.getItem() != Items.WRITABLE_BOOK) {
             return book;
         }

@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.bootstrap;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.net.URL;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraft.launchwrapper.LaunchClassLoader;
 
@@ -12,11 +13,13 @@ final class FFDMixinHeightCompat {
 
     static void register(LaunchClassLoader classLoader) {
         if (Boolean.TRUE.equals(Launch.blackboard.get("ffd.mixinHeightExtension"))) return;
-        if (classLoader.getResource("github/kasuminova/stellarcore/mixin/minecraft/"
-                + "world_pos_judgement/MixinWorld.class") == null
-                && classLoader.getResource("org/embeddedt/vintagefix/mixin/chunk_access/ChunkMixin.class") == null) {
-            return;
-        }
+        URL stellarCoreMixin = classLoader.getResource("github/kasuminova/stellarcore/mixin/minecraft/"
+                + "world_pos_judgement/MixinWorld.class");
+        boolean vintageFix = classLoader.getResource(
+                "org/embeddedt/vintagefix/mixin/chunk_access/ChunkMixin.class") != null;
+        boolean extendedStateIds = classLoader.getResource(
+                "org/dimdev/jeid/mixin/core/misc/MixinBlock.class") != null;
+        if (stellarCoreMixin == null && !vintageFix && !extendedStateIds) return;
         Class<?> environmentType;
         try {
             environmentType = Class.forName(
@@ -28,6 +31,12 @@ final class FFDMixinHeightCompat {
             Object environment = environmentType.getMethod("getCurrentEnvironment").invoke(null);
             Object transformer = environmentType.getMethod("getActiveTransformer").invoke(environment);
             if (transformer == null) return;
+            Class<?> heightTransformer = Class.forName(
+                    "xy177.farmersfuturedelight.core.FFDHeightTransformer", false, classLoader);
+            if (!vintageFix && !extendedStateIds && !Boolean.TRUE.equals(heightTransformer
+                    .getMethod("hasStellarCoreHeightOverwrite", URL.class).invoke(null, stellarCoreMixin))) {
+                return;
+            }
             Class<?> transformerType = Class.forName(
                     "org.spongepowered.asm.mixin.transformer.IMixinTransformer", false, classLoader);
             Object extensions = transformerType.getMethod("getExtensions").invoke(transformer);
@@ -36,9 +45,7 @@ final class FFDMixinHeightCompat {
             Class<?> contextType = Class.forName(
                     "org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext", false, classLoader);
             Method getClassNode = contextType.getMethod("getClassNode");
-            Method repair = Class.forName(
-                    "xy177.farmersfuturedelight.core.FFDHeightTransformer", false, classLoader)
-                    .getMethod("repairMixedHeightOverrides", Object.class);
+            Method repair = heightTransformer.getMethod("repairMixedHeightOverrides", Object.class);
             Object extension = Proxy.newProxyInstance(classLoader, new Class<?>[] {extensionType},
                     (proxy, method, arguments) -> {
                         if ("checkActive".equals(method.getName())) return Boolean.TRUE;

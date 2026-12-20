@@ -54,6 +54,8 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.client.FFDMoBendsCompat;
+import xy177.farmersfuturedelight.common.registry.FFDCopperEquipment;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDZombieVillagerState;
 
@@ -106,19 +108,20 @@ public final class RenderModernZombieVillager extends RenderLiving<EntityZombieV
         List<LayerRenderer<?>> layers = ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class,
                 event.getRenderer(), "field_177097_h");
         if (!renderer.externalLayers.synchronize(renderer, layers, renderer.layerRenderers)) return;
-        if (!FFDRenderLayerBridge.cancelOriginalRender(event)) return;
+        if (!FFDRenderLayerBridge.cancelOriginalModernRender(event)) return;
         boolean outlines = ObfuscationReflectionHelper.getPrivateValue(Render.class,
                 event.getRenderer(), "field_188301_f");
         renderer.setRenderOutlines(outlines);
         try {
-            renderer.doRender(zombie, event.getX(), event.getY(), event.getZ(),
-                    zombie.rotationYaw, event.getPartialRenderTick());
+            FFDMoBendsCompat.renderModernModel(zombie, () -> renderer.doRender(
+                    zombie, event.getX(), event.getY(), event.getZ(),
+                    zombie.rotationYaw, event.getPartialRenderTick()));
         } finally {
             renderer.setRenderOutlines(false);
         }
     }
 
-    private static boolean hasVanillaLayers(RenderLivingBase<?> renderer) {
+    public static boolean hasVanillaLayers(RenderLivingBase<?> renderer) {
         List<LayerRenderer<?>> layers = ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class,
                 renderer, "field_177097_h");
         Set<Class<?>> expected = new HashSet<>(Arrays.asList(LayerCustomHead.class, LayerElytra.class,
@@ -130,17 +133,28 @@ public final class RenderModernZombieVillager extends RenderLiving<EntityZombieV
         return expected.isEmpty();
     }
 
-    private static NBTTagCompound state(EntityZombieVillager zombie) {
+    public static NBTTagCompound state(EntityZombieVillager zombie) {
         return zombie.getEntityData().getCompoundTag(FFDZombieVillagerState.CLIENT_STATE);
     }
 
-    private static ResourceLocation texture(String path) {
+    public static ResourceLocation texture(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/entity/zombie_villager/" + path + ".png");
     }
 
     @Override
     protected ResourceLocation getEntityTexture(EntityZombieVillager zombie) {
         return texture(zombie.isChild() ? "zombie_villager_baby" : "zombie_villager");
+    }
+
+    @Override
+    public void doRender(EntityZombieVillager zombie, double x, double y, double z, float yaw, float partialTicks) {
+        model.setArmorCoverage(wearsArmor(zombie, EntityEquipmentSlot.HEAD), wearsArmor(zombie, EntityEquipmentSlot.LEGS));
+        super.doRender(zombie, x, y, z, yaw, partialTicks);
+    }
+
+    public static boolean wearsArmor(EntityZombieVillager zombie, EntityEquipmentSlot slot) {
+        ItemStack stack = zombie.getItemStackFromSlot(slot);
+        return stack.getItem() instanceof ItemArmor && ((ItemArmor) stack.getItem()).getEquipmentSlot() == slot;
     }
 
     @Override
@@ -151,7 +165,7 @@ public final class RenderModernZombieVillager extends RenderLiving<EntityZombieV
         super.applyRotations(zombie, age, yaw, partialTicks);
     }
 
-    private static String hat(ResourceLocation location) {
+    public static String hat(ResourceLocation location) {
         return HATS.computeIfAbsent(location, texture -> {
             ResourceLocation metadata = new ResourceLocation(texture.getResourceDomain(),
                     texture.getResourcePath() + ".mcmeta");
@@ -171,6 +185,7 @@ public final class RenderModernZombieVillager extends RenderLiving<EntityZombieV
         ItemArmor armor = (ItemArmor) stack.getItem();
         if (armor == FFDItems.NETHERITE_HELMET || armor == FFDItems.NETHERITE_CHESTPLATE
                 || armor == FFDItems.NETHERITE_LEGGINGS || armor == FFDItems.NETHERITE_BOOTS) return "netherite";
+        if (armor.getArmorMaterial() == FFDCopperEquipment.ARMOR_MATERIAL) return "copper";
         if (armor == FFDItems.TURTLE_HELMET) return "turtle_scute";
         ResourceLocation id = armor.getRegistryName();
         if (armor.getClass() != ItemArmor.class || id == null || !"minecraft".equals(id.getResourceDomain())) return "";
@@ -231,7 +246,7 @@ public final class RenderModernZombieVillager extends RenderLiving<EntityZombieV
                     EnumHandSide.LEFT, scale);
         }
 
-        private void renderItem(EntityZombieVillager zombie, ItemStack stack, EnumHandSide side, float scale) {
+        public void renderItem(EntityZombieVillager zombie, ItemStack stack, EnumHandSide side, float scale) {
             if (stack.isEmpty()) return;
             GlStateManager.pushMatrix();
             model.postRenderArm(scale, side);

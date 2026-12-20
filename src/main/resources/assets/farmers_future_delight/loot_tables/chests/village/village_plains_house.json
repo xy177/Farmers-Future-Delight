@@ -176,8 +176,15 @@
       "rolls": 1,
       "entries": [
         {
-          "type": "empty",
+          "type": "item",
           "weight": 1,
+          "name": "minecraft:stone",
+          "functions": [
+            {
+              "function": "farmers_future_delight:modern_structure_item",
+              "item": "minecraft:bundle"
+            }
+          ],
           "entryName": "pool_1_entry_0"
         },
         {

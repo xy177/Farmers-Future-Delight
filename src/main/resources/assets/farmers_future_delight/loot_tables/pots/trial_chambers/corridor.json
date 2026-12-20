@@ -1,0 +1,114 @@
+{
+  "pools": [
+    {
+      "name": "main",
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:emerald",
+          "entryName": "entry_0",
+          "weight": 125,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:arrow",
+          "entryName": "entry_1",
+          "weight": 100,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:iron_ingot",
+          "entryName": "entry_2",
+          "weight": 100,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_3",
+          "weight": 10,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:trial_key" },
+            {
+              "function": "minecraft:set_count",
+              "count": 1
+            }
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:trial_key" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_4",
+          "weight": 5,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:music_disc_creator_music_box" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:music_disc_creator_music_box" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond",
+          "entryName": "entry_5",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:emerald_block",
+          "entryName": "entry_6",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_block",
+          "entryName": "entry_7",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

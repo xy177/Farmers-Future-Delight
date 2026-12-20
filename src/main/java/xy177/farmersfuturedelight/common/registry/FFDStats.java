@@ -25,7 +25,7 @@ public final class FFDStats {
     public static void init() {
     }
 
-    private static StatBase register(String name) {
+    public static StatBase register(String name) {
         return new StatBasic("stat.farmers_future_delight." + name,
                 new TextComponentTranslation("stat.farmers_future_delight." + name))
                 .registerStat();

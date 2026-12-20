@@ -51,7 +51,11 @@ public final class BlockModernWall extends BlockFutureStone implements IWaterlog
     public static final PropertyEnum<Side> WEST = PropertyEnum.create("west", Side.class);
 
     public BlockModernWall(String name, IBlockState base, float hardness, float resistance) {
-        super(name, hardness, resistance, SoundType.STONE);
+        this(name, base, hardness, resistance, SoundType.STONE);
+    }
+
+    public BlockModernWall(String name, IBlockState base, float hardness, float resistance, SoundType sound) {
+        super(name, hardness, resistance, sound);
         setMapColor(base.getMapColor(null, BlockPos.ORIGIN));
         setDefaultState(blockState.getBaseState().withProperty(UP, true)
                 .withProperty(NORTH, Side.NONE).withProperty(EAST, Side.NONE)
@@ -81,7 +85,7 @@ public final class BlockModernWall extends BlockFutureStone implements IWaterlog
         return 0;
     }
 
-    private static PropertyEnum<Side> property(EnumFacing facing) {
+    public static PropertyEnum<Side> property(EnumFacing facing) {
         switch (facing) {
             case NORTH: return NORTH;
             case SOUTH: return SOUTH;
@@ -90,7 +94,7 @@ public final class BlockModernWall extends BlockFutureStone implements IWaterlog
         }
     }
 
-    private static boolean connects(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+    public static boolean connects(IBlockAccess world, BlockPos pos, EnumFacing facing) {
         BlockPos other = pos.offset(facing);
         IBlockState state = world.getBlockState(other);
         Block block = state.getBlock();
@@ -136,7 +140,7 @@ public final class BlockModernWall extends BlockFutureStone implements IWaterlog
         return connectedState(state, world, pos, above);
     }
 
-    private IBlockState connectedState(IBlockState state, IBlockAccess world, BlockPos pos,
+    public IBlockState connectedState(IBlockState state, IBlockAccess world, BlockPos pos,
                                        IBlockState above) {
         BlockPos abovePos = pos.up();
         int legacyLayout = FFDLegacyWall.isLegacyWall(above.getBlock())
@@ -248,7 +252,7 @@ public final class BlockModernWall extends BlockFutureStone implements IWaterlog
         }
     }
 
-    private static List<AxisAlignedBB> shape(IBlockState state, boolean collision) {
+    public static List<AxisAlignedBB> shape(IBlockState state, boolean collision) {
         List<AxisAlignedBB> boxes = new ArrayList<>();
         if (state.getValue(UP)) boxes.add(new AxisAlignedBB(0.25, 0, 0.25, 0.75, collision ? 1.5 : 1, 0.75));
         for (EnumFacing direction : EnumFacing.HORIZONTALS) {

@@ -22,7 +22,7 @@ public final class EntityAIVillagerJumpOnBed extends EntityAIBase {
         setMutexBits(3);
     }
 
-    private boolean available() {
+    public boolean available() {
         FFDVillagerRoutines.Activity activity = FFDVillagerRoutines.getActivity(villager);
         return villager.isChild() && !villager.isTrading() && !villager.isRiding() && !villager.isInWater()
                 && !FFDVillagerHomes.isSleeping(villager)
@@ -55,12 +55,12 @@ public final class EntityAIVillagerJumpOnBed extends EntityAIBase {
         return target != null && FFDVillagerHomes.canNavigate(villager, target);
     }
 
-    private boolean jumpable(BlockPos position) {
+    public boolean jumpable(BlockPos position) {
         return villager.world.isBlockLoaded(position)
                 && villager.world.getBlockState(position).getBlock() instanceof BlockBed;
     }
 
-    private boolean overBed() {
+    public boolean overBed() {
         return jumpable(villager.getPosition()) || jumpable(villager.getPosition().down());
     }
 

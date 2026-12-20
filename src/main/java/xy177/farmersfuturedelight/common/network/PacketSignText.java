@@ -54,7 +54,7 @@ public final class PacketSignText implements IMessage {
             return null;
         }
 
-        private static void apply(PacketSignText message, EntityPlayerMP player) {
+        public static void apply(PacketSignText message, EntityPlayerMP player) {
             TileEntity tile = player.world.getTileEntity(message.position);
             if (!(tile instanceof TileEntitySign) || FFDSignText.isWaxed((TileEntitySign) tile)) {
                 return;

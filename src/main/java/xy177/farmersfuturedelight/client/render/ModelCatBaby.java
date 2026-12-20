@@ -46,7 +46,7 @@ public class ModelCatBaby extends ModelBase {
         tail.rotateAngleX = -0.567232F;
     }
 
-    private ModelRenderer leg(int textureX, int textureY, float x, float y, float z) {
+    public ModelRenderer leg(int textureX, int textureY, float x, float y, float z) {
         ModelRenderer leg = new ModelRenderer(this, textureX, textureY);
         leg.addBox(-0.5F, 0.0F, -1.0F, 1, 2, 2);
         leg.setRotationPoint(x, y, z);
@@ -170,7 +170,7 @@ public class ModelCatBaby extends ModelBase {
         }
     }
 
-    private static float lerpAngle(float amount, float start, float end) {
+    public static float lerpAngle(float amount, float start, float end) {
         return start + MathHelper.wrapDegrees(end - start) * amount;
     }
 }

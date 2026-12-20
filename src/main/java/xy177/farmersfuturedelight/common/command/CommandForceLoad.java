@@ -102,7 +102,7 @@ public final class CommandForceLoad extends FFDServerCommand {
         return java.util.Collections.emptyList();
     }
 
-    private static Set<Long> getChunkRange(BlockPos first, BlockPos second)
+    public static Set<Long> getChunkRange(BlockPos first, BlockPos second)
             throws CommandException {
         int minX = Math.min(first.getX() >> 4, second.getX() >> 4);
         int maxX = Math.max(first.getX() >> 4, second.getX() >> 4);
@@ -121,7 +121,7 @@ public final class CommandForceLoad extends FFDServerCommand {
         return chunks;
     }
 
-    private static BlockPos parseColumnPos(ICommandSender sender, String[] args, int start)
+    public static BlockPos parseColumnPos(ICommandSender sender, String[] args, int start)
             throws CommandException {
         if (start + 1 >= args.length) {
             throw new WrongUsageException("commands.farmers_future_delight.forceload.usage");

@@ -24,14 +24,16 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeColorHelper;
 import net.minecraftforge.client.event.ColorHandlerEvent;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.resource.VanillaResourceType;
-import net.minecraftforge.common.BiomeDictionary;
+import net.minecraft.init.Biomes;
 import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
@@ -42,8 +44,13 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.registries.IRegistryDelegate;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.biome.BiomeModernMangroveSwamp;
 import xy177.farmersfuturedelight.common.biome.ModernWaterBiome;
 import xy177.farmersfuturedelight.common.registry.FFDPotions;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
+import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
+import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class ModernWaterRendering {
@@ -58,9 +65,6 @@ public final class ModernWaterRendering {
     private static final int WATER_BLEND_RADIUS = 2;
     private static EntityPlayer trackedPlayer;
     private static int timeUnderwater;
-    private static int targetFogColor = -1;
-    private static int previousFogColor = -1;
-    private static long fogAdjustTime = -1L;
     private static IBlockColor externalWaterColor;
     private static volatile boolean modernWaterTextures;
 
@@ -110,7 +114,7 @@ public final class ModernWaterRendering {
         }
     }
 
-    private static boolean isDefaultWaterResource(String name) {
+    public static boolean isDefaultWaterResource(String name) {
         try (IResource resource = Minecraft.getMinecraft().getResourceManager().getResource(
                 new ResourceLocation("minecraft", "textures/blocks/" + name + ".png"))) {
             return "Default".equals(resource.getResourcePackName());
@@ -186,7 +190,9 @@ public final class ModernWaterRendering {
         return OptiFineWaterColorCompat.getColor(world, pos, getBiomeWaterColor(world, pos));
     }
 
-    private static int getBiomeWaterColor(IBlockAccess world, BlockPos pos) {
+    public static int getBiomeWaterColor(IBlockAccess world, BlockPos pos) {
+        World renderWorld = world instanceof World ? (World) world : Minecraft.getMinecraft().world;
+        boolean caveBiomes = FFDHeightHooks.isExtended(renderWorld) || DeepCaves.isDeepCaves(renderWorld);
         int red = 0;
         int green = 0;
         int blue = 0;
@@ -195,7 +201,11 @@ public final class ModernWaterRendering {
             for (int z = -WATER_BLEND_RADIUS; z <= WATER_BLEND_RADIUS; z++) {
                 sample.setPos(pos.getX() + x, pos.getY(), pos.getZ() + z);
                 Biome biome = world.getBiome(sample);
-                int color = modernWaterColor(biome, biome.getWaterColor());
+                FFDVerticalBiome vertical = caveBiomes ? FFDVerticalBiomeManager.getBiome(renderWorld, sample)
+                        : FFDVerticalBiome.NONE;
+                int color = vertical == FFDVerticalBiome.SULFUR_CAVES ? 0x34BF89
+                        : vertical == FFDVerticalBiome.ICE_CAVES ? 0x14559B
+                        : modernWaterColor(biome, biome.getWaterColor());
                 red += color >> 16 & 255;
                 green += color >> 8 & 255;
                 blue += color & 255;
@@ -231,7 +241,7 @@ public final class ModernWaterRendering {
     @SubscribeEvent
     public static void renderWaterFogDensity(EntityViewRenderEvent.FogDensity event) {
         Entity entity = event.getEntity();
-        if (!isModernEnabled() || AquaAcrobaticsWaterCompat.isEnabled()
+        if (!FFDConfig.modernUnderwaterFog || AquaAcrobaticsWaterCompat.isEnabled()
                 || event.getState().getMaterial() != Material.WATER
                 || !isCameraInMaterial(entity, Material.WATER)
                 || entity instanceof EntityPlayer
@@ -240,48 +250,99 @@ public final class ModernWaterRendering {
         }
         float vision = entity instanceof EntityPlayer
                 ? waterVision((EntityPlayer) entity, true) : 0.0F;
-        float density = 0.05F - vision * vision * 0.03F;
-        if (BiomeDictionary.hasType(entity.world.getBiome(entity.getPosition()), BiomeDictionary.Type.SWAMP)) {
-            density += 0.005F;
-        }
-        GlStateManager.setFog(GlStateManager.FogMode.EXP2);
-        event.setDensity(density);
+        float partialTicks = (float) event.getRenderPartialTicks();
+        Biome biome = cameraBiome(entity, partialTicks);
+        float distance = FFDConfig.smoothBiomeFog
+                ? ModernFogRendering.sampleBiomeFog(entity.world,
+                        ActiveRenderInfo.projectViewFromEntity(entity, partialTicks), true).waterDistanceMultiplier
+                : (biome == Biomes.SWAMPLAND || biome == Biomes.MUTATED_SWAMPLAND || biome instanceof BiomeModernMangroveSwamp
+                        ? 0.85F : 1.0F);
+        GlStateManager.setFog(GlStateManager.FogMode.LINEAR);
+        GlStateManager.setFogStart(-8.0F);
+        GlStateManager.setFogEnd(96.0F * distance * (entity instanceof EntityPlayer ? Math.max(0.25F, vision) : 1.0F));
+        event.setDensity(0.0F);
         event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void renderMangroveAirFogColor(EntityViewRenderEvent.FogColors event) {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        Entity entity = event.getEntity();
+        if (!usesMangroveAirFog(event) || minecraft.gameSettings.anaglyph
+                || entity instanceof EntityLivingBase
+                && ((EntityLivingBase) entity).isPotionActive(MobEffects.NIGHT_VISION)) {
+            return;
+        }
+        float partialTicks = (float) event.getRenderPartialTicks();
+        World world = entity.world;
+        float timeFromNoon = Math.abs(Math.floorMod(world.getWorldTime() + 6000L, 24000L) + partialTicks - 12000.0F);
+        float day = 1.0F - MathHelper.clamp((timeFromNoon - 5867.0F) / 1803.0F, 0.0F, 1.0F);
+        float red = 192.0F / 255.0F * lerp(day, 15.0F / 255.0F, 1.0F);
+        float green = 216.0F / 255.0F * lerp(day, 15.0F / 255.0F, 1.0F);
+        float blue = lerp(day, 22.0F / 255.0F, 1.0F);
+        int chunks = minecraft.gameSettings.renderDistanceChunks;
+        if (chunks >= 4) {
+            float angle = world.getCelestialAngle(partialTicks);
+            float[] sunset = world.provider.calcSunriseSunsetColors(angle, partialTicks);
+            if (sunset != null) {
+                Vec3d look = entity.getLook(partialTicks);
+                float towardSun = (float) look.x * (MathHelper.sin(angle * (float) (Math.PI * 2.0)) > 0.0F ? -1.0F : 1.0F);
+                float strength = Math.max(0.0F, towardSun) * sunset[3];
+                red = lerp(strength, red, sunset[0]);
+                green = lerp(strength, green, sunset[1]);
+                blue = lerp(strength, blue, sunset[2]);
+            }
+        }
+        float mix = 1.0F - (float) Math.pow(lerp(Math.min(chunks, 32) / 32.0F, 0.25F, 1.0F), 0.25D);
+        float rain = world.getRainStrength(partialTicks);
+        float sky = day * (1.0F - world.getThunderStrength(partialTicks) * 0.5F);
+        float skyRedGreen = sky * (1.0F - rain * 0.5F);
+        event.setRed(lerp(mix, red, 120.0F / 255.0F * skyRedGreen));
+        event.setGreen(lerp(mix, green, 167.0F / 255.0F * skyRedGreen));
+        event.setBlue(lerp(mix, blue, sky * (1.0F - rain * 0.4F)));
+    }
+
+    @SubscribeEvent
+    public static void renderMangroveAirFogDistance(EntityViewRenderEvent.RenderFogEvent event) {
+        if (event.getFogMode() < 0 || !usesMangroveAirFog(event)) return;
+        if (FFDConfig.modernRenderDistanceFog || FFDConfig.modernAtmosphericFog) return;
+        float end = event.getFarPlaneDistance();
+        GlStateManager.setFogStart(end - MathHelper.clamp(end / 10.0F, 4.0F, 64.0F));
+    }
+
+    public static boolean usesMangroveAirFog(EntityViewRenderEvent event) {
+        Entity entity = event.getEntity();
+        Minecraft minecraft = Minecraft.getMinecraft();
+        return event.getState().getMaterial() == Material.AIR
+                && !minecraft.ingameGUI.getBossOverlay().shouldCreateFog()
+                && (!(entity instanceof EntityLivingBase)
+                        || !((EntityLivingBase) entity).isPotionActive(MobEffects.BLINDNESS))
+                && cameraBiome(entity, (float) event.getRenderPartialTicks()) instanceof BiomeModernMangroveSwamp;
+    }
+
+    public static Biome cameraBiome(Entity entity, float partialTicks) {
+        return entity.world.getBiome(new BlockPos(ActiveRenderInfo.projectViewFromEntity(entity, partialTicks)));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void renderWaterFogColor(EntityViewRenderEvent.FogColors event) {
         Entity entity = event.getEntity();
-        if (!isModernEnabled() || AquaAcrobaticsWaterCompat.isEnabled()) {
+        if (!FFDConfig.modernUnderwaterFog || AquaAcrobaticsWaterCompat.isEnabled()) {
             return;
         }
         if (event.getState().getMaterial() != Material.WATER
                 || !isCameraInMaterial(entity, Material.WATER)
                 || !(entity instanceof EntityPlayer)) {
-            fogAdjustTime = -1L;
             return;
         }
         EntityPlayer player = (EntityPlayer) entity;
-        int biomeFogColor = fogColor(player.world.getBiome(player.getPosition()));
-        long now = System.nanoTime() / 1000000L;
-        if (fogAdjustTime < 0L) {
-            targetFogColor = biomeFogColor;
-            previousFogColor = biomeFogColor;
-            fogAdjustTime = now;
-        }
-        float progress = MathHelper.clamp((float) (now - fogAdjustTime) / 5000.0F, 0.0F, 1.0F);
-        float red = lerp(progress, previousFogColor >> 16 & 255, targetFogColor >> 16 & 255);
-        float green = lerp(progress, previousFogColor >> 8 & 255, targetFogColor >> 8 & 255);
-        float blue = lerp(progress, previousFogColor & 255, targetFogColor & 255);
-        if (targetFogColor != biomeFogColor) {
-            targetFogColor = biomeFogColor;
-            previousFogColor = MathHelper.floor(red) << 16
-                    | MathHelper.floor(green) << 8 | MathHelper.floor(blue);
-            fogAdjustTime = now;
-        }
-        red /= 255.0F;
-        green /= 255.0F;
-        blue /= 255.0F;
+        Vec3d position = ActiveRenderInfo.projectViewFromEntity(entity, event.getRenderPartialTicks());
+        int biomeFogColor = FFDConfig.smoothBiomeFog
+                ? ModernFogRendering.sampleBiomeFog(entity.world, position, true).color
+                : ModernFogRendering.waterFogColor(entity.world, new BlockPos(position));
+        float red = (biomeFogColor >> 16 & 255) / 255.0F;
+        float green = (biomeFogColor >> 8 & 255) / 255.0F;
+        float blue = (biomeFogColor & 255) / 255.0F;
         float vision = waterVision(player, true);
         float brightness = Math.min(1.0F / Math.max(red, 0.0001F),
                 Math.min(1.0F / Math.max(green, 0.0001F),
@@ -303,7 +364,7 @@ public final class ModernWaterRendering {
         event.setBlue(blue);
     }
 
-    private static int modernWaterColor(Biome biome, int oldColor) {
+    public static int modernWaterColor(Biome biome, int oldColor) {
         if (biome instanceof ModernWaterBiome) {
             return ((ModernWaterBiome) biome).getModernWaterColor();
         }
@@ -321,7 +382,7 @@ public final class ModernWaterRendering {
                 ? MODERN_DEFAULT_WATER_COLOR : emulateLegacyColor(oldColor);
     }
 
-    private static int fogColor(Biome biome) {
+    static int fogColor(Biome biome) {
         if (biome instanceof ModernWaterBiome) {
             return ((ModernWaterBiome) biome).getModernWaterFogColor();
         }
@@ -335,7 +396,7 @@ public final class ModernWaterRendering {
         return MODERN_DEFAULT_FOG_COLOR;
     }
 
-    private static int emulateLegacyColor(int color) {
+    public static int emulateLegacyColor(int color) {
         int red = (color >> 16 & 255) * (LEGACY_PERCEIVED_WATER_COLOR >> 16 & 255) / 255;
         int green = (color >> 8 & 255) * (LEGACY_PERCEIVED_WATER_COLOR >> 8 & 255) / 255;
         int blue = (color & 255) * (LEGACY_PERCEIVED_WATER_COLOR & 255) / 255;
@@ -348,7 +409,7 @@ public final class ModernWaterRendering {
                         isCameraInMaterial(entity, Material.WATER)) : 0.0F;
     }
 
-    private static float waterVision(EntityPlayer player, boolean cameraInWater) {
+    public static float waterVision(EntityPlayer player, boolean cameraInWater) {
         if (player != trackedPlayer || !cameraInWater) {
             return 0.0F;
         }
@@ -361,7 +422,7 @@ public final class ModernWaterRendering {
         return initial * 0.6F + remaining * 0.4F;
     }
 
-    private static float lerp(float amount, float start, float end) {
+    public static float lerp(float amount, float start, float end) {
         return start + amount * (end - start);
     }
 }

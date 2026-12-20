@@ -29,7 +29,7 @@ final class FFDFriendsFont extends FontRenderer {
         this.mc = mc;
     }
 
-    private static ResourceLocation resource(String file) {
+    public static ResourceLocation resource(String file) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/gui/friends/font/" + file);
     }
 

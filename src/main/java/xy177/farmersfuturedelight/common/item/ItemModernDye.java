@@ -54,7 +54,7 @@ public class ItemModernDye extends Item {
         return true;
     }
 
-    private static void consume(ItemStack stack, EntityPlayer player) {
+    public static void consume(ItemStack stack, EntityPlayer player) {
         if (!player.capabilities.isCreativeMode) stack.shrink(1);
     }
 }

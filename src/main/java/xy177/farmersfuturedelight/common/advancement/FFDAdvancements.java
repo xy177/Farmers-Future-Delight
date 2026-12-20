@@ -43,6 +43,12 @@ public final class FFDAdvancements {
     public static final SimpleTrigger FEED_SNIFFLET = register("feed_snifflet");
     public static final SimpleTrigger SMITHING_RECIPE_CRAFTED = register("smithing_recipe_crafted");
     public static final SimpleTrigger BRUSH_LOOT = register("brush_loot");
+    public static final SimpleTrigger BRUSH_ARMADILLO = register("brush_armadillo");
+    public static final SimpleTrigger CRAFTER_CRAFTED_CRAFTER = register("crafter_crafted_crafter");
+    public static final SimpleTrigger OVEROVERKILL = register("overoverkill");
+    public static final SimpleTrigger SPEAR_MANY_MOBS = register("spear_many_mobs");
+    public static final SimpleTrigger REMOVE_WOLF_ARMOR = register("remove_wolf_armor");
+    public static final SimpleTrigger REPAIR_WOLF_ARMOR = register("repair_wolf_armor");
     public static final SimpleTrigger CRAFT_SHERD_POT = register("craft_sherd_pot");
     public static final SimpleTrigger READ_CHISELED_BOOKSHELF = register("read_chiseled_bookshelf");
     public static final SimpleTrigger ALLAY_DELIVER_ITEM_TO_PLAYER = register("allay_deliver_item_to_player");
@@ -152,7 +158,7 @@ public final class FFDAdvancements {
         }
     }
 
-    private static Map<String, SimpleTrigger> createCatTriggers() {
+    public static Map<String, SimpleTrigger> createCatTriggers() {
         Map<String, SimpleTrigger> triggers = Maps.newLinkedHashMap();
         for (String variant : new String[]{"all_black", "black", "british_shorthair", "calico",
                 "jellie", "persian", "ragdoll", "red", "siamese", "tabby", "white"}) {
@@ -197,7 +203,7 @@ public final class FFDAdvancements {
         }
     }
 
-    private static Entity findLookTarget(EntityPlayerMP player, double range) {
+    public static Entity findLookTarget(EntityPlayerMP player, double range) {
         Vec3d start = player.getPositionEyes(1.0F);
         Vec3d look = player.getLook(1.0F);
         Vec3d end = start.addVector(look.x * range, look.y * range, look.z * range);
@@ -229,12 +235,12 @@ public final class FFDAdvancements {
         return closest;
     }
 
-    private static boolean isSpyglassTarget(Entity entity) {
+    public static boolean isSpyglassTarget(Entity entity) {
         return entity.isEntityAlive() && (entity instanceof EntityParrot
                 || entity instanceof EntityGhast || entity instanceof EntityDragon);
     }
 
-    private static SimpleTrigger register(String name) {
+    public static SimpleTrigger register(String name) {
         return CriteriaTriggers.register(new SimpleTrigger(
                 new ResourceLocation(FarmerFutureDelight.MODID, name)));
     }
@@ -312,19 +318,19 @@ public final class FFDAdvancements {
                 this.advancements = advancements;
             }
 
-            private void add(ICriterionTrigger.Listener<Instance> listener) {
+            public void add(ICriterionTrigger.Listener<Instance> listener) {
                 listeners.add(listener);
             }
 
-            private void remove(ICriterionTrigger.Listener<Instance> listener) {
+            public void remove(ICriterionTrigger.Listener<Instance> listener) {
                 listeners.remove(listener);
             }
 
-            private boolean isEmpty() {
+            public boolean isEmpty() {
                 return listeners.isEmpty();
             }
 
-            private void trigger(String value) {
+            public void trigger(String value) {
                 for (ICriterionTrigger.Listener<Instance> listener
                         : Lists.newArrayList(listeners)) {
                     String expected = listener.getCriterionInstance().value;

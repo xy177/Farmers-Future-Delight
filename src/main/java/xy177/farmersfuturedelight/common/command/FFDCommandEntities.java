@@ -83,7 +83,7 @@ public final class FFDCommandEntities {
         return entity instanceof EntityPlayer ? entity.getName() : entity.getCachedUniqueIdString();
     }
 
-    private static Selection parse(ICommandSender sender, String selector) throws CommandException {
+    public static Selection parse(ICommandSender sender, String selector) throws CommandException {
         if (selector.length() < 2 || selector.charAt(0) != '@'
                 || "pares".indexOf(selector.charAt(1)) < 0) {
             return null;
@@ -200,7 +200,7 @@ public final class FFDCommandEntities {
                 entityType, nbtFilters);
     }
 
-    private static List<String> splitSelectorArguments(String input, String selector)
+    public static List<String> splitSelectorArguments(String input, String selector)
             throws CommandException {
         List<String> arguments = new ArrayList<>();
         int start = 0;
@@ -248,7 +248,7 @@ public final class FFDCommandEntities {
         return arguments;
     }
 
-    private static void addSelectorArgument(List<String> arguments, String argument,
+    public static void addSelectorArgument(List<String> arguments, String argument,
                                             String selector) throws CommandException {
         String trimmed = argument.trim();
         if (trimmed.isEmpty()) {
@@ -257,7 +257,7 @@ public final class FFDCommandEntities {
         arguments.add(trimmed);
     }
 
-    private static int parseLimit(String value, String selector) throws CommandException {
+    public static int parseLimit(String value, String selector) throws CommandException {
         if (!INTEGER.matcher(value).matches()) {
             throw invalid(selector);
         }
@@ -272,7 +272,7 @@ public final class FFDCommandEntities {
         }
     }
 
-    private static double parseNumber(String value, String selector, boolean nonNegative)
+    public static double parseNumber(String value, String selector, boolean nonNegative)
             throws CommandException {
         if (!(nonNegative ? DECIMAL : COORDINATE).matcher(value).matches()) {
             throw invalid(selector);
@@ -288,7 +288,7 @@ public final class FFDCommandEntities {
         }
     }
 
-    private static DistanceRange parseDistance(String value, String selector)
+    public static DistanceRange parseDistance(String value, String selector)
             throws CommandException {
         int separator = value.indexOf("..");
         if (separator < 0) {
@@ -312,7 +312,7 @@ public final class FFDCommandEntities {
         return new DistanceRange(minimum, maximum);
     }
 
-    private static <TargetEntity extends Entity> List<TargetEntity> select(
+    public static <TargetEntity extends Entity> List<TargetEntity> select(
             ICommandSender sender, String selector, Selection selection,
             Class<TargetEntity> entityClass) throws CommandException {
         ICommandSender candidateSender = new ContextSender(sender, sender.getCommandSenderEntity(),
@@ -370,12 +370,12 @@ public final class FFDCommandEntities {
                 ? new ArrayList<>(candidates.subList(0, selection.limit)) : candidates;
     }
 
-    private static double distance(Entity entity, Vec3d origin) {
+    public static double distance(Entity entity, Vec3d origin) {
         return Math.hypot(Math.hypot(entity.posX - origin.x, entity.posY - origin.y),
                 entity.posZ - origin.z);
     }
 
-    private static boolean matchesCompound(NBTTagCompound expected, NBTTagCompound actual) {
+    public static boolean matchesCompound(NBTTagCompound expected, NBTTagCompound actual) {
         for (String key : expected.getKeySet()) {
             if (!actual.hasKey(key)
                     || !matchesTag(expected.getTag(key), actual.getTag(key))) {
@@ -385,7 +385,7 @@ public final class FFDCommandEntities {
         return true;
     }
 
-    private static void addSelectedItemData(Entity entity, NBTTagCompound entityData) {
+    public static void addSelectedItemData(Entity entity, NBTTagCompound entityData) {
         if (!(entity instanceof EntityPlayer)) {
             return;
         }
@@ -399,7 +399,7 @@ public final class FFDCommandEntities {
         entityData.setTag("SelectedItem", selectedItem);
     }
 
-    private static boolean matchesTag(NBTBase expected, NBTBase actual) {
+    public static boolean matchesTag(NBTBase expected, NBTBase actual) {
         if (expected instanceof NBTTagCompound) {
             return actual instanceof NBTTagCompound
                     && matchesCompound((NBTTagCompound) expected, (NBTTagCompound) actual);
@@ -433,7 +433,7 @@ public final class FFDCommandEntities {
         return expected.equals(actual);
     }
 
-    private static CommandException invalid(String selector) {
+    public static CommandException invalid(String selector) {
         return new CommandException("commands.farmers_future_delight.selector.invalid", selector);
     }
 
@@ -479,7 +479,7 @@ public final class FFDCommandEntities {
             this.maximum = maximum;
         }
 
-        private boolean contains(double distance) {
+        public boolean contains(double distance) {
             return distance >= minimum && distance <= maximum;
         }
     }

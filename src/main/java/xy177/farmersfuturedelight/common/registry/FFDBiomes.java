@@ -1,11 +1,18 @@
 package xy177.farmersfuturedelight.common.registry;
 
+import javax.annotation.Nullable;
+import net.minecraft.init.Biomes;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeHell;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDConfig;
 
 import xy177.farmersfuturedelight.common.biome.BiomeModernCherryGrove;
+import xy177.farmersfuturedelight.common.biome.BiomePaleGarden;
+import xy177.farmersfuturedelight.common.biome.BiomeDappledForest;
 import xy177.farmersfuturedelight.common.biome.BiomeModernMangroveSwamp;
 import xy177.farmersfuturedelight.common.biome.BiomeCrimsonForest;
 import xy177.farmersfuturedelight.common.biome.BiomeModernMountain;
@@ -16,8 +23,11 @@ import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 
 public final class FFDBiomes {
+    private static final ResourceLocation PALE_BLOOM_GARDEN = new ResourceLocation("palebloom", "pale_garden");
     public static final Biome BAMBOO_JUNGLE = new BiomeBambooJungle();
     public static final Biome CHERRY_GROVE = new BiomeModernCherryGrove();
+    public static final Biome PALE_GARDEN = new BiomePaleGarden();
+    public static final Biome DAPPLED_FOREST = new BiomeDappledForest();
     public static final Biome MANGROVE_SWAMP = new BiomeModernMangroveSwamp();
     public static final Biome CRIMSON_FOREST = new BiomeCrimsonForest();
     public static final Biome WARPED_FOREST = new BiomeWarpedForest();
@@ -69,26 +79,46 @@ public final class FFDBiomes {
             DEEP_LUKEWARM_OCEAN, DEEP_COLD_OCEAN, DEEP_FROZEN_OCEAN
     };
     public static final Biome[] MODERN_WATER_BIOMES = {
-            CHERRY_GROVE, MANGROVE_SWAMP,
+            CHERRY_GROVE, MANGROVE_SWAMP, PALE_GARDEN, DAPPLED_FOREST,
             MEADOW, GROVE, SNOWY_SLOPES, JAGGED_PEAKS, FROZEN_PEAKS, STONY_PEAKS,
             WARM_OCEAN, LUKEWARM_OCEAN, COLD_OCEAN, FROZEN_OCEAN,
             DEEP_LUKEWARM_OCEAN, DEEP_COLD_OCEAN, DEEP_FROZEN_OCEAN
     };
 
-    private static Biome netherBiome(String path, String name) {
+    public static Biome netherBiome(String path, String name) {
         Biome biome = new BiomeHell(new Biome.BiomeProperties(name).setTemperature(2.0F)
                 .setRainfall(0.0F).setRainDisabled());
         return biome.setRegistryName(FarmerFutureDelight.MODID, path);
     }
 
+    @Nullable
+    public static Biome paleGardenForGeneration() {
+        if (FFDConfig.paleGardenGenerationMode == FFDConfig.FeatureMode.DISABLED) return null;
+        if (FFDConfig.paleGardenGenerationMode == FFDConfig.FeatureMode.AUTO) {
+            Biome external = ForgeRegistries.BIOMES.getValue(PALE_BLOOM_GARDEN);
+            if (external != null && PALE_BLOOM_GARDEN.equals(external.getRegistryName())) return external;
+        }
+        return PALE_GARDEN;
+    }
+
+    public static boolean isPaleGarden(Biome biome) {
+        return biome != null && (biome == PALE_GARDEN || PALE_BLOOM_GARDEN.equals(biome.getRegistryName()));
+    }
+
     public static Biome forModernBiome(FFDModernBiomeResolver.ModernBiome biome) {
         switch (biome) {
             case BAMBOO_JUNGLE:
-                return BAMBOO_JUNGLE;
+                return FFDConfig.isCategoryEnabled("village_and_pillage.generation") ? BAMBOO_JUNGLE : Biomes.JUNGLE;
             case CHERRY_GROVE:
-                return CHERRY_GROVE;
+                return FFDConfig.isCategoryEnabled("trails_and_tales.generation") ? CHERRY_GROVE : Biomes.FOREST;
+            case PALE_GARDEN: {
+                Biome paleGarden = paleGardenForGeneration();
+                return paleGarden == null ? Biomes.ROOFED_FOREST : paleGarden;
+            }
+            case DAPPLED_FOREST:
+                return FFDConfig.isCategoryEnabled("deep_freeze.generation") ? DAPPLED_FOREST : Biomes.FOREST;
             case MANGROVE_SWAMP:
-                return MANGROVE_SWAMP;
+                return FFDConfig.isCategoryEnabled("wild_update.generation") ? MANGROVE_SWAMP : Biomes.SWAMPLAND;
             case WARM_OCEAN:
                 return WARM_OCEAN;
             case LUKEWARM_OCEAN:

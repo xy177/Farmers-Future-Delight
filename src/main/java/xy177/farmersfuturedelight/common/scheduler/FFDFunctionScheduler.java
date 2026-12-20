@@ -143,7 +143,7 @@ public final class FFDFunctionScheduler extends WorldSavedData {
         return compound;
     }
 
-    private static FFDFunctionScheduler get(WorldServer world) {
+    public static FFDFunctionScheduler get(WorldServer world) {
         MapStorage storage = world.getPerWorldStorage();
         FFDFunctionScheduler data = (FFDFunctionScheduler) storage.getOrLoadData(
                 FFDFunctionScheduler.class, DATA_NAME);
@@ -154,7 +154,7 @@ public final class FFDFunctionScheduler extends WorldSavedData {
         return data;
     }
 
-    private static void executeTarget(MinecraftServer server, WorldServer world, String target) {
+    public static void executeTarget(MinecraftServer server, WorldServer world, String target) {
         if (target.startsWith("#")) {
             ResourceLocation tag;
             try {
@@ -181,7 +181,7 @@ public final class FFDFunctionScheduler extends WorldSavedData {
         }
     }
 
-    private static void executeFunction(FunctionManager manager, MinecraftServer server,
+    public static void executeFunction(FunctionManager manager, MinecraftServer server,
                                         String name, ResourceLocation id) {
         FunctionObject function = manager.getFunction(id);
         if (function != null) {
@@ -189,7 +189,7 @@ public final class FFDFunctionScheduler extends WorldSavedData {
         }
     }
 
-    private static List<ResourceLocation> readTag(WorldServer world, ResourceLocation tag,
+    public static List<ResourceLocation> readTag(WorldServer world, ResourceLocation tag,
                                                    Set<ResourceLocation> visited) {
         Set<ResourceLocation> functions = new LinkedHashSet<>();
         if (!visited.add(tag)) {
@@ -273,7 +273,7 @@ public final class FFDFunctionScheduler extends WorldSavedData {
         return new ArrayList<>(functions);
     }
 
-    private static File getTagFile(WorldServer world, ResourceLocation tag) {
+    public static File getTagFile(WorldServer world, ResourceLocation tag) {
         File root = new File(world.getSaveHandler().getWorldDirectory(), "data");
         File modern = new File(root, tag.getResourceDomain() + "/tags/function/"
                 + tag.getResourcePath() + ".json");
@@ -282,7 +282,7 @@ public final class FFDFunctionScheduler extends WorldSavedData {
                         + tag.getResourcePath() + ".json");
     }
 
-    private static boolean isFunctionTagFile(WorldServer world, ResourceLocation tag) {
+    public static boolean isFunctionTagFile(WorldServer world, ResourceLocation tag) {
         File root = new File(world.getSaveHandler().getWorldDirectory(), "data");
         File file = getTagFile(world, tag);
         try {

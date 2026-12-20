@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.entity;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import com.google.common.base.Predicate;
 import com.google.common.collect.Multimap;
 
@@ -113,14 +114,17 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         tasks.addTask(8, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
         tasks.addTask(8, new EntityAILookIdle(this));
         targetTasks.addTask(1, new EntityAIHurtByTarget(this, true, EntityDrowned.class));
-        targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this,
-                EntityPlayer.class, 10, true, false, new PlayerTarget(this)));
-        targetTasks.addTask(3, new EntityAINearestAttackableTarget<>(this,
-                EntityVillager.class, false));
-        targetTasks.addTask(3, new EntityAINearestAttackableTarget<>(this,
-                EntityIronGolem.class, true));
-        targetTasks.addTask(5, new EntityAINearestAttackableTarget<>(this,
-                EntityTurtle.class, 10, true, false, new Predicate<EntityTurtle>() {
+        targetTasks.addTask(2, new DrownedTarget<>(this, EntityPlayer.class, true, new PlayerTarget(this)));
+        targetTasks.addTask(3, new DrownedTarget<>(this, EntityVillager.class, false, null));
+        targetTasks.addTask(3, new DrownedTarget<>(this, EntityIronGolem.class, true, null));
+        targetTasks.addTask(3, new EntityAINearestAttackableTarget<EntityAxolotl>(this,
+                EntityAxolotl.class, 3, true, false, null) {
+            @Override
+            public boolean shouldExecute() {
+                return getRidingEntity() instanceof EntityZombieNautilus && super.shouldExecute();
+            }
+        });
+        targetTasks.addTask(5, new DrownedTarget<>(this, EntityTurtle.class, true, new Predicate<EntityTurtle>() {
                     @Override
                     public boolean apply(@Nullable EntityTurtle turtle) {
                         return turtle != null && turtle.isChild() && !turtle.isInWater();
@@ -150,12 +154,34 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         }
         super.onLivingUpdate();
         previousSwimAmount = swimAmount;
-        if (getFlag(4)) {
+        if (getFlag(4) && !isRiding()) {
             swimAmount = Math.min(1.0F, swimAmount + 0.09F);
         } else {
             swimAmount = Math.max(0.0F, swimAmount - 0.09F);
         }
         wasInPowderSnow = inPowderSnow;
+    }
+
+    @Override
+    public void updateRidden() {
+        super.updateRidden();
+        EntityZombieNautilus mount = controlledNautilus();
+        if (mount != null) renderYawOffset = mount.renderYawOffset;
+    }
+
+    @Override
+    public PathNavigate getNavigator() {
+        EntityZombieNautilus mount = controlledNautilus();
+        return mount == null ? super.getNavigator() : mount.getNavigator();
+    }
+
+    public EntityZombieNautilus controlledNautilus() {
+        Entity mount = getRidingEntity();
+        if (mount instanceof EntityZombieNautilus && !((EntityZombieNautilus) mount).isAIDisabled()
+                && !mount.getPassengers().isEmpty() && mount.getPassengers().get(0) == this) {
+            return (EntityZombieNautilus) mount;
+        }
+        return null;
     }
 
     @Override
@@ -179,7 +205,7 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         return previousSwimAmount + (swimAmount - previousSwimAmount) * partialTicks;
     }
 
-    private boolean wantsToSwim() {
+    public boolean wantsToSwim() {
         if (swimmingUp) {
             return true;
         }
@@ -201,7 +227,7 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         return false;
     }
 
-    private void updateDaylightBurning(boolean powderSnowProtected) {
+    public void updateDaylightBurning(boolean powderSnowProtected) {
         if (!isEntityAlive() || !world.isDaytime() || isWet() || powderSnowProtected) {
             return;
         }
@@ -254,15 +280,28 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
                 || !isValidLightLevel() || !isNotColliding()) {
             return false;
         }
-        Biome biome = world.getBiome(pos);
-        boolean river = biome == net.minecraft.init.Biomes.RIVER
-                || biome == net.minecraft.init.Biomes.FROZEN_RIVER
-                || BiomeDictionary.hasType(biome, BiomeDictionary.Type.RIVER);
-        if (river) {
+        if (isRiver(world.getBiome(pos))) {
             return rand.nextInt(15) == 0;
         }
         return getEntityBoundingBox().minY < world.getSeaLevel() - 5
                 && rand.nextInt(40) == 0;
+    }
+
+    public static boolean isRiver(Biome biome) {
+        return biome == net.minecraft.init.Biomes.RIVER || biome == net.minecraft.init.Biomes.FROZEN_RIVER
+                || BiomeDictionary.hasType(biome, BiomeDictionary.Type.RIVER);
+    }
+
+    public void trySpawnNautilusMount(boolean structure) {
+        if (world.isRemote || world.getDifficulty() == EnumDifficulty.PEACEFUL || isRiding()
+                || !FFDItems.isTridentStack(getHeldItemMainhand()) || world.rand.nextFloat() >= 0.5F
+                || isChild() || isRiver(world.getBiome(getPosition()))) return;
+        if (!FFDConfig.isContentEnabled("zombie_nautilus")) return;
+        EntityZombieNautilus mount = new EntityZombieNautilus(world);
+        mount.setLocationAndAngles(posX, posY, posZ, rotationYaw, 0.0F);
+        mount.onInitialSpawn(world.getDifficultyForLocation(getPosition()), null);
+        if (structure) mount.enablePersistence();
+        if (startRiding(mount) && !world.spawnEntity(mount)) dismountRidingEntity();
     }
 
     @Override
@@ -346,7 +385,7 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         itemEntity.setDead();
     }
 
-    private boolean canReplaceCurrentItem(ItemStack stack, ItemStack held,
+    public boolean canReplaceCurrentItem(ItemStack stack, ItemStack held,
                                           EntityEquipmentSlot slot) {
         if (held.isEmpty()) {
             return true;
@@ -388,7 +427,7 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         return false;
     }
 
-    private boolean canReplaceEqualItem(ItemStack stack, ItemStack held) {
+    public boolean canReplaceEqualItem(ItemStack stack, ItemStack held) {
         int newEnchantments = EnchantmentHelper.getEnchantments(stack).size();
         int oldEnchantments = EnchantmentHelper.getEnchantments(held).size();
         if (newEnchantments != oldEnchantments) {
@@ -400,7 +439,7 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         return stack.hasDisplayName() && !held.hasDisplayName();
     }
 
-    private double equipmentAttribute(ItemStack stack, IAttribute attribute,
+    public double equipmentAttribute(ItemStack stack, IAttribute attribute,
                                       EntityEquipmentSlot slot) {
         double base = getEntityAttribute(attribute) == null
                 ? 0.0D : getEntityAttribute(attribute).getBaseValue();
@@ -629,7 +668,7 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         return true;
     }
 
-    private boolean nearNavigatorTarget() {
+    public boolean nearNavigatorTarget() {
         Path path = getNavigator().getPath();
         if (path == null) {
             return false;
@@ -677,6 +716,7 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
 
     private static final class TridentAttack extends EntityAIAttackRanged {
         private final EntityDrowned drowned;
+        private int attackRangeTicks;
 
         private TridentAttack(EntityDrowned drowned, double speed, int interval,
                               float radius) {
@@ -687,7 +727,30 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         @Override
         public boolean shouldExecute() {
             return FFDItems.isTridentStack(drowned.getHeldItemMainhand())
+                    && (!(drowned.getRidingEntity() instanceof EntityZombieNautilus) || hasLivingTarget())
                     && super.shouldExecute();
+        }
+
+        @Override
+        public boolean shouldContinueExecuting() {
+            return (!(drowned.getRidingEntity() instanceof EntityZombieNautilus) || hasLivingTarget())
+                    && super.shouldContinueExecuting();
+        }
+
+        @Override
+        public void updateTask() {
+            super.updateTask();
+            if (!(drowned.getRidingEntity() instanceof EntityZombieNautilus)) return;
+            EntityLivingBase target = drowned.getAttackTarget();
+            boolean inRange = target != null && drowned.getDistanceSq(target) <= 100.0D
+                    && drowned.getEntitySenses().canSee(target);
+            attackRangeTicks = inRange ? Math.min(attackRangeTicks + 1, 5) : 0;
+            if (attackRangeTicks >= 5) drowned.getNavigator().clearPath();
+        }
+
+        public boolean hasLivingTarget() {
+            EntityLivingBase target = drowned.getAttackTarget();
+            return target != null && target.isEntityAlive();
         }
 
         @Override
@@ -700,8 +763,25 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         @Override
         public void resetTask() {
             super.resetTask();
+            attackRangeTicks = 0;
             drowned.resetActiveHand();
             drowned.setArmsRaised(false);
+        }
+    }
+
+    private static final class DrownedTarget<T extends EntityLivingBase> extends EntityAINearestAttackableTarget<T> {
+        private final EntityDrowned drowned;
+
+        private DrownedTarget(EntityDrowned drowned, Class<T> type, boolean checkSight,
+                              @Nullable Predicate<? super T> filter) {
+            super(drowned, type, 0, checkSight, false, filter);
+            this.drowned = drowned;
+        }
+
+        @Override
+        public boolean shouldExecute() {
+            int chance = drowned.getRidingEntity() instanceof EntityZombieNautilus ? 3 : 10;
+            return drowned.getRNG().nextInt(chance) == 0 && super.shouldExecute();
         }
     }
 
@@ -757,7 +837,7 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         }
 
         @Nullable
-        private Vec3d findWater() {
+        public Vec3d findWater() {
             Random random = creature.getRNG();
             BlockPos origin = new BlockPos(creature.posX,
                     creature.getEntityBoundingBox().minY, creature.posZ);

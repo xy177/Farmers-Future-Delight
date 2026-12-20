@@ -1,6 +1,7 @@
 package xy177.farmersfuturedelight.common;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -17,8 +18,11 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
+import net.minecraftforge.registries.ForgeRegistry;
+import net.minecraftforge.registries.IForgeRegistry;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDRawOreOreDictionaryCompat;
 import xy177.farmersfuturedelight.common.registry.FFDRawOres;
@@ -45,6 +49,47 @@ public final class FFDCompat {
     private static boolean glowInkCompatibilityRegistered;
 
     private FFDCompat() {
+    }
+
+    public static void registerItemAliases() {
+        for (Item log : FFDItems.STRIPPED_LOG_ITEMS) registerItemAlias(log);
+        registerItemAlias(FFDItems.SCAFFOLDING);
+        registerItemAlias(FFDItems.NAUTILUS_SHELL);
+        registerItemAlias(FFDItems.TRIDENT);
+        registerItemAlias(FFDItems.CROSSBOW);
+    }
+
+    public static void registerLootEnchantmentAliases() {
+        if (FFDConfig.tridentMode != FFDConfig.FeatureMode.AUTO) return;
+        for (String path : new String[]{"riptide", "loyalty", "channeling", "impaling"}) {
+            ResourceLocation local = new ResourceLocation(FarmerFutureDelight.MODID, path);
+            if (ForgeRegistries.ENCHANTMENTS.containsKey(local)) continue;
+            String[] names = "impaling".equals(path) ? new String[]{path, "is_watermob"} : new String[]{path};
+            ProviderSet provider = Feature.TRIDENT.findEnchantmentProvider(names);
+            if (provider == null) continue;
+            Enchantment external = provider.findEnchantment(names);
+            if (external != null) addAlias(ForgeRegistries.ENCHANTMENTS, local, external.getRegistryName());
+        }
+    }
+
+    public static void registerItemAlias(Item item) {
+        ResourceLocation local = item.getRegistryName();
+        if (ForgeRegistries.ITEMS.containsKey(local)) return;
+        ItemStack external = FFDItems.effectiveStack(item);
+        if (!external.isEmpty() && external.getMetadata() == 0) {
+            addAlias(ForgeRegistries.ITEMS, local, external.getItem().getRegistryName());
+        }
+    }
+
+    public static void addAlias(IForgeRegistry<?> registry, ResourceLocation local, ResourceLocation external) {
+        try {
+            Method method = ForgeRegistry.class.getDeclaredMethod("addAlias",
+                    ResourceLocation.class, ResourceLocation.class);
+            method.setAccessible(true);
+            method.invoke(registry, local, external);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot register " + local + " -> " + external, e);
+        }
     }
 
     public static boolean isEnabled(FFDConfig.FeatureMode mode) {
@@ -134,7 +179,7 @@ public final class FFDCompat {
         return externalBiome == null;
     }
 
-    private static void logDecision(Feature feature, String type, String path,
+    public static void logDecision(Feature feature, String type, String path,
                                     ProviderSet provider) {
         if (!FFDConfig.logAutoCompatibilityDecisions) {
             return;
@@ -149,7 +194,7 @@ public final class FFDCompat {
                 provider == null ? "" : " (" + provider.name + ")");
     }
 
-    private static void logWorldgenDecision(boolean warped, String provider) {
+    public static void logWorldgenDecision(boolean warped, String provider) {
         if (!FFDConfig.logAutoCompatibilityDecisions) {
             return;
         }
@@ -164,7 +209,7 @@ public final class FFDCompat {
                 provider == null ? "" : " (" + provider + ")");
     }
 
-    private static ExternalBiome findExternalNetherForest(boolean warped) {
+    public static ExternalBiome findExternalNetherForest(boolean warped) {
         ResourceLocation[] biomes = warped
                 ? new ResourceLocation[] {NB_WARPED_FOREST, NETHERIZED_WARPED_FOREST}
                 : new ResourceLocation[] {NB_CRIMSON_FOREST, NETHERIZED_CRIMSON_FOREST};
@@ -186,11 +231,11 @@ public final class FFDCompat {
         return null;
     }
 
-    private static String registryPath(ResourceLocation registryName) {
+    public static String registryPath(ResourceLocation registryName) {
         return registryName == null ? "" : registryName.getResourcePath();
     }
 
-    private static String[] contentPaths(String localPath, String... aliases) {
+    public static String[] contentPaths(String localPath, String... aliases) {
         LinkedHashSet<String> paths = new LinkedHashSet<>();
         if (localPath != null && !localPath.isEmpty()) {
             paths.add(localPath);
@@ -207,7 +252,7 @@ public final class FFDCompat {
         return paths.toArray(new String[0]);
     }
 
-    private static void addAutomaticAliases(Set<String> paths, String path) {
+    public static void addAutomaticAliases(Set<String> paths, String path) {
         if ("big_dripleaf_waterlogged".equals(path)) {
             paths.add("big_dripleaf");
         } else if ("kelp_young".equals(path) || "kelp_plant".equals(path)) {
@@ -544,7 +589,7 @@ public final class FFDCompat {
             this.providers = providers;
         }
 
-        private ExternalBlock findBlock(String... paths) {
+        public ExternalBlock findBlock(String... paths) {
             for (ProviderSet provider : providers) {
                 if (!provider.isEnabled(paths)) {
                     continue;
@@ -557,7 +602,7 @@ public final class FFDCompat {
             return null;
         }
 
-        private ProviderSet findBlockProvider(String... paths) {
+        public ProviderSet findBlockProvider(String... paths) {
             for (ProviderSet provider : providers) {
                 if (!provider.isEnabled(paths)) {
                     continue;
@@ -569,7 +614,7 @@ public final class FFDCompat {
             return null;
         }
 
-        private ExternalItem findItem(String... paths) {
+        public ExternalItem findItem(String... paths) {
             for (ProviderSet provider : providers) {
                 if (!provider.isEnabled(paths)) {
                     continue;
@@ -582,7 +627,7 @@ public final class FFDCompat {
             return null;
         }
 
-        private ProviderSet findItemProvider(String... paths) {
+        public ProviderSet findItemProvider(String... paths) {
             for (ProviderSet provider : providers) {
                 if (!provider.isEnabled(paths)) {
                     continue;
@@ -594,7 +639,7 @@ public final class FFDCompat {
             return null;
         }
 
-        private ProviderSet findEnchantmentProvider(String... paths) {
+        public ProviderSet findEnchantmentProvider(String... paths) {
             for (ProviderSet provider : providers) {
                 if (!provider.isEnabled(paths)) {
                     continue;
@@ -606,7 +651,7 @@ public final class FFDCompat {
             return null;
         }
 
-        private ExternalEntity findEntity(String... paths) {
+        public ExternalEntity findEntity(String... paths) {
             for (ProviderSet provider : providers) {
                 if (!provider.isEnabled(paths)) {
                     continue;
@@ -621,11 +666,11 @@ public final class FFDCompat {
 
     }
 
-    private static ProviderSet blocks(String name, String namespace, String... paths) {
+    public static ProviderSet blocks(String name, String namespace, String... paths) {
         return content(name, ids(namespace, paths), null, null);
     }
 
-    private static ProviderSet stoneDecorProvider() {
+    public static ProviderSet stoneDecorProvider() {
         Set<String> paths = new LinkedHashSet<>();
         java.util.Collections.addAll(paths, "smooth_stone", "smooth_sandstone",
                 "smooth_red_sandstone", "smooth_quartz");
@@ -653,26 +698,26 @@ public final class FFDCompat {
                 null, null, aliases, aliases);
     }
 
-    private static ProviderSet items(String name, String namespace, String... paths) {
+    public static ProviderSet items(String name, String namespace, String... paths) {
         return content(name, null, ids(namespace, paths), null);
     }
 
-    private static ProviderSet entities(String name, String namespace, String... paths) {
+    public static ProviderSet entities(String name, String namespace, String... paths) {
         return content(name, null, null, ids(namespace, paths));
     }
 
-    private static ProviderSet content(String name, String[] blocks, String[] items,
+    public static ProviderSet content(String name, String[] blocks, String[] items,
                                        String[] entities) {
         return new ProviderSet(name, blocks, items, entities);
     }
 
-    private static ProviderSet content(String name, String[] blocks, String[] items,
+    public static ProviderSet content(String name, String[] blocks, String[] items,
                                        String[] entities, ContentVariant[] blockVariants,
                                        ContentVariant[] itemVariants) {
         return new ProviderSet(name, blocks, items, entities, blockVariants, itemVariants);
     }
 
-    private static ProviderSet contentWithLocalPaths(String name, String[] blocks,
+    public static ProviderSet contentWithLocalPaths(String name, String[] blocks,
                                                      String[] items, String[] entities,
                                                      ContentVariant[] blockVariants,
                                                      ContentVariant[] itemVariants,
@@ -681,17 +726,17 @@ public final class FFDCompat {
                 false, localPaths);
     }
 
-    private static ContentVariant variant(String path, String namespace,
+    public static ContentVariant variant(String path, String namespace,
                                           String registryPath, int metadata) {
         return new ContentVariant(path, namespace + ':' + registryPath, metadata);
     }
 
-    private static ContentVariant oceanicExpanseFishBucket(String entityPath) {
+    public static ContentVariant oceanicExpanseFishBucket(String entityPath) {
         return new ContentVariant(entityPath + "_bucket", "oe:spawn_bucket", 0,
                 "oe:" + entityPath);
     }
 
-    private static ProviderSet oceanicExpanseCoral() {
+    public static ProviderSet oceanicExpanseCoral() {
         String[] localNames = {"tube", "brain", "bubble", "fire", "horn"};
         String[] externalNames = {"blue", "pink", "purple", "red", "yellow"};
         ContentVariant[] blocks = new ContentVariant[localNames.length * 8];
@@ -722,7 +767,7 @@ public final class FFDCompat {
         return content("Oceanic Expanse", null, null, null, blocks, items);
     }
 
-    private static ProviderSet oceanicExpanseAquaticDecor() {
+    public static ProviderSet oceanicExpanseAquaticDecor() {
         return contentWithLocalPaths("Oceanic Expanse",
                 ids("oe", "blue_ice", "conduit"),
                 ids("oe", "blue_ice", "conduit", "nautilus_shell", "heart_of_the_sea"),
@@ -730,7 +775,7 @@ public final class FFDCompat {
                 "nautilus_shell", "heart_of_the_sea");
     }
 
-    private static ProviderSet depthsUpdateDeepslate() {
+    public static ProviderSet depthsUpdateDeepslate() {
         ContentVariant[] blocks = {
                 variant("cobbled_deepslate_slab", "depthsupdate", "deepslate_slab_half", 0),
                 variant("cobbled_deepslate_double_slab", "depthsupdate", "deepslate_slab_double", 0),
@@ -762,7 +807,7 @@ public final class FFDCompat {
                 null, null, blocks, items);
     }
 
-    private static ProviderSet cavesNotCliffsDeepslate() {
+    public static ProviderSet cavesNotCliffsDeepslate() {
         ContentVariant[] blocks = {
                 variant("cobbled_deepslate_double_slab", "cavesnotcliffs",
                         "cobbled_deepslate_slab_double", 0),
@@ -792,7 +837,7 @@ public final class FFDCompat {
                 null, null, blocks, null);
     }
 
-    private static ProviderSet deeperDepthsDeepslate() {
+    public static ProviderSet deeperDepthsDeepslate() {
         ContentVariant[] blocks = {
                 variant("tuff", "deeperdepths", "stone", 0),
                 variant("cobbled_deepslate", "deeperdepths", "stone", 6),
@@ -841,7 +886,7 @@ public final class FFDCompat {
                 blocks, items);
     }
 
-    private static ProviderSet deeperDepthsAmethyst() {
+    public static ProviderSet deeperDepthsAmethyst() {
         ContentVariant[] blocks = {
                 variant("calcite", "deeperdepths", "stone", 5)
         };
@@ -855,7 +900,7 @@ public final class FFDCompat {
                 null, null, blocks, items);
     }
 
-    private static ProviderSet futureDecorationAzalea() {
+    public static ProviderSet futureDecorationAzalea() {
         ContentVariant[] variants = {
                 variant("flowering_azalea", "fd", "azalea", 1)
         };
@@ -864,7 +909,7 @@ public final class FFDCompat {
                 null, null, variants, variants);
     }
 
-    private static ProviderSet futureDecorationAmethyst() {
+    public static ProviderSet futureDecorationAmethyst() {
         ContentVariant[] blocks = {
                 variant("budding_amethyst", "fd", "amethyst_budding", 0),
                 variant("small_amethyst_bud", "fd", "amethyst_small_bud", 0),
@@ -887,7 +932,7 @@ public final class FFDCompat {
                 null, null, blocks, items);
     }
 
-    private static ProviderSet futureDecorationDeepslate() {
+    public static ProviderSet futureDecorationDeepslate() {
         ContentVariant[] variants = {
                 variant("cobbled_deepslate", "fd", "deepslate_rock", 0),
                 variant("polished_deepslate", "fd", "deepslate_rock", 1),
@@ -926,7 +971,7 @@ public final class FFDCompat {
                 null, null, variants, variants);
     }
 
-    private static ProviderSet futureDecorationRawOre() {
+    public static ProviderSet futureDecorationRawOre() {
         ContentVariant[] blocks = {
                 variant("raw_iron_block", "fd", "raw_ore_block", 0),
                 variant("raw_gold_block", "fd", "raw_ore_block", 1)
@@ -940,7 +985,7 @@ public final class FFDCompat {
         return content("Future Decoration", null, null, null, blocks, items);
     }
 
-    private static ProviderSet futureDecorationCopper() {
+    public static ProviderSet futureDecorationCopper() {
         ContentVariant[] blocks = {
                 variant("deepslate_copper_ore", "fd", "ore", 2),
                 variant("raw_copper_block", "fd", "raw_ore_block", 2)
@@ -954,7 +999,7 @@ public final class FFDCompat {
                 ids("fd", "copper_ingot"), null, blocks, items);
     }
 
-    private static ProviderSet deeperDepthsCopper() {
+    public static ProviderSet deeperDepthsCopper() {
         ContentVariant[] blocks = {
                 variant("copper_block", "deeperdepths", "copper_block", 0),
                 variant("exposed_copper", "deeperdepths", "copper_block", 1),
@@ -1030,11 +1075,11 @@ public final class FFDCompat {
                 null, null, blocks, items);
     }
 
-    private static ProviderSet copper(String name, String namespace) {
+    public static ProviderSet copper(String name, String namespace) {
         return copper(name, namespace, null);
     }
 
-    private static ProviderSet copper(String name, String namespace,
+    public static ProviderSet copper(String name, String namespace,
                                       ContentVariant[] blockVariants) {
         return content(name, ids(namespace, "copper_ore", "raw_copper_block",
                         "copper_block", "exposed_copper", "weathered_copper",
@@ -1051,7 +1096,7 @@ public final class FFDCompat {
                         "lightning_rod"), null, null, blockVariants, null);
     }
 
-    private static ProviderSet cavesNotCliffsCopper() {
+    public static ProviderSet cavesNotCliffsCopper() {
         ContentVariant[] blocks = {
                 variant("cut_copper_double_slab", "cavesnotcliffs",
                         "cut_copper_slab_double", 0),
@@ -1073,7 +1118,7 @@ public final class FFDCompat {
         return copper("Caves Not Cliffs", "cavesnotcliffs", blocks);
     }
 
-    private static ProviderSet candles(String name, String namespace) {
+    public static ProviderSet candles(String name, String namespace) {
         return blocks(name, namespace, "candle", "white_candle", "orange_candle",
                 "magenta_candle", "light_blue_candle", "yellow_candle", "lime_candle",
                 "pink_candle", "gray_candle", "light_gray_candle", "cyan_candle",
@@ -1086,7 +1131,7 @@ public final class FFDCompat {
                 "green_candle_cake", "red_candle_cake", "black_candle_cake");
     }
 
-    private static ProviderSet netherPlants(String name, String namespace, boolean crimson) {
+    public static ProviderSet netherPlants(String name, String namespace, boolean crimson) {
         return crimson
                 ? blocks(name, namespace, "crimson_nylium", "crimson_fungus", "crimson_roots",
                         "potted_crimson_fungus", "potted_crimson_roots", "weeping_vines",
@@ -1096,7 +1141,7 @@ public final class FFDCompat {
                         "twisting_vines", "twisting_vines_plant");
     }
 
-    private static ProviderSet netherWood(String name, String namespace, boolean crimson) {
+    public static ProviderSet netherWood(String name, String namespace, boolean crimson) {
         String prefix = crimson ? "crimson" : "warped";
         return blocks(name, namespace, prefix + "_stem", "stripped_" + prefix + "_stem",
                 prefix + "_hyphae", "stripped_" + prefix + "_hyphae",
@@ -1106,7 +1151,7 @@ public final class FFDCompat {
                 "shroomlight");
     }
 
-    private static ProviderSet netherBackportPlants(boolean crimson) {
+    public static ProviderSet netherBackportPlants(boolean crimson) {
         ContentVariant[] variants = crimson
                 ? new ContentVariant[] {
                         variant("crimson_nylium", "nb", "crimson_grass", 0),
@@ -1130,7 +1175,7 @@ public final class FFDCompat {
         return content("Unseens Nether Backport", null, null, null, variants, variants);
     }
 
-    private static ProviderSet rawOreProvider() {
+    public static ProviderSet rawOreProvider() {
         String[] blocks = new String[FFDRawOres.NAMES.length];
         String[] items = new String[FFDRawOres.NAMES.length * 2];
         String[] localPaths = new String[FFDRawOres.NAMES.length * 2];
@@ -1147,21 +1192,21 @@ public final class FFDCompat {
                 ids("suikerawore", items), null, null, null, true, localPaths);
     }
 
-    private static ProviderSet netherBackportChain() {
+    public static ProviderSet netherBackportChain() {
         ContentVariant[] variants = {
                 variant("iron_chain", "nb", "chain_block", 0)
         };
         return content("Unseens Nether Backport", null, null, null, variants, variants);
     }
 
-    private static ProviderSet netherizedChain() {
+    public static ProviderSet netherizedChain() {
         ContentVariant[] variants = {
                 variant("iron_chain", "netherized", "chain", 0)
         };
         return content("Netherized", null, null, null, variants, variants);
     }
 
-    private static ProviderSet netherizedPlants(boolean crimson) {
+    public static ProviderSet netherizedPlants(boolean crimson) {
         ContentVariant[] variants = crimson
                 ? new ContentVariant[] {
                         variant("crimson_nylium", "netherized", "crimson_nylium", 0),
@@ -1181,7 +1226,7 @@ public final class FFDCompat {
         return content("Netherized", null, null, null, variants, variants);
     }
 
-    private static ProviderSet netherizedWood(boolean crimson) {
+    public static ProviderSet netherizedWood(boolean crimson) {
         String prefix = crimson ? "crimson" : "warped";
         ContentVariant[] variants = {
                 variant(prefix + "_stem", "netherized", prefix + "_stem", 0),
@@ -1204,7 +1249,7 @@ public final class FFDCompat {
         return content("Netherized", null, null, null, variants, variants);
     }
 
-    private static ProviderSet netherBackportWood(boolean crimson) {
+    public static ProviderSet netherBackportWood(boolean crimson) {
         String prefix = crimson ? "crimson" : "warped";
         ContentVariant[] variants = {
                 variant(prefix + "_stem", "nb", prefix + "_stem", 0),
@@ -1229,7 +1274,7 @@ public final class FFDCompat {
         return content("Unseens Nether Backport", null, null, null, variants, variants);
     }
 
-    private static String[] ids(String namespace, String... paths) {
+    public static String[] ids(String namespace, String... paths) {
         String[] result = new String[paths.length];
         for (int index = 0; index < paths.length; index++) {
             result[index] = namespace + ":" + paths[index];
@@ -1289,7 +1334,7 @@ public final class FFDCompat {
             this.pendingRawOre = pendingRawOre;
         }
 
-        private IBlockState findBlock(String... paths) {
+        public IBlockState findBlock(String... paths) {
             Block explicit = findRegisteredBlock(blocks, paths);
             if (explicit != null) {
                 return explicit.getDefaultState();
@@ -1302,7 +1347,7 @@ public final class FFDCompat {
             return inferred == null ? null : inferred.getDefaultState();
         }
 
-        private ItemStack findItem(String... paths) {
+        public ItemStack findItem(String... paths) {
             Item explicit = findRegisteredItem(items, paths);
             if (explicit != null) {
                 return new ItemStack(explicit);
@@ -1315,12 +1360,12 @@ public final class FFDCompat {
             return inferred == null ? ItemStack.EMPTY : new ItemStack(inferred);
         }
 
-        private EntityEntry findEntity(String... paths) {
+        public EntityEntry findEntity(String... paths) {
             EntityEntry explicit = findRegisteredEntity(entities, paths);
             return explicit != null ? explicit : findRegisteredEntity(namespace, paths);
         }
 
-        private Enchantment findEnchantment(String... paths) {
+        public Enchantment findEnchantment(String... paths) {
             if (namespace == null || paths == null) {
                 return null;
             }
@@ -1337,7 +1382,7 @@ public final class FFDCompat {
             return null;
         }
 
-        private boolean providesEnchantment(String... paths) {
+        public boolean providesEnchantment(String... paths) {
             if (findEnchantment(paths) != null) {
                 return true;
             }
@@ -1355,16 +1400,16 @@ public final class FFDCompat {
             return false;
         }
 
-        private boolean providesPendingRawOre(String... paths) {
+        public boolean providesPendingRawOre(String... paths) {
             return pendingRawOre && FFDRawOreOreDictionaryCompat.willRawOreProvide(paths);
         }
 
-        private boolean isEnabled(String... paths) {
+        public boolean isEnabled(String... paths) {
             return FFDConfig.isAutoCompatibilityEnabled(
                     paths == null || paths.length == 0 ? null : paths[0], namespace);
         }
 
-        private void addDefaultEntries(Set<String> entries) {
+        public void addDefaultEntries(Set<String> entries) {
             if (namespace == null) {
                 return;
             }
@@ -1391,6 +1436,8 @@ public final class FFDCompat {
         entries.add("warped_forest@nb=true");
         entries.add("crimson_forest@netherized=true");
         entries.add("warped_forest@netherized=true");
+        entries.add("zombified_piglin@nb=true");
+        entries.add("zombified_piglin@netherized=true");
         entries.add("shipwreck@oe=true");
         return entries.toArray(new String[0]);
     }
@@ -1410,7 +1457,7 @@ public final class FFDCompat {
         return !external;
     }
 
-    private static boolean isOceanicExpanseShipwreckEnabled() {
+    public static boolean isOceanicExpanseShipwreckEnabled() {
         try {
             Class<?> configClass = Class.forName(
                     "com.sirsquidly.oe.util.handlers.ConfigHandler", true,
@@ -1423,7 +1470,7 @@ public final class FFDCompat {
         }
     }
 
-    private static IBlockState findRegisteredBlockVariant(ContentVariant[] variants,
+    public static IBlockState findRegisteredBlockVariant(ContentVariant[] variants,
                                                            String... paths) {
         if (variants == null) {
             return null;
@@ -1444,7 +1491,7 @@ public final class FFDCompat {
         return null;
     }
 
-    private static ItemStack findRegisteredItemVariant(ContentVariant[] variants,
+    public static ItemStack findRegisteredItemVariant(ContentVariant[] variants,
                                                        String... paths) {
         if (variants == null) {
             return ItemStack.EMPTY;
@@ -1474,7 +1521,7 @@ public final class FFDCompat {
         return ItemStack.EMPTY;
     }
 
-    private static Block findRegisteredBlock(String[] ids, String... paths) {
+    public static Block findRegisteredBlock(String[] ids, String... paths) {
         if (ids == null) {
             return null;
         }
@@ -1494,7 +1541,7 @@ public final class FFDCompat {
         return null;
     }
 
-    private static Block findRegisteredBlock(String namespace, String... paths) {
+    public static Block findRegisteredBlock(String namespace, String... paths) {
         if (namespace == null) {
             return null;
         }
@@ -1511,7 +1558,7 @@ public final class FFDCompat {
         return null;
     }
 
-    private static Item findRegisteredItem(String[] ids, String... paths) {
+    public static Item findRegisteredItem(String[] ids, String... paths) {
         if (ids == null) {
             return null;
         }
@@ -1531,7 +1578,7 @@ public final class FFDCompat {
         return null;
     }
 
-    private static Item findRegisteredItem(String namespace, String... paths) {
+    public static Item findRegisteredItem(String namespace, String... paths) {
         if (namespace == null) {
             return null;
         }
@@ -1548,7 +1595,7 @@ public final class FFDCompat {
         return null;
     }
 
-    private static EntityEntry findRegisteredEntity(String[] ids, String... paths) {
+    public static EntityEntry findRegisteredEntity(String[] ids, String... paths) {
         if (ids == null) {
             return null;
         }
@@ -1565,7 +1612,7 @@ public final class FFDCompat {
         return null;
     }
 
-    private static EntityEntry findRegisteredEntity(String namespace, String... paths) {
+    public static EntityEntry findRegisteredEntity(String namespace, String... paths) {
         if (namespace == null) {
             return null;
         }
@@ -1579,22 +1626,22 @@ public final class FFDCompat {
         return null;
     }
 
-    private static Block findPendingBlock(ResourceLocation key) {
+    public static Block findPendingBlock(ResourceLocation key) {
         Object entry = findPendingEntry(key, false, false);
         return entry instanceof Block ? (Block) entry : null;
     }
 
-    private static Item findPendingItem(ResourceLocation key) {
+    public static Item findPendingItem(ResourceLocation key) {
         Object entry = findPendingEntry(key, true, false);
         return entry instanceof Item ? (Item) entry : null;
     }
 
-    private static Biome findPendingBiome(ResourceLocation key) {
+    public static Biome findPendingBiome(ResourceLocation key) {
         Object entry = findPendingEntry(key, false, true);
         return entry instanceof Biome ? (Biome) entry : null;
     }
 
-    private static Object findPendingEntry(ResourceLocation key, boolean item, boolean biome) {
+    public static Object findPendingEntry(ResourceLocation key, boolean item, boolean biome) {
         if (key == null || !Loader.isModLoaded(key.getResourceDomain())) {
             return null;
         }
@@ -1643,7 +1690,7 @@ public final class FFDCompat {
         return null;
     }
 
-    private static boolean containsPath(String[] paths, String target) {
+    public static boolean containsPath(String[] paths, String target) {
         for (String path : paths) {
             if (target.equals(path)) {
                 return true;
@@ -1652,7 +1699,7 @@ public final class FFDCompat {
         return false;
     }
 
-    private static String namespace(String[]... groups) {
+    public static String namespace(String[]... groups) {
         for (String[] group : groups) {
             if (group != null && group.length > 0) {
                 return new ResourceLocation(group[0]).getResourceDomain();
@@ -1661,7 +1708,7 @@ public final class FFDCompat {
         return null;
     }
 
-    private static String[] localPaths(String[] blocks, String[] items, String[] entities,
+    public static String[] localPaths(String[] blocks, String[] items, String[] entities,
                                        ContentVariant[] blockVariants,
                                        ContentVariant[] itemVariants) {
         LinkedHashSet<String> paths = new LinkedHashSet<>();
@@ -1673,7 +1720,7 @@ public final class FFDCompat {
         return paths.toArray(new String[0]);
     }
 
-    private static void addLocalPaths(Set<String> paths, String[] ids) {
+    public static void addLocalPaths(Set<String> paths, String[] ids) {
         if (ids == null) {
             return;
         }
@@ -1684,7 +1731,7 @@ public final class FFDCompat {
         }
     }
 
-    private static void addVariantPaths(Set<String> paths, ContentVariant[] variants) {
+    public static void addVariantPaths(Set<String> paths, ContentVariant[] variants) {
         if (variants == null) {
             return;
         }
@@ -1695,7 +1742,7 @@ public final class FFDCompat {
         }
     }
 
-    private static String variantNamespace(ContentVariant[]... groups) {
+    public static String variantNamespace(ContentVariant[]... groups) {
         for (ContentVariant[] group : groups) {
             if (group != null && group.length > 0 && group[0] != null
                     && group[0].registryName != null) {
@@ -1814,7 +1861,7 @@ public final class FFDCompat {
         return ItemStack.EMPTY;
     }
 
-    private static boolean isInOreDictionary(ItemStack stack, String oreDictionaryName) {
+    public static boolean isInOreDictionary(ItemStack stack, String oreDictionaryName) {
         if (stack.isEmpty()) {
             return false;
         }
@@ -1827,11 +1874,11 @@ public final class FFDCompat {
         return false;
     }
 
-    private static void registerExternalHoneycomb(ResourceLocation registryName) {
+    public static void registerExternalHoneycomb(ResourceLocation registryName) {
         registerExternalItem(HONEYCOMB_ORE_DICTIONARY, registryName);
     }
 
-    private static void registerExternalItem(String oreDictionaryName,
+    public static void registerExternalItem(String oreDictionaryName,
                                              ResourceLocation registryName) {
         Item item = ForgeRegistries.ITEMS.getValue(registryName);
         if (item != null) {

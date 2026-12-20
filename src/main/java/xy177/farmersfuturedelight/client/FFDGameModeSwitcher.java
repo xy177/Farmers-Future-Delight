@@ -27,6 +27,9 @@ public final class FFDGameModeSwitcher {
     }
 
     public static boolean handleDebugKey(int key) {
+        if (key == Keyboard.KEY_X && FFDConfig.improvedTransparency) {
+            return ModernTransparencyRendering.toggle();
+        }
         if (key != Keyboard.KEY_F4 || !FFDConfig.isGameModeSwitcherEnabled()) return false;
         Minecraft minecraft = Minecraft.getMinecraft();
         if (minecraft.world == null || minecraft.player == null || minecraft.currentScreen != null) {
@@ -72,7 +75,7 @@ public final class FFDGameModeSwitcher {
         if (event.phase == TickEvent.Phase.START) trackMode(Minecraft.getMinecraft());
     }
 
-    private static void trackMode(Minecraft minecraft) {
+    public static void trackMode(Minecraft minecraft) {
         NetHandlerPlayClient active = minecraft.getConnection();
         GameType mode = minecraft.playerController == null ? null
                 : minecraft.playerController.getCurrentGameType();

@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "item",
-          "name": "farmers_future_delight:sculk_catalyst"
+          "name": "minecraft:stick", "entryName": "farmers_future_delight:sculk_catalyst", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:sculk_catalyst" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:sculk_catalyst" }]
         }
       ]
     }

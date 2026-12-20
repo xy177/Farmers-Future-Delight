@@ -1,0 +1,19 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:copper_grate" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:honeycomb" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:waxed_copper_grate" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "farmers_future_delight:copper_grate"
+    },
+    {
+      "item": "farmers_future_delight:honeycomb"
+    }
+  ],
+  "result": {
+    "item": "farmers_future_delight:waxed_copper_grate"
+  }
+}

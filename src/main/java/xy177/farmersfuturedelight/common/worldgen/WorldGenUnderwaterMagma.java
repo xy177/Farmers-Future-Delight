@@ -1,7 +1,9 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.BlockFaceShape;
@@ -9,6 +11,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import xy177.farmersfuturedelight.api.biome.VerticalBiomeRegistry;
 import xy177.farmersfuturedelight.common.block.BlockBubbleColumn;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
@@ -30,11 +33,17 @@ public final class WorldGenUnderwaterMagma {
     }
 
     public void generateChunk(int chunkX, int chunkZ, Access access) {
+        generateChunk(chunkX, chunkZ, access, null);
+    }
+
+    public void generateChunk(int chunkX, int chunkZ, Access access, WorldGenVerticalCaveBiomes.Access biomes) {
+        Access placement = biomes != null && VerticalBiomeRegistry.hasUnderwaterMagmaFilters()
+                ? new FilteredPlacement(access, biomes) : access;
         List<BlockPos> magmaPositions = FFDItems.isBlockRegistered(FFDBlocks.BUBBLE_COLUMN)
                 ? new ArrayList<>() : null;
         for (int originChunkX = chunkX - 1; originChunkX <= chunkX + 1; originChunkX++) {
             for (int originChunkZ = chunkZ - 1; originChunkZ <= chunkZ + 1; originChunkZ++) {
-                generateFromOrigin(originChunkX, originChunkZ, chunkX, chunkZ, access, magmaPositions);
+                generateFromOrigin(originChunkX, originChunkZ, chunkX, chunkZ, placement, magmaPositions);
             }
         }
         if (magmaPositions != null) {
@@ -44,7 +53,7 @@ public final class WorldGenUnderwaterMagma {
         }
     }
 
-    private void generateFromOrigin(int originChunkX, int originChunkZ,
+    public void generateFromOrigin(int originChunkX, int originChunkZ,
                                     int targetChunkX, int targetChunkZ, Access access,
                                     List<BlockPos> magmaPositions) {
         FFDXoroshiroRandom random = random(originChunkX, originChunkZ);
@@ -62,7 +71,7 @@ public final class WorldGenUnderwaterMagma {
         }
     }
 
-    private void placeAt(int x, int y, int z, int targetChunkX, int targetChunkZ,
+    public void placeAt(int x, int y, int z, int targetChunkX, int targetChunkZ,
                          Access access, FFDXoroshiroRandom random,
                          List<BlockPos> magmaPositions) {
         if (!isWater(access.getState(x, y, z))) {
@@ -86,8 +95,7 @@ public final class WorldGenUnderwaterMagma {
                             || !isValidPlacement(targetX, targetY, targetZ, access)) {
                         continue;
                     }
-                    access.setState(targetX, targetY, targetZ, Blocks.MAGMA.getDefaultState());
-                    if (magmaPositions != null) {
+                    if (access.placeMagma(targetX, targetY, targetZ) && magmaPositions != null) {
                         magmaPositions.add(new BlockPos(targetX, targetY, targetZ));
                     }
                 }
@@ -95,7 +103,7 @@ public final class WorldGenUnderwaterMagma {
         }
     }
 
-    private static void createBubbleColumn(BlockPos magmaPos, Access access) {
+    public static void createBubbleColumn(BlockPos magmaPos, Access access) {
         int x = magmaPos.getX();
         int z = magmaPos.getZ();
         IBlockState columnState = FFDBlocks.BUBBLE_COLUMN.getDefaultState()
@@ -109,13 +117,13 @@ public final class WorldGenUnderwaterMagma {
         }
     }
 
-    private static boolean isWaterSource(IBlockState state) {
+    public static boolean isWaterSource(IBlockState state) {
         return (state.getBlock() == Blocks.WATER || state.getBlock() == Blocks.FLOWING_WATER)
                 && state.getPropertyKeys().contains(BlockLiquid.LEVEL)
                 && state.getValue(BlockLiquid.LEVEL) == 0;
     }
 
-    private int scanFloor(int x, int y, int z, Access access) {
+    public int scanFloor(int x, int y, int z, Access access) {
         int currentY = y;
         for (int i = 1; i < FLOOR_SEARCH_RANGE
                 && isWater(access.getState(x, currentY, z)); i++) {
@@ -124,7 +132,7 @@ public final class WorldGenUnderwaterMagma {
         return !isWater(access.getState(x, currentY, z)) ? currentY : Integer.MIN_VALUE;
     }
 
-    private boolean isValidPlacement(int x, int y, int z, Access access) {
+    public boolean isValidPlacement(int x, int y, int z, Access access) {
         if (isWaterOrAir(access.getState(x, y, z))
                 || isVisibleFromOutside(x, y - 1, z, EnumFacing.UP, access)) {
             return false;
@@ -140,28 +148,28 @@ public final class WorldGenUnderwaterMagma {
         return true;
     }
 
-    private boolean isVisibleFromOutside(int x, int y, int z,
+    public boolean isVisibleFromOutside(int x, int y, int z,
                                          EnumFacing coveredDirection, Access access) {
         IBlockState state = access.getState(x, y, z);
         return access.getFaceShape(x, y, z, coveredDirection) != BlockFaceShape.SOLID;
     }
 
-    private static boolean isWaterOrAir(IBlockState state) {
+    public static boolean isWaterOrAir(IBlockState state) {
         return isWater(state) || state.getBlock() == Blocks.AIR;
     }
 
-    private static boolean isWater(IBlockState state) {
+    public static boolean isWater(IBlockState state) {
         return state != null && state.getBlock() == Blocks.WATER;
     }
 
-    private FFDXoroshiroRandom random(int chunkX, int chunkZ) {
+    public FFDXoroshiroRandom random(int chunkX, int chunkZ) {
         long mixed = mix64(worldSeed ^ 0x4F1BBCDCBFA54001L
                 ^ (long) chunkX * 341873128712L
                 ^ (long) chunkZ * 132897987541L);
         return new FFDXoroshiroRandom(mixed);
     }
 
-    private static long mix64(long value) {
+    public static long mix64(long value) {
         value = (value ^ value >>> 30) * 0xBF58476D1CE4E5B9L;
         value = (value ^ value >>> 27) * 0x94D049BB133111EBL;
         return value ^ value >>> 31;
@@ -172,6 +180,11 @@ public final class WorldGenUnderwaterMagma {
 
         void setState(int x, int y, int z, IBlockState state);
 
+        default boolean placeMagma(int x, int y, int z) {
+            setState(x, y, z, Blocks.MAGMA.getDefaultState());
+            return true;
+        }
+
         int surfaceY(int x, int z);
 
         default boolean isBelowSurface(int x, int y, int z) {
@@ -179,5 +192,55 @@ public final class WorldGenUnderwaterMagma {
         }
 
         BlockFaceShape getFaceShape(int x, int y, int z, EnumFacing face);
+    }
+
+    private static final class FilteredPlacement implements Access {
+        private final Access terrain;
+        private final WorldGenVerticalCaveBiomes.Access biomes;
+        private final Set<BlockPos> rejectedMagma = new HashSet<>();
+
+        FilteredPlacement(Access terrain, WorldGenVerticalCaveBiomes.Access biomes) {
+            this.terrain = terrain;
+            this.biomes = biomes;
+        }
+
+        @Override
+        public boolean placeMagma(int x, int y, int z) {
+            BlockPos pos = new BlockPos(x, y, z);
+            if (rejectedMagma.contains(pos)) {
+                return false;
+            }
+            if (VerticalBiomeRegistry.allowsUnderwaterMagma(biomes.getBiome(x, y, z).registryName(), pos)) {
+                return Access.super.placeMagma(x, y, z);
+            }
+            rejectedMagma.add(pos);
+            return false;
+        }
+
+        @Override
+        public IBlockState getState(int x, int y, int z) {
+            return terrain.getState(x, y, z);
+        }
+
+        @Override
+        public void setState(int x, int y, int z, IBlockState state) {
+            terrain.setState(x, y, z, state);
+        }
+
+        @Override
+        public int surfaceY(int x, int z) {
+            return terrain.surfaceY(x, z);
+        }
+
+        @Override
+        public boolean isBelowSurface(int x, int y, int z) {
+            return terrain.isBelowSurface(x, y, z);
+        }
+
+        @Override
+        public BlockFaceShape getFaceShape(int x, int y, int z, EnumFacing face) {
+            return !rejectedMagma.isEmpty() && rejectedMagma.contains(new BlockPos(x, y, z))
+                    ? BlockFaceShape.SOLID : terrain.getFaceShape(x, y, z, face);
+        }
     }
 }

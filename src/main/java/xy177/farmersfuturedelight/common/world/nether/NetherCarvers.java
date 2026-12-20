@@ -43,7 +43,7 @@ public final class NetherCarvers {
         return mask;
     }
 
-    private List<Path> source(int sourceX, int sourceZ) {
+    public List<Path> source(int sourceX, int sourceZ) {
         long key = (sourceX & 0xFFFFFFFFL) | (long) sourceZ << 32;
         List<Path> cached = plans.get(key);
         if (cached != null) return cached;
@@ -82,7 +82,7 @@ public final class NetherCarvers {
         return paths;
     }
 
-    private static Path tunnel(long tunnelSeed, double blockX, double blockY,
+    public static Path tunnel(long tunnelSeed, double blockX, double blockY,
                                double blockZ, float thickness, float yaw, float pitch,
                                int step, int distance, double scaleY) {
         Random random = new Random(tunnelSeed);
@@ -120,17 +120,17 @@ public final class NetherCarvers {
         return path;
     }
 
-    private static float[] sineTable() {
+    public static float[] sineTable() {
         float[] values = new float[65536];
         for (int index = 0; index < values.length; index++) values[index] = (float) Math.sin(index / 10430.378350470453D);
         return values;
     }
 
-    private static float sin(double value) {
+    public static float sin(double value) {
         return SINE[(int) ((long) (value * 10430.378350470453D) & 65535L)];
     }
 
-    private static float cos(double value) {
+    public static float cos(double value) {
         return SINE[(int) ((long) (value * 10430.378350470453D + 16384.0D) & 65535L)];
     }
 
@@ -138,7 +138,7 @@ public final class NetherCarvers {
         private final List<Shape> shapes = new ArrayList<>();
         private final List<Path> children = new ArrayList<>(2);
 
-        private void apply(BitSet mask, int chunkX, int chunkZ) {
+        public void apply(BitSet mask, int chunkX, int chunkZ) {
             for (Shape shape : shapes) {
                 if (!shape.room && !shape.canReach(chunkX, chunkZ)) return;
                 shape.apply(mask, chunkX, chunkZ);
@@ -171,7 +171,7 @@ public final class NetherCarvers {
             this.room = room;
         }
 
-        private boolean canReach(int chunkX, int chunkZ) {
+        public boolean canReach(int chunkX, int chunkZ) {
             double deltaX = blockX - (chunkX * 16 + 8);
             double deltaZ = blockZ - (chunkZ * 16 + 8);
             double remaining = distance - step;
@@ -179,7 +179,7 @@ public final class NetherCarvers {
             return deltaX * deltaX + deltaZ * deltaZ - remaining * remaining <= limit * limit;
         }
 
-        private void apply(BitSet mask, int chunkX, int chunkZ) {
+        public void apply(BitSet mask, int chunkX, int chunkZ) {
             double margin = 16.0D + radius * 2.0D;
             if (Math.abs(blockX - (chunkX * 16 + 8)) > margin
                     || Math.abs(blockZ - (chunkZ * 16 + 8)) > margin) return;

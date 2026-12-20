@@ -17,12 +17,18 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.enchantment.EnchantmentSwiftSneak;
+import xy177.farmersfuturedelight.common.item.ItemMace;
+import xy177.farmersfuturedelight.common.item.ItemSpear;
 
 public final class FFDEnchantments {
     private static final EnumEnchantmentType TRIDENT_TYPE = EnumHelper.addEnchantmentType(
             "ffd_trident", FFDEnchantments::isTridentItem);
     private static final EnumEnchantmentType CROSSBOW_TYPE = EnumHelper.addEnchantmentType(
             "ffd_crossbow", FFDEnchantments::isCrossbowItem);
+    private static final EnumEnchantmentType MACE_TYPE = EnumHelper.addEnchantmentType(
+            "ffd_mace", item -> item instanceof ItemMace);
+    private static final EnumEnchantmentType SPEAR_TYPE = EnumHelper.addEnchantmentType(
+            "ffd_spear", item -> item instanceof ItemSpear);
 
     public static final Enchantment LOYALTY = new LoyaltyEnchantment();
     public static final Enchantment SOUL_SPEED = new xy177.farmersfuturedelight.common.enchantment.EnchantmentSoulSpeed();
@@ -36,12 +42,36 @@ public final class FFDEnchantments {
             Enchantment.Rarity.UNCOMMON, "piercing", 4);
     public static final Enchantment QUICK_CHARGE = new CrossbowEnchantment(
             Enchantment.Rarity.UNCOMMON, "quick_charge", 3);
+    public static final Enchantment DENSITY = new MaceEnchantment(
+            Enchantment.Rarity.UNCOMMON, "density", 5, 5, 8, 20, true);
+    public static final Enchantment BREACH = new MaceEnchantment(
+            Enchantment.Rarity.RARE, "breach", 4, 15, 9, 50, true);
+    public static final Enchantment WIND_BURST = new MaceEnchantment(
+            Enchantment.Rarity.RARE, "wind_burst", 3, 15, 9, 50, false);
+    public static final Enchantment LUNGE = new Enchantment(Enchantment.Rarity.UNCOMMON, SPEAR_TYPE,
+            new EntityEquipmentSlot[] {EntityEquipmentSlot.MAINHAND, EntityEquipmentSlot.OFFHAND}) {
+        @Override
+        public int getMaxLevel() {
+            return 3;
+        }
+
+        @Override
+        public int getMinEnchantability(int level) {
+            return 5 + 8 * (level - 1);
+        }
+
+        @Override
+        public int getMaxEnchantability(int level) {
+            return 25 + 8 * (level - 1);
+        }
+    }.setName(FarmerFutureDelight.MODID + ".lunge").setRegistryName(FarmerFutureDelight.MODID, "lunge");
 
     private FFDEnchantments() {
     }
 
     public static void register(IForgeRegistry<Enchantment> registry) {
         registry.register(SWIFT_SNEAK);
+        registry.registerAll(DENSITY, BREACH, WIND_BURST, LUNGE);
         if (FFDCompat.isLocalEnchantmentEnabled(FFDConfig.soulSpeedMode,FFDCompat.Feature.SOUL_SPEED,SOUL_SPEED,"soul_speed")) registry.register(SOUL_SPEED);
         if (isLocalEnabled(LOYALTY)) {
             registry.register(LOYALTY);
@@ -66,12 +96,12 @@ public final class FFDEnchantments {
         }
     }
 
-    private static boolean isLocalEnabled(Enchantment enchantment, String... aliases) {
+    public static boolean isLocalEnabled(Enchantment enchantment, String... aliases) {
         return FFDCompat.isLocalEnchantmentEnabled(FFDConfig.tridentMode,
                 FFDCompat.Feature.TRIDENT, enchantment, aliases);
     }
 
-    private static boolean isLocalCrossbowEnabled(Enchantment enchantment) {
+    public static boolean isLocalCrossbowEnabled(Enchantment enchantment) {
         return FFDCompat.isLocalEnchantmentEnabled(FFDConfig.crossbowMode,
                 FFDCompat.Feature.CROSSBOW, enchantment,
                 enchantment.getRegistryName().getResourcePath());
@@ -89,7 +119,7 @@ public final class FFDEnchantments {
         return getCrossbowLevel(stack, PIERCING, "piercing");
     }
 
-    private static int getCrossbowLevel(ItemStack stack, Enchantment local, String path) {
+    public static int getCrossbowLevel(ItemStack stack, Enchantment local, String path) {
         if (stack.isEmpty()) {
             return 0;
         }
@@ -107,7 +137,7 @@ public final class FFDEnchantments {
         return level;
     }
 
-    private static boolean isCrossbowItem(Item item) {
+    public static boolean isCrossbowItem(Item item) {
         return FFDItems.isCrossbowItem(item);
     }
 
@@ -154,7 +184,7 @@ public final class FFDEnchantments {
                 || "channeling".equals(path);
     }
 
-    private static int getLevel(ItemStack stack, Enchantment local, String path) {
+    public static int getLevel(ItemStack stack, Enchantment local, String path) {
         if (stack.isEmpty()) {
             return 0;
         }
@@ -174,16 +204,16 @@ public final class FFDEnchantments {
         return result;
     }
 
-    private static boolean isTridentProvider(String namespace) {
+    public static boolean isTridentProvider(String namespace) {
         return FarmerFutureDelight.MODID.equals(namespace) || "futuremc".equals(namespace)
                 || "oe".equals(namespace);
     }
 
-    private static boolean isTridentItem(Item item) {
+    public static boolean isTridentItem(Item item) {
         return FFDItems.isTridentItem(item);
     }
 
-    private static boolean hasPath(Enchantment enchantment, String... paths) {
+    public static boolean hasPath(Enchantment enchantment, String... paths) {
         ResourceLocation id = enchantment == null ? null : enchantment.getRegistryName();
         if (id == null || !isTridentProvider(id.getResourceDomain())) {
             return false;
@@ -196,7 +226,7 @@ public final class FFDEnchantments {
         return false;
     }
 
-    private static boolean isDamageExclusive(Enchantment enchantment) {
+    public static boolean isDamageExclusive(Enchantment enchantment) {
         if (enchantment instanceof EnchantmentDamage
                 || hasPath(enchantment, "impaling", "is_watermob", "density", "breach")) {
             return true;
@@ -209,6 +239,56 @@ public final class FFDEnchantments {
         return "sharpness".equals(path) || "smite".equals(path)
                 || "bane_of_arthropods".equals(path)
                 || "density".equals(path) || "breach".equals(path);
+    }
+
+    private static final class MaceEnchantment extends Enchantment {
+        private final int levels;
+        private final int minCost;
+        private final int costPerLevel;
+        private final int costRange;
+        private final boolean damageExclusive;
+
+        private MaceEnchantment(Rarity rarity, String name, int levels, int minCost,
+                                int costPerLevel, int costRange, boolean damageExclusive) {
+            super(rarity, MACE_TYPE, new EntityEquipmentSlot[] {EntityEquipmentSlot.MAINHAND});
+            setRegistryName(FarmerFutureDelight.MODID, name);
+            setName(FarmerFutureDelight.MODID + "." + name);
+            this.levels = levels;
+            this.minCost = minCost;
+            this.costPerLevel = costPerLevel;
+            this.costRange = costRange;
+            this.damageExclusive = damageExclusive;
+        }
+
+        @Override
+        public int getMaxLevel() {
+            return levels;
+        }
+
+        @Override
+        public int getMinEnchantability(int level) {
+            return minCost + costPerLevel * (level - 1);
+        }
+
+        @Override
+        public int getMaxEnchantability(int level) {
+            return getMinEnchantability(level) + costRange;
+        }
+
+        @Override
+        public boolean isTreasureEnchantment() {
+            return this == WIND_BURST;
+        }
+
+        @Override
+        public boolean isAllowedOnBooks() {
+            return this != WIND_BURST;
+        }
+
+        @Override
+        protected boolean canApplyTogether(Enchantment enchantment) {
+            return super.canApplyTogether(enchantment) && (!damageExclusive || !isDamageExclusive(enchantment));
+        }
     }
 
     private abstract static class TridentEnchantment extends Enchantment {

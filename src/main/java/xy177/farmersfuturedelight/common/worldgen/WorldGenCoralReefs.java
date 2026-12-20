@@ -83,7 +83,7 @@ public final class WorldGenCoralReefs {
         return false;
     }
 
-    private static void generateTree(World world, Random random, BlockPos origin, int coralIndex,
+    public static void generateTree(World world, Random random, BlockPos origin, int coralIndex,
                                      int chunkX, int chunkZ) {
         BlockPos cursor = origin;
         int trunkHeight = random.nextInt(3) + 1;
@@ -115,7 +115,7 @@ public final class WorldGenCoralReefs {
         }
     }
 
-    private static void generateClaw(World world, Random random, BlockPos origin, int coralIndex,
+    public static void generateClaw(World world, Random random, BlockPos origin, int coralIndex,
                                      int chunkX, int chunkZ) {
         if (!placeCoralBlock(world, random, origin, coralIndex, chunkX, chunkZ)) {
             return;
@@ -160,7 +160,7 @@ public final class WorldGenCoralReefs {
         }
     }
 
-    private static void generateMushroom(World world, Random random, BlockPos origin,
+    public static void generateMushroom(World world, Random random, BlockPos origin,
                                          int coralIndex, int chunkX, int chunkZ) {
         int xSize = random.nextInt(3) + 3;
         int ySize = random.nextInt(3) + 3;
@@ -184,7 +184,7 @@ public final class WorldGenCoralReefs {
         }
     }
 
-    private static boolean placeCoralBlock(World world, Random random, BlockPos pos,
+    public static boolean placeCoralBlock(World world, Random random, BlockPos pos,
                                            int coralIndex, int chunkX, int chunkZ) {
         if (!isInChunk(pos, chunkX, chunkZ)) {
             return false;
@@ -227,7 +227,7 @@ public final class WorldGenCoralReefs {
         return true;
     }
 
-    private static void placeFloorCoral(World world, Random random, BlockPos pos,
+    public static void placeFloorCoral(World world, Random random, BlockPos pos,
                                         int chunkX, int chunkZ) {
         if (!isInChunk(pos, chunkX, chunkZ)) {
             return;
@@ -246,7 +246,7 @@ public final class WorldGenCoralReefs {
         }
     }
 
-    private static List<EnumFacing> horizontalDirections(Random random) {
+    public static List<EnumFacing> horizontalDirections(Random random) {
         List<EnumFacing> directions = new ArrayList<>();
         for (EnumFacing direction : EnumFacing.Plane.HORIZONTAL) {
             directions.add(direction);
@@ -255,7 +255,7 @@ public final class WorldGenCoralReefs {
         return directions;
     }
 
-    private static BlockPos findOceanFloorWater(World world, int x, int z) {
+    public static BlockPos findOceanFloorWater(World world, int x, int z) {
         BlockPos cursor = world.getTopSolidOrLiquidBlock(new BlockPos(x, 0, z));
         int minY = FFDHeightHooks.minY(world);
         while (cursor.getY() > minY && !isSourceWater(world.getBlockState(cursor))) {
@@ -273,17 +273,17 @@ public final class WorldGenCoralReefs {
         return cursor;
     }
 
-    private static boolean isSourceWater(IBlockState state) {
+    public static boolean isSourceWater(IBlockState state) {
         Block block = state.getBlock();
         return (block == Blocks.WATER || block == Blocks.FLOWING_WATER)
                 && state.getValue(BlockLiquid.LEVEL) == 0;
     }
 
-    private static boolean isInChunk(BlockPos pos, int chunkX, int chunkZ) {
+    public static boolean isInChunk(BlockPos pos, int chunkX, int chunkZ) {
         return (pos.getX() >> 4) == chunkX && (pos.getZ() >> 4) == chunkZ;
     }
 
-    private static boolean isCoralBlock(IBlockState state) {
+    public static boolean isCoralBlock(IBlockState state) {
         for (Block block : FFDBlocks.CORAL_BLOCKS) {
             IBlockState effective = coralState(block);
             if (effective != null && state.getBlock() == effective.getBlock()) {
@@ -299,7 +299,7 @@ public final class WorldGenCoralReefs {
         return false;
     }
 
-    private static IBlockState coralState(Block local) {
+    public static IBlockState coralState(Block local) {
         if (FFDItems.isBlockRegistered(local)) {
             return local.getDefaultState();
         }
@@ -308,7 +308,7 @@ public final class WorldGenCoralReefs {
                 FFDCompat.Feature.CORAL, registryName.getResourcePath());
     }
 
-    private static IBlockState seaPickleState(int amount) {
+    public static IBlockState seaPickleState(int amount) {
         IBlockState state;
         if (FFDItems.isBlockRegistered(FFDBlocks.SEA_PICKLE)) {
             state = FFDBlocks.SEA_PICKLE.getDefaultState();
@@ -321,13 +321,13 @@ public final class WorldGenCoralReefs {
         return withWater(state);
     }
 
-    private static IBlockState withWater(IBlockState state) {
+    public static IBlockState withWater(IBlockState state) {
         state = withNamedProperty(state, "waterlogged", true);
         return withNamedProperty(state, "in_water", true);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static IBlockState withNamedProperty(IBlockState state, String name,
+    public static IBlockState withNamedProperty(IBlockState state, String name,
                                                  Comparable value) {
         if (state == null) {
             return null;

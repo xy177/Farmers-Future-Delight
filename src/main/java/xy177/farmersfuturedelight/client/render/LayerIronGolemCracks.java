@@ -44,7 +44,7 @@ public final class LayerIronGolemCracks implements LayerRenderer<EntityIronGolem
         return false;
     }
 
-    private static ResourceLocation texture(String severity) {
+    public static ResourceLocation texture(String severity) {
         return new ResourceLocation("farmers_future_delight", "textures/entity/iron_golem/iron_golem_crackiness_"
                 + severity + ".png");
     }

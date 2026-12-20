@@ -45,8 +45,13 @@ public class BlockNetherPlant extends BlockBush {
     }
 
     @Override
+    public boolean isReplaceable(IBlockAccess world, BlockPos pos) {
+        return true;
+    }
+
+    @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
-        return world.isAirBlock(pos)
+        return world.getBlockState(pos).getBlock().isReplaceable(world, pos)
                 && canSustainNetherVegetation(world.getBlockState(pos.down()), supportsMycelium);
     }
 
@@ -88,7 +93,7 @@ public class BlockNetherPlant extends BlockBush {
         return canSustainNetherVegetation(state, true);
     }
 
-    private static boolean canSustainNetherVegetation(IBlockState state,
+    public static boolean canSustainNetherVegetation(IBlockState state,
                                                         boolean supportsMycelium) {
         net.minecraft.block.Block block = state.getBlock();
         return block == net.minecraft.init.Blocks.DIRT

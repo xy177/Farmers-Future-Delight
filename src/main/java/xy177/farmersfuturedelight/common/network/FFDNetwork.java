@@ -21,6 +21,10 @@ public final class FFDNetwork {
     private FFDNetwork() {
     }
 
+    public static void requestSpearJab() {
+        CHANNEL.sendToServer(new PacketSpearJab());
+    }
+
     public static void init() {
         CHANNEL.registerMessage(PacketVerticalBiomes.Handler.class,
                 PacketVerticalBiomes.class, 0, Side.CLIENT);
@@ -69,6 +73,31 @@ public final class FFDNetwork {
         CHANNEL.registerMessage(PacketLastDeathLocation.Handler.class, PacketLastDeathLocation.class, 24, Side.CLIENT);
         CHANNEL.registerMessage(PacketSonicBoom.Handler.class, PacketSonicBoom.class, 25, Side.CLIENT);
         CHANNEL.registerMessage(PacketBundleScroll.Handler.class, PacketBundleScroll.class, 26, Side.SERVER);
+        CHANNEL.registerMessage(PacketFarmAnimalVariant.Handler.class, PacketFarmAnimalVariant.class, 27, Side.CLIENT);
+        CHANNEL.registerMessage(PacketPaleTrail.Handler.class, PacketPaleTrail.class, 28, Side.CLIENT);
+        CHANNEL.registerMessage(PacketLocatorBar.Handler.class, PacketLocatorBar.class, 29, Side.CLIENT);
+        CHANNEL.registerMessage(PacketWindGust.Handler.class, PacketWindGust.class, 30, Side.CLIENT);
+        CHANNEL.registerMessage(PacketSpearJab.Handler.class, PacketSpearJab.class, 31, Side.SERVER);
+    }
+
+    public static void sendWindGust(World world, Vec3d center, boolean large) {
+        int dimension = world.provider.getDimension();
+        CHANNEL.sendToAllAround(new PacketWindGust(dimension, center, large),
+                new NetworkRegistry.TargetPoint(dimension, center.x, center.y, center.z, 64.0D));
+    }
+
+    public static void sendLocatorBar(EntityPlayerMP player, PacketLocatorBar packet) {
+        CHANNEL.sendTo(packet, player);
+    }
+
+    public static void sendPaleTrail(World world, Vec3d origin, Vec3d target, int color, int duration) {
+        int dimension = world.provider.getDimension();
+        CHANNEL.sendToAllAround(new PacketPaleTrail(dimension, origin, target, color, duration),
+                new NetworkRegistry.TargetPoint(dimension, origin.x, origin.y, origin.z, 32.0D));
+    }
+
+    public static void sendFarmAnimalVariant(EntityPlayerMP player, net.minecraft.entity.Entity entity, int variant) {
+        CHANNEL.sendTo(new PacketFarmAnimalVariant(entity, variant), player);
     }
 
     public static void sendBundleScroll(int window, int slot, int selection) {

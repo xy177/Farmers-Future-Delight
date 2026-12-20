@@ -193,7 +193,7 @@ public class EntityGlowSquid extends EntitySquid {
         return dataManager.get(DARK_TICKS);
     }
 
-    private void setDarkTicks(int ticks) {
+    public void setDarkTicks(int ticks) {
         dataManager.set(DARK_TICKS, Math.max(0, ticks));
     }
 

@@ -1,4 +1,8 @@
 {
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:disc_fragment_5" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:music_disc_5" }
+  ],
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     {"item": "farmers_future_delight:disc_fragment_5"},

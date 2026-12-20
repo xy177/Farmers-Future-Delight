@@ -6,6 +6,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -19,6 +20,7 @@ import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.registry.FFDSulfurContent;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeSampler;
@@ -32,12 +34,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -59,6 +59,8 @@ public final class ModernSurfaceStage {
     private final IBlockState[] clayBands;
     private final FFDXoroshiroRandom.PositionalFactory deepslateRandom;
     private final Rule overworldRule;
+    private final Rule sulfurCaveBands;
+    private final Rule iceCaveBands;
     private final NoiseGeneratorPerlin legacySurfaceNoise;
     private final NoiseGeneratorPerlin frozenIceNoise;
     private final NoiseGeneratorPerlin frozenPillarNoise;
@@ -81,6 +83,8 @@ public final class ModernSurfaceStage {
         clayBands = generateClayBands(data.randomFromHashOf("minecraft:clay_bands"));
         deepslateRandom = data.positionalFactory("minecraft:deepslate");
         overworldRule = ruleReference("minecraft:overworld");
+        sulfurCaveBands = ruleReference("minecraft:overworld/sulfur_cave_bands");
+        iceCaveBands = ruleReference("minecraft:overworld/ice_cave_bands");
         Random legacyRandom = new Random(seed);
         new NoiseGeneratorOctaves(legacyRandom, 16);
         new NoiseGeneratorOctaves(legacyRandom, 16);
@@ -153,7 +157,33 @@ public final class ModernSurfaceStage {
         }
     }
 
-    private void applyFrozenOceanTerrain(ModernTerrainBuffer chunk, SurfaceStateReader stateReader,
+    void applyDeepCaves(ModernTerrainBuffer chunk, Biome[] biomes, FFDVerticalBiomeData verticalBiomes,
+                        FFDBiomeTerrainBridge terrainBridge, int startX, int startZ) {
+        SurfaceStateReader stateReader = new SurfaceStateReader(chunk);
+        Context context = new Context(chunk, biomes, verticalBiomes, terrainBridge,
+                null, startX, startZ, null);
+        for (int localZ = 0; localZ < 16; localZ++) {
+            for (int localX = 0; localX < 16; localX++) {
+                int blockX = startX + localX;
+                int blockZ = startZ + localZ;
+                context.blockX = blockX;
+                context.blockZ = blockZ;
+                context.verticalBiomeColumn.setXZ(blockX, blockZ);
+                for (int y = FFDModernWorldgenData.MIN_Y; y < ModernProtoChunk.DEEP_CAVES_ROOF; y++) {
+                    if (!isSurfaceBase(stateReader.get(localX, y, localZ))) continue;
+                    context.updateY(0, 0, Integer.MIN_VALUE, y);
+                    FFDVerticalBiome biome = context.sampledVerticalBiome();
+                    Rule bands = biome == FFDVerticalBiome.SULFUR_CAVES ? sulfurCaveBands
+                            : biome == FFDVerticalBiome.ICE_CAVES ? iceCaveBands : null;
+                    if (bands == null) continue;
+                    IBlockState replacement = bands.apply(context);
+                    if (replacement != null) setDirect(chunk, localX, y, localZ, replacement);
+                }
+            }
+        }
+    }
+
+    public void applyFrozenOceanTerrain(ModernTerrainBuffer chunk, SurfaceStateReader stateReader,
                                          FFDBiomeTerrainBridge terrainBridge, int[] heights,
                                          int startX, int startZ) {
         double[] surfaceNoise = legacySurfaceNoise.getRegion(null, startX, startZ,
@@ -216,7 +246,7 @@ public final class ModernSurfaceStage {
         }
     }
 
-    private Rule parseRule(JsonElement element) {
+    public Rule parseRule(JsonElement element) {
         if (element.isJsonPrimitive()) {
             return ruleReference(element.getAsString());
         }
@@ -225,9 +255,9 @@ public final class ModernSurfaceStage {
         switch (type) {
             case "sequence": {
                 JsonArray sequence = json.getAsJsonArray("sequence");
-                List<Rule> parsed = new ArrayList<>(sequence.size());
-                for (JsonElement child : sequence) {
-                    parsed.add(parseRule(child));
+                Rule[] parsed = new Rule[sequence.size()];
+                for (int index = 0; index < parsed.length; index++) {
+                    parsed[index] = parseRule(sequence.get(index));
                 }
                 return context -> {
                     for (Rule rule : parsed) {
@@ -245,7 +275,7 @@ public final class ModernSurfaceStage {
                 return context -> condition.test(context) ? nested.apply(context) : null;
             }
             case "block": {
-                IBlockState state = resolveBlockState(json.getAsJsonObject("result_state"));
+                IBlockState state = resolveBlockState(json.get("result_state"));
                 return state == null ? NO_RULE : context -> state;
             }
             case "bandlands":
@@ -255,7 +285,7 @@ public final class ModernSurfaceStage {
         }
     }
 
-    private Condition parseCondition(JsonElement element) {
+    public Condition parseCondition(JsonElement element) {
         if (element.isJsonPrimitive()) {
             return conditionReference(element.getAsString());
         }
@@ -272,12 +302,17 @@ public final class ModernSurfaceStage {
                 } else {
                     targets.add(normalizeId(target.getAsString()));
                 }
+                Set<String> surfaceTargets = new HashSet<>();
+                Set<FFDVerticalBiome> verticalTargets = new HashSet<>();
                 for (String biomeTarget : targets) {
-                    if (verticalBiome(biomeTarget) != null) {
-                        return context -> context.matchesAnyBiome(targets);
-                    }
+                    FFDVerticalBiome vertical = verticalBiome(biomeTarget);
+                    if (vertical == null) surfaceTargets.add(biomeTarget);
+                    else verticalTargets.add(vertical);
                 }
-                return context -> context.matchesSurfaceBiomes(targets);
+                if (verticalTargets.isEmpty()) return context -> context.matchesSurfaceBiomes(surfaceTargets);
+                if (surfaceTargets.isEmpty()) return context -> verticalTargets.contains(context.sampledVerticalBiome());
+                return context -> context.matchesSurfaceBiomes(surfaceTargets)
+                        || verticalTargets.contains(context.sampledVerticalBiome());
             }
             case "noise_threshold": {
                 String noise = normalizeId(json.get("noise").getAsString());
@@ -356,11 +391,8 @@ public final class ModernSurfaceStage {
         }
     }
 
-    private Rule ruleReference(String id) {
+    public Rule ruleReference(String id) {
         String normalized = normalizeId(id);
-        if (normalized.contains("sulfur")) {
-            return NO_RULE;
-        }
         if ("minecraft:overworld/biome_surface/default".equals(normalized)) {
             return context -> context.stoneDepthAbove == 1 && context.notUnderwater()
                     ? context.defaultTopState() : context.defaultFillerState();
@@ -377,7 +409,7 @@ public final class ModernSurfaceStage {
         return parsed;
     }
 
-    private Condition conditionReference(String id) {
+    public Condition conditionReference(String id) {
         String normalized = normalizeId(id);
         Condition cached = conditions.get(normalized);
         if (cached != null) {
@@ -389,8 +421,9 @@ public final class ModernSurfaceStage {
     }
 
     @Nullable
-    private IBlockState resolveBlockState(JsonObject json) {
-        String id = normalizeId(json.get("Name").getAsString());
+    public IBlockState resolveBlockState(JsonElement json) {
+        String id = normalizeId(json.isJsonPrimitive() ? json.getAsString()
+                : json.getAsJsonObject().get("Name").getAsString());
         IBlockState cached = blockStates.get(id);
         if (cached != null) {
             return cached;
@@ -468,7 +501,7 @@ public final class ModernSurfaceStage {
                                 "calcite");
                 break;
             case "mud":
-                state = FFDBlocks.MUD.getDefaultState();
+                state = FFDConfig.isContentEnabled("mud") ? FFDBlocks.MUD.getDefaultState() : null;
                 break;
             case "powder_snow":
                 state = FFDItems.isBlockRegistered(FFDBlocks.POWDER_SNOW)
@@ -477,8 +510,10 @@ public final class ModernSurfaceStage {
                                 "powder_snow");
                 break;
             case "sulfur":
+                state = FFDConfig.isContentEnabled("sulfur") ? FFDSulfurContent.SULFUR.getDefaultState() : null;
+                break;
             case "cinnabar":
-                state = null;
+                state = FFDConfig.isContentEnabled("cinnabar") ? FFDSulfurContent.CINNABAR.getDefaultState() : null;
                 break;
             default:
                 state = registryState(id);
@@ -490,7 +525,7 @@ public final class ModernSurfaceStage {
         return state;
     }
 
-    private boolean isDeepslateAt(int blockX, int blockY, int blockZ) {
+    public boolean isDeepslateAt(int blockX, int blockY, int blockZ) {
         int minimum = FFDConfig.deepslateTransitionMinY;
         int maximum = FFDConfig.deepslateTransitionMaxY;
         if (blockY <= minimum) {
@@ -503,7 +538,7 @@ public final class ModernSurfaceStage {
         return deepslateRandom.at(blockX, blockY, blockZ).nextFloat() < probability;
     }
 
-    private boolean isSurfaceBase(IBlockState state) {
+    public boolean isSurfaceBase(IBlockState state) {
         if (state.getBlock() == Blocks.STONE) {
             return true;
         }
@@ -511,7 +546,7 @@ public final class ModernSurfaceStage {
     }
 
     @Nullable
-    private static IBlockState optionalState(String... ids) {
+    public static IBlockState optionalState(String... ids) {
         for (String id : ids) {
             IBlockState state = registryState(id);
             if (state != null) {
@@ -522,19 +557,19 @@ public final class ModernSurfaceStage {
     }
 
     @Nullable
-    private static IBlockState registryState(String id) {
+    public static IBlockState registryState(String id) {
         ResourceLocation key = new ResourceLocation(id);
         Block block = Block.REGISTRY.getObject(key);
         ResourceLocation registered = Block.REGISTRY.getNameForObject(block);
         return key.equals(registered) ? block.getDefaultState() : null;
     }
 
-    private IBlockState band(int blockX, int blockY, int blockZ) {
+    public IBlockState band(int blockX, int blockY, int blockZ) {
         int offset = (int) Math.round(data.sampleNoise("minecraft:clay_bands_offset", blockX, 0, blockZ) * 4.0D);
         return clayBands[Math.floorMod(blockY + offset, clayBands.length)];
     }
 
-    private static IBlockState[] generateClayBands(FFDXoroshiroRandom random) {
+    public static IBlockState[] generateClayBands(FFDXoroshiroRandom random) {
         IBlockState terracotta = Blocks.HARDENED_CLAY.getDefaultState();
         IBlockState[] bands = new IBlockState[192];
         Arrays.fill(bands, terracotta);
@@ -561,7 +596,7 @@ public final class ModernSurfaceStage {
         return bands;
     }
 
-    private static void makeBands(FFDXoroshiroRandom random, IBlockState[] bands,
+    public static void makeBands(FFDXoroshiroRandom random, IBlockState[] bands,
                                   int baseWidth, IBlockState state) {
         int count = 6 + random.nextInt(10);
         for (int index = 0; index < count; index++) {
@@ -573,11 +608,11 @@ public final class ModernSurfaceStage {
         }
     }
 
-    private static IBlockState dyedTerracotta(int metadata) {
+    public static IBlockState dyedTerracotta(int metadata) {
         return Blocks.STAINED_HARDENED_CLAY.getStateFromMeta(metadata);
     }
 
-    private int resolveAnchor(JsonObject anchor) {
+    public int resolveAnchor(JsonObject anchor) {
         if (anchor.has("absolute")) {
             return anchor.get("absolute").getAsInt();
         }
@@ -591,7 +626,7 @@ public final class ModernSurfaceStage {
         throw new IllegalArgumentException("Unsupported vertical anchor: " + anchor);
     }
 
-    private JsonElement loadJson(String path) {
+    public JsonElement loadJson(String path) {
         String resource = RESOURCE_ROOT + path;
         try (InputStream stream = ModernSurfaceStage.class.getResourceAsStream(resource)) {
             if (stream == null) {
@@ -604,7 +639,7 @@ public final class ModernSurfaceStage {
         }
     }
 
-    private static int[] worldSurfaceHeights(SurfaceStateReader stateReader) {
+    public static int[] worldSurfaceHeights(SurfaceStateReader stateReader) {
         int[] heights = new int[256];
         int maxY = FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT - 1;
         for (int localX = 0; localX < 16; localX++) {
@@ -622,7 +657,7 @@ public final class ModernSurfaceStage {
         return heights;
     }
 
-    private void setDirect(ModernTerrainBuffer chunk, int localX, int blockY, int localZ, IBlockState state) {
+    public void setDirect(ModernTerrainBuffer chunk, int localX, int blockY, int localZ, IBlockState state) {
         int storageIndex = (blockY - FFDModernWorldgenData.MIN_Y) >> 4;
         ExtendedBlockStorage[] storage = chunk.getBlockStorageArray();
         if (storageIndex < 0 || storageIndex >= storage.length) {
@@ -652,7 +687,7 @@ public final class ModernSurfaceStage {
             }
         }
 
-        private IBlockState get(int localX, int blockY, int localZ) {
+        public IBlockState get(int localX, int blockY, int localZ) {
             int logicalSection = (blockY - FFDModernWorldgenData.MIN_Y) >> 4;
             if (logicalSection < 0 || logicalSection >= sections.length) {
                 return Blocks.AIR.getDefaultState();
@@ -664,11 +699,11 @@ public final class ModernSurfaceStage {
         }
     }
 
-    private static boolean isAir(IBlockState state) {
+    public static boolean isAir(IBlockState state) {
         return state == null || state.getBlock() == Blocks.AIR;
     }
 
-    private static boolean isFluid(IBlockState state) {
+    public static boolean isFluid(IBlockState state) {
         if (state == null) {
             return false;
         }
@@ -677,31 +712,35 @@ public final class ModernSurfaceStage {
                 || block == Blocks.LAVA || block == Blocks.FLOWING_LAVA;
     }
 
-    private static boolean isStoneLike(IBlockState state) {
+    public static boolean isStoneLike(IBlockState state) {
         return !isAir(state) && !isFluid(state);
     }
 
-    private static int index(int localX, int localZ) {
+    public static int index(int localX, int localZ) {
         return localX + (localZ << 4);
     }
 
-    private static String normalizeId(String id) {
+    public static String normalizeId(String id) {
         return id.indexOf(':') >= 0 ? id : "minecraft:" + id;
     }
 
-    private static String pathOf(String id) {
+    public static String pathOf(String id) {
         int separator = id.indexOf(':');
         return separator >= 0 ? id.substring(separator + 1) : id;
     }
 
     @Nullable
-    private static FFDVerticalBiome verticalBiome(String target) {
+    public static FFDVerticalBiome verticalBiome(String target) {
         if (!target.startsWith("minecraft:")) return null;
         switch (pathOf(target)) {
             case "lush_caves":
                 return FFDVerticalBiome.LUSH_CAVES;
             case "dripstone_caves":
                 return FFDVerticalBiome.DRIPSTONE_CAVES;
+            case "sulfur_caves":
+                return FFDVerticalBiome.SULFUR_CAVES;
+            case "ice_caves":
+                return FFDVerticalBiome.ICE_CAVES;
             case "meadow":
                 return FFDVerticalBiome.MEADOW;
             case "grove":
@@ -736,8 +775,8 @@ public final class ModernSurfaceStage {
         private final FFDBiomeTerrainBridge terrainBridge;
         private final int[] heights;
         private final int[] preliminarySurfaceCache = new int[4];
-        private final Map<Long, FFDVerticalBiomeData> verticalBiomeChunks = new HashMap<>();
-        private final FFDVerticalBiomeZoomer.Source verticalBiomeSource;
+        private final Long2ObjectOpenHashMap<FFDVerticalBiomeData> verticalBiomeChunks = new Long2ObjectOpenHashMap<>(9);
+        private final FFDVerticalBiomeZoomer.Column verticalBiomeColumn;
         private final FFDChunkLoadProgress progress;
         private final int startX;
         private final int startZ;
@@ -774,14 +813,15 @@ public final class ModernSurfaceStage {
             this.startX = startX;
             this.startZ = startZ;
             verticalBiomeChunks.put(chunkKey(startX >> 4, startZ >> 4), verticalBiomes);
-            verticalBiomeSource = this::rawVerticalBiome;
+            verticalBiomeColumn = new FFDVerticalBiomeZoomer.Column(biomeZoomSeed, this::rawVerticalBiome);
         }
 
-        private void updateXZ(int localX, int localZ) {
+        public void updateXZ(int localX, int localZ) {
             this.localX = localX;
             this.localZ = localZ;
             blockX = startX + localX;
             blockZ = startZ + localZ;
+            verticalBiomeColumn.setXZ(blockX, blockZ);
             biome = biomes[index(localX, localZ)];
             ResourceLocation registryName = biome.getRegistryName();
             biomeId = registryName == null ? "" : registryName.toString();
@@ -796,7 +836,7 @@ public final class ModernSurfaceStage {
             minSurfaceLevel = interpolatedPreliminarySurface(blockX, blockZ) + surfaceDepth - 8;
         }
 
-        private void updateY(int stoneDepthAbove, int stoneDepthBelow, int waterHeight, int blockY) {
+        public void updateY(int stoneDepthAbove, int stoneDepthBelow, int waterHeight, int blockY) {
             this.stoneDepthAbove = stoneDepthAbove;
             this.stoneDepthBelow = stoneDepthBelow;
             this.waterHeight = waterHeight;
@@ -805,15 +845,14 @@ public final class ModernSurfaceStage {
             noise3d.clear();
         }
 
-        private FFDVerticalBiome sampledVerticalBiome() {
+        public FFDVerticalBiome sampledVerticalBiome() {
             if (verticalBiome == null) {
-                verticalBiome = FFDVerticalBiomeZoomer.getBiome(
-                        biomeZoomSeed, blockX, blockY, blockZ, verticalBiomeSource);
+                verticalBiome = verticalBiomeColumn.getBiome(blockY);
             }
             return verticalBiome;
         }
 
-        private FFDVerticalBiome rawVerticalBiome(int quartX, int quartY, int quartZ) {
+        public FFDVerticalBiome rawVerticalBiome(int quartX, int quartY, int quartZ) {
             int chunkX = Math.floorDiv(quartX, FFDVerticalBiomeData.CELLS_X);
             int chunkZ = Math.floorDiv(quartZ, FFDVerticalBiomeData.CELLS_Z);
             long key = chunkKey(chunkX, chunkZ);
@@ -828,7 +867,7 @@ public final class ModernSurfaceStage {
                     quartZ * FFDVerticalBiomeData.CELL_SIZE);
         }
 
-        private int interpolatedPreliminarySurface(int blockX, int blockZ) {
+        public int interpolatedPreliminarySurface(int blockX, int blockZ) {
             int cellX = blockX >> 4;
             int cellZ = blockZ >> 4;
             if (cellX != preliminarySurfaceCellX || cellZ != preliminarySurfaceCellZ) {
@@ -848,7 +887,7 @@ public final class ModernSurfaceStage {
             return (int) Math.floor(lerp(fractionZ, north, south));
         }
 
-        private double noise(String id, boolean is3d) {
+        public double noise(String id, boolean is3d) {
             Map<String, Double> cache = is3d ? noise3d : noise2d;
             Double value = cache.get(id);
             if (value == null) {
@@ -858,21 +897,21 @@ public final class ModernSurfaceStage {
             return value;
         }
 
-        private boolean notUnderwater() {
+        public boolean notUnderwater() {
             return waterHeight == Integer.MIN_VALUE || blockY >= waterHeight - 1;
         }
 
-        private IBlockState defaultTopState() {
+        public IBlockState defaultTopState() {
             return sampledVerticalBiome() == FFDVerticalBiome.MEADOW
                     ? Blocks.GRASS.getDefaultState() : biome.topBlock;
         }
 
-        private IBlockState defaultFillerState() {
+        public IBlockState defaultFillerState() {
             return sampledVerticalBiome() == FFDVerticalBiome.MEADOW
                     ? Blocks.DIRT.getDefaultState() : biome.fillerBlock;
         }
 
-        private boolean isSteep() {
+        public boolean isSteep() {
             int north = heights[index(localX, Math.max(localZ - 1, 0))];
             int south = heights[index(localX, Math.min(localZ + 1, 15))];
             if (south >= north + 4) {
@@ -883,32 +922,22 @@ public final class ModernSurfaceStage {
             return west >= east + 4;
         }
 
-        private boolean matchesSurfaceBiomes(Set<String> targets) {
+        public boolean matchesSurfaceBiomes(Set<String> targets) {
             Boolean matches = surfaceBiomeMatches.get(targets);
             if (matches == null) {
-                matches = matchesAnyBiome(targets);
+                matches = false;
+                for (String target : targets) {
+                    if (matchesSurfaceBiome(target)) {
+                        matches = true;
+                        break;
+                    }
+                }
                 surfaceBiomeMatches.put(targets, matches);
             }
             return matches;
         }
 
-        private boolean matchesAnyBiome(Set<String> targets) {
-            for (String target : targets) {
-                if (matchesBiome(target)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private boolean matchesBiome(String target) {
-            if (target.contains("sulfur")) {
-                return false;
-            }
-            FFDVerticalBiome targetBiome = verticalBiome(target);
-            if (targetBiome != null) {
-                return sampledVerticalBiome() == targetBiome;
-            }
+        public boolean matchesSurfaceBiome(String target) {
             if (!target.startsWith("minecraft:")) {
                 return target.equals(biomeId);
             }
@@ -922,11 +951,11 @@ public final class ModernSurfaceStage {
 
     }
 
-    private static double lerp(double amount, double first, double second) {
+    public static double lerp(double amount, double first, double second) {
         return first + amount * (second - first);
     }
 
-    private static long chunkKey(int chunkX, int chunkZ) {
+    public static long chunkKey(int chunkX, int chunkZ) {
         return chunkX & 0xFFFFFFFFL | (long) chunkZ << 32;
     }
 }

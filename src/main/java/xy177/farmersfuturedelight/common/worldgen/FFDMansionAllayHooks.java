@@ -53,7 +53,7 @@ public final class FFDMansionAllayHooks {
         }
     }
 
-    private static void spawnGroup(World world, BlockPos position, Random random) {
+    public static void spawnGroup(World world, BlockPos position, Random random) {
         EntityEntry entry = getAllayEntry();
         if (entry == null) {
             return;
@@ -74,7 +74,7 @@ public final class FFDMansionAllayHooks {
         }
     }
 
-    private static EntityEntry getAllayEntry() {
+    public static EntityEntry getAllayEntry() {
         if (FFDEntities.isLocalAllayEnabled()) {
             return ForgeRegistries.ENTITIES.getValue(FFDEntities.ALLAY_ID);
         }

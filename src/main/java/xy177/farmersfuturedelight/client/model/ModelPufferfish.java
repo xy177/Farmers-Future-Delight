@@ -25,7 +25,7 @@ public class ModelPufferfish extends ModelBase {
         }
     }
 
-    private void small() {
+    public void small() {
         part(0, 27, -1.5F, -2.0F, -1.5F, 3, 2, 3, 0.0F, 23.0F, 0.0F);
         part(24, 6, -1.5F, 0.0F, -1.5F, 1, 1, 1, 0.0F, 20.0F, 0.0F);
         part(28, 6, 0.5F, 0.0F, -1.5F, 1, 1, 1, 0.0F, 20.0F, 0.0F);
@@ -34,7 +34,7 @@ public class ModelPufferfish extends ModelBase {
         leftFin = part(25, 0, 0.0F, 0.0F, 0.0F, 1, 0, 2, 1.5F, 22.0F, -1.5F);
     }
 
-    private void medium() {
+    public void medium() {
         part(12, 22, -2.5F, -5.0F, -2.5F, 5, 5, 5, 0.0F, 22.0F, 0.0F);
         rightFin = part(24, 0, -2.0F, 0.0F, 0.0F, 2, 0, 2, -2.5F, 18.0F, -1.5F);
         leftFin = part(24, 3, 0.0F, 0.0F, 0.0F, 2, 0, 2, 2.5F, 18.0F, -1.5F);
@@ -56,7 +56,7 @@ public class ModelPufferfish extends ModelBase {
                 -0.7853982F, 0.0F);
     }
 
-    private void large() {
+    public void large() {
         part(0, 0, -4.0F, -8.0F, -4.0F, 8, 8, 8, 0.0F, 22.0F, 0.0F);
         rightFin = part(24, 0, -2.0F, 0.0F, -1.0F, 2, 1, 2, -4.0F, 15.0F, -2.0F);
         leftFin = part(24, 3, 0.0F, 0.0F, -1.0F, 2, 1, 2, 4.0F, 15.0F, -2.0F);
@@ -80,7 +80,7 @@ public class ModelPufferfish extends ModelBase {
                 0.0F, -0.7853982F);
     }
 
-    private ModelRenderer part(int u, int v, float x, float y, float z, int width, int height,
+    public ModelRenderer part(int u, int v, float x, float y, float z, int width, int height,
                                int depth, float pivotX, float pivotY, float pivotZ) {
         ModelRenderer part = new ModelRenderer(this, u, v);
         part.addBox(x, y, z, width, height, depth);
@@ -89,7 +89,7 @@ public class ModelPufferfish extends ModelBase {
         return part;
     }
 
-    private ModelRenderer rotated(int u, int v, float x, float y, float z, int width, int height,
+    public ModelRenderer rotated(int u, int v, float x, float y, float z, int width, int height,
                                   int depth, float pivotX, float pivotY, float pivotZ,
                                   float rotateX, float rotateY) {
         ModelRenderer part = part(u, v, x, y, z, width, height, depth, pivotX, pivotY, pivotZ);

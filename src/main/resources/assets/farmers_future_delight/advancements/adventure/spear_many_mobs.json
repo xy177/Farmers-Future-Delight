@@ -1,0 +1,29 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:iron_spear" }
+  ],
+  "parent": "minecraft:adventure/kill_a_mob",
+  "criteria": {
+    "spear_many_mobs": {
+      "trigger": "farmers_future_delight:spear_many_mobs"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.adventure.spear_many_mobs.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "farmers_future_delight:iron_spear"
+    },
+    "title": {
+      "translate": "advancements.adventure.spear_many_mobs.title"
+    }
+  },
+  "requirements": [
+    [
+      "spear_many_mobs"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

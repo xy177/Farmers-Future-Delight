@@ -15,6 +15,7 @@ import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.MobEffects;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -77,6 +78,7 @@ final class RaidInstance {
     private boolean rewardCallbackAttempted;
     private boolean restorePending;
     private BlockPos spawnPosition;
+    @Nullable final BlockPos scriptedSpawnPosition;
     private int spawnRetries;
     private UUID centerPlayer;
     private int waveIteration;
@@ -85,15 +87,15 @@ final class RaidInstance {
     private final Set<UUID> enteredPlayers = new LinkedHashSet<>();
 
     RaidInstance(FFDRaidManager manager, UUID id, RaidEventDefinition definition, ResourceLocation triggerType,
-                 BlockPos center, @Nullable UUID triggerPlayer, int omenLevel) {
+                 BlockPos center, @Nullable UUID triggerPlayer, int omenLevel, @Nullable BlockPos scriptedSpawnPosition) {
         this(manager, id, definition, triggerType, center, triggerPlayer, omenLevel,
                 manager.world().getDifficulty(), RaidDefaults.usesDefaultWaves(definition, manager.world().getDifficulty()),
-                Objects.requireNonNull(manager.world().getBiome(center).getRegistryName()));
+                Objects.requireNonNull(manager.world().getBiome(center).getRegistryName()), scriptedSpawnPosition);
     }
 
     private RaidInstance(FFDRaidManager manager, UUID id, RaidEventDefinition definition, ResourceLocation triggerType,
                          BlockPos center, @Nullable UUID triggerPlayer, int omenLevel, EnumDifficulty difficulty,
-                         boolean defaultWaves, ResourceLocation biome) {
+                         boolean defaultWaves, ResourceLocation biome, @Nullable BlockPos scriptedSpawnPosition) {
         this.manager = manager;
         this.id = id;
         this.definition = definition;
@@ -104,6 +106,7 @@ final class RaidInstance {
         this.omenLevel = omenLevel;
         this.difficulty = difficulty;
         this.builtIn = RaidDefaults.ID.equals(definition.getId());
+        this.scriptedSpawnPosition = scriptedSpawnPosition == null ? null : scriptedSpawnPosition.toImmutable();
         this.defaultWaves = defaultWaves;
         this.biome = biome;
         definitionJson = RaidEventConfiguration.serializeDefinition(definition);
@@ -120,12 +123,24 @@ final class RaidInstance {
     boolean isPreparing() { return isOngoing() && (wave == 0 || !waveOpen && hasMoreWaves()); }
     Collection<UUID> memberIds() { return Collections.unmodifiableSet(members.keySet()); }
 
+    void highlightRaiders() {
+        for (UUID member : new ArrayList<>(members.keySet())) {
+            Entity entity = world().getEntityFromUuid(member);
+            if (entity instanceof EntityLiving && entity.isEntityAlive()) {
+                ((EntityLiving) entity).addPotionEffect(new PotionEffect(MobEffects.GLOWING, 60));
+            }
+        }
+    }
+
     RaidEventContext context() {
         return new RaidEventContext(world(), id, definition.getId(), triggerType, center, biome, triggerPlayer,
                 omenLevel, wave, activeTicks, members.size(), RaidVillages.isVillage(world(), center), heroes);
     }
 
     boolean prepareFirstWave() {
+        if (scriptedSpawnPosition != null) {
+            return RaidWaveSpawner.validateScriptedPosition(this);
+        }
         if (!builtIn) return true;
         int preparationSeconds = cooldown / 20;
         for (int seconds = preparationSeconds; seconds > 0 && spawnPosition == null; seconds -= 3) {
@@ -164,12 +179,12 @@ final class RaidInstance {
     boolean inWave() { return waveOpen; }
     long elapsed(int number) { return number == 0 ? activeTicks : waveTimes.getOrDefault(number, 0L); }
 
-    private List<EntityPlayerMP> rangePlayers() {
+    public List<EntityPlayerMP> rangePlayers() {
         return world().getPlayers(EntityPlayerMP.class,
                 player -> player.isEntityAlive() && !player.isSpectator() && contains(player.getPosition()));
     }
 
-    private void notifyEntrants() {
+    public void notifyEntrants() {
         List<EntityPlayerMP> players = rangePlayers();
         Set<UUID> present = new java.util.HashSet<>();
         for (EntityPlayerMP player : players) present.add(player.getUniqueID());
@@ -182,12 +197,12 @@ final class RaidInstance {
         }
     }
 
-    private void scriptEvent(String phase) {
+    public void scriptEvent(String phase) {
         String result = outcome == Outcome.VICTORY ? "victory" : outcome == Outcome.DEFEAT ? "defeat" : "over";
         for (EntityPlayerMP player : rangePlayers()) RaidScriptEvents.post(player, context(), phase, displayedWave(), result);
     }
 
-    private void followCenter() {
+    public void followCenter() {
         RaidScriptRules rules = definition.getScriptRules();
         if (rules == null || !rules.followsPlayer()) return;
         Entity player = centerPlayer == null ? null : world().getEntityFromUuid(centerPlayer);
@@ -204,7 +219,7 @@ final class RaidInstance {
         }
     }
 
-    private boolean hasProtectedTargets() {
+    public boolean hasProtectedTargets() {
         RaidScriptRules rules = definition.getScriptRules();
         if (rules == null || !rules.hasTargets() || builtIn) return true;
         double radius = rules.hasGeometry() ? rules.size() / 2 : definition.getRadius();
@@ -215,16 +230,16 @@ final class RaidInstance {
                         && contains(entity.getPosition()) && rules.isTarget(entity) && !manager.owns(entity.getUniqueID())).isEmpty();
     }
 
-    private RaidScriptRules.WaveRule currentRule() {
+    public RaidScriptRules.WaveRule currentRule() {
         return definition.getScriptRules() == null || wave == 0 ? null : definition.getScriptRules().rule(displayedWave());
     }
 
-    private int waveDelay() {
+    public int waveDelay() {
         RaidScriptRules.WaveRule rule = currentRule();
         return rule != null && rule.delay >= 0 ? rule.delay : definition.getTiming().getWaveDelayTicks();
     }
 
-    private void closeWave(boolean forced) {
+    public void closeWave(boolean forced) {
         if (!waveOpen) return;
         waveOpen = false;
         RaidScriptRules.WaveRule rule = currentRule();
@@ -266,7 +281,7 @@ final class RaidInstance {
         }
     }
 
-    private void lifecycle(Lifecycle phase) { definition.getCallbacks().onLifecycle(context(), phase); }
+    public void lifecycle(Lifecycle phase) { definition.getCallbacks().onLifecycle(context(), phase); }
 
     void tick() {
         if (retired) return;
@@ -330,15 +345,25 @@ final class RaidInstance {
                 if (cooldown > 0) {
                     if (spawnPosition != null && (!FFDRaidManager.isTicking(world(), spawnPosition)
                             || builtIn && !RaidWaveSpawner.validVillagePosition(this, spawnPosition))) spawnPosition = null;
-                    if (spawnPosition == null && cooldown % 5 == 0) spawnPosition = RaidWaveSpawner.findPosition(this, 8);
+                    if (scriptedSpawnPosition == null && spawnPosition == null && cooldown % 5 == 0) {
+                        spawnPosition = RaidWaveSpawner.findPosition(this, 8);
+                    }
                     cooldown--;
                     updateBossProgress();
                 }
                 if (cooldown == 0) {
-                    BlockPos position = spawnPosition;
-                    for (int attempt = 0; position == null && attempt < 6; attempt++) position = RaidWaveSpawner.findPosition(this, 20);
-                    if (position == null) finish(Outcome.STOPPED);
-                    else spawn(position);
+                    if (scriptedSpawnPosition != null) {
+                        if (RaidWaveSpawner.validateScriptedPosition(this)) spawn(scriptedSpawnPosition);
+                        else finish(Outcome.STOPPED);
+                    } else {
+                        BlockPos position = spawnPosition;
+                        for (int attempt = 0; position == null && attempt < 6; attempt++) position = RaidWaveSpawner.findPosition(this, 20);
+                        if (position == null) {
+                            if (!builtIn) FFDRaidManager.LOGGER.warn("Raid {} / {} found no valid ground in loaded chunks around {} in dimension {}",
+                                    definition.getId(), id, center, world().provider.getDimension());
+                            finish(Outcome.STOPPED);
+                        } else spawn(position);
+                    }
                 }
             } else if (wave > 0 && members.isEmpty()) {
                 if (victoryTicks < definition.getTiming().getVictoryDelayTicks()) victoryTicks++;
@@ -354,11 +379,11 @@ final class RaidInstance {
 
     int cooldown() { return cooldown; }
 
-    private boolean hasMoreWaves() {
+    public boolean hasMoreWaves() {
         return repeatPending || wave < waveNumbers().size();
     }
 
-    private void spawn(BlockPos position) {
+    public void spawn(BlockPos position) {
         int base = definition.getWaves(difficulty).size();
         int nextIndex = repeatPending ? wave : wave + 1;
         int number = waveNumbers().get(nextIndex - 1);
@@ -393,6 +418,20 @@ final class RaidInstance {
                     spawned = RaidWaveSpawner.spawn(this, selected, position);
                     break;
                 } catch (RaidWaveSpawner.ObstructedSpawn | RaidWaveSpawner.RejectedSpawn exception) {
+                    if (scriptedSpawnPosition != null) {
+                        if (exception instanceof RaidWaveSpawner.ObstructedSpawn && spawnRetries < 2) {
+                            spawnRetries++;
+                            cooldown = 20;
+                            FFDRaidManager.LOGGER.warn("Retrying scripted raid wave {} / {} / {} in dimension {}: {}",
+                                    definition.getId(), id, number, world().provider.getDimension(), exception.getMessage());
+                            manager.markDirty();
+                            return;
+                        }
+                        FFDRaidManager.LOGGER.warn("Stopped raid wave {} / {} / {} in dimension {}: {}",
+                                definition.getId(), id, number, world().provider.getDimension(), exception.getMessage());
+                        finish(Outcome.STOPPED);
+                        return;
+                    }
                     BlockPos alternative = attempt < 5 ? RaidWaveSpawner.findPosition(this, 20) : null;
                     if (alternative == null) {
                         cooldown = 20;
@@ -441,7 +480,7 @@ final class RaidInstance {
         return true;
     }
 
-    private void register(EntityLiving entity, boolean leader, boolean announce) {
+    public void register(EntityLiving entity, boolean leader, boolean announce) {
         if (manager.owns(entity.getUniqueID())) throw new IllegalArgumentException("Duplicate raid participant " + entity.getUniqueID());
         Member member = new Member(entity.getUniqueID(), wave, leader, entity.getPosition(), entity.getHealth());
         members.put(member.id, member);
@@ -466,7 +505,7 @@ final class RaidInstance {
         RaidParticipantAI.install(entity, this);
     }
 
-    private void announce(EntityLiving entity) {
+    public void announce(EntityLiving entity) {
         Member member = members.get(entity.getUniqueID());
         if (member != null) MinecraftForge.EVENT_BUS.post(new RaidParticipantEvent(entity, context(), member.leader));
     }
@@ -503,7 +542,7 @@ final class RaidInstance {
         }
     }
 
-    private void refreshMembers() {
+    public void refreshMembers() {
         for (Member member : new ArrayList<>(members.values())) {
             Entity loaded = world().getEntityFromUuid(member.id);
             if (loaded instanceof EntityLiving) {
@@ -541,7 +580,7 @@ final class RaidInstance {
         }
     }
 
-    private void remove(UUID entityId, boolean subtractHealth) {
+    public void remove(UUID entityId, boolean subtractHealth) {
         Member member = members.remove(entityId);
         if (member == null) return;
         if (subtractHealth) totalHealth = Math.max(0.0F, totalHealth - member.health);
@@ -554,7 +593,7 @@ final class RaidInstance {
         }
     }
 
-    private void relocate() {
+    public void relocate() {
         BlockPos closest = null;
         double distance = Double.MAX_VALUE;
         for (BlockPos occupied : RaidVillages.occupied(world(), center, 2)) {
@@ -590,7 +629,7 @@ final class RaidInstance {
         }
     }
 
-    private void deliverRewards() {
+    public void deliverRewards() {
         if (outcome != Outcome.VICTORY && outcome != Outcome.DEFEAT) return;
         if (!dataRewardsAttempted) {
             deliverDataRewards();
@@ -604,7 +643,7 @@ final class RaidInstance {
         }
     }
 
-    private void deliverDataRewards() {
+    public void deliverDataRewards() {
         List<Reward> rewards = outcome == Outcome.VICTORY ? definition.getVictoryRewards() : definition.getDefeatRewards();
         for (int index = 0; index < rewards.size(); index++) {
             Reward reward = rewards.get(index);
@@ -633,7 +672,7 @@ final class RaidInstance {
         }
     }
 
-    private void attemptReward(String key, Runnable action) {
+    public void attemptReward(String key, Runnable action) {
         if (!rewardsAttempted.add(key)) return;
         manager.markDirty();
         try {
@@ -643,7 +682,7 @@ final class RaidInstance {
         }
     }
 
-    private void give(EntityPlayerMP player, Reward reward) {
+    public void give(EntityPlayerMP player, Reward reward) {
         switch (reward.getType()) {
             case ITEM:
                 Item item = Objects.requireNonNull(ForgeRegistries.ITEMS.getValue(reward.getId()), "reward item");
@@ -679,7 +718,7 @@ final class RaidInstance {
         player.inventoryContainer.detectAndSendChanges();
     }
 
-    private static void giveStack(EntityPlayerMP player, ItemStack source) {
+    public static void giveStack(EntityPlayerMP player, ItemStack source) {
         ItemStack remaining = source.copy();
         while (!remaining.isEmpty()) {
             int count = Math.min(remaining.getCount(), remaining.getMaxStackSize());
@@ -690,7 +729,7 @@ final class RaidInstance {
         }
     }
 
-    private void updateBoss() {
+    public void updateBoss() {
         Set<EntityPlayerMP> viewers = new HashSet<>();
         if (definition.getBossBar().isEnabled()) {
             for (EntityPlayerMP player : world().getPlayers(EntityPlayerMP.class, player -> player.isEntityAlive())) {
@@ -702,13 +741,13 @@ final class RaidInstance {
         updateBossProgress();
     }
 
-    private void updateBossProgress() {
+    public void updateBossProgress() {
         float progress;
         if (outcome == Outcome.VICTORY || outcome == Outcome.DEFEAT) {
             progress = outcome == Outcome.VICTORY ? 0.0F : healthProgress();
         } else if (isPreparing()) {
             int duration = wave == 0 ? definition.getTiming().getPreparationTicks() : waveDelay();
-            progress = duration == 0 ? 1.0F : 1.0F - (float) cooldown / duration;
+            progress = spawnRetries > 0 || duration == 0 ? 1.0F : 1.0F - (float) cooldown / duration;
         } else {
             progress = healthProgress();
         }
@@ -716,7 +755,7 @@ final class RaidInstance {
         boss.setPercent(MathHelper.clamp(progress, 0.0F, 1.0F));
     }
 
-    private ITextComponent bossTitle(String language) {
+    public ITextComponent bossTitle(String language) {
         if (outcome == Outcome.VICTORY || outcome == Outcome.DEFEAT) {
             return new TextComponentTranslation(outcome == Outcome.VICTORY
                     ? definition.getBossBar().getVictoryTitle() : definition.getBossBar().getDefeatTitle());
@@ -729,7 +768,7 @@ final class RaidInstance {
         return title;
     }
 
-    private float healthProgress() {
+    public float healthProgress() {
         float health = 0.0F;
         for (Member member : members.values()) health += member.health;
         return totalHealth <= 0.0F ? 0.0F : MathHelper.clamp(health / totalHealth, 0.0F, 1.0F);
@@ -740,7 +779,7 @@ final class RaidInstance {
         for (EntityPlayerMP player : new ArrayList<>(boss.getPlayers())) boss.removePlayer(player);
     }
 
-    private void retire() {
+    public void retire() {
         retired = true;
         hide();
         manager.markDirty();
@@ -765,6 +804,7 @@ final class RaidInstance {
         tag.setString("Trigger", triggerType.toString());
         if (triggerPlayer != null) tag.setUniqueId("Player", triggerPlayer);
         tag.setLong("Center", center.toLong());
+        if (scriptedSpawnPosition != null) tag.setLong("ScriptedSpawn", scriptedSpawnPosition.toLong());
         tag.setString("Biome", biome.toString());
         tag.setString("Difficulty", difficulty.name());
         tag.setBoolean("DefaultWaves", defaultWaves);
@@ -787,6 +827,7 @@ final class RaidInstance {
         tag.setString("Outcome", outcome.name());
         tag.setLong("ActiveTicks", activeTicks);
         tag.setInteger("Cooldown", cooldown);
+        tag.setInteger("SpawnRetries", spawnRetries);
         tag.setInteger("VictoryTicks", victoryTicks);
         tag.setInteger("CelebrationTicks", celebrationTicks);
         tag.setFloat("TotalHealth", totalHealth);
@@ -829,7 +870,8 @@ final class RaidInstance {
         RaidInstance instance = new RaidInstance(manager, tag.getUniqueId("Id"), definition,
                 RaidEventDefinition.identifier(tag.getString("Trigger")), BlockPos.fromLong(tag.getLong("Center")),
                 tag.hasUniqueId("Player") ? tag.getUniqueId("Player") : null, omen, difficulty, defaultWaves,
-                RaidEventDefinition.identifier(tag.getString("Biome")));
+                RaidEventDefinition.identifier(tag.getString("Biome")),
+                !builtIn && tag.hasKey("ScriptedSpawn", 4) ? BlockPos.fromLong(tag.getLong("ScriptedSpawn")) : null);
         instance.wave = tag.getInteger("Wave");
         instance.waveIteration = tag.hasKey("WaveIteration") ? tag.getInteger("WaveIteration") : 1;
         instance.repeatPending = tag.getBoolean("RepeatPending");
@@ -845,6 +887,7 @@ final class RaidInstance {
         instance.outcome = Outcome.valueOf(tag.getString("Outcome"));
         instance.activeTicks = tag.getLong("ActiveTicks");
         instance.cooldown = tag.getInteger("Cooldown");
+        instance.spawnRetries = Math.max(0, tag.getInteger("SpawnRetries"));
         instance.victoryTicks = tag.getInteger("VictoryTicks");
         instance.celebrationTicks = tag.getInteger("CelebrationTicks");
         instance.totalHealth = tag.getFloat("TotalHealth");

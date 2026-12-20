@@ -35,7 +35,7 @@ public final class GuiGameModeSwitcher extends GuiScreen {
         owner = net.minecraft.client.Minecraft.getMinecraft().player;
     }
 
-    private static ResourceLocation texture(String name) {
+    public static ResourceLocation texture(String name) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/gui/" + name + ".png");
     }
 

@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:item/template_music_disc",
+  "textures": {
+    "layer0": "farmers_future_delight:items/music_disc_precipice"
+  }
+}

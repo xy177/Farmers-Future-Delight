@@ -1,7 +1,12 @@
 package xy177.farmersfuturedelight.common.entity;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.MathHelper;
+import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import net.minecraft.entity.item.EntityBoat;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -78,8 +83,53 @@ public class EntityFutureBoat extends EntityBoat {
         if (isPassenger(passenger) && !isDead) {
             Vec3d offset = hasChest() ? new Vec3d(0.0D, 0.0D, 0.15D).rotateYaw(-rotationYaw * 0.017453292F)
                     : Vec3d.ZERO;
-            passenger.setPosition(passenger.posX + offset.x, posY + getMountedYOffset(), passenger.posZ + offset.z);
+            passenger.setPosition(passenger.posX + offset.x, posY + getMountedYOffset()
+                    + FFDRidingAttachments.riderOffset(passenger), passenger.posZ + offset.z);
         }
+    }
+
+    public static void updateVanillaPassenger(EntityBoat boat, Entity passenger) {
+        if (boat.getClass() == EntityBoat.class && boat.isPassenger(passenger) && !boat.isDead) {
+            passenger.setPosition(passenger.posX, boat.posY + boat.height / 3.0F
+                    + FFDRidingAttachments.riderOffset(passenger), passenger.posZ);
+        }
+    }
+
+    public static boolean dismount(EntityLivingBase passenger, Entity vehicle) {
+        if (!(vehicle instanceof EntityFutureBoat) && vehicle.getClass() != EntityBoat.class) return false;
+        double top = vehicle.getEntityBoundingBox().maxY;
+        float yaw = passenger.rotationYaw * 0.017453292F;
+        float xDir = -MathHelper.sin(yaw);
+        float zDir = MathHelper.cos(yaw);
+        double distance = (Math.sqrt(2.0D) * vehicle.width + passenger.width + 1.0E-5D) / 2.0D;
+        double scale = distance / Math.max(Math.abs(xDir), Math.abs(zDir));
+        double x = vehicle.posX + xDir * scale;
+        double z = vehicle.posZ + zDir * scale;
+        World world = vehicle.world;
+        BlockPos upper = new BlockPos(x, top, z);
+        if (WaterloggedBlockApi.getFluidState(world, upper.down()).getMaterial() != Material.WATER) {
+            for (BlockPos pos : new BlockPos[]{upper, upper.down()}) {
+                AxisAlignedBB floor = world.getBlockState(pos).getCollisionBoundingBox(world, pos);
+                double y;
+                if (floor != null) {
+                    if (floor.maxY >= 1.0D) continue;
+                    y = pos.getY() + floor.maxY;
+                } else {
+                    BlockPos below = pos.down();
+                    AxisAlignedBB support = world.getBlockState(below).getCollisionBoundingBox(world, below);
+                    if (support == null) continue;
+                    y = below.getY() + support.maxY;
+                }
+                AxisAlignedBB box = passenger.getEntityBoundingBox()
+                        .offset(x - passenger.posX, y - passenger.posY, z - passenger.posZ);
+                if (world.getCollisionBoxes(passenger, box).isEmpty()) {
+                    passenger.setPositionAndUpdate(x, y, z);
+                    return true;
+                }
+            }
+        }
+        passenger.setPositionAndUpdate(vehicle.posX, top, vehicle.posZ);
+        return true;
     }
 
     @Override
@@ -111,7 +161,7 @@ public class EntityFutureBoat extends EntityBoat {
     public enum Wood {
         OAK("oak", Items.BOAT), SPRUCE("spruce", Items.SPRUCE_BOAT), BIRCH("birch", Items.BIRCH_BOAT),
         JUNGLE("jungle", Items.JUNGLE_BOAT), ACACIA("acacia", Items.ACACIA_BOAT), DARK_OAK("dark_oak", Items.DARK_OAK_BOAT),
-        MANGROVE("mangrove", null), CHERRY("cherry", null), BAMBOO("bamboo", null);
+        MANGROVE("mangrove", null), CHERRY("cherry", null), BAMBOO("bamboo", null), PALE_OAK("pale_oak", null), POPLAR("poplar", null);
 
         private static final Wood[] VALUES = values();
         public final String name;

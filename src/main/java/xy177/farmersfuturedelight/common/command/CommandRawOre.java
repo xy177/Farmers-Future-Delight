@@ -117,7 +117,7 @@ public final class CommandRawOre extends CommandBase {
         return Collections.emptyList();
     }
 
-    private static List<Candidate> scanCandidates(boolean all) {
+    public static List<Candidate> scanCandidates(boolean all) {
         Map<String, Candidate> candidates = new LinkedHashMap<>();
         String[] names = OreDictionary.getOreNames();
         Arrays.sort(names);
@@ -154,7 +154,7 @@ public final class CommandRawOre extends CommandBase {
         return result;
     }
 
-    private static List<ItemStack> validSourceStacks(List<ItemStack> stacks) {
+    public static List<ItemStack> validSourceStacks(List<ItemStack> stacks) {
         Map<String, ItemStack> unique = new LinkedHashMap<>();
         for (ItemStack stack : stacks) {
             if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof ItemBlock)) {
@@ -173,7 +173,7 @@ public final class CommandRawOre extends CommandBase {
         return new ArrayList<>(unique.values());
     }
 
-    private static String canonicalMaterial(String suffix) {
+    public static String canonicalMaterial(String suffix) {
         if (suffix == null || suffix.isEmpty()) {
             return null;
         }
@@ -197,7 +197,7 @@ public final class CommandRawOre extends CommandBase {
         return MATERIAL_PATTERN.matcher(material).matches() ? material : null;
     }
 
-    private static boolean isExcludedOre(String oreName, String material, List<ItemStack> sources) {
+    public static boolean isExcludedOre(String oreName, String material, List<ItemStack> sources) {
         String normalizedOreName = oreName.toLowerCase(Locale.ROOT).replace("_", "");
         if (EXCLUDED_MATERIALS.contains(material)
                 || "oreancientdebris".equals(normalizedOreName)
@@ -218,7 +218,7 @@ public final class CommandRawOre extends CommandBase {
         return false;
     }
 
-    private static boolean isExcludedStack(ItemStack stack) {
+    public static boolean isExcludedStack(ItemStack stack) {
         if (stack == null || stack.isEmpty() || stack.getItem().getRegistryName() == null) {
             return false;
         }
@@ -227,7 +227,7 @@ public final class CommandRawOre extends CommandBase {
         return path.contains("ancientdebris") || path.contains("netheritescrap");
     }
 
-    private static boolean externalRawOreExists(String material) {
+    public static boolean externalRawOreExists(String material) {
         ResourceLocation itemName = new ResourceLocation("raw_" + material);
         for (Item item : ForgeRegistries.ITEMS) {
             ResourceLocation name = item.getRegistryName();
@@ -239,7 +239,7 @@ public final class CommandRawOre extends CommandBase {
         return false;
     }
 
-    private static List<ProductMatch> productMatches(ItemStack output, String material) {
+    public static List<ProductMatch> productMatches(ItemStack output, String material) {
         List<ProductMatch> matches = new ArrayList<>();
         for (String oreName : OreDictionary.getOreNames()) {
             String category = productCategory(oreName);
@@ -257,7 +257,7 @@ public final class CommandRawOre extends CommandBase {
         return matches;
     }
 
-    private static ProductMatch findDictionaryProduct(String material, boolean all) {
+    public static ProductMatch findDictionaryProduct(String material, boolean all) {
         Map<String, ProductMatch> byStack = new LinkedHashMap<>();
         for (String oreName : OreDictionary.getOreNames()) {
             String category = productCategory(oreName);
@@ -280,7 +280,7 @@ public final class CommandRawOre extends CommandBase {
         return result;
     }
 
-    private static List<ItemStack> validItemStacks(List<ItemStack> stacks) {
+    public static List<ItemStack> validItemStacks(List<ItemStack> stacks) {
         Map<String, ItemStack> unique = new LinkedHashMap<>();
         for (ItemStack stack : stacks) {
             if (stack == null || stack.isEmpty() || stack.getItem() == Items.AIR
@@ -292,7 +292,7 @@ public final class CommandRawOre extends CommandBase {
         return new ArrayList<>(unique.values());
     }
 
-    private static List<ItemStack> noSilkTouchDrops(ItemStack source) {
+    public static List<ItemStack> noSilkTouchDrops(ItemStack source) {
         if (source == null || source.isEmpty() || !(source.getItem() instanceof ItemBlock)) {
             return Collections.emptyList();
         }
@@ -324,12 +324,12 @@ public final class CommandRawOre extends CommandBase {
         return new ArrayList<>(drops.values());
     }
 
-    private static boolean isIntermediateDrop(ItemStack drop) {
+    public static boolean isIntermediateDrop(ItemStack drop) {
         ItemStack result = FurnaceRecipes.instance().getSmeltingResult(drop);
         return result != null && !result.isEmpty() && !sameItem(result, drop);
     }
 
-    private static String productCategory(String oreName) {
+    public static String productCategory(String oreName) {
         for (String prefix : PRODUCT_PREFIXES) {
             if (oreName.startsWith(prefix) && oreName.length() > prefix.length()) {
                 return prefix;
@@ -338,7 +338,7 @@ public final class CommandRawOre extends CommandBase {
         return null;
     }
 
-    private static int categoryRank(String category) {
+    public static int categoryRank(String category) {
         for (int i = 0; i < PRODUCT_PREFIXES.length; i++) {
             if (PRODUCT_PREFIXES[i].equals(category)) {
                 return i;
@@ -347,22 +347,22 @@ public final class CommandRawOre extends CommandBase {
         return Integer.MAX_VALUE;
     }
 
-    private static boolean sameItem(ItemStack first, ItemStack second) {
+    public static boolean sameItem(ItemStack first, ItemStack second) {
         return first != null && second != null && !first.isEmpty() && !second.isEmpty()
                 && first.getItem() == second.getItem() && first.getMetadata() == second.getMetadata();
     }
 
-    private static String stackKey(ItemStack stack) {
+    public static String stackKey(ItemStack stack) {
         ResourceLocation name = stack.getItem().getRegistryName();
         return (name == null ? "?" : name.toString()) + "@" + stack.getMetadata();
     }
 
-    private static String itemSelector(ItemStack stack) {
+    public static String itemSelector(ItemStack stack) {
         ResourceLocation name = stack.getItem().getRegistryName();
         return "item:" + name + "@" + stack.getMetadata();
     }
 
-    private static void sendScanSummary(ICommandSender sender, List<Candidate> candidates, boolean all) {
+    public static void sendScanSummary(ICommandSender sender, List<Candidate> candidates, boolean all) {
         Summary summary = summarize(candidates, all, false);
         send(sender, all ? "commands.farmers_future_delight.rawore.scan_mode_all"
                 : "commands.farmers_future_delight.rawore.scan_mode_default");
@@ -377,7 +377,7 @@ public final class CommandRawOre extends CommandBase {
         }
     }
 
-    private static void generate(ICommandSender sender, List<Candidate> candidates, boolean all) {
+    public static void generate(ICommandSender sender, List<Candidate> candidates, boolean all) {
         File definitionDirectory = FFDCustomRawOres.definitionDirectory();
         File generationDirectory = FFDCustomRawOres.generationDirectory();
         if (definitionDirectory == null || generationDirectory == null) {
@@ -455,7 +455,7 @@ public final class CommandRawOre extends CommandBase {
         send(sender, "commands.farmers_future_delight.rawore.restart_required");
     }
 
-    private static Summary summarize(List<Candidate> candidates, boolean all, boolean writing) {
+    public static Summary summarize(List<Candidate> candidates, boolean all, boolean writing) {
         Summary summary = new Summary();
         for (Candidate candidate : candidates) {
             if (candidate.resolution.status == Status.HIGH) {
@@ -471,7 +471,7 @@ public final class CommandRawOre extends CommandBase {
         return summary;
     }
 
-    private static void writeDefinition(File file, Candidate candidate) throws Exception {
+    public static void writeDefinition(File file, Candidate candidate) throws Exception {
         JsonObject json = new JsonObject();
         json.addProperty("material", candidate.material);
         JsonArray ores = new JsonArray();
@@ -512,7 +512,7 @@ public final class CommandRawOre extends CommandBase {
         }
     }
 
-    private static String humanize(String material) {
+    public static String humanize(String material) {
         String[] parts = material.split("_");
         StringBuilder result = new StringBuilder();
         for (String part : parts) {
@@ -527,12 +527,12 @@ public final class CommandRawOre extends CommandBase {
         return result.toString();
     }
 
-    private static String productCategoryFor(ItemStack stack, String material) {
+    public static String productCategoryFor(ItemStack stack, String material) {
         List<ProductMatch> matches = productMatches(stack, material);
         return matches.isEmpty() ? null : matches.get(0).category;
     }
 
-    private static String stripProductSuffix(String name, String category, String language) {
+    public static String stripProductSuffix(String name, String category, String language) {
         if (name == null || name.trim().isEmpty() || category == null) {
             return name;
         }
@@ -554,14 +554,14 @@ public final class CommandRawOre extends CommandBase {
         return result.isEmpty() ? name.trim() : result;
     }
 
-    private static boolean endsWithLocalized(String value, String suffix, String language) {
+    public static boolean endsWithLocalized(String value, String suffix, String language) {
         if (language != null && language.toLowerCase(Locale.ROOT).startsWith("en")) {
             return value.toLowerCase(Locale.ROOT).endsWith(suffix.toLowerCase(Locale.ROOT));
         }
         return value.endsWith(suffix);
     }
 
-    private static String generatedName(String language, String key, String name) {
+    public static String generatedName(String language, String key, String name) {
         String template = languageTranslations("farmers_future_delight", language).get(key);
         if (template == null || template.trim().isEmpty()) {
             return name;
@@ -569,7 +569,7 @@ public final class CommandRawOre extends CommandBase {
         return String.format(Locale.ROOT, template, name);
     }
 
-    private static Map<String, String> localizedNames(ItemStack stack) {
+    public static Map<String, String> localizedNames(ItemStack stack) {
         Map<String, String> result = new LinkedHashMap<>();
         if (stack == null || stack.isEmpty() || stack.getItem().getRegistryName() == null) {
             return result;
@@ -589,7 +589,7 @@ public final class CommandRawOre extends CommandBase {
         return result;
     }
 
-    private static List<String> localizationKeys(ItemStack stack) {
+    public static List<String> localizationKeys(ItemStack stack) {
         LinkedHashSet<String> keys = new LinkedHashSet<>();
         String unlocalized = stack.getUnlocalizedName();
         if (unlocalized != null && !unlocalized.isEmpty()) {
@@ -609,7 +609,7 @@ public final class CommandRawOre extends CommandBase {
         return new ArrayList<>(keys);
     }
 
-    private static Map<String, String> languageTranslations(String domain, String language) {
+    public static Map<String, String> languageTranslations(String domain, String language) {
         String cacheKey = domain + "|" + language;
         Map<String, String> cached = LOCALIZATION_CACHE.get(cacheKey);
         if (cached != null) {
@@ -646,7 +646,7 @@ public final class CommandRawOre extends CommandBase {
         return immutable;
     }
 
-    private static ZipEntry findLanguageEntry(ZipFile zip, String prefix, String language) {
+    public static ZipEntry findLanguageEntry(ZipFile zip, String prefix, String language) {
         String expected = (prefix + language + ".lang").toLowerCase(Locale.ROOT);
         java.util.Enumeration<? extends ZipEntry> entries = zip.entries();
         while (entries.hasMoreElements()) {
@@ -658,11 +658,11 @@ public final class CommandRawOre extends CommandBase {
         return null;
     }
 
-    private static InputStream fileInput(File file) throws Exception {
+    public static InputStream fileInput(File file) throws Exception {
         return new FileInputStream(file);
     }
 
-    private static void readLang(InputStream input, Map<String, String> translations)
+    public static void readLang(InputStream input, Map<String, String> translations)
             throws Exception {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(input,
                 StandardCharsets.UTF_8))) {
@@ -688,7 +688,7 @@ public final class CommandRawOre extends CommandBase {
         }
     }
 
-    private static void send(ICommandSender sender, String key, Object... args) {
+    public static void send(ICommandSender sender, String key, Object... args) {
         ITextComponent message = new TextComponentTranslation(key, args);
         sender.sendMessage(new TextComponentString("[FFD] ").appendSibling(message));
     }
@@ -717,11 +717,11 @@ public final class CommandRawOre extends CommandBase {
             this.material = material;
         }
 
-        private void addSource(ItemStack stack) {
+        public void addSource(ItemStack stack) {
             sources.put(stackKey(stack), stack.copy());
         }
 
-        private void resolve(boolean all) {
+        public void resolve(boolean all) {
             if (FFDCustomRawOres.get(material) != null) {
                 resolution = Resolution.low("commands.farmers_future_delight.rawore.reason.custom_definition");
                 return;
@@ -839,7 +839,7 @@ public final class CommandRawOre extends CommandBase {
             }
         }
 
-        private static String nonIngotReason(String category) {
+        public static String nonIngotReason(String category) {
             if ("gem".equals(category)) {
                 return "commands.farmers_future_delight.rawore.reason.non_ingot_gem";
             }
@@ -855,7 +855,7 @@ public final class CommandRawOre extends CommandBase {
             return "commands.farmers_future_delight.rawore.reason.non_ingot_other";
         }
 
-        private static boolean allDirectDropsMatch(List<ItemStack> directDrops,
+        public static boolean allDirectDropsMatch(List<ItemStack> directDrops,
                                                    List<ItemStack> sourceStacks,
                                                    ItemStack expected) {
             if (directDrops.isEmpty() || directDrops.size() != sourceStacks.size()
@@ -872,7 +872,7 @@ public final class CommandRawOre extends CommandBase {
             return true;
         }
 
-        private static boolean allDirectDropsAreSources(List<ItemStack> directDrops,
+        public static boolean allDirectDropsAreSources(List<ItemStack> directDrops,
                                                         List<ItemStack> sourceStacks) {
             if (directDrops.isEmpty() || directDrops.size() != sourceStacks.size()) {
                 return false;
@@ -885,7 +885,7 @@ public final class CommandRawOre extends CommandBase {
             return true;
         }
 
-        private static boolean contains(List<ItemStack> stacks, ItemStack target) {
+        public static boolean contains(List<ItemStack> stacks, ItemStack target) {
             for (ItemStack stack : stacks) {
                 if (sameItem(stack, target)) {
                     return true;
@@ -912,7 +912,7 @@ public final class CommandRawOre extends CommandBase {
         }
     }
 
-    private static TinkerProduct findTinkerIngot(List<ItemStack> sources, String material) {
+    public static TinkerProduct findTinkerIngot(List<ItemStack> sources, String material) {
         try {
             Class<?> registry = Class.forName("slimeknights.tconstruct.library.TinkerRegistry");
             Class<?> smeltery = Class.forName("slimeknights.tconstruct.smeltery.TinkerSmeltery");
@@ -967,21 +967,21 @@ public final class CommandRawOre extends CommandBase {
         }
     }
 
-    private static FluidStack asFluidStack(Object value) {
+    public static FluidStack asFluidStack(Object value) {
         return value instanceof FluidStack ? ((FluidStack) value).copy() : null;
     }
 
-    private static ItemStack asItemStack(Object value) {
+    public static ItemStack asItemStack(Object value) {
         return value instanceof ItemStack && !((ItemStack) value).isEmpty()
                 ? ((ItemStack) value).copy() : ItemStack.EMPTY;
     }
 
-    private static Object staticField(Class<?> type, String name) throws ReflectiveOperationException {
+    public static Object staticField(Class<?> type, String name) throws ReflectiveOperationException {
         Field field = type.getField(name);
         return field.get(null);
     }
 
-    private static Object invokeStatic(Class<?> type, String name, Object... args) {
+    public static Object invokeStatic(Class<?> type, String name, Object... args) {
         for (Method method : type.getMethods()) {
             if (!Modifier.isStatic(method.getModifiers()) || !method.getName().equals(name)
                     || method.getParameterTypes().length != args.length
@@ -997,7 +997,7 @@ public final class CommandRawOre extends CommandBase {
         return null;
     }
 
-    private static Object invoke(Object target, String name, Object... args) {
+    public static Object invoke(Object target, String name, Object... args) {
         if (target == null) {
             return null;
         }
@@ -1016,7 +1016,7 @@ public final class CommandRawOre extends CommandBase {
         return null;
     }
 
-    private static boolean matches(Class<?>[] parameterTypes, Object[] args) {
+    public static boolean matches(Class<?>[] parameterTypes, Object[] args) {
         for (int i = 0; i < parameterTypes.length; i++) {
             if (args[i] == null) {
                 continue;
@@ -1032,7 +1032,7 @@ public final class CommandRawOre extends CommandBase {
         return true;
     }
 
-    private static Class<?> primitiveWrapper(Class<?> primitive) {
+    public static Class<?> primitiveWrapper(Class<?> primitive) {
         if (primitive == int.class) {
             return Integer.class;
         }
@@ -1083,7 +1083,7 @@ public final class CommandRawOre extends CommandBase {
             this.reason = reason;
         }
 
-        private static Resolution low(String key, Object... args) {
+        public static Resolution low(String key, Object... args) {
             return new Resolution(Status.LOW, null, ItemStack.EMPTY, Reason.of(key, args));
         }
     }
@@ -1097,15 +1097,15 @@ public final class CommandRawOre extends CommandBase {
             this.args = args;
         }
 
-        private static Reason of(String key, Object... args) {
+        public static Reason of(String key, Object... args) {
             return new Reason(key, args == null ? new Object[0] : args.clone());
         }
 
-        private ITextComponent component() {
+        public ITextComponent component() {
             return new TextComponentTranslation(key, args);
         }
 
-        private String reportText() {
+        public String reportText() {
             String template = languageTranslations("farmers_future_delight", "en_us").get(key);
             if (template == null || template.trim().isEmpty()) {
                 return key;

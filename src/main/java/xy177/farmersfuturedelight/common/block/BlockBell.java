@@ -71,7 +71,7 @@ public class BlockBell extends BlockContainer {
         return placementState(world, pos, side, placer.getHorizontalFacing());
     }
 
-    private IBlockState placementState(World world, BlockPos pos, EnumFacing side,
+    public IBlockState placementState(World world, BlockPos pos, EnumFacing side,
                                         EnumFacing facing) {
         BellAttachment attachment;
         if (side.getAxis() == EnumFacing.Axis.Y) {
@@ -259,7 +259,7 @@ public class BlockBell extends BlockContainer {
                 ? state.withProperty(POWERED, ((TileEntityBell) tile).isPowered()) : state;
     }
 
-    private static boolean isProperHit(IBlockState state, EnumFacing side, double hitY) {
+    public static boolean isProperHit(IBlockState state, EnumFacing side, double hitY) {
         if (side.getAxis() == EnumFacing.Axis.Y || hitY > 0.8124F) {
             return false;
         }
@@ -275,7 +275,7 @@ public class BlockBell extends BlockContainer {
         return attachment == BellAttachment.CEILING;
     }
 
-    private static boolean canSurviveAt(World world, BlockPos pos, IBlockState state) {
+    public static boolean canSurviveAt(World world, BlockPos pos, IBlockState state) {
         BellAttachment attachment = state.getValue(ATTACHMENT);
         if (attachment == BellAttachment.FLOOR) {
             return isSolidSupport(world, pos.down(), EnumFacing.UP);
@@ -287,12 +287,12 @@ public class BlockBell extends BlockContainer {
                 state.getValue(FACING).getOpposite());
     }
 
-    private void removeUnsupported(World world, BlockPos pos, IBlockState state) {
+    public void removeUnsupported(World world, BlockPos pos, IBlockState state) {
         dropBlockAsItem(world, pos, state, 0);
         world.setBlockToAir(pos);
     }
 
-    private static boolean isSolidSupport(World world, BlockPos pos, EnumFacing side) {
+    public static boolean isSolidSupport(World world, BlockPos pos, EnumFacing side) {
         return world.getBlockState(pos).isSideSolid(world, pos, side);
     }
 
@@ -346,7 +346,7 @@ public class BlockBell extends BlockContainer {
         return closest;
     }
 
-    private static List<AxisAlignedBB> shapes(IBlockState state) {
+    public static List<AxisAlignedBB> shapes(IBlockState state) {
         List<AxisAlignedBB> shapes = new ArrayList<>();
         BellAttachment attachment = state.getValue(ATTACHMENT);
         EnumFacing facing = state.getValue(FACING);
@@ -374,7 +374,7 @@ public class BlockBell extends BlockContainer {
         return shapes;
     }
 
-    private static AxisAlignedBB box(int minX, int minY, int minZ,
+    public static AxisAlignedBB box(int minX, int minY, int minZ,
                                      int maxX, int maxY, int maxZ) {
         return new AxisAlignedBB(minX / 16.0D, minY / 16.0D, minZ / 16.0D,
                 maxX / 16.0D, maxY / 16.0D, maxZ / 16.0D);

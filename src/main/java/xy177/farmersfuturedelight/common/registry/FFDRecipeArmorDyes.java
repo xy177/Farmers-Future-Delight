@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.common.registry;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.RecipesArmorDyes;
@@ -16,10 +17,14 @@ public final class FFDRecipeArmorDyes extends RecipesArmorDyes {
             0xF9FFFE, 16351261, 13061821, 3847130, 16701501, 8439583, 15961002, 4673362,
             0x9D9D97, 1481884, 8991416, 3949738, 8606770, 6192150, 11546150, 0x1D1D21
     };
-    private final boolean horseArmor;
+    private final Item dyedItem;
 
     public FFDRecipeArmorDyes(boolean horseArmor) {
-        this.horseArmor = horseArmor;
+        this(horseArmor ? FFDItems.LEATHER_HORSE_ARMOR : null);
+    }
+
+    public FFDRecipeArmorDyes(Item dyedItem) {
+        this.dyedItem = dyedItem;
     }
 
     @Override
@@ -44,7 +49,7 @@ public final class FFDRecipeArmorDyes extends RecipesArmorDyes {
                 if (!output.isEmpty()) return ItemStack.EMPTY;
                 output = stack.copy();
                 output.setCount(1);
-                if (horseArmor) {
+                if (dyedItem != null) {
                     if (!ItemLeatherHorseArmor.hasColor(stack)) continue;
                     color = ItemLeatherHorseArmor.getColor(stack);
                 } else {
@@ -79,18 +84,18 @@ public final class FFDRecipeArmorDyes extends RecipesArmorDyes {
             blue = (int) (blue * averageBrightness / maximum);
         }
         int result = red << 16 | green << 8 | blue;
-        if (horseArmor) ItemLeatherHorseArmor.setColor(output, result);
+        if (dyedItem != null) ItemLeatherHorseArmor.setColor(output, result);
         else ((ItemArmor) output.getItem()).setColor(output, result);
         return output;
     }
 
-    private boolean isArmor(ItemStack stack) {
-        if (horseArmor) return stack.getItem() == FFDItems.LEATHER_HORSE_ARMOR;
+    public boolean isArmor(ItemStack stack) {
+        if (dyedItem != null) return stack.getItem() == dyedItem;
         return stack.getItem() instanceof ItemArmor
                 && ((ItemArmor) stack.getItem()).getArmorMaterial() == ItemArmor.ArmorMaterial.LEATHER;
     }
 
-    private static EnumDyeColor dyeColor(ItemStack stack) {
+    public static EnumDyeColor dyeColor(ItemStack stack) {
         if (stack.getItem() == Items.DYE && !FFDConfig.legacyDyeCompatibility) {
             EnumDyeColor color = EnumDyeColor.byDyeDamage(stack.getMetadata());
             if (color == EnumDyeColor.WHITE || color == EnumDyeColor.BLACK

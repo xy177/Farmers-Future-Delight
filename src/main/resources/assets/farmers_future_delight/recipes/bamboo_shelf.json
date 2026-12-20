@@ -1,0 +1,22 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:bamboo_shelf" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:stripped_bamboo_block" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "group": "shelf",
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:stripped_bamboo_block"
+    }
+  },
+  "pattern": [
+    "###",
+    "   ",
+    "###"
+  ],
+  "result": {
+    "item": "farmers_future_delight:bamboo_shelf",
+    "count": 6
+  }
+}

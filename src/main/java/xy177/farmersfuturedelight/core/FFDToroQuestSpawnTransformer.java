@@ -56,7 +56,7 @@ public final class FFDToroQuestSpawnTransformer implements IClassTransformer {
         return basicClass;
     }
 
-    private static boolean checksVillageSpawnDistance(MethodNode method) {
+    public static boolean checksVillageSpawnDistance(MethodNode method) {
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (instruction.getOpcode() != Opcodes.GETSTATIC) continue;
             FieldInsnNode field = (FieldInsnNode) instruction;

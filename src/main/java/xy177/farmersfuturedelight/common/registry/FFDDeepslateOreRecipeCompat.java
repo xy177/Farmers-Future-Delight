@@ -42,7 +42,7 @@ final class FFDDeepslateOreRecipeCompat {
         }
     }
 
-    private static void registerMekanism(List<FFDDeepslateOreCompat.RecipePair> pairs) {
+    public static void registerMekanism(List<FFDDeepslateOreCompat.RecipePair> pairs) {
         try {
             Class<?> recipeTypeClass = Class.forName("mekanism.common.recipe.RecipeHandler$Recipe");
             Object values = invokeStatic(recipeTypeClass, "values");
@@ -76,7 +76,7 @@ final class FFDDeepslateOreRecipeCompat {
         }
     }
 
-    private static void refreshMekanismInput(Object input) {
+    public static void refreshMekanismInput(Object input) {
         if (!"mekanism.common.recipe.inputs.ItemStackInput".equals(
                 input.getClass().getName())) {
             return;
@@ -95,7 +95,7 @@ final class FFDDeepslateOreRecipeCompat {
         }
     }
 
-    private static void registerThermalExpansion(
+    public static void registerThermalExpansion(
             List<FFDDeepslateOreCompat.RecipePair> pairs) {
         try {
             Class<?> furnace = Class.forName(
@@ -118,7 +118,7 @@ final class FFDDeepslateOreRecipeCompat {
         }
     }
 
-    private static void copyThermalFurnace(Class<?> manager,
+    public static void copyThermalFurnace(Class<?> manager,
                                            FFDDeepslateOreCompat.RecipePair pair,
                                            boolean pyrolysis) {
         ItemStack source = pair.source();
@@ -142,7 +142,7 @@ final class FFDDeepslateOreRecipeCompat {
         }
     }
 
-    private static void copyThermalPulverizer(Class<?> manager,
+    public static void copyThermalPulverizer(Class<?> manager,
                                               FFDDeepslateOreCompat.RecipePair pair) {
         ItemStack source = pair.source();
         ItemStack deep = pair.deep();
@@ -162,7 +162,7 @@ final class FFDDeepslateOreRecipeCompat {
                 integer(invoke(recipe, "getSecondaryOutputChance")));
     }
 
-    private static void copyThermalSmelter(Class<?> manager,
+    public static void copyThermalSmelter(Class<?> manager,
                                            FFDDeepslateOreCompat.RecipePair pair) {
         Object recipes = invokeStatic(manager, "getRecipeList");
         if (recipes == null || !recipes.getClass().isArray()) {
@@ -193,7 +193,7 @@ final class FFDDeepslateOreRecipeCompat {
         }
     }
 
-    private static void copyThermalCrucible(Class<?> manager,
+    public static void copyThermalCrucible(Class<?> manager,
                                             FFDDeepslateOreCompat.RecipePair pair) {
         ItemStack source = pair.source();
         ItemStack deep = pair.deep();
@@ -211,7 +211,7 @@ final class FFDDeepslateOreRecipeCompat {
                 deep, copy(output));
     }
 
-    private static void registerImmersiveEngineering(
+    public static void registerImmersiveEngineering(
             List<FFDDeepslateOreCompat.RecipePair> pairs) {
         try {
             Class<?> crusher = Class.forName(
@@ -249,13 +249,13 @@ final class FFDDeepslateOreRecipeCompat {
         }
     }
 
-    private static void registerTechReborn(
+    public static void registerTechReborn(
             List<FFDDeepslateOreCompat.RecipePair> pairs) {
         registerTechRebornGrinder(pairs);
         registerTechRebornIndustrialGrinder(pairs);
     }
 
-    private static void registerTechRebornGrinder(
+    public static void registerTechRebornGrinder(
             List<FFDDeepslateOreCompat.RecipePair> pairs) {
         try {
             Class<?> recipesClass = Class.forName("techreborn.api.recipe.Recipes");
@@ -304,7 +304,7 @@ final class FFDDeepslateOreRecipeCompat {
         }
     }
 
-    private static List<Object> copyTechRebornInputs(Object recipe,
+    public static List<Object> copyTechRebornInputs(Object recipe,
                                                      FFDDeepslateOreCompat.RecipePair pair,
                                                      Class<?> itemInput) {
         Object value = invoke(recipe, "getInputIngredients");
@@ -331,7 +331,7 @@ final class FFDDeepslateOreRecipeCompat {
         return replaced ? inputs : null;
     }
 
-    private static void registerTechRebornIndustrialGrinder(
+    public static void registerTechRebornIndustrialGrinder(
             List<FFDDeepslateOreCompat.RecipePair> pairs) {
         try {
             Class<?> handler = Class.forName("reborncore.api.recipe.RecipeHandler");
@@ -368,7 +368,7 @@ final class FFDDeepslateOreRecipeCompat {
         }
     }
 
-    private static List<Object> replaceTechRebornLegacyInputs(
+    public static List<Object> replaceTechRebornLegacyInputs(
             List<?> inputs, FFDDeepslateOreCompat.RecipePair pair) {
         List<Object> result = new ArrayList<>();
         boolean replaced = false;
@@ -385,7 +385,7 @@ final class FFDDeepslateOreRecipeCompat {
         return replaced ? result : null;
     }
 
-    private static boolean containsLegacyRecipe(List<?> recipes, Object template,
+    public static boolean containsLegacyRecipe(List<?> recipes, Object template,
                                                 List<Object> inputs) {
         String name = String.valueOf(invoke(template, "getRecipeName"));
         for (Object recipe : recipes) {
@@ -400,7 +400,7 @@ final class FFDDeepslateOreRecipeCompat {
         return false;
     }
 
-    private static boolean sameInputs(List<?> left, List<?> right) {
+    public static boolean sameInputs(List<?> left, List<?> right) {
         if (left.size() != right.size()) {
             return false;
         }
@@ -422,7 +422,7 @@ final class FFDDeepslateOreRecipeCompat {
         return true;
     }
 
-    private static boolean replaceItemStacks(Object input, ItemStack source, ItemStack deep) {
+    public static boolean replaceItemStacks(Object input, ItemStack source, ItemStack deep) {
         boolean replaced = false;
         for (Class<?> type = input.getClass(); type != null; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
@@ -444,24 +444,24 @@ final class FFDDeepslateOreRecipeCompat {
         return replaced;
     }
 
-    private static boolean matches(ItemStack source, ItemStack candidate) {
+    public static boolean matches(ItemStack source, ItemStack candidate) {
         return !source.isEmpty() && !candidate.isEmpty()
                 && (OreDictionary.itemMatches(source, candidate, false)
                 || OreDictionary.itemMatches(candidate, source, false))
                 && ItemStack.areItemStackTagsEqual(source, candidate);
     }
 
-    private static ItemStack sized(ItemStack stack, int count) {
+    public static ItemStack sized(ItemStack stack, int count) {
         ItemStack copy = stack.copy();
         copy.setCount(count);
         return copy;
     }
 
-    private static ItemStack stack(Object value) {
+    public static ItemStack stack(Object value) {
         return value instanceof ItemStack ? ((ItemStack) value).copy() : ItemStack.EMPTY;
     }
 
-    private static ItemStack[] itemStackArray(Object value) {
+    public static ItemStack[] itemStackArray(Object value) {
         if (!(value instanceof ItemStack[])) {
             return new ItemStack[0];
         }
@@ -473,29 +473,29 @@ final class FFDDeepslateOreRecipeCompat {
         return copy;
     }
 
-    private static float[] floatArray(Object value) {
+    public static float[] floatArray(Object value) {
         return value instanceof float[] ? ((float[]) value).clone() : new float[0];
     }
 
-    private static int integer(Object value) {
+    public static int integer(Object value) {
         return value instanceof Number ? ((Number) value).intValue() : 0;
     }
 
-    private static boolean isTrue(Object value) {
+    public static boolean isTrue(Object value) {
         return Boolean.TRUE.equals(value);
     }
 
-    private static Object copy(Object value) {
+    public static Object copy(Object value) {
         return invoke(value, "copy");
     }
 
-    private static Object staticField(Class<?> type, String name)
+    public static Object staticField(Class<?> type, String name)
             throws ReflectiveOperationException {
         Field field = type.getField(name);
         return field.get(null);
     }
 
-    private static Object field(Object target, String name) {
+    public static Object field(Object target, String name) {
         if (target == null) {
             return null;
         }
@@ -510,7 +510,7 @@ final class FFDDeepslateOreRecipeCompat {
         return null;
     }
 
-    private static boolean setField(Object target, String name, Object value) {
+    public static boolean setField(Object target, String name, Object value) {
         if (target == null) {
             return false;
         }
@@ -526,15 +526,15 @@ final class FFDDeepslateOreRecipeCompat {
         return false;
     }
 
-    private static Object invokeStatic(Class<?> type, String name, Object... args) {
+    public static Object invokeStatic(Class<?> type, String name, Object... args) {
         return invokeMethod(null, type, name, args);
     }
 
-    private static Object invoke(Object target, String name, Object... args) {
+    public static Object invoke(Object target, String name, Object... args) {
         return target == null ? null : invokeMethod(target, target.getClass(), name, args);
     }
 
-    private static Object invokeMethod(Object target, Class<?> type, String name, Object[] args) {
+    public static Object invokeMethod(Object target, Class<?> type, String name, Object[] args) {
         for (Class<?> current = type; current != null; current = current.getSuperclass()) {
             for (Method method : current.getDeclaredMethods()) {
                 if (method.getName().equals(name)
@@ -553,7 +553,7 @@ final class FFDDeepslateOreRecipeCompat {
         return null;
     }
 
-    private static boolean matches(Class<?>[] parameterTypes, Object[] args) {
+    public static boolean matches(Class<?>[] parameterTypes, Object[] args) {
         for (int index = 0; index < parameterTypes.length; index++) {
             if (args[index] == null) {
                 continue;
@@ -569,7 +569,7 @@ final class FFDDeepslateOreRecipeCompat {
         return true;
     }
 
-    private static Class<?> wrapper(Class<?> primitive) {
+    public static Class<?> wrapper(Class<?> primitive) {
         if (primitive == int.class) {
             return Integer.class;
         }

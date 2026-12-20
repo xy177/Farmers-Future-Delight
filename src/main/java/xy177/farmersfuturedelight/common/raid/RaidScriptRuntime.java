@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextComponentString;
@@ -29,7 +31,7 @@ public final class RaidScriptRuntime {
         }
     }
 
-    private static ResourceLocation identifier(@Nullable String id) { return id == null || id.isEmpty() ? null : RaidEventDefinition.identifier(id); }
+    public static ResourceLocation identifier(@Nullable String id) { return id == null || id.isEmpty() ? null : RaidEventDefinition.identifier(id); }
 
     public static List<String> events(EntityPlayerMP player, @Nullable String id) {
         List<String> result = new ArrayList<>();
@@ -39,7 +41,7 @@ public final class RaidScriptRuntime {
         return result;
     }
 
-    private static List<RaidInstance> instances(EntityPlayerMP player, @Nullable String id) {
+    public static List<RaidInstance> instances(EntityPlayerMP player, @Nullable String id) {
         try {
             return FFDRaidManager.forPlayer(player, identifier(id));
         } catch (IllegalArgumentException exception) {
@@ -49,6 +51,10 @@ public final class RaidScriptRuntime {
     }
 
     public static boolean start(EntityPlayerMP player, String id) {
+        return start(player, id, null);
+    }
+
+    public static boolean start(EntityPlayerMP player, String id, @Nullable BlockPos spawnPosition) {
         try {
             ResourceLocation key = RaidEventDefinition.identifier(id);
             RaidEventDefinition definition = RaidEventRegistry.get(key);
@@ -57,11 +63,16 @@ public final class RaidScriptRuntime {
                 return false;
             }
             if (RaidScriptEvents.isDispatching()) {
-                RaidScriptEvents.defer(player.getServerWorld(), () -> start(player, id));
+                WorldServer world = player.getServerWorld();
+                BlockPos position = spawnPosition == null ? null : spawnPosition.toImmutable();
+                RaidScriptEvents.defer(world, () -> {
+                    if (position == null || player.getServerWorld() == world) start(player, id, position);
+                });
                 return true;
             }
             return FFDRaidManager.trigger(player.getServerWorld(), key, definition.getTrigger().getType(), player.getPosition(),
-                    player.getUniqueID(), Math.max(definition.getTrigger().getMinOmenLevel(), key.equals(RaidDefaults.ID) ? 1 : 0)) != null;
+                    player.getUniqueID(), Math.max(definition.getTrigger().getMinOmenLevel(), key.equals(RaidDefaults.ID) ? 1 : 0),
+                    spawnPosition) != null;
         } catch (IllegalArgumentException exception) {
             error(player, exception.getMessage());
             return false;
@@ -69,6 +80,11 @@ public final class RaidScriptRuntime {
     }
 
     public static boolean inRaid(EntityPlayerMP player, @Nullable String id) { return !instances(player, id).isEmpty(); }
+
+    public static void highlightRaiders(EntityPlayerMP player, String id) {
+        if (id == null || id.isEmpty()) return;
+        for (RaidInstance instance : instances(player, id)) instance.highlightRaiders();
+    }
 
     public static int wave(EntityPlayerMP player, @Nullable String id) {
         List<RaidInstance> instances = instances(player, id);

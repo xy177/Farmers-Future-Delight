@@ -66,7 +66,7 @@ public final class WorldGenModernFossils {
         }
     }
 
-    private boolean place(World world, BlockPos origin, int targetChunkX, int targetChunkZ,
+    public boolean place(World world, BlockPos origin, int targetChunkX, int targetChunkZ,
                           Random random) {
         MinecraftServer server = world.getMinecraftServer();
         if (server == null) {
@@ -132,7 +132,7 @@ public final class WorldGenModernFossils {
         return true;
     }
 
-    private static int countEmptyCorners(World world, BlockPos min, BlockPos max) {
+    public static int countEmptyCorners(World world, BlockPos min, BlockPos max) {
         int empty = 0;
         for (int x : new int[]{min.getX(), max.getX()}) {
             for (int y : new int[]{min.getY(), max.getY()}) {
@@ -153,7 +153,7 @@ public final class WorldGenModernFossils {
         return empty;
     }
 
-    private static boolean isFossilBiome(Biome biome) {
+    public static boolean isFossilBiome(Biome biome) {
         if (biome == null) {
             return false;
         }
@@ -169,12 +169,12 @@ public final class WorldGenModernFossils {
                 || "swampland".equals(path) || "mangrove_swamp".equals(path);
     }
 
-    private Random randomForChunk(int chunkX, int chunkZ) {
+    public Random randomForChunk(int chunkX, int chunkZ) {
         long seed = ((long) chunkX * xSeed + (long) chunkZ * zSeed) ^ worldSeed ^ FEATURE_SALT;
         return new Random(seed);
     }
 
-    private static ResourceLocation[] fossils(String suffix) {
+    public static ResourceLocation[] fossils(String suffix) {
         return new ResourceLocation[]{
                 new ResourceLocation("fossils/fossil_spine_01" + suffix),
                 new ResourceLocation("fossils/fossil_spine_02" + suffix),
@@ -187,11 +187,11 @@ public final class WorldGenModernFossils {
         };
     }
 
-    private static int between(Random random, int min, int max) {
+    public static int between(Random random, int min, int max) {
         return min + random.nextInt(max - min + 1);
     }
 
-    private static long odd(long value) {
+    public static long odd(long value) {
         return value / 2L * 2L + 1L;
     }
 

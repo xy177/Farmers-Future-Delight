@@ -1,12 +1,16 @@
 package xy177.farmersfuturedelight.client;
 
 import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.MobEffects;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.World;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -19,10 +23,9 @@ import xy177.farmersfuturedelight.common.registry.FFDPotions;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class DarknessClientEffects {
-    private static final float FADE_PER_TICK = 0.05F;
-    private static Entity camera;
-    private static float previousStrength;
-    private static float strength;
+    private static final int FADE_TICKS = 22;
+    private static final EffectBlend PLAYER_BLEND = new EffectBlend();
+    private static final EffectBlend CAMERA_BLEND = new EffectBlend();
 
     private DarknessClientEffects() {
     }
@@ -31,61 +34,142 @@ public final class DarknessClientEffects {
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getMinecraft();
+        if (minecraft.isGamePaused()) return;
         Entity view = minecraft.world == null ? null : minecraft.getRenderViewEntity();
-        if (view != camera) {
-            camera = view;
-            previousStrength = 0.0F;
-            strength = 0.0F;
-        }
-        if (view == null || minecraft.isGamePaused()) return;
-        boolean active = view instanceof EntityLivingBase && ((EntityLivingBase) view).isPotionActive(FFDPotions.DARKNESS);
-        previousStrength = strength;
-        strength = MathHelper.clamp(strength + (active ? FADE_PER_TICK : -FADE_PER_TICK), 0.0F, 1.0F);
+        PLAYER_BLEND.tick(minecraft.player);
+        CAMERA_BLEND.tick(view == minecraft.player ? null : view);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void fogColor(EntityViewRenderEvent.FogColors event) {
-        float darkness = darkness(event.getEntity(), (float) event.getRenderPartialTicks());
-        if (darkness <= 0.0F) return;
-        float light = 1.0F - darkness * 0.9F;
+        if (!usesFog(event.getEntity(), event.getState())) return;
+        float light = 1.0F - darkness(event.getEntity(), (float) event.getRenderPartialTicks());
+        light *= light;
         event.setRed(event.getRed() * light);
         event.setGreen(event.getGreen() * light);
         event.setBlue(event.getBlue() * light);
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void fogDistance(EntityViewRenderEvent.RenderFogEvent event) {
-        float darkness = darkness(event.getEntity(), (float) event.getRenderPartialTicks());
-        if (darkness <= 0.0F || ((EntityLivingBase) camera).isPotionActive(MobEffects.BLINDNESS)) return;
-        Material material = event.getState().getMaterial();
-        if (material == Material.WATER || material == Material.LAVA || event.getState().getBlock() == FFDBlocks.POWDER_SNOW) return;
-
-        float far = event.getFarPlaneDistance();
-        float end = far + (Math.min(far, 16.0F) - far) * darkness;
-        float start = event.getFogMode() < 0 ? 0.0F : end * (0.75F - 0.5F * darkness);
-        GlStateManager.setFog(GlStateManager.FogMode.LINEAR);
-        GlStateManager.setFogStart(start);
-        GlStateManager.setFogEnd(end);
+    static boolean isActive(Entity view) {
+        return view instanceof EntityLivingBase && ((EntityLivingBase) view).isPotionActive(FFDPotions.DARKNESS);
     }
 
-    public static void dimLightmap(int[] colors, float partialTicks) {
-        float darkness = darkness(Minecraft.getMinecraft().getRenderViewEntity(), partialTicks);
-        if (darkness <= 0.0F) return;
-        float light = 1.0F - darkness * 0.65F;
-        for (int index = 0; index < colors.length; index++) {
-            int color = colors[index];
-            int red = (int) ((color >>> 16 & 255) * light);
-            int green = (int) ((color >>> 8 & 255) * light);
-            int blue = (int) ((color & 255) * light);
-            colors[index] = (color & 0xFF000000) | (red << 16) | (green << 8) | blue;
+    static boolean usesFog(Entity view, IBlockState state) {
+        return isActive(view) && !((EntityLivingBase) view).isPotionActive(MobEffects.BLINDNESS)
+                && state.getMaterial() != Material.LAVA && state.getBlock() != FFDBlocks.POWDER_SNOW;
+    }
+
+    public static void renderSky(RenderGlobal renderer, float partialTicks, int pass) {
+        if (!isActive(Minecraft.getMinecraft().getRenderViewEntity())) {
+            renderer.renderSky(partialTicks, pass);
+            EndFlashClient.renderSky(partialTicks);
         }
     }
 
-    private static float darkness(Entity view, float partialTicks) {
-        if (!(view instanceof EntityLivingBase) || view != camera) return 0.0F;
-        float fade = previousStrength + (strength - previousStrength) * MathHelper.clamp(partialTicks, 0.0F, 1.0F);
-        if (fade <= 0.0F) return 0.0F;
-        float phase = ((view.ticksExisted % 120) + partialTicks) * (float) (Math.PI / 60.0D);
-        return fade * (0.8F + 0.2F * MathHelper.cos(phase));
+    static float darkness(Entity view, float partialTicks) {
+        return view == PLAYER_BLEND.entity ? PLAYER_BLEND.get(view, partialTicks) : CAMERA_BLEND.get(view, partialTicks);
+    }
+
+    static float lightPulse(Entity player, float partialTicks) {
+        float phase = (player.ticksExisted % 80 - partialTicks) * (float) Math.PI * 0.025F;
+        return Math.max(0.0F, (float) Math.cos(phase) * 0.45F * darkness(player, partialTicks));
+    }
+
+    public static void updateLightmap(int[] colors, float partialTicks, float flicker, float bossPrevious, float bossCurrent) {
+        updateLightmap(colors, partialTicks, flicker, lerp(partialTicks, bossPrevious, bossCurrent));
+    }
+
+    public static void updateLightmap(int[] colors, float partialTicks, float flicker, float boss) {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        EntityPlayerSP player = minecraft.player;
+        if (player == null) return;
+        float blend = darkness(player, partialTicks);
+        World world = player.world;
+        if (blend <= 0.0F && !EndFlashClient.isEnabled(world)) return;
+
+        int dimension = world.provider.getDimensionType().getId();
+        float dayTime = Math.abs(Math.floorMod(world.getWorldTime() + 6000L, 24000L) + partialTicks - 12000.0F);
+        float night = MathHelper.clamp((dayTime - 5270.0F) / 1870.0F, 0.0F, 1.0F);
+        float skyTint = lerp(night, 1.0F, 122.0F / 255.0F);
+        float skyFactor = dimension == 1 || !world.provider.hasSkyLight() ? 0.0F : lerp(night, 1.0F, 0.24F);
+        float flashLight = EndFlashClient.skyLight(partialTicks);
+        if (world.getLastLightningBolt() > 0 && skyFactor > 0.0F) skyFactor = 1.0F;
+        int ambient = dimension == -1 ? 0x302821 : dimension == 1 ? 0x3F473F : 0;
+        float vision = nightVision(player, partialTicks);
+        float ambientRed = Math.max((ambient >> 16 & 255) / 255.0F, vision);
+        float ambientGreen = Math.max((ambient >> 8 & 255) / 255.0F, vision);
+        float ambientBlue = Math.max((ambient & 255) / 255.0F, vision);
+        float blockFactor = flicker * 0.1F + 1.4F;
+        float bossRed = lerp(boss, 1.0F, 0.7F);
+        float bossGreenBlue = lerp(boss, 1.0F, 0.6F);
+        float pulse = lightPulse(player, partialTicks);
+        float gamma = Math.max(0.0F, minecraft.gameSettings.gammaSetting - blend);
+
+        for (int skyLevel = 0; skyLevel < 16; skyLevel++) {
+            float sky = lightLevel(skyLevel / 15.0F) * skyFactor;
+            float flash = lightLevel(skyLevel / 15.0F) * flashLight;
+            float tintedSky = sky * skyTint;
+            for (int blockLevel = 0; blockLevel < 16; blockLevel++) {
+                float level = blockLevel / 15.0F;
+                float block = lightLevel(level) * blockFactor;
+                float tint = 2.0F * level - 1.0F;
+                float warmth = 1.0F - 0.9F * tint * tint;
+                float red = MathHelper.clamp((ambientRed + tintedSky + flash * 172.0F / 255.0F + block)
+                        * bossRed - pulse, 0.0F, 1.0F);
+                float green = MathHelper.clamp((ambientGreen + tintedSky + flash * 96.0F / 255.0F
+                        + block * (1.0F - warmth * 39.0F / 255.0F))
+                        * bossGreenBlue - pulse, 0.0F, 1.0F);
+                float blue = MathHelper.clamp((ambientBlue + sky + flash * 205.0F / 255.0F
+                        + block * (1.0F - warmth * 115.0F / 255.0F))
+                        * bossGreenBlue - pulse, 0.0F, 1.0F);
+                float max = Math.max(red, Math.max(green, blue));
+                float inverse = 1.0F - max;
+                float lift = max > 0.0F ? lerp(gamma, 1.0F, (1.0F - inverse * inverse * inverse * inverse) / max) : 1.0F;
+                colors[skyLevel * 16 + blockLevel] = 0xFF000000 | Math.round(red * lift * 255.0F) << 16
+                        | Math.round(green * lift * 255.0F) << 8 | Math.round(blue * lift * 255.0F);
+            }
+        }
+    }
+
+    public static float nightVision(EntityPlayerSP player, float partialTicks) {
+        PotionEffect effect = player.getActivePotionEffect(MobEffects.NIGHT_VISION);
+        if (effect == null) return ModernWaterRendering.conduitLightmapVision(player) * 0.6F;
+        int duration = effect.getDuration();
+        return 0.6F * (duration > 200 ? 1.0F
+                : 0.7F + MathHelper.sin((duration - partialTicks) * (float) Math.PI * 0.2F) * 0.3F);
+    }
+
+    public static float lightLevel(float level) {
+        return level / (4.0F - 3.0F * level);
+    }
+
+    public static float lerp(float fraction, float from, float to) {
+        return from + fraction * (to - from);
+    }
+
+    private static final class EffectBlend {
+        private Entity entity;
+        private float previous;
+        private float current;
+
+        void tick(Entity view) {
+            if (view != entity) {
+                entity = view;
+                current = 0.0F;
+            }
+            previous = current;
+            PotionEffect effect = view instanceof EntityLivingBase
+                    ? ((EntityLivingBase) view).getActivePotionEffect(FFDPotions.DARKNESS) : null;
+            if (effect == null) {
+                current = 0.0F;
+                return;
+            }
+            float step = 1.0F / FADE_TICKS;
+            current = MathHelper.clamp(current + (effect.getDuration() > FADE_TICKS ? step : -step), 0.0F, 1.0F);
+        }
+
+        float get(Entity view, float partialTicks) {
+            return view == entity && isActive(view) ? lerp(partialTicks, previous, current) : 0.0F;
+        }
     }
 }

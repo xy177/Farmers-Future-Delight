@@ -46,7 +46,7 @@ public final class NetherChunkLighting {
         initialize(chunk, false);
     }
 
-    private static void initialize(Chunk chunk, boolean keepSavedLight) {
+    public static void initialize(Chunk chunk, boolean keepSavedLight) {
         Work work = WORK.get();
         work.load(chunk, true, keepSavedLight);
         work.propagate();
@@ -128,11 +128,11 @@ public final class NetherChunkLighting {
         }
     }
 
-    private static Chunk loaded(WorldServer world, int chunkX, int chunkZ) {
+    public static Chunk loaded(WorldServer world, int chunkX, int chunkZ) {
         return world.getChunkProvider().id2ChunkMap.get(ChunkPos.asLong(chunkX, chunkZ));
     }
 
-    private static boolean neighborsLoaded(WorldServer world, Chunk chunk) {
+    public static boolean neighborsLoaded(WorldServer world, Chunk chunk) {
         for (int offsetZ = -1; offsetZ <= 1; offsetZ++) for (int offsetX = -1; offsetX <= 1; offsetX++) {
             Chunk neighbor = loaded(world, chunk.x + offsetX, chunk.z + offsetZ);
             if (neighbor == null || neighbor.isEmpty()) return false;
@@ -140,7 +140,7 @@ public final class NetherChunkLighting {
         return true;
     }
 
-    private static void replay(WorldServer world, Chunk chunk, long deadline) {
+    public static void replay(WorldServer world, Chunk chunk, long deadline) {
         synchronized (DEFERRED) {
             IntLinkedOpenHashSet checks = DEFERRED.get(chunk);
             if (checks == null || !neighborsLoaded(world, chunk)) return;
@@ -156,11 +156,11 @@ public final class NetherChunkLighting {
         }
     }
 
-    private static void schedule(Chunk chunk) {
+    public static void schedule(Chunk chunk) {
         PENDING.computeIfAbsent(chunk.getWorld(), world -> new LinkedHashSet<>()).add(chunk);
     }
 
-    private static void scheduleNeighbors(Chunk chunk) {
+    public static void scheduleNeighbors(Chunk chunk) {
         WorldServer world = (WorldServer) chunk.getWorld();
         for (int side = 0; side < 4; side++) {
             Chunk neighbor = loaded(world, chunk.x + NEIGHBOR_X[side], chunk.z + NEIGHBOR_Z[side]);
@@ -218,7 +218,7 @@ public final class NetherChunkLighting {
         private Chunk chunk;
         private ExtendedBlockStorage[] storage;
 
-        private void load(Chunk source, boolean seedSources, boolean keepSavedLight) {
+        public void load(Chunk source, boolean seedSources, boolean keepSavedLight) {
             chunk = source;
             storage = chunk.getBlockStorageArray();
             head = tail = 0;
@@ -257,7 +257,7 @@ public final class NetherChunkLighting {
             }
         }
 
-        private void seedNeighbors() {
+        public void seedNeighbors() {
             WorldServer world = (WorldServer) chunk.getWorld();
             for (int side = 0; side < 4; side++) {
                 Chunk neighbor = loaded(world, chunk.x + NEIGHBOR_X[side], chunk.z + NEIGHBOR_Z[side]);
@@ -278,12 +278,12 @@ public final class NetherChunkLighting {
             }
         }
 
-        private void enqueue(int index) {
+        public void enqueue(int index) {
             if (tail == queue.length) queue = Arrays.copyOf(queue, queue.length * 2);
             queue[tail++] = index;
         }
 
-        private void increase(int index, int incoming) {
+        public void increase(int index, int incoming) {
             if (incoming <= light[index] + 1) return;
             int attenuation = opacity[index];
             if (attenuation == 0) {
@@ -308,7 +308,7 @@ public final class NetherChunkLighting {
             }
         }
 
-        private void propagate() {
+        public void propagate() {
             while (head < tail) {
                 int index = queue[head++];
                 int value = light[index];
@@ -322,7 +322,7 @@ public final class NetherChunkLighting {
             }
         }
 
-        private int store() {
+        public int store() {
             int changed = 0;
             for (int sectionIndex = 0; sectionIndex < storage.length && dirtySections != 0; sectionIndex++) {
                 int flag = 1 << sectionIndex;

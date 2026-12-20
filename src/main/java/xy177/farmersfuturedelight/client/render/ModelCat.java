@@ -65,7 +65,7 @@ public class ModelCat extends ModelBase {
         renderBody(scale);
     }
 
-    private void renderBody(float scale) {
+    public void renderBody(float scale) {
         body.render(scale);
         tail1.render(scale);
         tail2.render(scale);
@@ -210,7 +210,7 @@ public class ModelCat extends ModelBase {
         }
     }
 
-    private static float lerpAngle(float amount, float start, float end) {
+    public static float lerpAngle(float amount, float start, float end) {
         return start + MathHelper.wrapDegrees(end - start) * amount;
     }
 }

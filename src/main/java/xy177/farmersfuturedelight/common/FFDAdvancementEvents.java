@@ -43,6 +43,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.advancement.FFDAdvancements;
 import xy177.farmersfuturedelight.common.entity.EntityAllay;
+import xy177.farmersfuturedelight.api.FrogVariants;
 import xy177.farmersfuturedelight.common.entity.EntityFrog;
 import xy177.farmersfuturedelight.common.entity.EntityGoat;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
@@ -191,7 +192,10 @@ public final class FFDAdvancementEvents {
         EntityFrog frog = (EntityFrog) event.getTarget();
         EntityPlayerMP player = (EntityPlayerMP) event.getEntityPlayer();
         if (frog.isEntityAlive() && frog.canBeLeashedTo(player)) {
-            FFDAdvancements.LEASH_FROG_VARIANT.trigger(player, frog.getVariant().id);
+            ResourceLocation id = FrogVariants.getId(frog);
+            EntityFrog.Variant builtin = frog.getVariant();
+            FFDAdvancements.LEASH_FROG_VARIANT.trigger(player,
+                    id.equals(builtin.getRegistryName()) ? builtin.id : id.toString());
         }
     }
 
@@ -257,7 +261,7 @@ public final class FFDAdvancementEvents {
         }
     }
 
-    private static boolean isComparator(Block block) {
+    public static boolean isComparator(Block block) {
         return block == Blocks.UNPOWERED_COMPARATOR || block == Blocks.POWERED_COMPARATOR;
     }
 
@@ -295,7 +299,7 @@ public final class FFDAdvancementEvents {
         VILLAGER_TRADES.remove(id);
     }
 
-    private static void checkNetherAdvancements(EntityPlayerMP player, FFDVerticalBiome biome) {
+    public static void checkNetherAdvancements(EntityPlayerMP player, FFDVerticalBiome biome) {
         if (player.world.provider.getDimension() != -1
                 || (!NetherGeneration.isModern(player.world) && !NetherApiCompat.isWorld(player.world))) return;
         if (biome == FFDVerticalBiome.NETHER_WASTES) FFDAdvancements.VISIT_NETHER_WASTES.trigger(player);
@@ -309,7 +313,7 @@ public final class FFDAdvancementEvents {
         }
     }
 
-    private static void checkInventoryAdvancements(EntityPlayerMP player) {
+    public static void checkInventoryAdvancements(EntityPlayerMP player) {
         if (FFDAdvancements.OBTAIN_ANCIENT_DEBRIS.hasListeners(player)
                 && hasInventoryItem(player, FFDItems.ANCIENT_DEBRIS)) {
             FFDAdvancements.OBTAIN_ANCIENT_DEBRIS.trigger(player);
@@ -331,7 +335,7 @@ public final class FFDAdvancementEvents {
         }
     }
 
-    private static boolean hasInventoryItem(EntityPlayer player, Item item) {
+    public static boolean hasInventoryItem(EntityPlayer player, Item item) {
         ItemStack expected = FFDItems.effectiveStack(item);
         if (expected.isEmpty()) return false;
         for (ItemStack stack : player.inventory.mainInventory) {
@@ -344,7 +348,7 @@ public final class FFDAdvancementEvents {
                 && player.getHeldItemOffhand().getItem() == expected.getItem();
     }
 
-    private static boolean hasNetheriteArmor(EntityPlayer player) {
+    public static boolean hasNetheriteArmor(EntityPlayer player) {
         Item[] required = new Item[] {FFDItems.NETHERITE_HELMET, FFDItems.NETHERITE_CHESTPLATE,
                 FFDItems.NETHERITE_LEGGINGS, FFDItems.NETHERITE_BOOTS};
         for (Item requiredItem : required) {
@@ -353,7 +357,7 @@ public final class FFDAdvancementEvents {
         return true;
     }
 
-    private static void checkGoatBoat(EntityPlayerMP player) {
+    public static void checkGoatBoat(EntityPlayerMP player) {
         Entity vehicle = player.getRidingEntity();
         if (!(vehicle instanceof EntityBoat)) {
             return;
@@ -366,7 +370,7 @@ public final class FFDAdvancementEvents {
         }
     }
 
-    private static void checkWorldHeightFall(EntityPlayerMP player) {
+    public static void checkWorldHeightFall(EntityPlayerMP player) {
         UUID id = player.getUniqueID();
         FallState fall = FALLS.get(id);
         if (player.posY >= WORLD_TOP) {
@@ -401,7 +405,7 @@ public final class FFDAdvancementEvents {
         }
     }
 
-    private static void checkWorldHeightTrade(EntityPlayerMP player) {
+    public static void checkWorldHeightTrade(EntityPlayerMP player) {
         int trades = player.getStatFile().readStat(StatList.TRADED_WITH_VILLAGER);
         Integer previous = VILLAGER_TRADES.put(player.getUniqueID(), trades);
         if (previous != null && trades > previous && player.posY >= WORLD_TOP) {
@@ -409,12 +413,12 @@ public final class FFDAdvancementEvents {
         }
     }
 
-    private static void rememberTradeCount(EntityPlayerMP player) {
+    public static void rememberTradeCount(EntityPlayerMP player) {
         VILLAGER_TRADES.put(player.getUniqueID(),
                 player.getStatFile().readStat(StatList.TRADED_WITH_VILLAGER));
     }
 
-    private static void satisfyDisabledCompatibilityCriteria(EntityPlayerMP player) {
+    public static void satisfyDisabledCompatibilityCriteria(EntityPlayerMP player) {
         if (FFDConfig.hoglinMode == FFDConfig.FeatureMode.DISABLED) {
             FFDAdvancements.BRED_HOGLIN.trigger(player);
             grantDisabledMobCriterion(player, "hoglin");
@@ -471,7 +475,7 @@ public final class FFDAdvancementEvents {
         }
     }
 
-    private static void grantDisabledMobCriterion(EntityPlayerMP player, String criterion) {
+    public static void grantDisabledMobCriterion(EntityPlayerMP player, String criterion) {
         Advancement advancement = player.getServer().getAdvancementManager().getAdvancement(
                 new ResourceLocation("minecraft", "adventure/kill_all_mobs"));
         if (advancement != null) {
@@ -479,7 +483,7 @@ public final class FFDAdvancementEvents {
         }
     }
 
-    private static String itemPath(ItemStack stack) {
+    public static String itemPath(ItemStack stack) {
         if (stack == null || stack.isEmpty() || stack.getItem().getRegistryName() == null) {
             return "";
         }
@@ -487,7 +491,7 @@ public final class FFDAdvancementEvents {
                 .toLowerCase(Locale.ROOT).replace("_", "");
     }
 
-    private static String entityPath(Entity entity) {
+    public static String entityPath(Entity entity) {
         if (entity == null) {
             return "";
         }

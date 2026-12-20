@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/copper_openables/template_trapdoor_bottom",
+  "textures": {
+    "texture": "farmers_future_delight:block/oxidized_copper_trapdoor"
+  }
+}

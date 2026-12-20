@@ -17,13 +17,14 @@ public final class VerticalBiomeDefinition {
     }
 
     public enum Stage {
-        LOCAL_MODIFICATIONS, UNDERGROUND_DECORATION, VEGETATION
+        LOCAL_MODIFICATIONS, UNDERGROUND_DECORATION, VEGETATION, PRE_CARVER_SURFACE
     }
 
     private final ResourceLocation registryName;
     private final String translationKey;
     private final Category category;
     private final int priority;
+    private final boolean defaultGlowLichenGeneration;
     private final ToDoubleFunction<VerticalBiomeSample> selectionRule;
     private final Map<Stage, Consumer<VerticalBiomeGenerationContext>> features;
 
@@ -32,6 +33,7 @@ public final class VerticalBiomeDefinition {
         translationKey = builder.translationKey;
         category = builder.category;
         priority = builder.priority;
+        defaultGlowLichenGeneration = builder.defaultGlowLichenGeneration;
         selectionRule = builder.selectionRule;
         features = Collections.unmodifiableMap(new EnumMap<>(builder.features));
     }
@@ -56,6 +58,10 @@ public final class VerticalBiomeDefinition {
         return priority;
     }
 
+    public boolean allowsDefaultGlowLichenGeneration() {
+        return defaultGlowLichenGeneration;
+    }
+
     @Nullable
     public ToDoubleFunction<VerticalBiomeSample> getSelectionRule() {
         return selectionRule;
@@ -71,6 +77,7 @@ public final class VerticalBiomeDefinition {
         private String translationKey;
         private Category category = Category.CAVE;
         private int priority;
+        private boolean defaultGlowLichenGeneration = true;
         private ToDoubleFunction<VerticalBiomeSample> selectionRule;
         private final Map<Stage, Consumer<VerticalBiomeGenerationContext>> features =
                 new EnumMap<>(Stage.class);
@@ -99,6 +106,11 @@ public final class VerticalBiomeDefinition {
 
         public Builder priority(int value) {
             priority = value;
+            return this;
+        }
+
+        public Builder defaultGlowLichenGeneration(boolean enabled) {
+            defaultGlowLichenGeneration = enabled;
             return this;
         }
 

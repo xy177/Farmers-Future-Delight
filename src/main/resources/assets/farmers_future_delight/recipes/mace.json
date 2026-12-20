@@ -1,0 +1,23 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:breeze_rod" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:heavy_core" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:mace" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#",
+    "I"
+  ],
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:heavy_core"
+    },
+    "I": {
+      "item": "farmers_future_delight:breeze_rod"
+    }
+  },
+  "result": {
+    "item": "farmers_future_delight:mace"
+  }
+}

@@ -8,7 +8,7 @@ public final class FFDOcelotSounds {
     private FFDOcelotSounds() {
     }
 
-    private static boolean enabled(EntityOcelot ocelot) {
+    public static boolean enabled(EntityOcelot ocelot) {
         return ocelot.getClass() == EntityOcelot.class
                 && xy177.farmersfuturedelight.common.FFDConfig.catMode
                         != xy177.farmersfuturedelight.common.FFDConfig.FeatureMode.DISABLED;

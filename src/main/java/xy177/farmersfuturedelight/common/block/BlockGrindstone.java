@@ -94,12 +94,12 @@ public class BlockGrindstone extends BlockContainer {
         return net.minecraft.block.state.BlockFaceShape.UNDEFINED;
     }
 
-    private static AxisAlignedBB[] shapes(IBlockState state) {
+    public static AxisAlignedBB[] shapes(IBlockState state) {
         return SHAPES[state.getValue(FACE).ordinal() * 4
                 + state.getValue(FACING).getHorizontalIndex()];
     }
 
-    private static AxisAlignedBB[][] createShapes() {
+    public static AxisAlignedBB[][] createShapes() {
         AxisAlignedBB[] north = {
             new AxisAlignedBB(4, 2, 0, 12, 14, 12),
             new AxisAlignedBB(2, 6, 7, 4, 10, 16),

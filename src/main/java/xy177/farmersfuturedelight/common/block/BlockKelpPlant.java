@@ -73,7 +73,7 @@ public class BlockKelpPlant extends BlockUnderwaterPlant implements IGrowable {
         }
     }
 
-    private static BlockPos findHead(World world, BlockPos pos) {
+    public static BlockPos findHead(World world, BlockPos pos) {
         BlockPos cursor = pos;
         while (world.getBlockState(cursor).getBlock() == FFDBlocks.KELP_PLANT) {
             cursor = cursor.up();

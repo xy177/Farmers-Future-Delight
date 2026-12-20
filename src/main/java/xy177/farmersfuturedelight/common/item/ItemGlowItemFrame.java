@@ -56,7 +56,7 @@ public class ItemGlowItemFrame extends Item {
     }
 
     @Nullable
-    private static EntityHanging createFrame(World world, BlockPos pos, EnumFacing facing) {
+    public static EntityHanging createFrame(World world, BlockPos pos, EnumFacing facing) {
         if (FFDEntities.isLocalGlowItemFrameEnabled()) {
             return new EntityGlowItemFrame(world, pos, facing);
         }

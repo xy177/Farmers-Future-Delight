@@ -41,6 +41,8 @@
           "functions": [{"function": "farmers_future_delight:modern_structure_item", "item": "minecraft:yellow_stained_glass_pane"}]},
         {"type": "item", "name": "minecraft:stone", "entryName": "purple_stained_glass_pane", "weight": 1,
           "functions": [{"function": "farmers_future_delight:modern_structure_item", "item": "minecraft:purple_stained_glass_pane"}]},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:spruce_hanging_sign", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:spruce_hanging_sign"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:spruce_hanging_sign"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:oak_hanging_sign", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:oak_hanging_sign"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:oak_hanging_sign"}], "weight": 1},
         {"type": "item", "name": "minecraft:gold_nugget", "weight": 1},
         {"type": "item", "name": "minecraft:coal", "weight": 1},
         {"type": "item", "name": "minecraft:wheat_seeds", "weight": 1},

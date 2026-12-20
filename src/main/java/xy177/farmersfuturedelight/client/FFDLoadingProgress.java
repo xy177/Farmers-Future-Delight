@@ -94,7 +94,7 @@ public final class FFDLoadingProgress {
         }
     }
 
-    private synchronized void attach(WorldServer world) {
+    public synchronized void attach(WorldServer world) {
         if (closed) return;
         this.world = world;
         scheduler = ModernGenerationLifecycle.schedulerFor(world);
@@ -109,7 +109,7 @@ public final class FFDLoadingProgress {
         trackChunks(spawnChunks);
     }
 
-    private void initializeSavedPlayerPosition(WorldServer world) {
+    public void initializeSavedPlayerPosition(WorldServer world) {
         NBTTagCompound playerData = world.getWorldInfo().getPlayerNBTTagCompound();
         if (playerData == null) return;
         NBTTagList position = playerData.getTagList("Pos", Constants.NBT.TAG_DOUBLE);
@@ -119,18 +119,18 @@ public final class FFDLoadingProgress {
                 MathHelper.floor(position.getDoubleAt(2)) >> 4, false);
     }
 
-    private void trackChunks(FFDChunkLoadProgress tracking) {
+    public void trackChunks(FFDChunkLoadProgress tracking) {
         if (scheduler != null) scheduler.setLoadingProgress(tracking);
         chunks = tracking;
         refreshLoadedChunks(world);
     }
 
-    private synchronized void trackPlayerArea(int chunkX, int chunkZ) {
+    public synchronized void trackPlayerArea(int chunkX, int chunkZ) {
         if (closed) return;
         trackChunks(new FFDChunkLoadProgress(chunkX, chunkZ, creatingWorld));
     }
 
-    private synchronized void detach() {
+    public synchronized void detach() {
         closed = true;
         if (scheduler != null) scheduler.setLoadingProgress(null);
         scheduler = null;
@@ -172,7 +172,7 @@ public final class FFDLoadingProgress {
         advance(event.getWorld(), event.getChunkX(), event.getChunkZ(), FFDChunkLoadProgress.FEATURES);
     }
 
-    private static void advance(World world, int chunkX, int chunkZ, int stage) {
+    public static void advance(World world, int chunkX, int chunkZ, int stage) {
         FFDLoadingProgress progress = active;
         if (progress == null) return;
         FFDChunkLoadProgress tracking = progress.chunks;
@@ -189,7 +189,7 @@ public final class FFDLoadingProgress {
         if (index >= 0) tracking.advance(index, stage);
     }
 
-    private boolean tracksWorld(World candidate) {
+    public boolean tracksWorld(World candidate) {
         if (!legacyReload) return world == candidate;
         return serverReady && candidate instanceof WorldServer
                 && candidate.getMinecraftServer() == world.getMinecraftServer()
@@ -204,7 +204,7 @@ public final class FFDLoadingProgress {
         }
     }
 
-    private void refreshLoadedChunks(World candidate) {
+    public void refreshLoadedChunks(World candidate) {
         FFDChunkLoadProgress tracking = chunks;
         if (legacyReload || tracking == null || world != candidate) return;
         for (Chunk chunk : world.getChunkProvider().getLoadedChunks()) tracking.recordLoadedChunk(chunk);
@@ -283,7 +283,7 @@ public final class FFDLoadingProgress {
         progressUpdatedAt = now;
     }
 
-    private float displayedProgress(long now) {
+    public float displayedProgress(long now) {
         // Leave part of the existing close delay for rendering the completed bar.
         long duration = playerReady ? closeDelay() * 3L / 4L : PROGRESS_INTERVAL_MILLIS;
         if (duration == 0L) return progressTo;
@@ -307,7 +307,7 @@ public final class FFDLoadingProgress {
         font.drawStringWithShadow(label, centerX - font.getStringWidth(label) / 2, labelY, 0xFFFFFF);
     }
 
-    private void drawProgress(int centerX, int centerY, int labelY) {
+    public void drawProgress(int centerX, int centerY, int labelY) {
         FFDChunkLoadProgress tracking = chunks;
         if (tracking != null) drawChunks(tracking, centerX, centerY);
         if (!hasProgress) return;
@@ -316,7 +316,7 @@ public final class FFDLoadingProgress {
         Gui.drawRect(centerX - 100, barY, centerX - 100 + Math.round(displayedProgress(Minecraft.getSystemTime()) * 200), barY + 2, BAR_COLOR);
     }
 
-    private void drawChunks(FFDChunkLoadProgress tracking, int centerX, int centerY) {
+    public void drawChunks(FFDChunkLoadProgress tracking, int centerX, int centerY) {
         int viewRadius = FFDChunkLoadProgress.RADIUS;
         int chunkX = (playerPositionKnown ? playerChunkX : tracking.centerX()) - viewRadius;
         int chunkZ = (playerPositionKnown ? playerChunkZ : tracking.centerZ()) - viewRadius;
@@ -350,7 +350,7 @@ public final class FFDLoadingProgress {
         GlStateManager.enableTexture2D();
     }
 
-    private static int chunkCount(int radius) {
+    public static int chunkCount(int radius) {
         int side = radius * 2 + 1;
         return side * side;
     }

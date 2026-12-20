@@ -37,19 +37,22 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
         super.displayAllRelevantItems(items);
         items.removeIf(stack -> !FFDItems.shouldDisplayInCreativeTab(stack));
         addRegisteredTridentEnchantmentBooks(items);
+        addRegisteredEnchantmentBooks(items, FFDEnchantments.DENSITY);
+        addRegisteredEnchantmentBooks(items, FFDEnchantments.BREACH);
+        addRegisteredEnchantmentBooks(items, FFDEnchantments.WIND_BURST);
         regroupDeepslateOres(items);
         regroupRawOres(items);
         regroupWoodItems(items);
     }
 
-    private static void addRegisteredTridentEnchantmentBooks(NonNullList<ItemStack> items) {
+    public static void addRegisteredTridentEnchantmentBooks(NonNullList<ItemStack> items) {
         addRegisteredEnchantmentBooks(items, FFDEnchantments.LOYALTY);
         addRegisteredEnchantmentBooks(items, FFDEnchantments.IMPALING);
         addRegisteredEnchantmentBooks(items, FFDEnchantments.RIPTIDE);
         addRegisteredEnchantmentBooks(items, FFDEnchantments.CHANNELING);
     }
 
-    private static void addRegisteredEnchantmentBooks(NonNullList<ItemStack> items,
+    public static void addRegisteredEnchantmentBooks(NonNullList<ItemStack> items,
                                                       Enchantment enchantment) {
         if (enchantment.getRegistryName() == null
                 || ForgeRegistries.ENCHANTMENTS.getValue(enchantment.getRegistryName())
@@ -62,7 +65,7 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
         }
     }
 
-    private static void regroupDeepslateOres(NonNullList<ItemStack> items) {
+    public static void regroupDeepslateOres(NonNullList<ItemStack> items) {
         List<Item> order = new ArrayList<>();
         order.add(FFDItems.COPPER_ORE);
         order.add(FFDItems.DEEPSLATE_COAL_ORE);
@@ -77,12 +80,20 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
         regroupItems(items, order);
     }
 
-    private static void regroupWoodItems(NonNullList<ItemStack> items) {
+    public static void regroupWoodItems(NonNullList<ItemStack> items) {
         List<Item> order = new ArrayList<>();
         Collections.addAll(order, FFDItems.CHERRY_LOG, FFDItems.CHERRY_WOOD, FFDItems.STRIPPED_CHERRY_LOG,
                 FFDItems.STRIPPED_CHERRY_WOOD, FFDItems.CHERRY_PLANKS, FFDItems.CHERRY_STAIRS, FFDItems.CHERRY_SLAB,
                 FFDItems.CHERRY_FENCE, FFDItems.CHERRY_FENCE_GATE, FFDItems.CHERRY_DOOR, FFDItems.CHERRY_TRAPDOOR,
                 FFDItems.CHERRY_PRESSURE_PLATE, FFDItems.CHERRY_BUTTON, FFDItems.CHERRY_SIGN);
+        Collections.addAll(order, FFDItems.PALE_OAK_LOG, FFDItems.PALE_OAK_WOOD, FFDItems.STRIPPED_PALE_OAK_LOG,
+                FFDItems.STRIPPED_PALE_OAK_WOOD, FFDItems.PALE_OAK_PLANKS, FFDItems.PALE_OAK_STAIRS, FFDItems.PALE_OAK_SLAB,
+                FFDItems.PALE_OAK_FENCE, FFDItems.PALE_OAK_FENCE_GATE, FFDItems.PALE_OAK_DOOR, FFDItems.PALE_OAK_TRAPDOOR,
+                FFDItems.PALE_OAK_PRESSURE_PLATE, FFDItems.PALE_OAK_BUTTON, FFDItems.PALE_OAK_SIGN);
+        Collections.addAll(order, FFDItems.POPLAR_LOG, FFDItems.POPLAR_WOOD, FFDItems.STRIPPED_POPLAR_LOG,
+                FFDItems.STRIPPED_POPLAR_WOOD, FFDItems.POPLAR_PLANKS, FFDItems.POPLAR_STAIRS, FFDItems.POPLAR_SLAB,
+                FFDItems.POPLAR_FENCE, FFDItems.POPLAR_FENCE_GATE, FFDItems.POPLAR_DOOR, FFDItems.POPLAR_TRAPDOOR,
+                FFDItems.POPLAR_PRESSURE_PLATE, FFDItems.POPLAR_BUTTON, FFDItems.POPLAR_SIGN);
         Collections.addAll(order, FFDItems.MANGROVE_LOG, FFDItems.MANGROVE_WOOD, FFDItems.STRIPPED_MANGROVE_LOG,
                 FFDItems.STRIPPED_MANGROVE_WOOD, FFDItems.MANGROVE_PLANKS, FFDItems.MANGROVE_STAIRS, FFDItems.MANGROVE_SLAB,
                 FFDItems.MANGROVE_FENCE, FFDItems.MANGROVE_FENCE_GATE, FFDItems.MANGROVE_DOOR, FFDItems.MANGROVE_TRAPDOOR,
@@ -113,7 +124,7 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
         regroupItems(items, order);
     }
 
-    private static void regroupItems(NonNullList<ItemStack> items, List<Item> order) {
+    public static void regroupItems(NonNullList<ItemStack> items, List<Item> order) {
         List<ItemStack> grouped = new ArrayList<>();
         int firstIndex = -1;
         for (Item item : order) {
@@ -134,7 +145,7 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
         items.addAll(firstIndex, grouped);
     }
 
-    private static void regroupRawOres(NonNullList<ItemStack> items) {
+    public static void regroupRawOres(NonNullList<ItemStack> items) {
         List<ItemStack> rawOres = new ArrayList<>();
         List<ItemStack> rawOreBlocks = new ArrayList<>();
         int firstRawIndex = -1;
@@ -160,7 +171,7 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
         items.addAll(firstRawIndex + rawOres.size(), rawOreBlocks);
     }
 
-    private static boolean isRawOre(Item item) {
+    public static boolean isRawOre(Item item) {
         for (Item rawOre : FFDItems.RAW_ORE_ITEMS) {
             if (item == rawOre) {
                 return true;
@@ -174,7 +185,7 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
         return false;
     }
 
-    private static boolean isRawOreBlock(Item item) {
+    public static boolean isRawOreBlock(Item item) {
         for (Item rawOreBlock : FFDItems.RAW_ORE_BLOCK_ITEMS) {
             if (item == rawOreBlock) {
                 return true;

@@ -2,12 +2,15 @@ package xy177.farmersfuturedelight.common;
 
 import com.google.common.base.Predicate;
 
+import java.util.Arrays;
+import java.util.List;
 import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
 import net.minecraft.world.World;
 import net.minecraft.block.BlockDirt;
 import net.minecraft.block.BlockCake;
+import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.BlockRotatedPillar;
 import net.minecraft.entity.EntityLivingBase;
@@ -19,14 +22,27 @@ import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
+import net.minecraft.entity.monster.EntityCaveSpider;
+import net.minecraft.entity.monster.EntityCreeper;
+import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.entity.monster.EntityGuardian;
 import net.minecraft.entity.monster.EntityPigZombie;
+import net.minecraft.entity.monster.EntitySkeleton;
+import net.minecraft.entity.monster.EntitySlime;
+import net.minecraft.entity.monster.EntitySpider;
+import net.minecraft.entity.monster.EntityStray;
+import net.minecraft.entity.monster.EntityWitch;
 import net.minecraft.entity.monster.EntityZombie;
+import net.minecraft.entity.monster.EntityZombieVillager;
+import net.minecraft.entity.passive.EntityBat;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.monster.EntityIronGolem;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayer;
+import xy177.farmersfuturedelight.common.entity.EntityFrostbite;
+import xy177.farmersfuturedelight.common.entity.EntityGlowSquid;
+import xy177.farmersfuturedelight.common.entity.EntitySulfurCube;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.entity.projectile.EntityPotion;
 import net.minecraft.block.state.IBlockState;
@@ -109,6 +125,9 @@ import xy177.farmersfuturedelight.common.block.BlockSeaPickle;
 import xy177.farmersfuturedelight.common.block.BlockSmallDripleaf;
 import xy177.farmersfuturedelight.common.block.BlockHangingRoots;
 import xy177.farmersfuturedelight.common.block.BlockUnderwaterPlant;
+import xy177.farmersfuturedelight.common.block.BlockWoodStandingSign;
+import xy177.farmersfuturedelight.common.block.BlockWoodWallSign;
+import xy177.farmersfuturedelight.api.NaturalHostileSpawnLight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.advancement.FFDAdvancements;
 import xy177.farmersfuturedelight.common.entity.EntityTurtle;
@@ -180,7 +199,6 @@ public final class FFDGameplayEvents {
     public static final String DROWNED_CONVERTING_TAG =
             FarmerFutureDelight.MODID + ".drownedConverting";
     private static final String PORTAL_ARROW_SHOOTER = "ffdPortalArrowShooter";
-    private static final double SLOW_FALLING_GRAVITY_COMPENSATION = 0.08D - 0.01D;
     private static Biome.SpawnListEntry dripstoneDrownedSpawn;
 
     private FFDGameplayEvents() {
@@ -237,7 +255,7 @@ public final class FFDGameplayEvents {
         event.getList().add(dripstoneDrownedSpawn());
     }
 
-    private static synchronized Biome.SpawnListEntry dripstoneDrownedSpawn() {
+    public static synchronized Biome.SpawnListEntry dripstoneDrownedSpawn() {
         if (dripstoneDrownedSpawn == null
                 || dripstoneDrownedSpawn.itemWeight != FFDConfig.drownedDripstoneCaveSpawnWeight) {
             dripstoneDrownedSpawn = new Biome.SpawnListEntry(EntityDrowned.class,
@@ -245,6 +263,62 @@ public final class FFDGameplayEvents {
         }
         return dripstoneDrownedSpawn;
     }
+
+    @SubscribeEvent
+    public static void onCavePotentialSpawns(WorldEvent.PotentialSpawns event) {
+        EnumCreatureType type = event.getType();
+        if (type == FFDEntities.UNDERGROUND_WATER_CREATURE
+                && FFDVerticalBiomeManager.isBiome(event.getWorld(), event.getPos(), FFDVerticalBiome.ICE_CAVES)) {
+            event.getList().replaceAll(entry -> entry.entityClass == EntityGlowSquid.class
+                    && entry.minGroupCount == 4 && entry.maxGroupCount == 6
+                    ? new Biome.SpawnListEntry(EntityGlowSquid.class, entry.itemWeight, 2, 4) : entry);
+            return;
+        }
+        if (type != EnumCreatureType.MONSTER && type != EnumCreatureType.AMBIENT) return;
+        FFDVerticalBiome biome = FFDVerticalBiomeManager.getBiome(event.getWorld(), event.getPos());
+        if (biome != FFDVerticalBiome.SULFUR_CAVES && biome != FFDVerticalBiome.ICE_CAVES) return;
+        List<Biome.SpawnListEntry> spawns = event.getList();
+        spawns.removeIf(entry -> {
+            ResourceLocation id = EntityList.getKey(entry.entityClass);
+            return entry.entityClass == EntityDrowned.class || entry.entityClass == EntitySulfurCube.class
+                    || entry.entityClass == EntityFrostbite.class
+                    || id != null && "minecraft".equals(id.getResourceDomain());
+        });
+        if (type == EnumCreatureType.MONSTER) {
+            List<Biome.SpawnListEntry> caveSpawns = biome == FFDVerticalBiome.SULFUR_CAVES
+                    ? SULFUR_CAVE_MONSTERS : ICE_CAVE_MONSTERS;
+            for (Biome.SpawnListEntry spawn : caveSpawns) {
+                if (EntityList.getKey(spawn.entityClass) != null) spawns.add(spawn);
+            }
+        } else {
+            spawns.add(CAVE_BATS);
+        }
+    }
+
+    private static final List<Biome.SpawnListEntry> SULFUR_CAVE_MONSTERS = Arrays.asList(
+            new Biome.SpawnListEntry(EntitySulfurCube.class, 100, 2, 4),
+            new Biome.SpawnListEntry(EntityCreeper.class, 50, 2, 2),
+            new Biome.SpawnListEntry(EntitySkeleton.class, 50, 2, 2),
+            new Biome.SpawnListEntry(EntitySlime.class, 25, 1, 1),
+            new Biome.SpawnListEntry(EntityCaveSpider.class, 20, 1, 1),
+            new Biome.SpawnListEntry(EntityZombie.class, 50, 2, 2),
+            new Biome.SpawnListEntry(EntityEnderman.class, 10, 1, 1),
+            new Biome.SpawnListEntry(EntityWitch.class, 1, 1, 1),
+            new Biome.SpawnListEntry(EntityZombieVillager.class, 5, 1, 1));
+
+    private static final List<Biome.SpawnListEntry> ICE_CAVE_MONSTERS = Arrays.asList(
+            new Biome.SpawnListEntry(EntityCreeper.class, 100, 4, 4),
+            new Biome.SpawnListEntry(EntitySkeleton.class, 90, 4, 4),
+            new Biome.SpawnListEntry(EntityStray.class, 10, 4, 4),
+            new Biome.SpawnListEntry(EntityFrostbite.class, 50, 4, 4),
+            new Biome.SpawnListEntry(EntitySlime.class, 100, 4, 4),
+            new Biome.SpawnListEntry(EntitySpider.class, 100, 4, 4),
+            new Biome.SpawnListEntry(EntityZombie.class, 50, 4, 4),
+            new Biome.SpawnListEntry(EntityEnderman.class, 10, 1, 4),
+            new Biome.SpawnListEntry(EntityWitch.class, 5, 1, 1),
+            new Biome.SpawnListEntry(EntityZombieVillager.class, 5, 1, 1));
+
+    private static final Biome.SpawnListEntry CAVE_BATS = new Biome.SpawnListEntry(EntityBat.class, 10, 8, 8);
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeepDarkPotentialSpawns(WorldEvent.PotentialSpawns event) {
@@ -258,16 +332,18 @@ public final class FFDGameplayEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onNaturalHostileSpawn(LivingSpawnEvent.CheckSpawn event) {
-        if (!FFDConfig.hostileMobsRequireZeroBlockLight || event.isSpawner() || event.getWorld().provider.isNether()
+        if (!FFDConfig.hostileMobsRequireZeroBlockLight || event.getResult() == Event.Result.DENY
+                || event.isSpawner() || event.getWorld().provider.isNether()
                 || FFDRaidCaptains.isEventSpawn(event.getEntityLiving())
                 || FFDRaidCaptains.isPatrolSpawn(event.getEntityLiving())
+                || event.getEntityLiving() instanceof EntitySulfurCube
                 || event.getWorld().isRemote
                 || !event.getEntityLiving().isCreatureType(EnumCreatureType.MONSTER, false)) {
             return;
         }
-        net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(
-                event.getX(), event.getY(), event.getZ());
-        if (event.getWorld().getLightFor(EnumSkyBlock.BLOCK, pos) > 0) {
+        BlockPos pos = new BlockPos(event.getX(), event.getY(), event.getZ());
+        if (event.getWorld().getLightFor(EnumSkyBlock.BLOCK, pos) > 0
+                && !NaturalHostileSpawnLight.isExempt(event.getEntityLiving(), pos)) {
             event.setResult(Event.Result.DENY);
         }
     }
@@ -321,7 +397,7 @@ public final class FFDGameplayEvents {
         event.getDrops().add(rawStack);
     }
 
-    private static void replaceCustomRawOreDrop(HarvestDropsEvent event, ItemStack ore,
+    public static void replaceCustomRawOreDrop(HarvestDropsEvent event, ItemStack ore,
                                                  FFDCustomRawOres.Entry entry) {
         ItemStack raw = entry.rawStack();
         if (raw.isEmpty()) {
@@ -356,7 +432,7 @@ public final class FFDGameplayEvents {
         event.getDrops().add(raw);
     }
 
-    private static ItemStack blockStack(IBlockState state) {
+    public static ItemStack blockStack(IBlockState state) {
         if (state == null) {
             return ItemStack.EMPTY;
         }
@@ -364,7 +440,7 @@ public final class FFDGameplayEvents {
                 state.getBlock().getMetaFromState(state));
     }
 
-    private static int rawOreIndex(ItemStack stack) {
+    public static int rawOreIndex(ItemStack stack) {
         if (stack.isEmpty()) {
             return -1;
         }
@@ -386,7 +462,7 @@ public final class FFDGameplayEvents {
         return -1;
     }
 
-    private static boolean containsRefinedDrop(HarvestDropsEvent event, String material) {
+    public static boolean containsRefinedDrop(HarvestDropsEvent event, String material) {
         for (ItemStack drop : event.getDrops()) {
             for (String refined : FFDRawOres.refinedOreNames(material)) {
                 int target = OreDictionary.getOreID(refined);
@@ -400,7 +476,7 @@ public final class FFDGameplayEvents {
         return false;
     }
 
-    private static boolean removeOreDrops(HarvestDropsEvent event, ItemStack ore,
+    public static boolean removeOreDrops(HarvestDropsEvent event, ItemStack ore,
                                           String material) {
         boolean removed = false;
         java.util.Iterator<ItemStack> iterator = event.getDrops().iterator();
@@ -414,12 +490,12 @@ public final class FFDGameplayEvents {
         return removed;
     }
 
-    private static boolean isMaterialOre(ItemStack stack, String material) {
+    public static boolean isMaterialOre(ItemStack stack, String material) {
         int index = rawOreIndex(stack);
         return index >= 0 && material.equals(FFDRawOres.NAMES[index]);
     }
 
-    private static boolean isDenseOre(ItemStack stack) {
+    public static boolean isDenseOre(ItemStack stack) {
         for (int oreId : OreDictionary.getOreIDs(stack)) {
             if (OreDictionary.getOreName(oreId).endsWith("Dense")) {
                 return true;
@@ -547,7 +623,7 @@ public final class FFDGameplayEvents {
         event.setCancellationResult(EnumActionResult.SUCCESS);
     }
 
-    private static boolean isDirtPathConvertible(IBlockState state) {
+    public static boolean isDirtPathConvertible(IBlockState state) {
         Block block = state.getBlock();
         if (block == Blocks.MYCELIUM) {
             return true;
@@ -674,7 +750,7 @@ public final class FFDGameplayEvents {
         }
     }
 
-    private static EnumDyeColor signDyeColor(ItemStack stack) {
+    public static EnumDyeColor signDyeColor(ItemStack stack) {
         if (stack.getItem() == FFDItems.WHITE_DYE) return EnumDyeColor.WHITE;
         if (stack.getItem() == FFDItems.BLACK_DYE) return EnumDyeColor.BLACK;
         if (stack.getItem() == FFDItems.BLUE_DYE) return EnumDyeColor.BLUE;
@@ -762,13 +838,16 @@ public final class FFDGameplayEvents {
             return;
         }
         IBlockState oldState = event.getWorld().getBlockState(event.getPos());
+        boolean reviveGolem = xy177.farmersfuturedelight.common.entity.EntityCopperGolem.reviveOnScrape(oldState);
         IBlockState changedState = CopperWeathering.getPrevious(oldState);
         net.minecraft.util.SoundEvent sound = FFDSounds.AXE_SCRAPE;
-        if (changedState == null) {
+        int particleEvent = CopperWeathering.SCRAPE_EVENT;
+        if (changedState == null && !reviveGolem) {
             changedState = CopperWeathering.getUnwaxed(oldState);
             sound = FFDSounds.AXE_WAX_OFF;
+            particleEvent = CopperWeathering.WAX_OFF_EVENT;
         }
-        if (changedState == null) {
+        if (changedState == null && !reviveGolem) {
             return;
         }
 
@@ -782,10 +861,15 @@ public final class FFDGameplayEvents {
         event.setCanceled(true);
         event.setCancellationResult(EnumActionResult.SUCCESS);
         if (!event.getWorld().isRemote) {
-            event.getWorld().setBlockState(event.getPos(), changedState, 11);
+            if (reviveGolem) {
+                if (!xy177.farmersfuturedelight.common.entity.EntityCopperGolem.revive(
+                        event.getWorld(), event.getPos(), oldState)) return;
+            } else {
+                CopperWeathering.changeState(event.getWorld(), event.getPos(), changedState, 11);
+            }
             event.getWorld().playSound(null, event.getPos(), sound,
                     SoundCategory.BLOCKS, 1.0F, 1.0F);
-            CopperWeathering.spawnBlockParticles(event.getWorld(), event.getPos(), oldState);
+            event.getWorld().playEvent(particleEvent, event.getPos(), 0);
             if (!event.getEntityPlayer().capabilities.isCreativeMode) {
                 event.getItemStack().damageItem(1, event.getEntityPlayer());
             }
@@ -795,6 +879,14 @@ public final class FFDGameplayEvents {
                 FFDAdvancements.WAX_OFF.trigger(
                         (net.minecraft.entity.player.EntityPlayerMP) event.getEntityPlayer());
             }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onCopperGolemPumpkinPlaced(BlockEvent.PlaceEvent event) {
+        IBlockState state = event.getPlacedBlock();
+        if (xy177.farmersfuturedelight.common.entity.EntityCopperGolem.isSummoningPumpkin(state.getBlock())) {
+            xy177.farmersfuturedelight.common.entity.EntityCopperGolem.trySummon(event.getWorld(), event.getPos(), state);
         }
     }
 
@@ -850,7 +942,7 @@ public final class FFDGameplayEvents {
         event.setOutput(output);
     }
 
-    private static boolean isStoneTool(net.minecraft.item.Item item) {
+    public static boolean isStoneTool(net.minecraft.item.Item item) {
         return item == Items.STONE_SWORD || item == Items.STONE_PICKAXE
                 || item == Items.STONE_AXE || item == Items.STONE_SHOVEL
                 || item == Items.STONE_HOE;
@@ -864,21 +956,8 @@ public final class FFDGameplayEvents {
         }
 
         entity.fallDistance = 0.0F;
-        if (entity.hasNoGravity() || entity.isPotionActive(MobEffects.LEVITATION)) {
-            return;
-        }
-
-        if (!entity.isElytraFlying()) {
-            if (!entity.isRiding() && !entity.isInWater() && !entity.isInLava()
-                    && (!(entity instanceof EntityPlayer)
-                            || !((EntityPlayer) entity).capabilities.isFlying)
-                    && entity.motionY <= 1.0E-7D) {
-                entity.motionY += SLOW_FALLING_GRAVITY_COMPENSATION;
-            }
-            return;
-        }
-
-        if (entity.motionY > 0.0D) {
+        if (!entity.isElytraFlying() || entity.hasNoGravity()
+                || entity.isPotionActive(MobEffects.LEVITATION) || entity.motionY > 0.0D) {
             return;
         }
 
@@ -920,7 +999,8 @@ public final class FFDGameplayEvents {
                 if (EntityDrowned.convertFrom(source, targetId)) {
                     if (!source.isSilent()) {
                         source.world.playSound(null, new BlockPos(source),
-                                FFDSounds.ZOMBIE_CONVERTED_TO_DROWNED,
+                                source instanceof xy177.farmersfuturedelight.common.entity.EntityFrostbite
+                                        ? FFDSounds.FROSTBITE_CONVERTED : FFDSounds.ZOMBIE_CONVERTED_TO_DROWNED,
                                 SoundCategory.HOSTILE, 2.0F, 1.0F);
                     }
                 } else {
@@ -941,7 +1021,7 @@ public final class FFDGameplayEvents {
         }
     }
 
-    private static void syncDrownedConverting(EntityLivingBase entity, boolean converting) {
+    public static void syncDrownedConverting(EntityLivingBase entity, boolean converting) {
         if (entity.getEntityData().getBoolean(DROWNED_CONVERTING_TAG) != converting) {
             entity.getEntityData().setBoolean(DROWNED_CONVERTING_TAG, converting);
             xy177.farmersfuturedelight.common.network.FFDNetwork
@@ -978,13 +1058,23 @@ public final class FFDGameplayEvents {
         event.setNewSpeed(event.getNewSpeed() * targetMultiplier / currentMultiplier);
     }
 
-    private static boolean hasSlowFalling(EntityLivingBase entity) {
+    public static boolean hasSlowFalling(EntityLivingBase entity) {
         return FFDItems.isPhantomEnabled() && entity.isPotionActive(FFDPotions.SLOW_FALLING);
     }
 
-    private static boolean hasSlowFallingForUpcomingTravel(EntityLivingBase entity) {
+    public static boolean hasSlowFallingForUpcomingTravel(EntityLivingBase entity) {
         return hasSlowFalling(entity)
                 && entity.getActivePotionEffect(FFDPotions.SLOW_FALLING).getDuration() > 1;
+    }
+
+    public static double slowFallingAirGravity(double gravity, EntityLivingBase entity) {
+        if (entity.motionY <= 1.0E-7D && hasSlowFalling(entity)
+                && entity.getActivePotionEffect(FFDPotions.SLOW_FALLING).getDuration() > 0
+                && !entity.isRiding()
+                && (!(entity instanceof EntityPlayer) || !((EntityPlayer) entity).capabilities.isFlying)) {
+            return gravity * (0.01D / 0.08D);
+        }
+        return gravity;
     }
 
     @SubscribeEvent
@@ -1044,8 +1134,10 @@ public final class FFDGameplayEvents {
             ((BlockCoralWallFan) dryState.getBlock()).scheduleDeath(event.getWorld(), pos);
         }
         player.addStat(StatList.getObjectUseStats(Items.BUCKET));
-        player.playSound(fluid.getFillSound(new FluidStack(fluid, Fluid.BUCKET_VOLUME)),
-                1.0F, 1.0F);
+        if (!event.getWorld().isRemote) {
+            event.getWorld().playSound(null, pos, fluid.getFillSound(new FluidStack(fluid, Fluid.BUCKET_VOLUME)),
+                    SoundCategory.BLOCKS, 1.0F, 1.0F);
+        }
         event.setFilledBucket(filled.getResult());
         event.setResult(Event.Result.ALLOW);
     }
@@ -1053,7 +1145,11 @@ public final class FFDGameplayEvents {
     @SubscribeEvent
     public static void onWaterBucketUse(PlayerInteractEvent.RightClickBlock event) {
         FluidStack contained = FluidUtil.getFluidContained(event.getItemStack());
-        if (contained == null || contained.amount < Fluid.BUCKET_VOLUME
+        if (contained == null) {
+            onEmptyBucketUse(event);
+            return;
+        }
+        if (contained.amount < Fluid.BUCKET_VOLUME
                 || !FFDConfig.isFluidAllowed(event.getWorld(), contained.getFluid())) {
             return;
         }
@@ -1108,6 +1204,62 @@ public final class FFDGameplayEvents {
                 SoundCategory.BLOCKS, 1.0F, 1.0F);
     }
 
+    public static void onEmptyBucketUse(PlayerInteractEvent.RightClickBlock event) {
+        World world = event.getWorld();
+        BlockPos pos = event.getPos();
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() instanceof BlockUnderwaterPlant
+                || !WaterloggedBlockApi.isWaterlogged(world, pos)) {
+            return;
+        }
+
+        IBlockState dryState = withWaterlogged(state, false);
+        if (dryState == null && xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates
+                .has(world, pos)) {
+            dryState = state;
+        }
+        Fluid fluid = WaterloggedBlockApi.getSourceFluid(world, pos);
+        if (dryState == null || fluid == null) {
+            return;
+        }
+
+        EntityPlayer player = event.getEntityPlayer();
+        ItemStack emptyBucket = event.getItemStack();
+        FluidStack source = new FluidStack(fluid, Fluid.BUCKET_VOLUME);
+        FluidActionResult filled = FluidUtil.tryFillContainer(emptyBucket,
+                new net.minecraftforge.fluids.FluidTank(source, Fluid.BUCKET_VOLUME),
+                Fluid.BUCKET_VOLUME, null, true);
+        if (!filled.isSuccess()) {
+            return;
+        }
+
+        EnumFacing side = event.getFace() == null ? EnumFacing.UP : event.getFace();
+        if (!world.isBlockModifiable(player, pos)
+                || !player.canPlayerEdit(pos, side, emptyBucket)) {
+            event.setCanceled(true);
+            event.setCancellationResult(EnumActionResult.FAIL);
+            return;
+        }
+
+        event.setCanceled(true);
+        event.setCancellationResult(EnumActionResult.SUCCESS);
+        if (world.isRemote) {
+            return;
+        }
+        if (dryState != state && !world.setBlockState(pos, dryState, 11)) {
+            return;
+        }
+        WaterloggedBlockApi.recordContainedFluid(world, pos, null);
+        if (dryState.getBlock() instanceof BlockCoralPlant) {
+            ((BlockCoralPlant) dryState.getBlock()).scheduleDeath(world, pos);
+        } else if (dryState.getBlock() instanceof BlockCoralWallFan) {
+            ((BlockCoralWallFan) dryState.getBlock()).scheduleDeath(world, pos);
+        }
+        player.addStat(StatList.getObjectUseStats(emptyBucket.getItem()));
+        consumeFluidContainer(event, filled.getResult());
+        world.playSound(null, pos, fluid.getFillSound(source), SoundCategory.BLOCKS, 1.0F, 1.0F);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onFluidloggedBlockPlace(BlockEvent.PlaceEvent event) {
         if (event.getWorld().isRemote || !WaterloggedBlockApi.isWaterlogged(event.getState())) {
@@ -1120,6 +1272,20 @@ public final class FFDGameplayEvents {
                         .isSourceFluid(replaced)) {
             WaterloggedBlockApi.recordContainedFluid(event.getWorld(), event.getPos(), fluid);
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onOrdinarySignPlaced(BlockEvent.PlaceEvent event) {
+        World world = event.getWorld();
+        IBlockState state = event.getPlacedBlock();
+        Block block = state.getBlock();
+        if (world.isRemote || !(block == Blocks.STANDING_SIGN || block == Blocks.WALL_SIGN
+                || block instanceof BlockWoodStandingSign || block instanceof BlockWoodWallSign)) {
+            return;
+        }
+        SoundType sound = block.getSoundType(state, world, event.getPos(), event.getPlayer());
+        world.playSound(null, event.getPos(), sound.getPlaceSound(), SoundCategory.BLOCKS,
+                (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
     }
 
     @SubscribeEvent
@@ -1156,7 +1322,7 @@ public final class FFDGameplayEvents {
         }
     }
 
-    private static boolean tryExtraFluidBucket(PlayerInteractEvent.RightClickBlock event,
+    public static boolean tryExtraFluidBucket(PlayerInteractEvent.RightClickBlock event,
             BlockPos pos, FluidStack fluid, EnumFacing side) {
         IBlockState state = event.getWorld().getBlockState(pos);
         if (!FFDConfig.isAdditionalWaterloggingBlock(event.getWorld(), state.getBlock())
@@ -1184,7 +1350,7 @@ public final class FFDGameplayEvents {
     }
 
     @Nullable
-    private static ItemStack drainFluidContainer(ItemStack stack, FluidStack fluid) {
+    public static ItemStack drainFluidContainer(ItemStack stack, FluidStack fluid) {
         ItemStack single = stack.copy();
         single.setCount(1);
         IFluidHandlerItem handler = FluidUtil.getFluidHandler(single);
@@ -1202,7 +1368,7 @@ public final class FFDGameplayEvents {
                 && drained.isFluidEqual(requested) ? handler.getContainer() : null;
     }
 
-    private static void consumeFluidContainer(PlayerInteractEvent.RightClickBlock event,
+    public static void consumeFluidContainer(PlayerInteractEvent.RightClickBlock event,
                                                @Nullable ItemStack result) {
         EntityPlayer player = event.getEntityPlayer();
         if (player.capabilities.isCreativeMode) {
@@ -1217,7 +1383,7 @@ public final class FFDGameplayEvents {
         }
     }
 
-    private static IBlockState withWaterlogged(IBlockState state, boolean waterlogged) {
+    public static IBlockState withWaterlogged(IBlockState state, boolean waterlogged) {
         IBlockState result = WaterloggedBlockApi.withWaterlogged(state, waterlogged);
         return result == null || WaterloggedBlockApi.isWaterlogged(state) == waterlogged
                 ? null : result;
@@ -1238,6 +1404,17 @@ public final class FFDGameplayEvents {
             return;
         }
         FFDGameplayHooks.breakChorusFlowerOnProjectile(projectile, hit);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onBreezeProjectileImpact(ProjectileImpactEvent event) {
+        Entity projectile = event.getEntity();
+        RayTraceResult hit = event.getRayTraceResult();
+        if (!projectile.world.isRemote && !(projectile instanceof xy177.farmersfuturedelight.common.entity.EntityWindCharge)
+                && hit != null && hit.entityHit instanceof xy177.farmersfuturedelight.common.entity.EntityBreeze) {
+            ((xy177.farmersfuturedelight.common.entity.EntityBreeze) hit.entityHit).deflect(projectile);
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
@@ -1368,7 +1545,8 @@ public final class FFDGameplayEvents {
         event.setCancellationResult(EnumActionResult.SUCCESS);
     }
 
-    private static IBlockState strippedVariant(IBlockState state) {
+    public static IBlockState strippedVariant(IBlockState state) {
+        if (FFDConfig.strippedWoodMode == FFDConfig.FeatureMode.DISABLED) return null;
         Block block = state.getBlock();
         FFDCustomStrippedWoods.Entry customEntry = FFDCustomStrippedWoods.findSource(state);
         IBlockState custom = customEntry == null ? null : customEntry.strippedState(state);
@@ -1378,6 +1556,14 @@ public final class FFDGameplayEvents {
         if (block == FFDBlocks.CHERRY_LOG || block == FFDBlocks.CHERRY_WOOD) {
             return strippedState(block == FFDBlocks.CHERRY_LOG ? FFDBlocks.STRIPPED_CHERRY_LOG
                     : FFDBlocks.STRIPPED_CHERRY_WOOD, state.getValue(BlockRotatedPillar.AXIS));
+        }
+        if (block == FFDBlocks.PALE_OAK_LOG || block == FFDBlocks.PALE_OAK_WOOD) {
+            return strippedState(block == FFDBlocks.PALE_OAK_LOG ? FFDBlocks.STRIPPED_PALE_OAK_LOG
+                    : FFDBlocks.STRIPPED_PALE_OAK_WOOD, state.getValue(BlockRotatedPillar.AXIS));
+        }
+        if (block == FFDBlocks.POPLAR_LOG || block == FFDBlocks.POPLAR_WOOD) {
+            return strippedState(block == FFDBlocks.POPLAR_LOG ? FFDBlocks.STRIPPED_POPLAR_LOG
+                    : FFDBlocks.STRIPPED_POPLAR_WOOD, state.getValue(BlockRotatedPillar.AXIS));
         }
         if (block == FFDBlocks.MANGROVE_LOG || block == FFDBlocks.MANGROVE_WOOD) {
             return strippedState(block == FFDBlocks.MANGROVE_LOG ? FFDBlocks.STRIPPED_MANGROVE_LOG
@@ -1426,7 +1612,7 @@ public final class FFDGameplayEvents {
         return strippedState(target, axis);
     }
 
-    private static IBlockState strippedState(Block block, EnumFacing.Axis axis) {
+    public static IBlockState strippedState(Block block, EnumFacing.Axis axis) {
         if (block == null) {
             return null;
         }
@@ -1592,7 +1778,7 @@ public final class FFDGameplayEvents {
         }
     }
 
-    private static int golemCrackStage(float health, float maximum) {
+    public static int golemCrackStage(float health, float maximum) {
         float ratio = health / maximum;
         return ratio < 0.25F ? 3 : ratio < 0.5F ? 2 : ratio < 0.75F ? 1 : 0;
     }
@@ -1673,7 +1859,7 @@ public final class FFDGameplayEvents {
         event.setCanceled(true);
     }
 
-    private static void addTurtleTargeting(EntityCreature creature) {
+    public static void addTurtleTargeting(EntityCreature creature) {
         if (FFDConfig.isConfiguredEntity(FFDConfig.turtleEggDestroyingMobs, creature)
                 && !(creature instanceof EntityTurtle) && !FFDConfig.isTurtleEntity(creature)
                 && creature.tasks.taskEntries.stream().noneMatch(task -> task.action instanceof EntityAITrampleTurtleEgg)) {
@@ -1692,12 +1878,12 @@ public final class FFDGameplayEvents {
         }
     }
 
-    private static boolean isBabyTurtleTarget(EntityLivingBase entity) {
+    public static boolean isBabyTurtleTarget(EntityLivingBase entity) {
         return FFDConfig.isTurtleEntity(entity) && entity instanceof EntityAgeable
                 && ((EntityAgeable) entity).isChild() && !entity.isInWater();
     }
 
-    private static void addAxolotlTargeting(EntityGuardian guardian) {
+    public static void addAxolotlTargeting(EntityGuardian guardian) {
         if (guardian.getEntityData().getBoolean(AXOLOTL_GUARDIAN_AI_TAG)) {
             return;
         }

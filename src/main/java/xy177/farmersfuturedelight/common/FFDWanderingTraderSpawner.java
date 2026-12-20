@@ -100,7 +100,7 @@ public final class FFDWanderingTraderSpawner {
         return true;
     }
 
-    private static BlockPos findMeetingPoint(WorldServer world, BlockPos player, int range) {
+    public static BlockPos findMeetingPoint(WorldServer world, BlockPos player, int range) {
         BlockPos nearest = player;
         double nearestDistance = Double.MAX_VALUE;
         for (int chunkX = (player.getX() - range) >> 4; chunkX <= (player.getX() + range) >> 4; chunkX++) {
@@ -120,7 +120,7 @@ public final class FFDWanderingTraderSpawner {
         return nearest;
     }
 
-    private static void spawnLlama(WorldServer world, EntityWanderingTrader trader) {
+    public static void spawnLlama(WorldServer world, EntityWanderingTrader trader) {
         BlockPos position = findSpawnPosition(world, trader.getPosition(), FFDConfig.wanderingTraderLlamaRadius,
                 FFDConfig.wanderingTraderSpawnAttempts);
         if (position == null) return;
@@ -136,7 +136,7 @@ public final class FFDWanderingTraderSpawner {
     }
 
     @Nullable
-    private static BlockPos findSpawnPosition(WorldServer world, BlockPos reference, int radius, int attempts) {
+    public static BlockPos findSpawnPosition(WorldServer world, BlockPos reference, int radius, int attempts) {
         for (int attempt = 0; attempt < attempts; attempt++) {
             BlockPos column = reference.add(world.rand.nextInt(radius * 2) - radius, 0,
                     world.rand.nextInt(radius * 2) - radius);
@@ -150,7 +150,7 @@ public final class FFDWanderingTraderSpawner {
         return null;
     }
 
-    private static boolean hasEnoughSpace(WorldServer world, BlockPos position) {
+    public static boolean hasEnoughSpace(WorldServer world, BlockPos position) {
         for (BlockPos sample : BlockPos.getAllInBox(position, position.add(1, 2, 1))) {
             IBlockState state = world.getBlockState(sample);
             if (state.getCollisionBoundingBox(world, sample) != null) return false;

@@ -34,3 +34,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## Cherry on
+
+The archaeology JEI categories reuse the 160 × 125 layout and four category icons from Cherry on 1.12.2. The icons are from version 1.3.35 and the source project is [Minecraft-Mod-suikecherry](https://github.com/sui-ke/Minecraft-Mod-suikecherry). Copyright (c) 2024 sui_ke. The MIT license ships with the icons in `assets/farmers_future_delight/textures/gui/jei/cherry_on/LICENSE.txt`.

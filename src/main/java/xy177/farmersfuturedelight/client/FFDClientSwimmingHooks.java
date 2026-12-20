@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.client;
 
+import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -9,6 +10,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -16,6 +19,8 @@ import net.minecraft.init.MobEffects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumHandSide;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.MovementInput;
 import net.minecraftforge.client.event.InputUpdateEvent;
@@ -35,6 +40,22 @@ public final class FFDClientSwimmingHooks {
             ThreadLocal.withInitial(() -> Integer.valueOf(0));
 
     private FFDClientSwimmingHooks() {
+    }
+
+    public static boolean isHeadspaceFree(EntityPlayerSP player, BlockPos column) {
+        AxisAlignedBB bounds = player.getEntityBoundingBox();
+        AxisAlignedBB space = new AxisAlignedBB(column.getX(), bounds.minY, column.getZ(),
+                column.getX() + 1, bounds.maxY, column.getZ() + 1).shrink(1.0E-7D);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = MathHelper.floor(space.minY); y <= MathHelper.floor(space.maxY); y++) {
+            pos.setPos(column.getX(), y, column.getZ());
+            IBlockState state = player.world.getBlockState(pos);
+            if (state.causesSuffocation()) {
+                AxisAlignedBB collision = state.getCollisionBoundingBox(player.world, pos);
+                if (collision != null && collision.offset(pos).intersects(space)) return false;
+            }
+        }
+        return true;
     }
 
     public static void updateSwimmingInput(InputUpdateEvent event) {
@@ -73,7 +94,7 @@ public final class FFDClientSwimmingHooks {
                 && !player.capabilities.isFlying && !player.isRiding();
         boolean canSprint = player.getFoodStats().getFoodLevel() > 6
                 || player.capabilities.allowFlying;
-        canSprint = canSprint && !player.isHandActive()
+        canSprint = canSprint && !SpearClientEffects.isSlowedByItemUse(player)
                 && !player.isPotionActive(MobEffects.BLINDNESS)
                 && !player.movementInput.sneak;
         boolean startedMoving = movingForward && !state.wasMovingForward;
@@ -124,36 +145,8 @@ public final class FFDClientSwimmingHooks {
             if (animation > 0.0F) {
                 model.bipedHead.rotateAngleX = rotLerp(animation, model.bipedHead.rotateAngleX,
                         -(float) Math.PI / 4.0F);
-                float cycle = limbSwing % 26.0F;
-                if (cycle < 0.0F) {
-                    cycle += 26.0F;
-                }
-                EnumHandSide activeSide = activeSwingingSide(player);
-                float rightAnimation = activeSide == EnumHandSide.RIGHT && model.swingProgress > 0.0F
-                        ? 0.0F : animation;
-                float leftAnimation = activeSide == EnumHandSide.LEFT && model.swingProgress > 0.0F
-                        ? 0.0F : animation;
-
-                if (cycle < 14.0F) {
-                    applyArm(model.bipedLeftArm, leftAnimation, 0.0F, (float) Math.PI,
-                            (float) Math.PI + 1.8707964F * armAngle(cycle) / armAngle(14.0F));
-                    applyArm(model.bipedRightArm, rightAnimation, 0.0F, (float) Math.PI,
-                            (float) Math.PI - 1.8707964F * armAngle(cycle) / armAngle(14.0F));
-                } else if (cycle < 22.0F) {
-                    float progress = (cycle - 14.0F) / 8.0F;
-                    applyArm(model.bipedLeftArm, leftAnimation, (float) Math.PI / 2.0F * progress,
-                            (float) Math.PI, 5.012389F - 1.8707964F * progress);
-                    applyArm(model.bipedRightArm, rightAnimation,
-                            (float) Math.PI / 2.0F * progress, (float) Math.PI,
-                            1.2707963F + 1.8707964F * progress);
-                } else {
-                    float progress = (cycle - 22.0F) / 4.0F;
-                    applyArm(model.bipedLeftArm, leftAnimation,
-                            (float) Math.PI / 2.0F * (1.0F - progress),
-                            (float) Math.PI, (float) Math.PI);
-                    applyArm(model.bipedRightArm, rightAnimation,
-                            (float) Math.PI / 2.0F * (1.0F - progress),
-                            (float) Math.PI, (float) Math.PI);
+                if (!player.isHandActive()) {
+                    applySwimmingArms(model, player, limbSwing, animation);
                 }
 
                 model.bipedLeftLeg.rotateAngleX = lerp(animation, model.bipedLeftLeg.rotateAngleX,
@@ -167,7 +160,74 @@ public final class FFDClientSwimmingHooks {
         applySpyglassPose(model, player);
     }
 
-    private static void applyCrossbowPose(ModelBiped model, EntityPlayer player) {
+    public static void updateQuarkEmotes(Entity entity, ModelBiped model) {
+        AnimationState animation = ANIMATIONS.get(entity);
+        try {
+            boolean preserveArmRoll = entity instanceof AbstractClientPlayer && animation != null
+                    && (animation.previous > 0.0F || animation.current > 0.0F)
+                    && FFDGameplayHooks.isSwimmingSystemEnabled() && SUPPRESSED_MODELS.get().intValue() == 0
+                    && !FFDMoBendsCompat.hasMutatedModel(model)
+                    && QuarkEmotes.GET_EMOTE.invoke(null, entity) == null;
+            ModelBiped playerModel = null;
+            if (preserveArmRoll) {
+                RenderPlayer renderer = Minecraft.getMinecraft().getRenderManager().getSkinMap()
+                        .get(((AbstractClientPlayer) entity).getSkinType());
+                if (renderer != null && renderer.getMainModel() != model
+                        && !FFDMoBendsCompat.hasMutatedModel(renderer.getMainModel())) {
+                    playerModel = renderer.getMainModel();
+                }
+            }
+            float leftRoll = model.bipedLeftArm.rotateAngleZ;
+            float rightRoll = model.bipedRightArm.rotateAngleZ;
+            float playerLeftRoll = playerModel == null ? 0.0F : playerModel.bipedLeftArm.rotateAngleZ;
+            float playerRightRoll = playerModel == null ? 0.0F : playerModel.bipedRightArm.rotateAngleZ;
+            QuarkEmotes.UPDATE.invoke(null, entity);
+            if (preserveArmRoll) {
+                model.bipedLeftArm.rotateAngleZ = leftRoll;
+                model.bipedRightArm.rotateAngleZ = rightRoll;
+            }
+            if (playerModel != null) {
+                playerModel.bipedLeftArm.rotateAngleZ = playerLeftRoll;
+                playerModel.bipedRightArm.rotateAngleZ = playerRightRoll;
+            }
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Unable to update Quark player emotes", exception);
+        }
+    }
+
+    public static void applySwimmingArms(ModelBiped model, EntityPlayer player, float limbSwing,
+                                           float animation) {
+        float cycle = limbSwing % 26.0F;
+        if (cycle < 0.0F) {
+            cycle += 26.0F;
+        }
+        EnumHandSide activeSide = activeSwingingSide(player);
+        float rightAnimation = activeSide == EnumHandSide.RIGHT && model.swingProgress > 0.0F
+                ? 0.0F : animation;
+        float leftAnimation = activeSide == EnumHandSide.LEFT && model.swingProgress > 0.0F
+                ? 0.0F : animation;
+        float pitch = 0.0F;
+        float roll = 0.0F;
+        if (cycle < 14.0F) {
+            roll = 1.8707964F * armAngle(cycle) / armAngle(14.0F);
+        } else if (cycle < 22.0F) {
+            float progress = (cycle - 14.0F) / 8.0F;
+            pitch = (float) Math.PI / 2.0F * progress;
+            roll = 1.8707964F * (1.0F - progress);
+        } else {
+            pitch = (float) Math.PI / 2.0F * (1.0F - (cycle - 22.0F) / 4.0F);
+        }
+        ModelRenderer left = model.bipedLeftArm;
+        left.rotateAngleX = rotLerp(leftAnimation, left.rotateAngleX, pitch);
+        left.rotateAngleY = rotLerp(leftAnimation, left.rotateAngleY, (float) Math.PI);
+        left.rotateAngleZ = rotLerp(leftAnimation, left.rotateAngleZ, (float) Math.PI + roll);
+        ModelRenderer right = model.bipedRightArm;
+        right.rotateAngleX = lerp(rightAnimation, right.rotateAngleX, pitch);
+        right.rotateAngleY = lerp(rightAnimation, right.rotateAngleY, (float) Math.PI);
+        right.rotateAngleZ = lerp(rightAnimation, right.rotateAngleZ, (float) Math.PI - roll);
+    }
+
+    public static void applyCrossbowPose(ModelBiped model, EntityPlayer player) {
         ItemStack activeStack = player.isHandActive() ? player.getActiveItemStack() : ItemStack.EMPTY;
         if (!activeStack.isEmpty() && activeStack.getItem() != FFDItems.CROSSBOW) {
             return;
@@ -197,7 +257,7 @@ public final class FFDClientSwimmingHooks {
         }
     }
 
-    private static void applyCrossbowHold(ModelBiped model, boolean holdingRight) {
+    public static void applyCrossbowHold(ModelBiped model, boolean holdingRight) {
         ModelRenderer holdingArm = holdingRight ? model.bipedRightArm : model.bipedLeftArm;
         ModelRenderer shootingArm = holdingRight ? model.bipedLeftArm : model.bipedRightArm;
         holdingArm.rotateAngleY = (holdingRight ? -0.3F : 0.3F) + model.bipedHead.rotateAngleY;
@@ -208,7 +268,7 @@ public final class FFDClientSwimmingHooks {
         shootingArm.rotateAngleX = -1.5F + model.bipedHead.rotateAngleX;
     }
 
-    private static void applyCrossbowCharge(ModelBiped model, boolean holdingRight,
+    public static void applyCrossbowCharge(ModelBiped model, boolean holdingRight,
                                             int chargeDuration, int elapsed) {
         ModelRenderer holdingArm = holdingRight ? model.bipedRightArm : model.bipedLeftArm;
         ModelRenderer pullingArm = holdingRight ? model.bipedLeftArm : model.bipedRightArm;
@@ -221,12 +281,12 @@ public final class FFDClientSwimmingHooks {
         pullingArm.rotateAngleX += (-1.5707964F - pullingArm.rotateAngleX) * progress;
     }
 
-    private static EnumHandSide activeHandSide(EntityPlayer player) {
+    public static EnumHandSide activeHandSide(EntityPlayer player) {
         return player.getActiveHand() == EnumHand.MAIN_HAND
                 ? player.getPrimaryHand() : player.getPrimaryHand().opposite();
     }
 
-    private static void applySpyglassPose(ModelBiped model, EntityPlayer player) {
+    public static void applySpyglassPose(ModelBiped model, EntityPlayer player) {
         if (!player.isHandActive() || player.getItemInUseCount() <= 0
                 || player.getActiveItemStack().isEmpty()
                 || player.getActiveItemStack().getItem() != FFDItems.SPYGLASS) {
@@ -247,7 +307,7 @@ public final class FFDClientSwimmingHooks {
         arm.rotateAngleZ = 0.0F;
     }
 
-    private static void applyTridentPose(ModelBiped model, float limbSwing,
+    public static void applyTridentPose(ModelBiped model, float limbSwing,
                                          float limbSwingAmount, float ageInTicks,
                                          EntityPlayer player) {
         if (!player.isHandActive() || player.getItemInUseCount() <= 0
@@ -310,9 +370,12 @@ public final class FFDClientSwimmingHooks {
         if (animation <= 0.0F) {
             return;
         }
-        float target = player.isInWater() ? -90.0F - player.rotationPitch : -90.0F;
+        float pitch = lerp(partialTicks, player.prevRotationPitch, player.rotationPitch);
+        float target = player.isInWater() ? -90.0F - pitch : -90.0F;
         GlStateManager.rotate(lerp(animation, 0.0F, target), 1.0F, 0.0F, 0.0F);
-        GlStateManager.translate(0.0F, -animation, 0.3F * animation);
+        if (FFDGameplayHooks.hasSwimmingPose(player)) {
+            GlStateManager.translate(0.0F, -1.0F, 0.3F);
+        }
     }
 
     public static float smoothCameraEyeHeight(Entity entity, float eyeHeight, float partialTicks) {
@@ -350,7 +413,7 @@ public final class FFDClientSwimmingHooks {
                 SUPPRESSED_MODELS.get().intValue() - 1)));
     }
 
-    private static float getSwimAnimation(EntityPlayer player, float partialTicks) {
+    public static float getSwimAnimation(EntityPlayer player, float partialTicks) {
         if (FFDWingsCompat.hasFlightPose(player)) {
             ANIMATIONS.remove(player);
             return 0.0F;
@@ -374,22 +437,16 @@ public final class FFDClientSwimmingHooks {
         return lerp(partialTicks, state.previous, state.current);
     }
 
-    private static EnumHandSide activeSwingingSide(EntityPlayer player) {
+    public static EnumHandSide activeSwingingSide(EntityPlayer player) {
         EnumHandSide side = player.getPrimaryHand();
         return player.swingingHand == EnumHand.MAIN_HAND ? side : side.opposite();
     }
 
-    private static void applyArm(ModelRenderer arm, float animation, float x, float y, float z) {
-        arm.rotateAngleX = rotLerp(animation, arm.rotateAngleX, x);
-        arm.rotateAngleY = rotLerp(animation, arm.rotateAngleY, y);
-        arm.rotateAngleZ = rotLerp(animation, arm.rotateAngleZ, z);
-    }
-
-    private static float armAngle(float value) {
+    public static float armAngle(float value) {
         return -65.0F * value + value * value;
     }
 
-    private static float rotLerp(float amount, float current, float target) {
+    public static float rotLerp(float amount, float current, float target) {
         float delta = (target - current) % ((float) Math.PI * 2.0F);
         if (delta < -(float) Math.PI) {
             delta += (float) Math.PI * 2.0F;
@@ -400,7 +457,7 @@ public final class FFDClientSwimmingHooks {
         return current + amount * delta;
     }
 
-    private static float lerp(float amount, float start, float end) {
+    public static float lerp(float amount, float start, float end) {
         return start + amount * (end - start);
     }
 
@@ -411,6 +468,20 @@ public final class FFDClientSwimmingHooks {
 
         private AnimationState(int lastTick) {
             this.lastTick = lastTick;
+        }
+    }
+
+    private static final class QuarkEmotes {
+        private static final Method UPDATE = find("vazkii.quark.base.asm.ASMHooks", "updateEmotes", Entity.class);
+        private static final Method GET_EMOTE = find("vazkii.quark.vanity.client.emotes.EmoteHandler",
+                "getPlayerEmote", EntityPlayer.class);
+
+        public static Method find(String owner, String method, Class<?> parameter) {
+            try {
+                return Class.forName(owner).getMethod(method, parameter);
+            } catch (ReflectiveOperationException exception) {
+                throw new IllegalStateException("Missing Quark emote method " + method, exception);
+            }
         }
     }
 

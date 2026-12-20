@@ -100,7 +100,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static void executeConditionalCommand(ICommandSender sender, String[] arguments) {
+    public static void executeConditionalCommand(ICommandSender sender, String[] arguments) {
         try {
             MinecraftServer server = sender.getServer();
             if (server == null) {
@@ -390,7 +390,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static List<Entity> getEntities(MinecraftServer server, ICommandSender sender,
+    public static List<Entity> getEntities(MinecraftServer server, ICommandSender sender,
                                             String selector) throws CommandException {
         try {
             return FFDCommandEntities.getEntities(server, sender, selector);
@@ -399,7 +399,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static int getConditionLength(String[] arguments, int cursor) throws CommandException {
+    public static int getConditionLength(String[] arguments, int cursor) throws CommandException {
         if (cursor + 1 >= arguments.length) {
             throw new CommandException("commands.farmers_future_delight.execute.usage");
         }
@@ -455,7 +455,7 @@ public final class FFDCommandPredicates {
         throw new CommandException("commands.farmers_future_delight.execute.usage");
     }
 
-    private static ScoreStore parseScoreStore(String[] arguments, int cursor)
+    public static ScoreStore parseScoreStore(String[] arguments, int cursor)
             throws CommandException {
         if (cursor + 4 >= arguments.length
                 || !("result".equals(arguments[cursor + 1])
@@ -467,7 +467,7 @@ public final class FFDCommandPredicates {
                 arguments[cursor + 3], arguments[cursor + 4], 5);
     }
 
-    private static DataStore parseDataStore(String[] arguments, int cursor)
+    public static DataStore parseDataStore(String[] arguments, int cursor)
             throws CommandException {
         if (cursor + 2 >= arguments.length
                 || !("result".equals(arguments[cursor + 1])
@@ -498,23 +498,23 @@ public final class FFDCommandPredicates {
                 pathIndex, typeIndex, scaleIndex, scaleIndex - cursor + 1);
     }
 
-    private static BlockPos parseBlockPosition(ContextSender sender, String[] arguments,
+    public static BlockPos parseBlockPosition(ContextSender sender, String[] arguments,
                                                int start) throws CommandException {
         return FFDCommandCoordinates.parseBlockPosition(sender, arguments, start);
     }
 
-    private static Vec3d parseCoordinates(ContextSender sender, String[] arguments,
+    public static Vec3d parseCoordinates(ContextSender sender, String[] arguments,
                                          int start, boolean centerBlock)
             throws CommandException {
         return FFDCommandCoordinates.parse(sender, arguments, start, centerBlock);
     }
 
-    private static void validateCoordinates(String[] arguments, int start, boolean centerBlock)
+    public static void validateCoordinates(String[] arguments, int start, boolean centerBlock)
             throws CommandException {
         FFDCommandCoordinates.validate(arguments, start, centerBlock);
     }
 
-    private static Vec3d alignPosition(Vec3d position, String axes) throws CommandException {
+    public static Vec3d alignPosition(Vec3d position, String axes) throws CommandException {
         boolean alignX = false;
         boolean alignY = false;
         boolean alignZ = false;
@@ -540,7 +540,7 @@ public final class FFDCommandPredicates {
                 alignZ ? Math.floor(position.z) : position.z);
     }
 
-    private static String validateHeightmap(String value) throws CommandException {
+    public static String validateHeightmap(String value) throws CommandException {
         switch (value) {
             case "world_surface":
             case "ocean_floor":
@@ -553,7 +553,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static int getHeightmapHeight(World world, int x, int z, String heightmap)
+    public static int getHeightmapHeight(World world, int x, int z, String heightmap)
             throws CommandException {
         int minimumY = FFDHeightHooks.minY(world);
         int maximumY = FFDHeightHooks.maxYExclusive(world);
@@ -591,7 +591,7 @@ public final class FFDCommandPredicates {
         return minimumY;
     }
 
-    private static ConditionResult evaluateCondition(MinecraftServer server,
+    public static ConditionResult evaluateCondition(MinecraftServer server,
                                                        ContextSender sender,
                                                        String[] arguments, int cursor)
             throws CommandException {
@@ -729,7 +729,7 @@ public final class FFDCommandPredicates {
         return new ConditionResult(result, length);
     }
 
-    private static boolean testPredicate(WorldServer world, ResourceLocation id,
+    public static boolean testPredicate(WorldServer world, ResourceLocation id,
                                          LootContext context, Random random,
                                          List<ResourceLocation> references)
             throws CommandException {
@@ -745,7 +745,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static boolean testNode(WorldServer world, JsonElement element,
+    public static boolean testNode(WorldServer world, JsonElement element,
                                     LootContext context, Random random,
                                     List<ResourceLocation> references)
             throws CommandException {
@@ -821,7 +821,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static boolean testWeatherCheck(WorldServer world, JsonObject object)
+    public static boolean testWeatherCheck(WorldServer world, JsonObject object)
             throws CommandException {
         if (object.has("raining") && (!object.get("raining").isJsonPrimitive()
                 || !object.getAsJsonPrimitive("raining").isBoolean())) {
@@ -839,7 +839,7 @@ public final class FFDCommandPredicates {
                 || object.get("thundering").getAsBoolean() == world.isThundering();
     }
 
-    private static boolean testTimeCheck(WorldServer world, JsonObject object)
+    public static boolean testTimeCheck(WorldServer world, JsonObject object)
             throws CommandException {
         if (object.has("type") || object.has("clock")) {
             if (!object.has("clock") || !object.get("clock").isJsonPrimitive()
@@ -880,7 +880,7 @@ public final class FFDCommandPredicates {
         return testedTime >= range[0] && testedTime <= range[1];
     }
 
-    private static int[] parseIntRange(JsonElement element) throws CommandException {
+    public static int[] parseIntRange(JsonElement element) throws CommandException {
         try {
             if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
                 int exact = parseInteger(element);
@@ -901,7 +901,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static int parseInteger(JsonElement element) {
+    public static int parseInteger(JsonElement element) {
         if (element == null || !element.isJsonPrimitive()
                 || !element.getAsJsonPrimitive().isNumber()) {
             throw new NumberFormatException();
@@ -909,7 +909,7 @@ public final class FFDCommandPredicates {
         return Integer.parseInt(element.getAsString());
     }
 
-    private static boolean testTerms(WorldServer world, JsonObject object, String key,
+    public static boolean testTerms(WorldServer world, JsonObject object, String key,
                                      boolean all, LootContext context, Random random,
                                      List<ResourceLocation> references)
             throws CommandException {
@@ -930,7 +930,7 @@ public final class FFDCommandPredicates {
         return all;
     }
 
-    private static JsonElement readPredicate(WorldServer world, ResourceLocation id)
+    public static JsonElement readPredicate(WorldServer world, ResourceLocation id)
             throws CommandException {
         File root = new File(world.getSaveHandler().getWorldDirectory(), "data");
         try {
@@ -966,7 +966,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static ResourceLocation parseId(String value) throws CommandException {
+    public static ResourceLocation parseId(String value) throws CommandException {
         try {
             return new ResourceLocation(value);
         } catch (RuntimeException exception) {
@@ -974,7 +974,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static int parseDimensionId(String value) throws CommandException {
+    public static int parseDimensionId(String value) throws CommandException {
         if ("minecraft:overworld".equals(value) || "overworld".equals(value)) return 0;
         if ("minecraft:the_nether".equals(value) || "the_nether".equals(value)) return -1;
         if ("minecraft:the_end".equals(value) || "the_end".equals(value)) return 1;
@@ -986,14 +986,14 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static boolean parseAnchor(String value) throws CommandException {
+    public static boolean parseAnchor(String value) throws CommandException {
         if ("feet".equals(value)) return false;
         if ("eyes".equals(value)) return true;
         throw new CommandException("commands.farmers_future_delight.execute.invalid_anchor",
                 value);
     }
 
-    private static Integer getScoreValue(Scoreboard scoreboard, MinecraftServer server,
+    public static Integer getScoreValue(Scoreboard scoreboard, MinecraftServer server,
                                          ICommandSender sender, String holderName,
                                          String objectiveName) throws CommandException {
         ScoreObjective objective = scoreboard.getObjective(objectiveName);
@@ -1011,7 +1011,7 @@ public final class FFDCommandPredicates {
         return score.getScorePoints();
     }
 
-    private static int[] parseScoreRange(String value) throws CommandException {
+    public static int[] parseScoreRange(String value) throws CommandException {
         int separator = value.indexOf("..");
         try {
             if (separator < 0) {
@@ -1038,7 +1038,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static boolean compareScores(int target, int source, String operation)
+    public static boolean compareScores(int target, int source, String operation)
             throws CommandException {
         switch (operation) {
             case "<":
@@ -1057,7 +1057,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static boolean isScoreOperation(String operation) {
+    public static boolean isScoreOperation(String operation) {
         return "<".equals(operation) || "<=".equals(operation) || "=".equals(operation)
                 || ">=".equals(operation) || ">".equals(operation);
     }
@@ -1080,7 +1080,7 @@ public final class FFDCommandPredicates {
             this.length = length;
         }
 
-        private ResolvedDataStore resolve(MinecraftServer server, ContextSender sender,
+        public ResolvedDataStore resolve(MinecraftServer server, ContextSender sender,
                                           String[] arguments) throws CommandException {
             return new ResolvedDataStore(CommandData.createExecuteStoreTarget(server, sender,
                     arguments, targetStart, pathIndex, typeIndex, scaleIndex), storeResult);
@@ -1096,7 +1096,7 @@ public final class FFDCommandPredicates {
             this.storeResult = storeResult;
         }
 
-        private void apply(int commandResult, boolean succeeded) {
+        public void apply(int commandResult, boolean succeeded) {
             try {
                 target.apply(storeResult ? commandResult : succeeded ? 1 : 0, true);
             } catch (CommandException ignored) {
@@ -1118,7 +1118,7 @@ public final class FFDCommandPredicates {
             this.length = length;
         }
 
-        private ResolvedScoreStore resolve(MinecraftServer server, ContextSender sender)
+        public ResolvedScoreStore resolve(MinecraftServer server, ContextSender sender)
                 throws CommandException {
             Scoreboard scoreboard = sender.getEntityWorld().getScoreboard();
             ScoreObjective objective = scoreboard.getObjective(objectiveName);
@@ -1130,7 +1130,7 @@ public final class FFDCommandPredicates {
                     resolveTargets(server, sender), storeResult);
         }
 
-        private List<String> resolveTargets(MinecraftServer server, ContextSender sender)
+        public List<String> resolveTargets(MinecraftServer server, ContextSender sender)
                 throws CommandException {
             List<String> names = new ArrayList<>();
             if ("*".equals(targets)) {
@@ -1164,7 +1164,7 @@ public final class FFDCommandPredicates {
             this.storeResult = storeResult;
         }
 
-        private void apply(int commandResult, boolean succeeded) {
+        public void apply(int commandResult, boolean succeeded) {
             int value = storeResult ? commandResult : succeeded ? 1 : 0;
             for (String target : targets) {
                 scoreboard.getOrCreateScore(target, objective).setScorePoints(value);
@@ -1172,7 +1172,7 @@ public final class FFDCommandPredicates {
         }
     }
 
-    private static boolean testBlock(WorldServer world, BlockPos position, String input)
+    public static boolean testBlock(WorldServer world, BlockPos position, String input)
             throws CommandException {
         if (!world.isBlockLoaded(position)) {
             throw new CommandException("commands.farmers_future_delight.data.block_unloaded",
@@ -1245,7 +1245,7 @@ public final class FFDCommandPredicates {
         return FFDNbtPath.matchesCompound(expected, actual);
     }
 
-    private static boolean testBlocks(WorldServer world, ContextSender sender,
+    public static boolean testBlocks(WorldServer world, ContextSender sender,
                                       String[] arguments, int start, String mode)
             throws CommandException {
         if (!"all".equals(mode) && !"masked".equals(mode)) {
@@ -1325,7 +1325,7 @@ public final class FFDCommandPredicates {
         return true;
     }
 
-    private static ResourceLocation parseBlockId(String value) throws CommandException {
+    public static ResourceLocation parseBlockId(String value) throws CommandException {
         try {
             return new ResourceLocation(value);
         } catch (RuntimeException exception) {

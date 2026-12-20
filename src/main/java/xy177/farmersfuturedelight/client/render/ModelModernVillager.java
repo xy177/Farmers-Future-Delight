@@ -4,12 +4,13 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.model.ModelVillager;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.MathHelper;
+import xy177.farmersfuturedelight.client.FFDMoBendsCompat;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 @SideOnly(Side.CLIENT)
 public final class ModelModernVillager extends ModelVillager {
-    private final ModelRenderer jacket;
+    private ModelRenderer jacket;
 
     public ModelModernVillager(boolean baby) {
         super(0.0F);
@@ -89,6 +90,8 @@ public final class ModelModernVillager extends ModelVillager {
             leftVillagerLeg.addBox(-2.0F, 0.0F, -2.0F, 4, 12, 4);
             leftVillagerLeg.setRotationPoint(2.0F, 12.0F, 0.0F);
         }
+        FFDMoBendsCompat.prepareMobModel(this, baby);
+        jacket = FFDMoBendsCompat.prepareMobOverlay(this, jacket, 1);
     }
 
     @Override
@@ -124,5 +127,6 @@ public final class ModelModernVillager extends ModelVillager {
             rightVillagerLeg.rotateAngleX = 0.0F;
             leftVillagerLeg.rotateAngleX = 0.0F;
         }
+        FFDMoBendsCompat.applyMobBendsPose(this, entity);
     }
 }

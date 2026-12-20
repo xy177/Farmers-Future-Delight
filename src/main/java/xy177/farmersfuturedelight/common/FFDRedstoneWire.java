@@ -37,7 +37,7 @@ public final class FFDRedstoneWire {
     private FFDRedstoneWire() {
     }
 
-    private static IProperty property(EnumFacing facing) {
+    public static IProperty property(EnumFacing facing) {
         switch (facing) {
             case NORTH: return BlockRedstoneWire.NORTH;
             case SOUTH: return BlockRedstoneWire.SOUTH;
@@ -46,7 +46,7 @@ public final class FFDRedstoneWire {
         }
     }
 
-    private static Set<Long> dots(World world, int chunkX, int chunkZ) {
+    public static Set<Long> dots(World world, int chunkX, int chunkZ) {
         Map<Long, Set<Long>> chunks = DOTS.get(world);
         return chunks == null ? null : chunks.get(ChunkPos.asLong(chunkX, chunkZ));
     }
@@ -56,20 +56,20 @@ public final class FFDRedstoneWire {
         return positions != null && positions.contains(pos.toLong());
     }
 
-    private static boolean connected(IBlockState state, EnumFacing facing) {
+    public static boolean connected(IBlockState state, EnumFacing facing) {
         IProperty property = property(facing);
         Object value = state.getValue(property);
         return !"none".equals(property.getName((Comparable) value));
     }
 
-    private static boolean isolated(IBlockState state) {
+    public static boolean isolated(IBlockState state) {
         for (EnumFacing facing : EnumFacing.Plane.HORIZONTAL) {
             if (connected(state, facing)) return false;
         }
         return true;
     }
 
-    private static Comparable side(IProperty property) {
+    public static Comparable side(IProperty property) {
         for (Object value : property.getAllowedValues()) {
             Comparable comparable = (Comparable) value;
             if ("side".equals(property.getName(comparable))) return comparable;
@@ -77,7 +77,7 @@ public final class FFDRedstoneWire {
         return null;
     }
 
-    private static IBlockState raw(IBlockState state, IBlockAccess world, BlockPos pos) {
+    public static IBlockState raw(IBlockState state, IBlockAccess world, BlockPos pos) {
         return ((xy177.farmersfuturedelight.core.FFDRedstoneAccess) Blocks.REDSTONE_WIRE)
                 .ffd$getWireState(state, world, pos);
     }
@@ -115,7 +115,7 @@ public final class FFDRedstoneWire {
         return connected(connectionState, side.getOpposite()) ? power : 0;
     }
 
-    private static void setDot(World world, BlockPos pos, boolean dot) {
+    public static void setDot(World world, BlockPos pos, boolean dot) {
         Map<Long, Set<Long>> chunks = DOTS.computeIfAbsent(world, ignored -> new HashMap<>());
         long chunk = ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
         Set<Long> positions = chunks.computeIfAbsent(chunk, ignored -> new HashSet<>());

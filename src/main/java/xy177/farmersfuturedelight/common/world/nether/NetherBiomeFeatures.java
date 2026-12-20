@@ -47,6 +47,7 @@ final class NetherBiomeFeatures implements VerticalBiomeGenerationContext {
     }
 
     @Override public long getWorldSeed() { return world.getSeed(); }
+    @Override public boolean isMapFeaturesEnabled() { return world.getWorldInfo().isMapFeaturesEnabled(); }
     @Override public int getChunkX() { return chunkX; }
     @Override public int getChunkZ() { return chunkZ; }
     @Override public int getMinY() { return 0; }
@@ -64,11 +65,19 @@ final class NetherBiomeFeatures implements VerticalBiomeGenerationContext {
 
     @Override
     public boolean setBlockState(int x, int y, int z, IBlockState state) {
+        return setBlockState(x, y, z, state, true);
+    }
+
+    @Override
+    public boolean setBlockState(int x, int y, int z, IBlockState state, boolean scheduleFluidUpdate) {
         Objects.requireNonNull(state, "state");
         BlockPos pos = new BlockPos(x, y, z);
         if (!validY(y) || !isTargetChunk(x, z) || !world.isBlockLoaded(pos, false)) return false;
         boolean changed = world.setBlockState(pos, state, 2 | 16);
-        if (changed && (state.getMaterial() == Material.LAVA || state.getMaterial() == Material.WATER)) markFluidUpdate(x, y, z);
+        if (scheduleFluidUpdate && changed
+                && (state.getMaterial() == Material.LAVA || state.getMaterial() == Material.WATER)) {
+            markFluidUpdate(x, y, z);
+        }
         return changed;
     }
 
@@ -94,5 +103,5 @@ final class NetherBiomeFeatures implements VerticalBiomeGenerationContext {
         return 0;
     }
 
-    private boolean validY(int y) { return y >= 0 && y < getMaxYExclusive(); }
+    public boolean validY(int y) { return y >= 0 && y < getMaxYExclusive(); }
 }

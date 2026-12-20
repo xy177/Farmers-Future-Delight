@@ -174,7 +174,7 @@ public final class EntitySniffer extends EntityAnimal {
         if (world.isRemote && getAction() == Action.DIGGING) showDiggingParticles();
     }
 
-    private void showDiggingParticles() {
+    public void showDiggingParticles() {
         float elapsed = getActionTicks(0.0F);
         if (elapsed <= 34 || elapsed >= 120) return;
         BlockPos ground = headGround();
@@ -187,13 +187,13 @@ public final class EntitySniffer extends EntityAnimal {
         }
     }
 
-    private BlockPos headGround() {
+    public BlockPos headGround() {
         float radians = renderYawOffset * (float) Math.PI / 180.0F;
         return new BlockPos(posX - MathHelper.sin(radians) * 2.25D, posY + 0.2D,
                 posZ + MathHelper.cos(radians) * 2.25D).down();
     }
 
-    private boolean canDig(BlockPos pos) {
+    public boolean canDig(BlockPos pos) {
         if (!world.isBlockLoaded(pos) || !world.getWorldBorder().contains(pos)) return false;
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
@@ -207,7 +207,7 @@ public final class EntitySniffer extends EntityAnimal {
         return true;
     }
 
-    private void uncoverSeeds(BlockPos pos) {
+    public void uncoverSeeds(BlockPos pos) {
         WorldServer server = (WorldServer) world;
         LootContext context = new LootContext.Builder(server).withLootedEntity(this).build();
         for (ItemStack loot : server.getLootTableManager().getLootTableFromLocation(FFDEntityLootTables.SNIFFER_DIGGING)
@@ -219,7 +219,7 @@ public final class EntitySniffer extends EntityAnimal {
         playSound(FFDSounds.SNIFFER_DROP_SEED, 1.0F, 1.0F);
     }
 
-    private void rememberDigSite(BlockPos pos) {
+    public void rememberDigSite(BlockPos pos) {
         explored.addFirst(new DigSite(dimension, pos));
         if (explored.size() > EXPLORED_LIMIT) explored.removeLast();
     }
@@ -327,7 +327,7 @@ public final class EntitySniffer extends EntityAnimal {
             setMutexBits(3);
         }
 
-        private boolean canForage() {
+        public boolean canForage() {
             return !isInWater() && !isInLove() && !isRiding() && !isBeingRidden() && !getLeashed()
                     && !temptation.isRunning() && !isBurning() && hurtTime == 0;
         }
@@ -399,7 +399,7 @@ public final class EntitySniffer extends EntityAnimal {
             }
         }
 
-        private void beginSearch() {
+        public void beginSearch() {
             for (int attempt = 0; attempt < 5; ++attempt) {
                 Vec3d target = RandomPositionGenerator.findRandomTarget(EntitySniffer.this, 10 + 2 * attempt, 3);
                 if (target == null) continue;
@@ -417,7 +417,7 @@ public final class EntitySniffer extends EntityAnimal {
             transition(Action.IDLE, 0, null);
         }
 
-        private void transition(Action action, int length, @Nullable SoundEvent sound) {
+        public void transition(Action action, int length, @Nullable SoundEvent sound) {
             dataManager.set(ACTION, (byte) action.ordinal());
             phaseTicks = 0;
             duration = length;

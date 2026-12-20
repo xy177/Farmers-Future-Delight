@@ -49,11 +49,16 @@ public final class FFDAgeLock {
     }
 
     public static void advanceAge(EntityAgeable entity, int age) {
+        if (entity.getClass() == EntityZombieHorse.class && entity.getGrowingAge() < 0) return;
         if (!isLocked(entity) || entity.getGrowingAge() >= 0) entity.setGrowingAge(age);
     }
 
     public static boolean canGrow(EntityAgeable entity) {
-        return entity.isChild() && !isLocked(entity);
+        return canGrow(entity.isChild(), entity);
+    }
+
+    public static boolean canGrow(boolean child, EntityAgeable entity) {
+        return child && !isLocked(entity);
     }
 
     public static boolean canLock(EntityLivingBase entity) {

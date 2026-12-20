@@ -55,7 +55,7 @@ public final class FFDMansionAllayTransformer implements IClassTransformer {
         return writer.toByteArray();
     }
 
-    private static boolean patchMarker(ClassNode node) {
+    public static boolean patchMarker(ClassNode node) {
         for (MethodNode method : node.methods) {
             if (!TARGET_METHOD_DESCRIPTOR.equals(method.desc)) {
                 continue;
@@ -77,7 +77,7 @@ public final class FFDMansionAllayTransformer implements IClassTransformer {
         return false;
     }
 
-    private static boolean patchPlacement(ClassNode node) {
+    public static boolean patchPlacement(ClassNode node) {
         FieldNode template = fieldOfType(node, TEMPLATE_TYPE);
         FieldNode position = fieldOfType(node, POSITION_TYPE);
         FieldNode settings = fieldOfType(node, SETTINGS_TYPE);
@@ -116,7 +116,7 @@ public final class FFDMansionAllayTransformer implements IClassTransformer {
         return false;
     }
 
-    private static FieldNode fieldOfType(ClassNode node, String type) {
+    public static FieldNode fieldOfType(ClassNode node, String type) {
         for (FieldNode field : node.fields) {
             if (type.equals(field.desc) && (field.access & Opcodes.ACC_STATIC) == 0) {
                 return field;
@@ -125,12 +125,12 @@ public final class FFDMansionAllayTransformer implements IClassTransformer {
         return null;
     }
 
-    private static void loadField(InsnList instructions, ClassNode node, FieldNode field) {
+    public static void loadField(InsnList instructions, ClassNode node, FieldNode field) {
         instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
         instructions.add(new FieldInsnNode(Opcodes.GETFIELD, node.name, field.name, field.desc));
     }
 
-    private static boolean hasHook(MethodNode method, String hook) {
+    public static boolean hasHook(MethodNode method, String hook) {
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (instruction instanceof MethodInsnNode) {
                 MethodInsnNode call = (MethodInsnNode) instruction;

@@ -51,7 +51,7 @@ public class ItemNetherVine extends ItemBlock {
                 player, world, pos, hand, facing);
     }
 
-    private EnumActionResult extendVine(EntityPlayer player, World world, BlockPos start,
+    public EnumActionResult extendVine(EntityPlayer player, World world, BlockPos start,
                                         EnumHand hand, EnumFacing facing) {
         IBlockState head = FFDNetherBlockProvider.get().vine(growsUpward, true);
         IBlockState body = FFDNetherBlockProvider.get().vine(growsUpward, false);
@@ -111,7 +111,7 @@ public class ItemNetherVine extends ItemBlock {
         return EnumActionResult.SUCCESS;
     }
 
-    private boolean isHead(IBlockState state) {
+    public boolean isHead(IBlockState state) {
         IBlockState head = FFDNetherBlockProvider.get().vine(growsUpward, true);
         return head != null && state.getBlock() == head.getBlock();
     }

@@ -70,7 +70,7 @@ public class ItemCoralFan extends ItemBlock {
         return EnumActionResult.SUCCESS;
     }
 
-    private IBlockState getPlacementState(World world, BlockPos pos, EnumFacing facing) {
+    public IBlockState getPlacementState(World world, BlockPos pos, EnumFacing facing) {
         boolean waterlogged = WaterloggedBlockApi.isWaterSource(world, pos);
         if (facing == EnumFacing.UP && floorFan.canPlaceBlockAt(world, pos)) {
             return floorFan.getDefaultState()

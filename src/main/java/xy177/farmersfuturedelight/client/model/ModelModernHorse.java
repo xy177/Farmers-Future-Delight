@@ -49,7 +49,7 @@ public final class ModelModernHorse extends ModelBase {
         }
     }
 
-    private ModelRenderer box(int textureX, int textureY, float x, float y, float z,
+    public ModelRenderer box(int textureX, int textureY, float x, float y, float z,
                               int width, int height, int depth, float inflation, boolean mirror,
                               float pivotX, float pivotY, float pivotZ) {
         ModelRenderer part = new ModelRenderer(this, textureX, textureY);

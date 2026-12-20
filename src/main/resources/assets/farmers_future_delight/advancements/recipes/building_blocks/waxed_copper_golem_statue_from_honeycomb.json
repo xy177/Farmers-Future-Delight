@@ -1,0 +1,35 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:copper_golem_statue" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_copper_golem_statue": {
+      "conditions": {
+        "items": [
+          {
+            "item": "farmers_future_delight:copper_golem_statue"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "farmers_future_delight:waxed_copper_golem_statue_from_honeycomb"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_copper_golem_statue"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "farmers_future_delight:waxed_copper_golem_statue_from_honeycomb"
+    ]
+  }
+}

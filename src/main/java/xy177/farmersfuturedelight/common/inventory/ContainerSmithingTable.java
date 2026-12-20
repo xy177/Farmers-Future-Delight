@@ -161,7 +161,7 @@ public class ContainerSmithingTable extends ContainerWorkstation {
         }
     }
 
-    private boolean mergeInputStack(ItemStack stack) {
+    public boolean mergeInputStack(ItemStack stack) {
         for (int index = 0; index < inputs.getSizeInventory(); index++) {
             if (isValidInput(index, stack)
                     && mergeItemStack(stack, index, index + 1, false)) {
@@ -171,7 +171,7 @@ public class ContainerSmithingTable extends ContainerWorkstation {
         return false;
     }
 
-    private boolean isValidInput(int index, ItemStack stack) {
+    public boolean isValidInput(int index, ItemStack stack) {
         if (stack.isEmpty()) {
             return false;
         }
@@ -184,7 +184,7 @@ public class ContainerSmithingTable extends ContainerWorkstation {
         return false;
     }
 
-    private void refreshResult() {
+    public void refreshResult() {
         if (world.isRemote) {
             return;
         }

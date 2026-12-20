@@ -73,7 +73,7 @@ public class BlockNetherFenceGate extends BlockFenceGate {
         }
     }
 
-    private void playGateSound(EntityPlayer player, World world, BlockPos pos, boolean open) {
+    public void playGateSound(EntityPlayer player, World world, BlockPos pos, boolean open) {
         world.playSound(player, pos, open ? openSound : closeSound,
                 SoundCategory.BLOCKS, 1.0F, world.rand.nextFloat() * 0.1F + 0.9F);
     }

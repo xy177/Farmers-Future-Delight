@@ -219,14 +219,14 @@ public class EntityGoat extends EntityAnimal {
         updateAttackDamage();
     }
 
-    private void updateAttackDamage() {
+    public void updateAttackDamage() {
         IAttributeInstance attackDamage = getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE);
         if (attackDamage != null) {
             attackDamage.setBaseValue(isChild() ? 1.0D : 2.0D);
         }
     }
 
-    private void updateSize(boolean child, boolean longJumping) {
+    public void updateSize(boolean child, boolean longJumping) {
         float scale = longJumping ? 0.7F : 1.0F;
         setSize((child ? 0.45F : 0.9F) * scale,
                 (child ? 0.65F : 1.3F) * scale);
@@ -270,7 +270,7 @@ public class EntityGoat extends EntityAnimal {
         playSound(FFDSounds.GOAT_STEP, 0.15F, 1.0F);
     }
 
-    private SoundEvent getMilkingSound() {
+    public SoundEvent getMilkingSound() {
         return isScreaming() ? FFDSounds.GOAT_SCREAMING_MILK : FFDSounds.GOAT_MILK;
     }
 
@@ -453,7 +453,7 @@ public class EntityGoat extends EntityAnimal {
                 FFDConfig.goatLongJumpCooldownMaxTicks);
     }
 
-    private int randomRange(int minimum, int maximum) {
+    public int randomRange(int minimum, int maximum) {
         int normalizedMaximum = Math.max(minimum, maximum);
         return minimum + rand.nextInt(normalizedMaximum - minimum + 1);
     }

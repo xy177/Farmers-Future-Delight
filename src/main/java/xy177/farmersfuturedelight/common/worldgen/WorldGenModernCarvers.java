@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.common.worldgen;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.MathHelper;
+import xy177.farmersfuturedelight.api.biome.VerticalBiomeRegistry;
 
 import javax.annotation.Nullable;
 import java.util.BitSet;
@@ -67,7 +68,7 @@ public final class WorldGenModernCarvers {
         return created;
     }
 
-    private synchronized SourcePlan sourcePlan(int sourceX, int sourceZ) {
+    public synchronized SourcePlan sourcePlan(int sourceX, int sourceZ) {
         long key = ((long) sourceX & 0xFFFFFFFFL) | (long) sourceZ << 32;
         SourcePlan cached = sourcePlans.get(key);
         if (cached != null) {
@@ -87,7 +88,7 @@ public final class WorldGenModernCarvers {
         return created;
     }
 
-    private static void planCaves(List<PlannedFeature> features, int sourceX, int sourceZ,
+    public static void planCaves(List<PlannedFeature> features, int sourceX, int sourceZ,
                                   Random random, float probability, int minY, int maxY) {
         if (random.nextFloat() > probability) {
             return;
@@ -125,7 +126,7 @@ public final class WorldGenModernCarvers {
         }
     }
 
-    private static float caveThickness(Random random) {
+    public static float caveThickness(Random random) {
         float thickness = trapezoid(random, 0.0F, 3.0F, 1.0F);
         if (random.nextInt(10) == 0) {
             thickness *= random.nextFloat() * random.nextFloat() * 3.0F + 1.0F;
@@ -133,7 +134,7 @@ public final class WorldGenModernCarvers {
         return thickness;
     }
 
-    private static TunnelFeature planTunnel(long tunnelSeed, double x, double y, double z,
+    public static TunnelFeature planTunnel(long tunnelSeed, double x, double y, double z,
                                             double horizontalMultiplier, double verticalMultiplier,
                                             float thickness, float horizontalRotation,
                                             float verticalRotation, int step, int distance,
@@ -187,7 +188,7 @@ public final class WorldGenModernCarvers {
         return new TunnelFeature(shapes, null, null);
     }
 
-    private static void planCanyon(List<PlannedFeature> features, int sourceX, int sourceZ,
+    public static void planCanyon(List<PlannedFeature> features, int sourceX, int sourceZ,
                                    Random random) {
         if (random.nextFloat() > CANYON_PROBABILITY) {
             return;
@@ -203,7 +204,7 @@ public final class WorldGenModernCarvers {
                 thickness, horizontalRotation, verticalRotation, distance));
     }
 
-    private static TunnelFeature planCanyonTunnel(long tunnelSeed, double x, double y, double z,
+    public static TunnelFeature planCanyonTunnel(long tunnelSeed, double x, double y, double z,
                                                   float thickness, float horizontalRotation,
                                                   float verticalRotation, int distance) {
         Random random = new Random(tunnelSeed);
@@ -241,7 +242,7 @@ public final class WorldGenModernCarvers {
         return new TunnelFeature(shapes, null, null);
     }
 
-    private static float[] canyonWidthFactors(Random random) {
+    public static float[] canyonWidthFactors(Random random) {
         float[] factors = new float[384];
         float factor = 1.0F;
         for (int index = 0; index < factors.length; index++) {
@@ -253,7 +254,7 @@ public final class WorldGenModernCarvers {
         return factors;
     }
 
-    private static void applyShape(BitSet mask, int chunkX, int chunkZ, Shape shape) {
+    public static void applyShape(BitSet mask, int chunkX, int chunkZ, Shape shape) {
         double x = shape.x;
         double y = shape.y;
         double z = shape.z;
@@ -294,7 +295,7 @@ public final class WorldGenModernCarvers {
         }
     }
 
-    private static BitSet applyMask(BitSet mask, Access access) {
+    public static BitSet applyMask(BitSet mask, Access access) {
         BitSet carvedPositions = new BitSet(16 * 16 * HEIGHT);
         for (int localX = 0; localX < 16; localX++) {
             for (int localZ = 0; localZ < 16; localZ++) {
@@ -306,6 +307,9 @@ public final class WorldGenModernCarvers {
                         continue;
                     }
                     IBlockState previous = access.getState(localX, y, localZ);
+                    if (VerticalBiomeRegistry.isCarverProtected(previous.getBlock())) {
+                        continue;
+                    }
                     IBlockState carved = access.carveState(localX, y, localZ);
                     if (carved == null) {
                         continue;
@@ -318,7 +322,7 @@ public final class WorldGenModernCarvers {
                     if ((previous.getBlock() == Blocks.GRASS
                             || previous.getBlock() == Blocks.MYCELIUM) && y > MIN_Y) {
                         IBlockState below = access.getState(localX, y - 1, localZ);
-                        if (below.getBlock() == Blocks.DIRT) {
+                        if (below.getBlock() == Blocks.DIRT && !VerticalBiomeRegistry.isCarverProtected(Blocks.DIRT)) {
                             access.setState(localX, y - 1, localZ, previous);
                         }
                     }
@@ -328,7 +332,7 @@ public final class WorldGenModernCarvers {
         return carvedPositions;
     }
 
-    private static boolean canReach(int chunkX, int chunkZ, double x, double z,
+    public static boolean canReach(int chunkX, int chunkZ, double x, double z,
                                     int currentStep, int totalSteps, float thickness) {
         double offsetX = x - (chunkX * 16 + 8.0D);
         double offsetZ = z - (chunkZ * 16 + 8.0D);
@@ -338,26 +342,26 @@ public final class WorldGenModernCarvers {
                 <= radius * radius;
     }
 
-    private static int veryBiasedToBottom(Random random, int min, int max) {
+    public static int veryBiasedToBottom(Random random, int min, int max) {
         return min + random.nextInt(random.nextInt(random.nextInt(max - min + 1) + 1) + 1);
     }
 
-    private static int betweenInclusive(Random random, int min, int max) {
+    public static int betweenInclusive(Random random, int min, int max) {
         return min + random.nextInt(max - min + 1);
     }
 
-    private static float uniform(Random random, float min, float max) {
+    public static float uniform(Random random, float min, float max) {
         return min + random.nextFloat() * (max - min);
     }
 
-    private static float trapezoid(Random random, float min, float max, float plateau) {
+    public static float trapezoid(Random random, float min, float max, float plateau) {
         float range = max - min;
         float firstSlope = (range - plateau) / 2.0F;
         float secondSlope = range - firstSlope;
         return min + random.nextFloat() * secondSlope + random.nextFloat() * firstSlope;
     }
 
-    private static Random largeFeatureRandom(long seed, int chunkX, int chunkZ) {
+    public static Random largeFeatureRandom(long seed, int chunkX, int chunkZ) {
         Random random = new Random(seed);
         long xScale = random.nextLong();
         long zScale = random.nextLong();
@@ -365,7 +369,7 @@ public final class WorldGenModernCarvers {
         return random;
     }
 
-    private static int maskIndex(int localX, int y, int localZ) {
+    public static int maskIndex(int localX, int y, int localZ) {
         return ((y - MIN_Y) * 16 + localZ) * 16 + localX;
     }
 
@@ -509,13 +513,13 @@ public final class WorldGenModernCarvers {
             this.thickness = thickness;
         }
 
-        private static Shape cave(double x, double y, double z, double horizontalRadius,
+        public static Shape cave(double x, double y, double z, double horizontalRadius,
                                   double verticalRadius, double floorLevel) {
             return new Shape(x, y, z, horizontalRadius, verticalRadius,
                     CAVE, floorLevel, null, false, 0, 0, 0.0F);
         }
 
-        private static Shape caveTunnel(double x, double y, double z,
+        public static Shape caveTunnel(double x, double y, double z,
                                         double horizontalRadius, double verticalRadius,
                                         double floorLevel, int currentStep,
                                         int totalSteps, float thickness) {
@@ -523,14 +527,14 @@ public final class WorldGenModernCarvers {
                     CAVE, floorLevel, null, true, currentStep, totalSteps, thickness);
         }
 
-        private static Shape canyon(double x, double y, double z, double horizontalRadius,
+        public static Shape canyon(double x, double y, double z, double horizontalRadius,
                                     double verticalRadius, float[] widthFactors,
                                     int currentStep, int totalSteps, float thickness) {
             return new Shape(x, y, z, horizontalRadius, verticalRadius,
                     CANYON, 0.0D, widthFactors, true, currentStep, totalSteps, thickness);
         }
 
-        private boolean shouldSkip(double normalizedX, double normalizedY,
+        public boolean shouldSkip(double normalizedX, double normalizedY,
                                    double normalizedZ, int worldY) {
             if (type == CAVE) {
                 return normalizedY <= floorLevel

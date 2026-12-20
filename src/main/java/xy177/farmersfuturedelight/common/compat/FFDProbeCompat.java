@@ -105,11 +105,11 @@ public final class FFDProbeCompat {
         }
     }
 
-    private static void text(Object target, String value) {
+    public static void text(Object target, String value) {
         invoke(target, "text", String.class, value);
     }
 
-    private static void invoke(Object target, String name, Class<?> type, Object value) {
+    public static void invoke(Object target, String name, Class<?> type, Object value) {
         try {
             Method method = target.getClass().getMethod(name, type);
             method.invoke(target, value);

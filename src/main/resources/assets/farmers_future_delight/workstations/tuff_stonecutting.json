@@ -1,0 +1,258 @@
+[
+  {
+    "id": "minecraft:chiseled_tuff_bricks_from_polished_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_tuff",
+    "result": {
+      "id": "farmers_future_delight:chiseled_tuff_bricks"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:chiseled_tuff_bricks_from_tuff_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff_bricks",
+    "result": {
+      "id": "farmers_future_delight:chiseled_tuff_bricks"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:chiseled_tuff_bricks_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "id": "farmers_future_delight:chiseled_tuff_bricks"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:chiseled_tuff_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "id": "farmers_future_delight:chiseled_tuff"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_tuff_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "id": "farmers_future_delight:polished_tuff"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_tuff_slab_from_polished_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_tuff",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:polished_tuff_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_tuff_slab_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:polished_tuff_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_tuff_stairs_from_polished_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_tuff",
+    "result": {
+      "id": "farmers_future_delight:polished_tuff_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_tuff_stairs_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "id": "farmers_future_delight:polished_tuff_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_tuff_wall_from_polished_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_tuff",
+    "result": {
+      "id": "farmers_future_delight:polished_tuff_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_tuff_wall_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "id": "farmers_future_delight:polished_tuff_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_brick_slab_from_polished_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_tuff",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:tuff_brick_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_brick_slab_from_tuff_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff_bricks",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:tuff_brick_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_brick_slab_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:tuff_brick_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_brick_stairs_from_polished_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_tuff",
+    "result": {
+      "id": "farmers_future_delight:tuff_brick_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_brick_stairs_from_tuff_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff_bricks",
+    "result": {
+      "id": "farmers_future_delight:tuff_brick_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_brick_stairs_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "id": "farmers_future_delight:tuff_brick_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_brick_wall_from_polished_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_tuff",
+    "result": {
+      "id": "farmers_future_delight:tuff_brick_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_brick_wall_from_tuff_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff_bricks",
+    "result": {
+      "id": "farmers_future_delight:tuff_brick_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_brick_wall_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "id": "farmers_future_delight:tuff_brick_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_bricks_from_polished_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_tuff",
+    "result": {
+      "id": "farmers_future_delight:tuff_bricks"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_bricks_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "id": "farmers_future_delight:tuff_bricks"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_slab_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:tuff_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_stairs_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "id": "farmers_future_delight:tuff_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:tuff_wall_from_tuff_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:tuff",
+    "result": {
+      "id": "farmers_future_delight:tuff_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  }
+]

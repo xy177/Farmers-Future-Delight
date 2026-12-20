@@ -120,7 +120,7 @@ public class EntityTurtle extends net.minecraft.entity.passive.EntityAnimal {
         super.onUpdate();
     }
 
-    private void updateNavigation() {
+    public void updateNavigation() {
         if (world.isRemote) {
             return;
         }
@@ -320,7 +320,7 @@ public class EntityTurtle extends net.minecraft.entity.passive.EntityAnimal {
         return goingHome;
     }
 
-    private void setGoingHome(boolean goingHome) {
+    public void setGoingHome(boolean goingHome) {
         this.goingHome = goingHome;
     }
 
@@ -485,7 +485,7 @@ public class EntityTurtle extends net.minecraft.entity.passive.EntityAnimal {
             }
         }
 
-        private void breed() {
+        public void breed() {
             EntityPlayerMP player = turtle.getLoveCause();
             if (player == null) {
                 player = mate.getLoveCause();
@@ -643,7 +643,7 @@ public class EntityTurtle extends net.minecraft.entity.passive.EntityAnimal {
         }
     }
 
-    private static IBlockState withEggCount(IBlockState state, int eggs) {
+    public static IBlockState withEggCount(IBlockState state, int eggs) {
         for (IProperty<?> property : state.getPropertyKeys()) {
             if ("eggs".equals(property.getName())) {
                 return withIntegerProperty(state, property, eggs);
@@ -653,7 +653,7 @@ public class EntityTurtle extends net.minecraft.entity.passive.EntityAnimal {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T extends Comparable<T>> IBlockState withIntegerProperty(
+    public static <T extends Comparable<T>> IBlockState withIntegerProperty(
             IBlockState state, IProperty<?> rawProperty, int value) {
         IProperty<T> property = (IProperty<T>) rawProperty;
         for (T allowed : property.getAllowedValues()) {
@@ -711,13 +711,13 @@ public class EntityTurtle extends net.minecraft.entity.passive.EntityAnimal {
             }
         }
 
-        private void moveToWater() {
+        public void moveToWater() {
             turtle.getNavigator().tryMoveToXYZ(waterPos.getX() + 0.5D, waterPos.getY(),
                     waterPos.getZ() + 0.5D, turtle.isChild() ? 2.0D : speed);
         }
 
         @Nullable
-        private static BlockPos findWater(EntityTurtle turtle, int radius) {
+        public static BlockPos findWater(EntityTurtle turtle, int radius) {
             BlockPos origin = turtle.getPosition();
             BlockPos nearest = null;
             double nearestDistance = Double.MAX_VALUE;
@@ -828,12 +828,12 @@ public class EntityTurtle extends net.minecraft.entity.passive.EntityAnimal {
         }
     }
 
-    private static boolean isWaterBlock(World world, BlockPos pos) {
+    public static boolean isWaterBlock(World world, BlockPos pos) {
         net.minecraft.block.Block block = world.getBlockState(pos).getBlock();
         return block == Blocks.WATER || block == Blocks.FLOWING_WATER;
     }
 
-    private static Set<Item> getSeagrassItems() {
+    public static Set<Item> getSeagrassItems() {
         Set<Item> items = new LinkedHashSet<>();
         addRegisteredItem(items, FarmerFutureDelight.MODID, "seagrass");
         addRegisteredItem(items, "oe", "seagrass");
@@ -848,7 +848,7 @@ public class EntityTurtle extends net.minecraft.entity.passive.EntityAnimal {
         return items.isEmpty() ? null : items.iterator().next();
     }
 
-    private static void addRegisteredItem(Set<Item> items, String namespace, String path) {
+    public static void addRegisteredItem(Set<Item> items, String namespace, String path) {
         Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(namespace, path));
         if (item != null && item != Items.AIR) {
             items.add(item);
@@ -856,7 +856,7 @@ public class EntityTurtle extends net.minecraft.entity.passive.EntityAnimal {
     }
 
     @Nullable
-    private static BlockPos findNearestWater(EntityTurtle turtle, int horizontalRadius,
+    public static BlockPos findNearestWater(EntityTurtle turtle, int horizontalRadius,
                                              int verticalRadius) {
         BlockPos origin = turtle.getPosition();
         BlockPos nearest = null;

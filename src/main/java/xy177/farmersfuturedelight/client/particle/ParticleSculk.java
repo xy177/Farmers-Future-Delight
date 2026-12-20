@@ -118,28 +118,28 @@ public final class ParticleSculk extends Particle {
         }
     }
 
-    private static double axis(Random random, int direction, double offset) {
+    public static double axis(Random random, int direction, double offset) {
         return direction == 0 ? random.nextDouble() - 0.5D : direction * offset;
     }
 
-    private static double speed(Random random) {
+    public static double speed(Random random) {
         return random.nextDouble() * 0.01D - 0.005D;
     }
 
-    private static void add(Minecraft client, Kind kind, double x, double y, double z,
+    public static void add(Minecraft client, Kind kind, double x, double y, double z,
                             double dx, double dy, double dz, float angle) {
         if (showParticle(client, x, y, z)) {
             client.effectRenderer.addEffect(new ParticleSculk(client.world, kind, x, y, z, dx, dy, dz, angle));
         }
     }
 
-    private static boolean showParticle(Minecraft client, double x, double y, double z) {
+    public static boolean showParticle(Minecraft client, double x, double y, double z) {
         int setting = client.gameSettings.particleSetting;
         return setting < 2 && (setting == 0 || client.world.rand.nextInt(3) != 0)
                 && client.getRenderViewEntity() != null && client.getRenderViewEntity().getDistanceSq(x, y, z) <= 1024.0D;
     }
 
-    private void frame() {
+    public void frame() {
         int index = Math.min(kind.sprites.length - 1, particleAge * (kind.sprites.length - 1) / particleMaxAge);
         setParticleTexture(Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(kind.sprites[index].toString()));
     }

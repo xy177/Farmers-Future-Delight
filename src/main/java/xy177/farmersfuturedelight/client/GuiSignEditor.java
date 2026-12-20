@@ -47,8 +47,8 @@ public final class GuiSignEditor extends GuiScreen {
     public void initGui() {
         Keyboard.enableRepeatEvents(true);
         buttonList.clear();
-        buttonList.add(new GuiModernButton(0, width / 2 - 75, height - 26,
-                150, I18n.format("gui.done")));
+        buttonList.add(new GuiModernButton(0, width / 2 - 100, height / 4 + 144,
+                200, I18n.format("gui.done")));
         for (int index = 0; index < fields.length; index++) {
             int lineWidth = hanging ? 60 : 90;
             GuiTextField field = new GuiTextField(index, fontRenderer, 0, 0, lineWidth, 10);
@@ -108,28 +108,32 @@ public final class GuiSignEditor extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
         drawCenteredString(fontRenderer, I18n.format(hanging ? "hanging_sign.edit" : "gui.farmers_future_delight.sign.edit"),
-                width / 2, 12, 0xFFFFFF);
+                width / 2, 40, 0xFFFFFF);
         Block block = mc.world.getBlockState(sign.getPos()).getBlock();
-        String wood = block instanceof IBlockWoodSign ? ((IBlockWoodSign) block).getWoodName() : "oak";
-        mc.getTextureManager().bindTexture(new ResourceLocation(FarmerFutureDelight.MODID,
+        IBlockWoodSign woodSign = block instanceof IBlockWoodSign ? (IBlockWoodSign) block : null;
+        String wood = woodSign == null ? "oak" : woodSign.getWoodName();
+        String namespace = woodSign == null ? FarmerFutureDelight.MODID : woodSign.getWoodNamespace();
+        mc.getTextureManager().bindTexture(new ResourceLocation(namespace,
                 "textures/gui/" + (hanging ? "hanging_signs/" : "signs/") + wood + ".png"));
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.pushMatrix();
-        GlStateManager.translate(width / 2.0F, height / 2.0F, 0.0F);
+        float signY = hanging ? 125.0F : 90.0F;
+        GlStateManager.translate(width / 2.0F, signY + (hanging ? -13.0F : 27.0F), 0.0F);
         if (hanging) {
             GlStateManager.scale(4.5F, 4.5F, 1.0F);
-            drawModalRectWithCustomSizedTexture(-8, -16, 0, 0, 16, 16, 16, 16);
+            drawModalRectWithCustomSizedTexture(-8, -8, 0, 0, 16, 16, 16, 16);
         } else {
             GlStateManager.scale(3.9F, 3.9F, 1.0F);
             drawModalRectWithCustomSizedTexture(-12, -13, 0, 0, 24, block instanceof BlockWallSign ? 12 : 26, 24, 26);
         }
         GlStateManager.popMatrix();
         GlStateManager.pushMatrix();
-        GlStateManager.translate(width / 2.0F, height / 2.0F - (hanging ? 0.0F : 26.0F), 0.0F);
+        GlStateManager.translate(width / 2.0F, signY, 0.0F);
         if (!hanging) GlStateManager.scale(TEXT_SCALE, TEXT_SCALE, 1.0F);
+        int lineHeight = hanging ? 9 : 10;
         for (int index = 0; index < text.length; index++) {
             int left = -fontRenderer.getStringWidth(text[index]) / 2;
-            int top = hanging ? index * 9 - 40 : index * 10 - 20;
+            int top = (index - text.length / 2) * lineHeight;
             boolean glowing = FFDSignText.isGlowing(sign, back);
             int dyeColor = FFDSignText.getTextColor(sign, back);
             int color = glowing ? dyeColor : SignTextRendering.darkColor(dyeColor, false);
@@ -140,13 +144,13 @@ public final class GuiSignEditor extends GuiScreen {
             int cursorX = left + fontRenderer.getStringWidth(text[index].substring(0, cursor));
             if (updateCount / 6 % 2 == 0) {
                 if (cursor < text[index].length()) drawRect(cursorX, top,
-                        cursorX + 1, top + 10, 0xFF000000 | color);
+                        cursorX + 1, top + lineHeight, 0xFF000000 | color);
                 else fontRenderer.drawString("_", cursorX, top, color);
             }
             if (cursor != selection) {
                 int selectionX = left + fontRenderer.getStringWidth(text[index].substring(0, selection));
                 GuiModernTextSelection.draw(Math.min(cursorX, selectionX), top,
-                        Math.max(cursorX, selectionX), top + 10);
+                        Math.max(cursorX, selectionX), top + lineHeight);
             }
         }
         GlStateManager.popMatrix();

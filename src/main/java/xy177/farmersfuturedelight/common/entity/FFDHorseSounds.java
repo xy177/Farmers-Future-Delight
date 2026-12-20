@@ -1,23 +1,33 @@
 package xy177.farmersfuturedelight.common.entity;
 
+import java.util.UUID;
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.passive.AbstractHorse;
+import net.minecraft.entity.passive.EntityDonkey;
 import net.minecraft.entity.passive.EntityHorse;
+import net.minecraft.entity.passive.EntityMule;
 import net.minecraft.entity.passive.EntitySkeletonHorse;
 import net.minecraft.entity.passive.EntityZombieHorse;
 import net.minecraft.entity.passive.HorseArmorType;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.block.material.Material;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.item.ItemStack;
+import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public final class FFDHorseSounds {
+    private static final UUID NETHERITE_TOUGHNESS = UUID.fromString("323a75b2-b34d-43c7-8621-427a76d5b508");
+    private static final UUID NETHERITE_KNOCKBACK_RESISTANCE = UUID.fromString("ca626720-8a57-40e0-a0ee-b2ef1db1034b");
     private FFDHorseSounds() {
     }
 
-    public static boolean skipSpawnAmbientAnimation(AbstractHorse horse) {
-        Class clippedType = horse.getClass();
-        return horse.ticksExisted == 0 && (clippedType == EntityHorse.class
-                || clippedType == EntitySkeletonHorse.class || clippedType == EntityZombieHorse.class);
+    public static boolean skipLegacyAmbientAnimation(AbstractHorse horse) {
+        Class<?> type = horse.getClass();
+        return type == EntityHorse.class || type == EntityDonkey.class || type == EntityMule.class
+                || type == EntityZombieHorse.class || (horse.ticksExisted == 0 && type == EntitySkeletonHorse.class);
     }
 
     public static void armorChanged(EntityHorse horse, HorseArmorType previous) {
@@ -25,6 +35,25 @@ public final class FFDHorseSounds {
                 && previous != HorseArmorType.NONE && horse.getHorseArmorType() == HorseArmorType.NONE) {
             horse.playSound(FFDSounds.HORSE_ARMOR_UNEQUIP, 1.0F, 1.0F);
         }
+    }
+
+    public static void updateArmorAttributes(EntityHorse horse) {
+        if (horse.world.isRemote) return;
+        boolean netherite = horse.getHorseArmorType() == FFDItems.NETHERITE_HORSE_ARMOR
+                .getHorseArmorType(new ItemStack(FFDItems.NETHERITE_HORSE_ARMOR));
+        applyNetheriteArmorAttributes(horse, netherite);
+    }
+
+    public static void applyNetheriteArmorAttributes(AbstractHorse horse, boolean netherite) {
+        adjustArmorAttribute(horse.getEntityAttribute(SharedMonsterAttributes.ARMOR_TOUGHNESS),
+                NETHERITE_TOUGHNESS, 3.0D, netherite);
+        adjustArmorAttribute(horse.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE),
+                NETHERITE_KNOCKBACK_RESISTANCE, 0.1D, netherite);
+    }
+
+    public static void adjustArmorAttribute(IAttributeInstance attribute, UUID id, double amount, boolean equipped) {
+        attribute.removeModifier(id);
+        if (equipped) attribute.applyModifier(new AttributeModifier(id, "Horse armor modifier", amount, 0).setSaved(false));
     }
 
     public static SoundEvent angry(SoundEvent sound, AbstractHorse horse) {

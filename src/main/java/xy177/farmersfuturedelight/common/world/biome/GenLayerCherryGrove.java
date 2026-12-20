@@ -43,7 +43,7 @@ public final class GenLayerCherryGrove extends GenLayer {
         return result;
     }
 
-    private static boolean isTemperateHighland(Biome biome) {
+    public static boolean isTemperateHighland(Biome biome) {
         return biome != null && biome != FFDBiomes.CHERRY_GROVE
                 && biome.getDefaultTemperature() >= 0.2F && biome.getDefaultTemperature() <= 0.8F
                 && !BiomeDictionary.hasType(biome, BiomeDictionary.Type.SNOWY)

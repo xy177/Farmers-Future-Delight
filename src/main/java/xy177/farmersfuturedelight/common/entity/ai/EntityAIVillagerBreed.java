@@ -88,7 +88,7 @@ public final class EntityAIVillagerBreed extends EntityAIBase {
         }
     }
 
-    private void giveBirth() {
+    public void giveBirth() {
         BlockPos bed = FFDVillagerHomes.findVacantBed(villager, true);
         if (bed == null) {
             villager.world.setEntityState(villager, (byte)13);
@@ -141,12 +141,12 @@ public final class EntityAIVillagerBreed extends EntityAIBase {
         return points;
     }
 
-    private static int nutrition(Item item) {
+    public static int nutrition(Item item) {
         return item == Items.BREAD ? 4 : item == Items.CARROT || item == Items.POTATO
                 || item == Items.BEETROOT ? 1 : 0;
     }
 
-    private static void digestFood(EntityVillager villager) {
+    public static void digestFood(EntityVillager villager) {
         InventoryBasic inventory = villager.getVillagerInventory();
         int points = Math.max(0, villager.getEntityData().getInteger(FOOD_TAG));
         for (int slot = 0; slot < inventory.getSizeInventory() && points < 12; slot++) {

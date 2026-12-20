@@ -1,0 +1,78 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:black_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:blue_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:brown_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:cyan_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:gray_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:green_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:light_blue_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:light_gray_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:lime_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:magenta_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:orange_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:pink_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:purple_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:red_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:white_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:yellow_harness" }
+  ],
+  "type": "forge:ore_shapeless",
+  "group": "harness_dye",
+  "ingredients": [
+    {
+      "type": "forge:ore_dict",
+      "ore": "dyePink"
+    },
+    [
+      {
+        "item": "farmers_future_delight:white_harness"
+      },
+      {
+        "item": "farmers_future_delight:orange_harness"
+      },
+      {
+        "item": "farmers_future_delight:magenta_harness"
+      },
+      {
+        "item": "farmers_future_delight:light_blue_harness"
+      },
+      {
+        "item": "farmers_future_delight:yellow_harness"
+      },
+      {
+        "item": "farmers_future_delight:lime_harness"
+      },
+      {
+        "item": "farmers_future_delight:gray_harness"
+      },
+      {
+        "item": "farmers_future_delight:light_gray_harness"
+      },
+      {
+        "item": "farmers_future_delight:cyan_harness"
+      },
+      {
+        "item": "farmers_future_delight:purple_harness"
+      },
+      {
+        "item": "farmers_future_delight:blue_harness"
+      },
+      {
+        "item": "farmers_future_delight:brown_harness"
+      },
+      {
+        "item": "farmers_future_delight:green_harness"
+      },
+      {
+        "item": "farmers_future_delight:red_harness"
+      },
+      {
+        "item": "farmers_future_delight:black_harness"
+      }
+    ]
+  ],
+  "result": {
+    "item": "farmers_future_delight:pink_harness"
+  }
+}

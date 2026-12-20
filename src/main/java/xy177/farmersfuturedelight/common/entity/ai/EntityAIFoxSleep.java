@@ -46,7 +46,7 @@ public class EntityAIFoxSleep extends EntityAIBase {
         fox.setSleeping(false);
     }
 
-    private boolean nearbyThreat() {
+    public boolean nearbyThreat() {
         AxisAlignedBB bounds = fox.getEntityBoundingBox().grow(12.0D, 6.0D, 12.0D);
         for (EntityPlayer player : fox.world.getEntitiesWithinAABB(EntityPlayer.class, bounds)) {
             if (!fox.trusts(player) && !player.isCreative() && !player.isSpectator()) {

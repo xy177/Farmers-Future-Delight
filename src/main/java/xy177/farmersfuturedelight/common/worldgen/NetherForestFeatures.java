@@ -91,7 +91,7 @@ public final class NetherForestFeatures {
         }
     }
 
-    private static void convertExposedNetherrack(World world, Chunk chunk, Random random,
+    public static void convertExposedNetherrack(World world, Chunk chunk, Random random,
                                                   int chunkX, int chunkZ,
                                                   boolean warped, float[] columnStrengths) {
         IBlockState nylium = blocks().nylium(warped);
@@ -119,7 +119,7 @@ public final class NetherForestFeatures {
         }
     }
 
-    private static void generateOnEveryLayer(World world, Chunk chunk, Random random,
+    public static void generateOnEveryLayer(World world, Chunk chunk, Random random,
                                              int chunkX, int chunkZ,
                                              int count, float[] columnStrengths,
                                              PositionAction action) {
@@ -147,7 +147,7 @@ public final class NetherForestFeatures {
         } while (foundAny);
     }
 
-    private static int findOnGroundYPosition(World world, Chunk chunk, int x, int startY, int z,
+    public static int findOnGroundYPosition(World world, Chunk chunk, int x, int startY, int z,
                                              int requestedLayer) {
         IBlockState currentState = FFDHeightHooks.getBlockState(chunk, x, startY, z);
         int currentLayer = 0;
@@ -165,7 +165,7 @@ public final class NetherForestFeatures {
         return POSITION_NOT_FOUND;
     }
 
-    private static void generateCounted(World world, Random random, int chunkX, int chunkZ,
+    public static void generateCounted(World world, Random random, int chunkX, int chunkZ,
                                         int count, float[] columnStrengths,
                                         PositionAction action) {
         int topY = getNetherTopY(world);
@@ -179,13 +179,13 @@ public final class NetherForestFeatures {
         }
     }
 
-    private static boolean acceptColumn(Random random, float[] columnStrengths,
+    public static boolean acceptColumn(Random random, float[] columnStrengths,
                                         int localX, int localZ) {
         float strength = columnStrengths[(localZ << 4) | localX];
         return strength >= 1.0F || strength > 0.0F && random.nextFloat() < strength;
     }
 
-    private static void placeVegetationFeature(World world, Random random, BlockPos origin,
+    public static void placeVegetationFeature(World world, Random random, BlockPos origin,
                                                boolean warped, int spreadWidth,
                                                int spreadHeight, int updateFlags) {
         if (!isLoadedArea(world, origin, 1) || !isAnyNylium(world.getBlockState(origin.down()))
@@ -205,7 +205,7 @@ public final class NetherForestFeatures {
         }
     }
 
-    private static IBlockState selectVegetationState(Random random, boolean warped) {
+    public static IBlockState selectVegetationState(Random random, boolean warped) {
         if (!warped) {
             int roll = random.nextInt(99);
             if (roll < 87) {
@@ -230,7 +230,7 @@ public final class NetherForestFeatures {
         return blocks().fungus(false);
     }
 
-    private static void placeNetherSproutsFeature(World world, Random random, BlockPos origin,
+    public static void placeNetherSproutsFeature(World world, Random random, BlockPos origin,
                                                   int spreadWidth, int spreadHeight, int updateFlags) {
         IBlockState sprouts = blocks().sprouts();
         if (sprouts == null || !isLoadedArea(world, origin, 1)
@@ -250,7 +250,7 @@ public final class NetherForestFeatures {
         }
     }
 
-    private static void placeHugeFungus(World world, Random random,
+    public static void placeHugeFungus(World world, Random random,
                                         WorldGenHugeFungus hugeFungus,
                                         BlockPos origin,
                                         boolean warped) {
@@ -264,7 +264,7 @@ public final class NetherForestFeatures {
         }
     }
 
-    private static void placeWeepingVinesFeature(World world, Random random, BlockPos origin,
+    public static void placeWeepingVinesFeature(World world, Random random, BlockPos origin,
                                                  int updateFlags) {
         if (!isInsideWorld(world, origin) || !isLoadedArea(world, origin, 1)
                 || !world.isAirBlock(origin)
@@ -281,7 +281,7 @@ public final class NetherForestFeatures {
         placeRoofWeepingVines(world, random, origin, updateFlags);
     }
 
-    private static void placeRoofNetherWart(World world, Random random, BlockPos origin,
+    public static void placeRoofNetherWart(World world, Random random, BlockPos origin,
                                             int updateFlags) {
         for (int attempt = 0; attempt < FFDConfig.weepingVinesWartPatchAttempts; attempt++) {
             BlockPos candidate = origin.add(random.nextInt(6) - random.nextInt(6),
@@ -306,7 +306,7 @@ public final class NetherForestFeatures {
         }
     }
 
-    private static void placeRoofWeepingVines(World world, Random random, BlockPos origin,
+    public static void placeRoofWeepingVines(World world, Random random, BlockPos origin,
                                               int updateFlags) {
         for (int attempt = 0; attempt < FFDConfig.weepingVinesColumnAttempts; attempt++) {
             BlockPos candidate = origin.add(random.nextInt(8) - random.nextInt(8),
@@ -356,7 +356,7 @@ public final class NetherForestFeatures {
         }
     }
 
-    private static void placeTwistingVinesFeature(World world, Random random, BlockPos origin,
+    public static void placeTwistingVinesFeature(World world, Random random, BlockPos origin,
                                                    int spreadWidth, int spreadHeight,
                                                    int maxHeight, int updateFlags) {
         if (!isValidTwistingVinesStart(world, origin)) {
@@ -375,7 +375,7 @@ public final class NetherForestFeatures {
         }
     }
 
-    private static BlockPos findFirstAirBlockAboveGround(World world, BlockPos start) {
+    public static BlockPos findFirstAirBlockAboveGround(World world, BlockPos start) {
         if (!isLoadedArea(world, start, 1)) {
             return null;
         }
@@ -389,7 +389,7 @@ public final class NetherForestFeatures {
         return cursor.up();
     }
 
-    private static void placeTwistingVinesColumn(World world, Random random, BlockPos start,
+    public static void placeTwistingVinesColumn(World world, Random random, BlockPos start,
                                                  int totalHeight, int minAge, int maxAge,
                                                  int updateFlags) {
         IBlockState tip = blocks().vine(true, true);
@@ -417,7 +417,7 @@ public final class NetherForestFeatures {
         }
     }
 
-    private static int contiguousAirLength(World world, BlockPos start, EnumFacing direction,
+    public static int contiguousAirLength(World world, BlockPos start, EnumFacing direction,
                                            int maxLength, int updateFlags) {
         BlockPos cursor = start;
         int length = 0;
@@ -432,7 +432,7 @@ public final class NetherForestFeatures {
         return length;
     }
 
-    private static int randomVineHeight(Random random, int maxHeight) {
+    public static int randomVineHeight(Random random, int maxHeight) {
         int height = randomBetweenInclusive(random, 1, maxHeight);
         if (random.nextInt(6) == 0) {
             height *= 2;
@@ -443,11 +443,11 @@ public final class NetherForestFeatures {
         return height;
     }
 
-    private static int randomBetweenInclusive(Random random, int min, int max) {
+    public static int randomBetweenInclusive(Random random, int min, int max) {
         return min + random.nextInt(max - min + 1);
     }
 
-    private static boolean isValidTwistingVinesStart(World world, BlockPos pos) {
+    public static boolean isValidTwistingVinesStart(World world, BlockPos pos) {
         if (!isInsideWorld(world, pos) || !isLoadedArea(world, pos, 1) || !world.isAirBlock(pos)) {
             return false;
         }
@@ -456,33 +456,33 @@ public final class NetherForestFeatures {
                 || blocks().isWart(below, true);
     }
 
-    private static boolean isWeepingVinesSupport(IBlockState state) {
+    public static boolean isWeepingVinesSupport(IBlockState state) {
         return state.getBlock() == Blocks.NETHERRACK || blocks().isWart(state, false);
     }
 
-    private static boolean isNyliumConvertible(IBlockState state) {
+    public static boolean isNyliumConvertible(IBlockState state) {
         return state.getBlock() == Blocks.NETHERRACK
                 || state.getBlock() == Blocks.QUARTZ_ORE
                 || state.getBlock() == Blocks.MAGMA;
     }
 
-    private static boolean isAnyNylium(IBlockState state) {
+    public static boolean isAnyNylium(IBlockState state) {
         return blocks().isNylium(state);
     }
 
-    private static boolean isPlacementEmpty(IBlockState state) {
+    public static boolean isPlacementEmpty(IBlockState state) {
         Material material = state.getMaterial();
         return material == Material.AIR || material == Material.WATER || material == Material.LAVA;
     }
 
-    private static boolean isInsideWorld(World world, BlockPos pos) {
+    public static boolean isInsideWorld(World world, BlockPos pos) {
         if (world.provider.getDimension() == -1) {
             return pos.getY() > 0 && pos.getY() < getNetherTopY(world);
         }
         return !FFDHeightHooks.isOutsideBuildHeight(world, pos);
     }
 
-    private static boolean isLoadedArea(World world, BlockPos pos, int radius) {
+    public static boolean isLoadedArea(World world, BlockPos pos, int radius) {
         return world.isAreaLoaded(pos, radius);
     }
 
@@ -490,7 +490,7 @@ public final class NetherForestFeatures {
         return world.provider.getActualHeight();
     }
 
-    private static FFDNetherBlockProvider blocks() {
+    public static FFDNetherBlockProvider blocks() {
         return FFDNetherBlockProvider.get();
     }
 

@@ -10,8 +10,11 @@ import java.util.List;
 import java.util.Random;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.monster.EntityZombie;
+import net.minecraft.entity.passive.EntityChicken;
 import net.minecraft.entity.monster.EntityMagmaCube;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.projectile.EntityLargeFireball;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.JsonUtils;
 import net.minecraft.util.DamageSource;
@@ -37,6 +40,7 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.FrogVariants;
 import xy177.farmersfuturedelight.common.entity.EntityFrog;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 
@@ -44,7 +48,16 @@ import xy177.farmersfuturedelight.common.registry.FFDItems;
 public final class FFDEntityLootTables {
     private static final Field ATTACKING_PLAYER =
             ObfuscationReflectionHelper.findField(EntityLivingBase.class, "field_70717_bb");
+    private static final Field LOOT_DAMAGE_SOURCE =
+            ObfuscationReflectionHelper.findField(LootContext.class, "field_186503_f");
     public static final ResourceLocation DROWNED = table("drowned");
+    public static final ResourceLocation FROSTBITE = table("frostbite");
+    public static final ResourceLocation BOGGED = table("bogged");
+    public static final ResourceLocation PARCHED = table("parched");
+    public static final ResourceLocation CAMEL_HUSK = table("camel_husk");
+    public static final ResourceLocation BREEZE = table("breeze");
+    public static final ResourceLocation BOGGED_SHEARING =
+            new ResourceLocation(FarmerFutureDelight.MODID, "shearing/bogged");
     public static final ResourceLocation COD = table("cod");
     public static final ResourceLocation SALMON = table("salmon");
     public static final ResourceLocation PUFFERFISH = table("pufferfish");
@@ -78,12 +91,12 @@ public final class FFDEntityLootTables {
 
     private FFDEntityLootTables() { }
 
-    private static ResourceLocation table(String name) {
+    public static ResourceLocation table(String name) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "entities/" + name);
     }
 
     public static void register() {
-        for (ResourceLocation name : new ResourceLocation[]{DROWNED, COD, SALMON, PUFFERFISH,
+        for (ResourceLocation name : new ResourceLocation[]{DROWNED, FROSTBITE, BOGGED, PARCHED, CAMEL_HUSK, BOGGED_SHEARING, BREEZE, COD, SALMON, PUFFERFISH,
                 TROPICAL_FISH, DOLPHIN, PHANTOM, TURTLE, FROG, TADPOLE, WARDEN, FROGLIGHTS, GLOW_SQUID, PANDA, CAT, CAT_MORNING_GIFT,
                 PANDA_SNEEZE, SNIFFER_DIGGING, RAID_CAPTAIN, CREEPER_MUSIC_DISCS, table("pillager"), table("ravager"), table("camel"),
                 HOGLIN, ZOGLIN, STRIDER, PIGLIN, PIGLIN_BRUTE, PIGLIN_BARTERING}) {
@@ -132,6 +145,19 @@ public final class FFDEntityLootTables {
         } else if (PANDA.equals(event.getName())) {
             addPool(event, "bamboo", FFDItems.effectiveStack(FFDItems.BAMBOO),
                     new LootFunction[0], new LootCondition[0]);
+        } else if (LootTableList.ENTITIES_ZOMBIE.equals(event.getName())) {
+            addPool(event, FarmerFutureDelight.MODID + ":lava_chicken", new ItemStack(FFDItems.MUSIC_DISC_LAVA_CHICKEN),
+                    new LootFunction[0], new LootCondition[] {(random, context) ->
+                            context.getKillerPlayer() != null && context.getLootedEntity() instanceof EntityZombie
+                                    && ((EntityZombie) context.getLootedEntity()).isChild()
+                                    && context.getLootedEntity().getRidingEntity() instanceof EntityChicken});
+        } else if (LootTableList.ENTITIES_GHAST.equals(event.getName())) {
+            addPool(event, FarmerFutureDelight.MODID + ":tears", new ItemStack(FFDItems.MUSIC_DISC_TEARS),
+                    new LootFunction[0], new LootCondition[] {(random, context) -> {
+                        DamageSource source = getLootDamageSource(context);
+                        return context.getKillerPlayer() != null && source != null && source.isProjectile()
+                                && source.getImmediateSource() instanceof EntityLargeFireball;
+                    }});
         } else if (CAT.equals(event.getName())) {
             addPool(event, "string", new ItemStack(net.minecraft.init.Items.STRING),
                     counted(0, 2), new LootCondition[0]);
@@ -145,7 +171,7 @@ public final class FFDEntityLootTables {
         }
     }
 
-    private static LootFunction[] counted(float min, float max) {
+    public static LootFunction[] counted(float min, float max) {
         return new LootFunction[]{new SetCount(new LootCondition[0], new RandomValueRange(min, max)),
                 new LootingEnchantBonus(new LootCondition[0], new RandomValueRange(0, 1), 0)};
     }
@@ -163,14 +189,14 @@ public final class FFDEntityLootTables {
         return context.build();
     }
 
-    private static void addPool(LootTableLoadEvent event, String name, ItemStack stack,
+    public static void addPool(LootTableLoadEvent event, String name, ItemStack stack,
             LootFunction[] functions, LootCondition[] conditions) {
         if (stack.isEmpty() || event.getTable().getPool(name) != null) return;
         event.getTable().addPool(new LootPool(new LootEntryItem[]{entry(name, stack, 1, functions)}, conditions,
                 new RandomValueRange(1), new RandomValueRange(0), name));
     }
 
-    private static LootEntryItem entry(String name, ItemStack stack, int weight, LootFunction[] functions) {
+    public static LootEntryItem entry(String name, ItemStack stack, int weight, LootFunction[] functions) {
         List<LootFunction> all = new ArrayList<>();
         if (stack.getMetadata() != 0)
             all.add(new SetMetadata(new LootCondition[0], new RandomValueRange(stack.getMetadata())));
@@ -212,16 +238,16 @@ public final class FFDEntityLootTables {
     }
 
     private static final class FrogVariant implements LootCondition {
-        private final String variant;
+        private final ResourceLocation variant;
 
-        private FrogVariant(String variant) {
+        private FrogVariant(ResourceLocation variant) {
             this.variant = variant;
         }
 
         @Override
         public boolean testCondition(Random random, LootContext context) {
             net.minecraft.entity.Entity killer = context.getKiller();
-            return killer instanceof EntityFrog && ((EntityFrog) killer).getVariant().id.equals(variant);
+            return killer instanceof EntityFrog && variant.equals(FrogVariants.getId((EntityFrog) killer));
         }
 
         private static final class Serializer extends LootCondition.Serializer<FrogVariant> {
@@ -231,29 +257,32 @@ public final class FFDEntityLootTables {
 
             @Override
             public void serialize(JsonObject json, FrogVariant condition, JsonSerializationContext context) {
-                json.addProperty("variant", condition.variant);
+                json.addProperty("variant", condition.variant.toString());
             }
 
             @Override
             public FrogVariant deserialize(JsonObject json, JsonDeserializationContext context) {
-                return new FrogVariant(JsonUtils.getString(json, "variant"));
+                return new FrogVariant(new ResourceLocation(JsonUtils.getString(json, "variant")));
             }
         }
     }
 
+    public static DamageSource getLootDamageSource(LootContext context) {
+        try {
+            return (DamageSource) LOOT_DAMAGE_SOURCE.get(context);
+        } catch (IllegalAccessException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
     private static final class DamageType implements LootCondition {
-        private static final Field SOURCE = ObfuscationReflectionHelper.findField(LootContext.class, "field_186503_f");
         private final String type;
         private DamageType(String type) { this.type = type; }
 
         @Override
         public boolean testCondition(Random random, LootContext context) {
-            try {
-                DamageSource source = (DamageSource) SOURCE.get(context);
-                return source != null && type.equals(source.getDamageType());
-            } catch (IllegalAccessException exception) {
-                throw new IllegalStateException(exception);
-            }
+            DamageSource source = getLootDamageSource(context);
+            return source != null && type.equals(source.getDamageType());
         }
 
         private static final class Serializer extends LootCondition.Serializer<DamageType> {

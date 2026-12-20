@@ -63,7 +63,7 @@ public final class ParticleCryingObsidian extends Particle {
         motionZ *= 0.98D;
     }
 
-    private void spawnNextStage(int nextStage) {
+    public void spawnNextStage(int nextStage) {
         Minecraft.getMinecraft().effectRenderer.addEffect(
                 new ParticleCryingObsidian(world, posX, posY, posZ, nextStage));
     }

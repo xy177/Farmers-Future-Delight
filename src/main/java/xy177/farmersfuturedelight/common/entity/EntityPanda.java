@@ -210,7 +210,7 @@ public class EntityPanda extends EntityAnimal {
     private boolean gotBamboo;
     private boolean didBite;
 
-    private void updateEating() {
+    public void updateEating() {
         ItemStack held = getHeldItemMainhand();
         if (!isEating() && isSitting() && !isScared() && !held.isEmpty()
                 && rand.nextInt(80) == 1) {
@@ -238,7 +238,7 @@ public class EntityPanda extends EntityAnimal {
         }
     }
 
-    private void updateRoll() {
+    public void updateRoll() {
         rollTicks++;
         if (rollTicks > 32) {
             setPandaFlag(ROLLING, false);
@@ -269,7 +269,7 @@ public class EntityPanda extends EntityAnimal {
         }
     }
 
-    private void finishSneeze() {
+    public void finishSneeze() {
         if (!world.isRemote) {
             world.setEntityState(this, (byte) 20);
             playPandaSound(FFDSounds.PANDA_SNEEZE);
@@ -341,16 +341,16 @@ public class EntityPanda extends EntityAnimal {
         return isBambooStack(stack);
     }
 
-    private boolean isBambooStack(ItemStack stack) {
+    public boolean isBambooStack(ItemStack stack) {
         ItemStack bamboo = FFDItems.effectiveStack(FFDItems.BAMBOO);
         return !stack.isEmpty() && !bamboo.isEmpty() && ItemStack.areItemsEqual(stack, bamboo);
     }
 
-    private boolean isGroundFood(ItemStack stack) {
+    public boolean isGroundFood(ItemStack stack) {
         return isBambooStack(stack) || !stack.isEmpty() && stack.getItem() == Items.CAKE;
     }
 
-    private void spawnEatingParticles() {
+    public void spawnEatingParticles() {
         ItemStack held = getHeldItemMainhand();
         if (held.isEmpty()) return;
         for (int i = 0; i < 6; i++) {
@@ -410,13 +410,13 @@ public class EntityPanda extends EntityAnimal {
         return true;
     }
 
-    private void consume(EntityPlayer player, EnumHand hand, ItemStack stack) {
+    public void consume(EntityPlayer player, EnumHand hand, ItemStack stack) {
         if (!player.capabilities.isCreativeMode) {
             stack.shrink(1);
         }
     }
 
-    private void tryToSit() {
+    public void tryToSit() {
         if (!isInWater()) {
             setMoveForward(0.0F);
             getNavigator().clearPath();
@@ -561,20 +561,20 @@ public class EntityPanda extends EntityAnimal {
         playSound(FFDSounds.PANDA_STEP, 0.15F, 1.0F);
     }
 
-    private void playPandaSound(SoundEvent sound) {
+    public void playPandaSound(SoundEvent sound) {
         playSound(sound, 1.0F, 0.9F + rand.nextFloat() * 0.2F);
     }
 
-    private boolean hasPandaFlag(int flag) {
+    public boolean hasPandaFlag(int flag) {
         return (dataManager.get(FLAGS) & flag) != 0;
     }
 
-    private void setPandaFlag(int flag, boolean value) {
+    public void setPandaFlag(int flag, boolean value) {
         byte current = dataManager.get(FLAGS);
         dataManager.set(FLAGS, (byte) (value ? current | flag : current & ~flag));
     }
 
-    private void updateGeneAttributes() {
+    public void updateGeneAttributes() {
         if (getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH) == null) {
             return;
         }
@@ -582,19 +582,19 @@ public class EntityPanda extends EntityAnimal {
         getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(isLazy() ? 0.07D : 0.15D);
     }
 
-    private static byte normalizeGene(byte gene) {
+    public static byte normalizeGene(byte gene) {
         return gene >= 0 && gene < Gene.values().length ? gene : (byte) 0;
     }
 
-    private static Gene randomGene(EntityPanda panda) {
+    public static Gene randomGene(EntityPanda panda) {
         return panda.rand.nextBoolean() ? panda.getMainGene() : panda.getHiddenGene();
     }
 
-    private static float approach(float value, float target, float step) {
+    public static float approach(float value, float target, float step) {
         return value < target ? Math.min(target, value + step) : Math.max(target, value - step);
     }
 
-    private boolean hasBambooNearby() {
+    public boolean hasBambooNearby() {
         net.minecraft.block.Block bamboo = FFDItems.effectiveBlock(FFDBlocks.BAMBOO);
         if (bamboo == null) {
             return false;
@@ -626,11 +626,11 @@ public class EntityPanda extends EntityAnimal {
             this.recessive = recessive;
         }
 
-        private static Gene byId(int id) {
+        public static Gene byId(int id) {
             return id >= 0 && id < values().length ? values()[id] : NORMAL;
         }
 
-        private static Gene random(java.util.Random random) {
+        public static Gene random(java.util.Random random) {
             int roll = random.nextInt(16);
             if (roll == 0) return LAZY;
             if (roll == 1) return WORRIED;

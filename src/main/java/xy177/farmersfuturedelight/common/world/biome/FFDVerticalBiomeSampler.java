@@ -9,6 +9,7 @@ import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.common.world.terrain.FFDNoiseRouter;
 
 public final class FFDVerticalBiomeSampler {
+    private static final int CURRENT_CAVE_GENERATION = 2;
     private static final int MAX_CACHED_CHUNKS = 256;
     private static final double[] TEMPERATURE_THRESHOLDS = {
             -0.45D, -0.15D, 0.2D, 0.55D
@@ -46,6 +47,10 @@ public final class FFDVerticalBiomeSampler {
         router = worldgenData.router();
     }
 
+    public FFDVerticalBiomeData sampleChunkForGeneration(int chunkX, int chunkZ) {
+        return sampleChunk(chunkX, chunkZ).copy();
+    }
+
     public FFDVerticalBiomeData sampleChunk(int chunkX, int chunkZ) {
         long key = chunkKey(chunkX, chunkZ);
         synchronized (chunkCache) {
@@ -54,7 +59,7 @@ public final class FFDVerticalBiomeSampler {
                 return cached;
             }
         }
-        FFDVerticalBiomeData generated = generateChunk(chunkX, chunkZ);
+        FFDVerticalBiomeData generated = generateChunk(chunkX, chunkZ, CURRENT_CAVE_GENERATION);
         synchronized (chunkCache) {
             FFDVerticalBiomeData cached = chunkCache.get(key);
             if (cached != null) {
@@ -68,10 +73,35 @@ public final class FFDVerticalBiomeSampler {
     public FFDVerticalBiome sampleNoiseBiome(int quartX, int quartY, int quartZ) {
         return sampleAtBlock(quartX * FFDVerticalBiomeData.CELL_SIZE,
                 quartY * FFDVerticalBiomeData.CELL_SIZE,
-                quartZ * FFDVerticalBiomeData.CELL_SIZE);
+                quartZ * FFDVerticalBiomeData.CELL_SIZE, CURRENT_CAVE_GENERATION);
     }
 
-    private FFDVerticalBiomeData generateChunk(int chunkX, int chunkZ) {
+    FFDVerticalBiomeZoomer.Source sampleSearchColumn(int blockX, int blockZ) {
+        int baseX = (blockX - 2) >> 2;
+        int baseZ = (blockZ - 2) >> 2;
+        ColumnClimate[] columns = new ColumnClimate[4];
+        return (x, y, z) -> {
+            int blockY = y * FFDVerticalBiomeData.CELL_SIZE;
+            if (blockY < FFDModernWorldgenData.MIN_Y
+                    || blockY >= FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT) {
+                return FFDVerticalBiome.NONE;
+            }
+            int index = ((x - baseX) << 1) + z - baseZ;
+            ColumnClimate column = columns[index];
+            if (column == null) {
+                column = sampleColumnClimate(x * FFDVerticalBiomeData.CELL_SIZE, z * FFDVerticalBiomeData.CELL_SIZE);
+                columns[index] = column;
+            }
+            return sampleAtBlock(x * FFDVerticalBiomeData.CELL_SIZE, blockY,
+                    z * FFDVerticalBiomeData.CELL_SIZE, column, CURRENT_CAVE_GENERATION);
+        };
+    }
+
+    FFDVerticalBiomeData sampleLegacyChunk(int chunkX, int chunkZ) {
+        return generateChunk(chunkX, chunkZ, 0);
+    }
+
+    public FFDVerticalBiomeData generateChunk(int chunkX, int chunkZ, int caveGeneration) {
         int[] sampled = new int[FFDVerticalBiomeData.ENTRY_COUNT];
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
@@ -84,19 +114,19 @@ public final class FFDVerticalBiomeSampler {
                     int blockY = FFDModernWorldgenData.MIN_Y
                             + cellY * FFDVerticalBiomeData.CELL_SIZE;
                     sampled[FFDVerticalBiomeData.index(cellX, cellY, cellZ)] =
-                            sampleAtBlock(blockX, blockY, blockZ, climate).id();
+                            sampleAtBlock(blockX, blockY, blockZ, climate, caveGeneration).id();
                 }
             }
         }
-        return new FFDVerticalBiomeData(sampled);
+        return new FFDVerticalBiomeData(sampled, caveGeneration);
     }
 
-    private FFDVerticalBiome sampleAtBlock(int blockX, int blockY, int blockZ) {
-        return sampleAtBlock(blockX, blockY, blockZ, sampleColumnClimate(blockX, blockZ));
+    public FFDVerticalBiome sampleAtBlock(int blockX, int blockY, int blockZ, int caveGeneration) {
+        return sampleAtBlock(blockX, blockY, blockZ, sampleColumnClimate(blockX, blockZ), caveGeneration);
     }
 
-    private FFDVerticalBiome sampleAtBlock(int blockX, int blockY, int blockZ,
-                                           ColumnClimate climate) {
+    public FFDVerticalBiome sampleAtBlock(int blockX, int blockY, int blockZ,
+                                           ColumnClimate climate, int caveGeneration) {
         if (blockY < FFDModernWorldgenData.MIN_Y
                 || blockY >= FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT) {
             return FFDVerticalBiome.NONE;
@@ -108,7 +138,11 @@ public final class FFDVerticalBiomeSampler {
         int priority = Integer.MIN_VALUE;
         for (FFDVerticalBiome biome : FFDVerticalBiome.samplingEntries()) {
             VerticalBiomeDefinition definition = biome.definition();
-            if (definition.getCategory() == VerticalBiomeDefinition.Category.NETHER) continue;
+            if (definition.getCategory() == VerticalBiomeDefinition.Category.NETHER
+                    || biome.caveGeneration() > caveGeneration
+                    || !biome.isEnabledForNaturalGeneration()) {
+                continue;
+            }
             double fitness = definition.getSelectionRule().applyAsDouble(climate);
             if (!Double.isFinite(fitness) || fitness < 0.0D) {
                 continue;
@@ -125,7 +159,7 @@ public final class FFDVerticalBiomeSampler {
         return selected;
     }
 
-    private ColumnClimate sampleColumnClimate(int blockX, int blockZ) {
+    public ColumnClimate sampleColumnClimate(int blockX, int blockZ) {
         double temperature = quantize(router.temperature.sample(blockX, 0, blockZ));
         double humidity = quantize(router.vegetation.sample(blockX, 0, blockZ));
         double continentalness = quantize(router.continents.sample(blockX, 0, blockZ));
@@ -137,11 +171,11 @@ public final class FFDVerticalBiomeSampler {
                 sampleSurfaceBiome(temperature, humidity, continentalness, erosion, weirdness));
     }
 
-    private static long chunkKey(int chunkX, int chunkZ) {
+    public static long chunkKey(int chunkX, int chunkZ) {
         return chunkX & 0xFFFFFFFFL | (long) chunkZ << 32;
     }
 
-    private static FFDVerticalBiome sampleSurfaceBiome(double temperature, double humidity,
+    public static FFDVerticalBiome sampleSurfaceBiome(double temperature, double humidity,
                                                         double continentalness, double erosion,
                                                         double weirdness) {
         if (continentalness < COAST_START) {
@@ -172,7 +206,7 @@ public final class FFDVerticalBiomeSampler {
         }
     }
 
-    private static FFDVerticalBiome samplePeaks(int temperature, int humidity,
+    public static FFDVerticalBiome samplePeaks(int temperature, int humidity,
                                                  int continentalness, int erosion,
                                                  double weirdness) {
         if (erosion == 0) {
@@ -191,7 +225,7 @@ public final class FFDVerticalBiomeSampler {
         return FFDVerticalBiome.NONE;
     }
 
-    private static FFDVerticalBiome sampleHigh(int temperature, int humidity,
+    public static FFDVerticalBiome sampleHigh(int temperature, int humidity,
                                                 int continentalness, int erosion,
                                                 double weirdness) {
         if (erosion == 0) {
@@ -213,7 +247,7 @@ public final class FFDVerticalBiomeSampler {
         return FFDVerticalBiome.NONE;
     }
 
-    private static FFDVerticalBiome sampleMid(int temperature, int humidity,
+    public static FFDVerticalBiome sampleMid(int temperature, int humidity,
                                                int continentalness, int erosion,
                                                double weirdness) {
         if (erosion == 0 && continentalness >= Continentalness.NEAR.ordinal()) {
@@ -233,7 +267,7 @@ public final class FFDVerticalBiomeSampler {
         return FFDVerticalBiome.NONE;
     }
 
-    private static FFDVerticalBiome sampleLow(int temperature, int humidity,
+    public static FFDVerticalBiome sampleLow(int temperature, int humidity,
                                                int continentalness, int erosion,
                                                double weirdness) {
         return temperature == 0 && erosion <= 1
@@ -242,7 +276,7 @@ public final class FFDVerticalBiomeSampler {
                 : FFDVerticalBiome.NONE;
     }
 
-    private static FFDVerticalBiome pickPeak(int temperature, double weirdness) {
+    public static FFDVerticalBiome pickPeak(int temperature, double weirdness) {
         if (temperature <= 2) {
             return weirdness < 0.0D
                     ? FFDVerticalBiome.JAGGED_PEAKS : FFDVerticalBiome.FROZEN_PEAKS;
@@ -250,7 +284,7 @@ public final class FFDVerticalBiomeSampler {
         return temperature == 3 ? FFDVerticalBiome.STONY_PEAKS : FFDVerticalBiome.NONE;
     }
 
-    private static FFDVerticalBiome pickSlope(int temperature, int humidity,
+    public static FFDVerticalBiome pickSlope(int temperature, int humidity,
                                                double weirdness) {
         if (temperature >= 3) {
             return pickPlateau(temperature, humidity, weirdness);
@@ -259,7 +293,7 @@ public final class FFDVerticalBiomeSampler {
                 ? FFDVerticalBiome.SNOWY_SLOPES : FFDVerticalBiome.GROVE;
     }
 
-    private static FFDVerticalBiome pickPlateau(int temperature, int humidity,
+    public static FFDVerticalBiome pickPlateau(int temperature, int humidity,
                                                  double weirdness) {
         if (weirdness < 0.0D) {
             if (temperature == 1 && humidity <= 1
@@ -272,7 +306,7 @@ public final class FFDVerticalBiomeSampler {
         return FFDVerticalBiome.NONE;
     }
 
-    private static int index(double value, double[] thresholds) {
+    public static int index(double value, double[] thresholds) {
         for (int index = 0; index < thresholds.length; index++) {
             if (value < thresholds[index]) {
                 return index;
@@ -281,7 +315,7 @@ public final class FFDVerticalBiomeSampler {
         return thresholds.length;
     }
 
-    private static int continentalnessIndex(double continentalness) {
+    public static int continentalnessIndex(double continentalness) {
         if (continentalness < NEAR_INLAND_START) {
             return Continentalness.COAST.ordinal();
         }
@@ -294,7 +328,7 @@ public final class FFDVerticalBiomeSampler {
         return Continentalness.FAR.ordinal();
     }
 
-    private static Slice slice(double weirdness) {
+    public static Slice slice(double weirdness) {
         double absolute = Math.abs(weirdness);
         if (absolute < VALLEY_END) {
             return Slice.VALLEY;
@@ -311,11 +345,11 @@ public final class FFDVerticalBiomeSampler {
         return Slice.PEAKS;
     }
 
-    private static double square(double value) {
+    public static double square(double value) {
         return value * value;
     }
 
-    private double sampleDepth(int blockX, double blockY, int blockZ) {
+    public double sampleDepth(int blockX, double blockY, int blockZ) {
         int lowerY = (int) Math.floor(blockY);
         int upperY = Math.min(lowerY + 1,
                 FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT - 1);
@@ -327,7 +361,7 @@ public final class FFDVerticalBiomeSampler {
         return lower + (blockY - lowerY) * (upper - lower);
     }
 
-    private static double quantize(double value) {
+    public static double quantize(double value) {
         return (long) ((float) value * 10000.0F) / 10000.0D;
     }
 

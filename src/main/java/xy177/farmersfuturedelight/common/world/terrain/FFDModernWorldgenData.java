@@ -164,7 +164,7 @@ public final class FFDModernWorldgenData {
         return parsed;
     }
 
-    private FFDNormalNoise noise(String id) {
+    public FFDNormalNoise noise(String id) {
         String normalized = normalizeId(id);
         FFDNormalNoise cached = noises.get(normalized);
         if (cached != null) {
@@ -182,7 +182,7 @@ public final class FFDModernWorldgenData {
         return created;
     }
 
-    private FFDDensityFunction parse(JsonElement element) {
+    public FFDDensityFunction parse(JsonElement element) {
         if (element.isJsonPrimitive()) {
             if (element.getAsJsonPrimitive().isNumber()) {
                 return constant(element.getAsDouble());
@@ -259,14 +259,14 @@ public final class FFDModernWorldgenData {
         }
     }
 
-    private FFDDensityFunction noiseFunction(JsonObject json) {
+    public FFDDensityFunction noiseFunction(JsonObject json) {
         final FFDNormalNoise noise = noise(json.get("noise").getAsString());
         final double xzScale = json.get("xz_scale").getAsDouble();
         final double yScale = json.get("y_scale").getAsDouble();
         return (x, y, z) -> noise.sample(x * xzScale, y * yScale, z * xzScale);
     }
 
-    private FinalDensityComponents parseFinalDensityComponents(JsonElement finalDensityJson) {
+    public FinalDensityComponents parseFinalDensityComponents(JsonElement finalDensityJson) {
         JsonObject root = expectType(finalDensityJson, "min");
         JsonObject squeezed = expectType(root.get("argument1"), "squeeze");
         JsonObject mainInterpolated = expectType(squeezed.get("argument"), "interpolated");
@@ -296,7 +296,7 @@ public final class FFDModernWorldgenData {
                 parse(ridgeBInterpolated.get("argument")));
     }
 
-    private static JsonObject expectType(JsonElement element, String expectedType) {
+    public static JsonObject expectType(JsonElement element, String expectedType) {
         if (element == null || !element.isJsonObject()) {
             throw new IllegalArgumentException("Expected density function object: " + expectedType);
         }
@@ -308,7 +308,7 @@ public final class FFDModernWorldgenData {
         return object;
     }
 
-    private VeinDensityComponents parseVeinDensityComponents(JsonObject routerJson) {
+    public VeinDensityComponents parseVeinDensityComponents(JsonObject routerJson) {
         JsonObject toggleInterpolated = expectType(routerJson.get("vein_toggle"), "interpolated");
         JsonObject ridged = expectType(routerJson.get("vein_ridged"), "add");
         double ridgedOffset = ridged.get("argument1").getAsDouble();
@@ -325,7 +325,7 @@ public final class FFDModernWorldgenData {
                 ridgedOffset);
     }
 
-    private FFDDensityFunction shiftedNoise(JsonObject json) {
+    public FFDDensityFunction shiftedNoise(JsonObject json) {
         final FFDDensityFunction shiftX = parse(json.get("shift_x"));
         final FFDDensityFunction shiftY = parse(json.get("shift_y"));
         final FFDDensityFunction shiftZ = parse(json.get("shift_z"));
@@ -336,7 +336,7 @@ public final class FFDModernWorldgenData {
                 y * yScale + shiftY.sample(x, y, z), z * xzScale + shiftZ.sample(x, y, z));
     }
 
-    private FFDDensityFunction shift(String noiseId, boolean shiftA) {
+    public FFDDensityFunction shift(String noiseId, boolean shiftA) {
         final FFDNormalNoise noise = noise(noiseId);
         if (shiftA) {
             return (x, y, z) -> noise.sample(x * 0.25D, 0.0D, z * 0.25D) * 4.0D;
@@ -344,7 +344,7 @@ public final class FFDModernWorldgenData {
         return (x, y, z) -> noise.sample(z * 0.25D, x * 0.25D, 0.0D) * 4.0D;
     }
 
-    private FFDDensityFunction blendedNoise(JsonObject json) {
+    public FFDDensityFunction blendedNoise(JsonObject json) {
         final FFDBlendedNoise noise = new FFDBlendedNoise(positionalRandom.fromHashOf("minecraft:terrain"),
                 json.get("xz_scale").getAsDouble(), json.get("y_scale").getAsDouble(),
                 json.get("xz_factor").getAsDouble(), json.get("y_factor").getAsDouble(),
@@ -352,7 +352,7 @@ public final class FFDModernWorldgenData {
         return noise::sample;
     }
 
-    private FFDDensityFunction intervalSelect(JsonObject json) {
+    public FFDDensityFunction intervalSelect(JsonObject json) {
         final FFDDensityFunction input = parse(json.get("input"));
         JsonArray thresholdJson = json.getAsJsonArray("thresholds");
         final double[] thresholds = new double[thresholdJson.size()];
@@ -378,7 +378,7 @@ public final class FFDModernWorldgenData {
         };
     }
 
-    private FFDDensityFunction yGradient(JsonObject json) {
+    public FFDDensityFunction yGradient(JsonObject json) {
         final int fromY = json.get("from_y").getAsInt();
         final int toY = json.get("to_y").getAsInt();
         final double fromValue = json.get("from_value").getAsDouble();
@@ -386,7 +386,7 @@ public final class FFDModernWorldgenData {
         return (x, y, z) -> clampedMap(y, fromY, toY, fromValue, toValue);
     }
 
-    private FFDDensityFunction findTopSurface(JsonObject json) {
+    public FFDDensityFunction findTopSurface(JsonObject json) {
         final FFDDensityFunction density = parse(json.get("density"));
         final FFDDensityFunction upperBound = parse(json.get("upper_bound"));
         final int lowerBound = json.get("lower_bound").getAsInt();
@@ -418,12 +418,12 @@ public final class FFDModernWorldgenData {
         };
     }
 
-    private FFDDensityFunction parseSpline(JsonElement element) {
+    public FFDDensityFunction parseSpline(JsonElement element) {
         final Spline spline = parseSplineValue(element);
         return spline::sample;
     }
 
-    private Spline parseSplineValue(JsonElement element) {
+    public Spline parseSplineValue(JsonElement element) {
         if (element.isJsonPrimitive()) {
             final float value = element.getAsFloat();
             return (x, y, z) -> value;
@@ -443,7 +443,7 @@ public final class FFDModernWorldgenData {
         return (x, y, z) -> sampleSpline((float) coordinate.sample(x, y, z), locations, derivatives, values, x, y, z);
     }
 
-    private static float sampleSpline(float input, float[] locations, float[] derivatives, List<Spline> values,
+    public static float sampleSpline(float input, float[] locations, float[] derivatives, List<Spline> values,
                                       int x, int y, int z) {
         int start = -1;
         while (start + 1 < locations.length && input >= locations[start + 1]) {
@@ -468,28 +468,28 @@ public final class FFDModernWorldgenData {
                 * lerp(amount, firstCurve, secondCurve);
     }
 
-    private static float linearExtend(float input, float[] locations, float value, float[] derivatives, int index) {
+    public static float linearExtend(float input, float[] locations, float value, float[] derivatives, int index) {
         return value + derivatives[index] * (input - locations[index]);
     }
 
-    private static FFDDensityFunction constant(final double value) {
+    public static FFDDensityFunction constant(final double value) {
         return (x, y, z) -> value;
     }
 
-    private static FFDDensityFunction mapped(final FFDDensityFunction input, final MappedType type) {
+    public static FFDDensityFunction mapped(final FFDDensityFunction input, final MappedType type) {
         return (x, y, z) -> type.apply(input.sample(x, y, z));
     }
 
-    private static FFDDensityFunction binary(final FFDDensityFunction first, final FFDDensityFunction second,
+    public static FFDDensityFunction binary(final FFDDensityFunction first, final FFDDensityFunction second,
                                              final BinaryType type) {
         return (x, y, z) -> type.apply(first.sample(x, y, z), second.sample(x, y, z));
     }
 
-    private static FFDDensityFunction clamp(final FFDDensityFunction input, final double min, final double max) {
+    public static FFDDensityFunction clamp(final FFDDensityFunction input, final double min, final double max) {
         return (x, y, z) -> Math.max(min, Math.min(max, input.sample(x, y, z)));
     }
 
-    private static FFDDensityFunction rangeChoice(final FFDDensityFunction input, final double min, final double max,
+    public static FFDDensityFunction rangeChoice(final FFDDensityFunction input, final double min, final double max,
                                                   final FFDDensityFunction inRange,
                                                   final FFDDensityFunction outOfRange) {
         return (x, y, z) -> {
@@ -498,7 +498,7 @@ public final class FFDModernWorldgenData {
         };
     }
 
-    private static FFDDensityFunction cacheOnce(final FFDDensityFunction input) {
+    public static FFDDensityFunction cacheOnce(final FFDDensityFunction input) {
         final ThreadLocal<SampleCache> cache = ThreadLocal.withInitial(SampleCache::new);
         return (x, y, z) -> {
             SampleCache value = cache.get();
@@ -514,7 +514,7 @@ public final class FFDModernWorldgenData {
         };
     }
 
-    private static FFDDensityFunction cache2d(final FFDDensityFunction input) {
+    public static FFDDensityFunction cache2d(final FFDDensityFunction input) {
         final ThreadLocal<SampleCache> cache = ThreadLocal.withInitial(SampleCache::new);
         return (x, y, z) -> {
             SampleCache value = cache.get();
@@ -529,7 +529,7 @@ public final class FFDModernWorldgenData {
         };
     }
 
-    private static FFDDensityFunction flatCache(final FFDDensityFunction input) {
+    public static FFDDensityFunction flatCache(final FFDDensityFunction input) {
         final ThreadLocal<SampleCache> cache = ThreadLocal.withInitial(SampleCache::new);
         return (x, y, z) -> {
             int gridX = Math.floorDiv(x, CELL_WIDTH) * CELL_WIDTH;
@@ -546,7 +546,7 @@ public final class FFDModernWorldgenData {
         };
     }
 
-    private static FFDDensityFunction interpolated(final FFDDensityFunction input) {
+    public static FFDDensityFunction interpolated(final FFDDensityFunction input) {
         final ThreadLocal<InterpolationCache> cache = ThreadLocal.withInitial(InterpolationCache::new);
         return (x, y, z) -> {
             int cellX = Math.floorDiv(x, CELL_WIDTH) * CELL_WIDTH;
@@ -570,7 +570,7 @@ public final class FFDModernWorldgenData {
         };
     }
 
-    private JsonElement loadJson(String path) {
+    public JsonElement loadJson(String path) {
         String resource = RESOURCE_ROOT + path;
         try (InputStream stream = FFDModernWorldgenData.class.getResourceAsStream(resource)) {
             if (stream == null) {
@@ -582,11 +582,11 @@ public final class FFDModernWorldgenData {
         }
     }
 
-    private static String normalizeId(String id) {
+    public static String normalizeId(String id) {
         return id.indexOf(':') >= 0 ? id : "minecraft:" + id;
     }
 
-    private static String pathOf(String id) {
+    public static String pathOf(String id) {
         int separator = id.indexOf(':');
         return separator >= 0 ? id.substring(separator + 1) : id;
     }
@@ -719,7 +719,7 @@ public final class FFDModernWorldgenData {
         }
     }
 
-    private static double clampedMap(double value, double fromMin, double fromMax, double toMin, double toMax) {
+    public static double clampedMap(double value, double fromMin, double fromMax, double toMin, double toMax) {
         if (value <= fromMin) {
             return toMin;
         }
@@ -729,11 +729,11 @@ public final class FFDModernWorldgenData {
         return toMin + (value - fromMin) / (fromMax - fromMin) * (toMax - toMin);
     }
 
-    private static float lerp(float amount, float first, float second) {
+    public static float lerp(float amount, float first, float second) {
         return first + amount * (second - first);
     }
 
-    private static double lerp(double amount, double first, double second) {
+    public static double lerp(double amount, double first, double second) {
         return first + amount * (second - first);
     }
 

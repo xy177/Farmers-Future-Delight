@@ -1,0 +1,190 @@
+{
+  "pools": [
+    {
+      "name": "pool_0",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:lingering_potion",
+          "entryName": "entry_0",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"farmers_future_delight:wind_charged\"}"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:lingering_potion",
+          "entryName": "entry_1",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"farmers_future_delight:oozing\"}"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:lingering_potion",
+          "entryName": "entry_2",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"farmers_future_delight:weaving\"}"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:lingering_potion",
+          "entryName": "entry_3",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"farmers_future_delight:infested\"}"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:lingering_potion",
+          "entryName": "entry_4",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"minecraft:strength\"}"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:lingering_potion",
+          "entryName": "entry_5",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"minecraft:swiftness\"}"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:lingering_potion",
+          "entryName": "entry_6",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"farmers_future_delight:slow_falling\"}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pool_1",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:arrow",
+          "entryName": "entry_0",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:tipped_arrow",
+          "entryName": "entry_1",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"minecraft:poison\"}"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:tipped_arrow",
+          "entryName": "entry_2",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"minecraft:strong_slowness\"}"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:fire_charge",
+          "entryName": "entry_3",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_4",
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:wind_charge" },
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:wind_charge" }]
+        }
+      ]
+    }
+  ]
+}

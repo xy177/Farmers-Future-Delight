@@ -48,7 +48,9 @@ public final class FFDMenuTransformer implements IClassTransformer {
                 }
             }
             if (target.equals("net.minecraft.client.network.NetHandlerPlayClient")
-                    && (method.name.equals("handleRespawn") || method.name.equals("func_147280_a"))) {
+                    && (method.name.equals("handleCustomPayload") || method.name.equals("func_147240_a")
+                    || method.name.equals("handleRespawn") || method.name.equals("func_147280_a"))) {
+                boolean customPayload = method.desc.equals("(Lnet/minecraft/network/play/server/SPacketCustomPayload;)V");
                 for (AbstractInsnNode instruction : method.instructions.toArray()) {
                     if (!(instruction instanceof MethodInsnNode)) continue;
                     MethodInsnNode call = (MethodInsnNode) instruction;
@@ -56,8 +58,10 @@ public final class FFDMenuTransformer implements IClassTransformer {
                             && (call.name.equals("checkThreadAndEnqueue") || call.name.equals("func_180031_a"))) {
                         InsnList track = new InsnList();
                         track.add(new VarInsnNode(Opcodes.ALOAD, 1));
-                        track.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/client/FFDMenuTransitions",
-                                "changeDimension", "(Lnet/minecraft/network/play/server/SPacketRespawn;)V", false));
+                        track.add(new MethodInsnNode(Opcodes.INVOKESTATIC, customPayload
+                                ? "xy177/farmersfuturedelight/client/GuiModernMerchant"
+                                : "xy177/farmersfuturedelight/client/FFDMenuTransitions",
+                                customPayload ? "receiveVanillaOffers" : "changeDimension", method.desc, false));
                         method.instructions.insert(call, track); changed = true;
                     }
                 }

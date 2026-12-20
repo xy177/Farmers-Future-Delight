@@ -1,6 +1,10 @@
 package xy177.farmersfuturedelight.common.world.modern;
 
 import net.minecraft.block.material.Material;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockAir;
+import net.minecraft.block.BlockDynamicLiquid;
+import net.minecraft.block.BlockStaticLiquid;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.init.Blocks;
@@ -12,6 +16,7 @@ import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.api.IWaterloggableBlock;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.block.WaterloggedPlantFluid;
+import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
@@ -35,14 +40,21 @@ public final class ModernChunkLighting {
         }
     }
 
-    private static boolean checkColumnLight(Chunk chunk, int x, int z) {
+    public static boolean checkColumnLight(Chunk chunk, int x, int z) {
         World world = chunk.getWorld();
+        ModernLightAccess access = ModernLightAccess.currentFor(world);
         int minimumY = FFDHeightHooks.minY(world);
         int seaLevel = world.getSeaLevel();
         int topY = FFDHeightHooks.getTopFilledSegment(chunk) + 15;
         int localX = x & 15;
         int localZ = z & 15;
         boolean hasSkyLight = world.provider.hasSkyLight();
+        boolean simpleLightFastPath = access != null && access.canCheckColumnLight(chunk);
+        IBlockState air = Blocks.AIR.getDefaultState();
+        IBlockState standardAir = air.getBlock().getClass() == BlockAir.class
+                && air.getClass() == BlockStateContainer.StateImplementation.class
+                && air.getLightOpacity() == 0 && air.getLightValue() == 0 ? air : null;
+        ColumnLightClassifier classifier = simpleLightFastPath ? new ColumnLightClassifier(standardAir) : null;
         boolean waterloggingEnabled = FFDConfig.isWaterloggingEnabled();
         boolean foundOpaque = false;
         boolean foundFullOpaqueBelowSea = false;
@@ -55,21 +67,25 @@ public final class ModernChunkLighting {
             cursor.setY(y);
             if (sectionY != y >> 4) {
                 sectionY = y >> 4;
-                sectionIndex = FFDHeightHooks.storageIndex(y, world);
+                sectionIndex = access == null ? FFDHeightHooks.storageIndex(y, world) : access.columnSectionIndex(y);
             }
             ExtendedBlockStorage section = sectionIndex < 0 || sectionIndex >= storage.length
                     ? Chunk.NULL_BLOCK_STORAGE : storage[sectionIndex];
             IBlockState state = section == Chunk.NULL_BLOCK_STORAGE
-                    ? Blocks.AIR.getDefaultState() : section.get(localX, y & 15, localZ);
-            int opacity = state.getLightOpacity(world, cursor);
+                    ? air : section.get(localX, y & 15, localZ);
+            boolean standard = classifier != null && classifier.isStandard(state, world, cursor);
+            int opacity = standard ? state == air ? 0 : state.getLightOpacity() : state.getLightOpacity(world, cursor);
             if (opacity == 255 && y < seaLevel) {
                 foundFullOpaqueBelowSea = true;
             }
             if (!foundOpaque && opacity > 0) {
                 foundOpaque = true;
-            } else if (foundOpaque && (opacity == 0 || state.getMaterial() == Material.WATER
+            } else if (foundOpaque && (opacity == 0 || (standard ? state != air : state.getMaterial() == Material.WATER)
                     || hasStoredLight(chunk, section, cursor, localX, y & 15, localZ, hasSkyLight)
-                    || isWaterlogged(state, waterloggingEnabled)) && !world.checkLight(cursor)) {
+                    || isWaterlogged(state, waterloggingEnabled))
+                    && !(standard && (state == air || y < seaLevel)
+                        && access.nonEmittingLightMatches(chunk, section, cursor, opacity, hasSkyLight))
+                    && !world.checkLight(cursor)) {
                 return false;
             }
         }
@@ -77,19 +93,51 @@ public final class ModernChunkLighting {
             cursor.setY(y);
             if (sectionY != y >> 4) {
                 sectionY = y >> 4;
-                sectionIndex = FFDHeightHooks.storageIndex(y, world);
+                sectionIndex = access == null ? FFDHeightHooks.storageIndex(y, world) : access.columnSectionIndex(y);
             }
             ExtendedBlockStorage section = sectionIndex < 0 || sectionIndex >= storage.length
                     ? Chunk.NULL_BLOCK_STORAGE : storage[sectionIndex];
             IBlockState state = section == Chunk.NULL_BLOCK_STORAGE
-                    ? Blocks.AIR.getDefaultState() : section.get(localX, y & 15, localZ);
-            if ((state.getLightValue(world, cursor) > 0 || state.getMaterial() == Material.WATER
+                    ? air : section.get(localX, y & 15, localZ);
+            boolean standard = classifier != null && classifier.isStandard(state, world, cursor);
+            int emission = standard ? 0 : state.getLightValue(world, cursor);
+            if ((emission > 0 || (standard ? state != air : state.getMaterial() == Material.WATER)
                     || hasStoredLight(chunk, section, cursor, localX, y & 15, localZ, hasSkyLight)
-                    || isWaterlogged(state, waterloggingEnabled)) && !world.checkLight(cursor)) {
+                    || isWaterlogged(state, waterloggingEnabled))
+                    && !(standard && (state == air || y < seaLevel)
+                        && access.nonEmittingLightMatches(chunk, section, cursor,
+                                state == air ? 0 : state.getLightOpacity(), hasSkyLight))
+                    && !world.checkLight(cursor)) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static final class ColumnLightClassifier {
+        private final IBlockState standardAir;
+        private IBlockState previousState;
+        private boolean previousStandard;
+
+        private ColumnLightClassifier(IBlockState standardAir) {
+            this.standardAir = standardAir;
+        }
+
+        private boolean isStandard(IBlockState state, World world, BlockPos pos) {
+            if (state != previousState) {
+                previousStandard = state == standardAir || isStandardWater(state);
+                previousState = state;
+            }
+            return previousStandard && !FFDStoredFluidStates.has(world, pos);
+        }
+    }
+
+    private static boolean isStandardWater(IBlockState state) {
+        Block block = state.getBlock();
+        return (block == Blocks.WATER && block.getClass() == BlockStaticLiquid.class
+                || block == Blocks.FLOWING_WATER && block.getClass() == BlockDynamicLiquid.class)
+                && state.getClass() == BlockStateContainer.StateImplementation.class
+                && state.getProperties().size() == 1 && state.getLightValue() == 0;
     }
 
     public static void clearCache() {
@@ -111,7 +159,7 @@ public final class ModernChunkLighting {
         return result;
     }
 
-    private static boolean hasStoredLight(Chunk chunk, ExtendedBlockStorage section,
+    public static boolean hasStoredLight(Chunk chunk, ExtendedBlockStorage section,
             BlockPos cursor, int x, int y, int z, boolean hasSkyLight) {
         if (section == Chunk.NULL_BLOCK_STORAGE) {
             return hasSkyLight && chunk.canSeeSky(cursor);

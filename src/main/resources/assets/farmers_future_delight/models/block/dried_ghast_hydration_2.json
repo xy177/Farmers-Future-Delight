@@ -1,0 +1,13 @@
+{
+  "parent": "farmers_future_delight:block/dried_ghast",
+  "textures": {
+    "bottom": "farmers_future_delight:blocks/dried_ghast_hydration_2_bottom",
+    "east": "farmers_future_delight:blocks/dried_ghast_hydration_2_east",
+    "north": "farmers_future_delight:blocks/dried_ghast_hydration_2_north",
+    "particle": "farmers_future_delight:blocks/dried_ghast_hydration_2_north",
+    "south": "farmers_future_delight:blocks/dried_ghast_hydration_2_south",
+    "tentacles": "farmers_future_delight:blocks/dried_ghast_hydration_2_tentacles",
+    "top": "farmers_future_delight:blocks/dried_ghast_hydration_2_top",
+    "west": "farmers_future_delight:blocks/dried_ghast_hydration_2_west"
+  }
+}

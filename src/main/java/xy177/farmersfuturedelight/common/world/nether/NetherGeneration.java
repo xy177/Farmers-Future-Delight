@@ -61,7 +61,9 @@ public final class NetherGeneration {
     }
 
     public static boolean isModern(World world) {
-        return world != null && (world.isRemote ? CLIENT_WORLDS.contains(world) : SOURCES.containsKey(world));
+        return world != null && (world.isRemote
+                ? world.provider.getDimension() == -1 && CLIENT_WORLDS.contains(world)
+                : SOURCES.containsKey(world));
     }
 
     public static NetherBiomeSource source(World world) {

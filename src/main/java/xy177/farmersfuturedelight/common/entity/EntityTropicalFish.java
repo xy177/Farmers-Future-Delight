@@ -228,19 +228,19 @@ public class EntityTropicalFish extends EntitySchoolingFish {
         return Type.by(shape(variant), pattern(variant)).name().toLowerCase(Locale.ROOT);
     }
 
-    private static int variant(Type type, EnumDyeColor base, EnumDyeColor pattern) {
+    public static int variant(Type type, EnumDyeColor base, EnumDyeColor pattern) {
         return pack(type.shape, type.pattern, base.getMetadata(), pattern.getMetadata());
     }
 
-    private static EnumDyeColor color(int value) {
+    public static EnumDyeColor color(int value) {
         return EnumDyeColor.byMetadata(Math.max(0, Math.min(15, value)));
     }
 
-    private static ResourceLocation texture(String file) {
+    public static ResourceLocation texture(String file) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/entity/fish/" + file);
     }
 
-    private static ResourceLocation[] patternTextures(String prefix) {
+    public static ResourceLocation[] patternTextures(String prefix) {
         ResourceLocation[] textures = new ResourceLocation[6];
         for (int index = 0; index < textures.length; index++) {
             textures[index] = texture(prefix + (index + 1) + ".png");
@@ -280,7 +280,7 @@ public class EntityTropicalFish extends EntitySchoolingFish {
             this.pattern = pattern;
         }
 
-        private static Type by(int shape, int pattern) {
+        public static Type by(int shape, int pattern) {
             return VALUES[Math.max(0, Math.min(1, shape)) * 6
                     + Math.max(0, Math.min(5, pattern))];
         }

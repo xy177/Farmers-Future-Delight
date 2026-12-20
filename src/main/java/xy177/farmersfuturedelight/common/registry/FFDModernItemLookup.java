@@ -70,6 +70,7 @@ public final class FFDModernItemLookup {
         map("podzol", new ItemStack(Blocks.DIRT, 1, 2));
         map("red_sand", new ItemStack(Blocks.SAND, 1, 1));
         map("ocean_monument_map", new ItemStack(Items.FILLED_MAP));
+        map("buried_trial_chambers_map", new ItemStack(Items.FILLED_MAP));
         map("woodland_mansion_map", new ItemStack(Items.FILLED_MAP));
         map("taiga_village_map", new ItemStack(Items.FILLED_MAP));
         map("snowy_village_map", new ItemStack(Items.FILLED_MAP));
@@ -116,7 +117,7 @@ public final class FFDModernItemLookup {
     private FFDModernItemLookup() {
     }
 
-    private static void map(String name, ItemStack stack) {
+    public static void map(String name, ItemStack stack) {
         LEGACY.put(name, stack);
     }
 

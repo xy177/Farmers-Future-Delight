@@ -29,7 +29,11 @@ import xy177.farmersfuturedelight.core.FFDHeightHooks;
 final class FFDJigsawFeatures {
     private static final Set<String> FEATURES = new HashSet<>(Arrays.asList("acacia", "oak", "pine", "spruce",
             "flower_plain", "patch_berry_bush", "patch_cactus", "patch_taiga_grass", "pile_hay", "pile_ice",
-            "pile_melon", "pile_pumpkin", "pile_snow", "sculk_patch_ancient_city"));
+            "pile_melon", "pile_pumpkin", "pile_snow", "sculk_patch_ancient_city",
+            "acacia_checked", "bamboo_in_structure", "birch_bees_002", "birch_checked", "cherry_bees_005",
+            "cherry_checked", "fancy_oak_bees_002", "fancy_oak_checked", "jungle_tree", "mega_jungle_tree_checked",
+            "mega_pine_checked", "mega_spruce_checked", "oak_checked", "orange_poplar", "pale_oak_checked",
+            "pine_checked", "red_poplar", "spruce_checked", "spruce_on_snow", "super_birch_bees_0002", "yellow_poplar"));
     private static final FFDFlowerNoise FLOWER_NOISE = new FFDFlowerNoise(2345L);
     private static final String[] LOW_FLOWERS = {"orange_tulip", "red_tulip", "pink_tulip", "white_tulip"};
     private static final String[] HIGH_FLOWERS = {"poppy", "houstonia", "oxeye_daisy", "cornflower"};
@@ -58,6 +62,44 @@ final class FFDJigsawFeatures {
         if (name.startsWith("pile_")) return pile(world, origin, random, name);
         if (name.equals("oak") || name.equals("acacia") || name.equals("spruce") || name.equals("pine")) {
             return tree(world, origin, random, name);
+        }
+        switch (name) {
+            case "acacia_checked": return tree(world, origin, random, "acacia");
+            case "oak_checked": return tree(world, origin, random, "oak");
+            case "pine_checked": return tree(world, origin, random, "pine");
+            case "spruce_checked":
+            case "spruce_on_snow": return tree(world, origin, random, "spruce");
+            case "bamboo_in_structure": return WorldGenModernBamboo.generateForStructure(world, origin, random);
+            case "birch_checked":
+            case "birch_bees_002":
+            case "super_birch_bees_0002":
+                return BeeNestTreeGeneration.generate(new net.minecraft.world.gen.feature.WorldGenBirchTree(false,
+                        name.startsWith("super_")), world, random, origin, name.equals("birch_checked") ? 0.0F
+                        : name.startsWith("super_") ? 0.002F : 0.02F);
+            case "fancy_oak_checked":
+            case "fancy_oak_bees_002":
+                return BeeNestTreeGeneration.generate(new net.minecraft.world.gen.feature.WorldGenBigTree(false),
+                        world, random, origin, name.equals("fancy_oak_checked") ? 0.0F : 0.02F);
+            case "cherry_checked":
+            case "cherry_bees_005": return BeeNestTreeGeneration.generate(WorldGenCherryTree.INSTANCE,
+                    world, random, origin, name.equals("cherry_checked") ? 0.0F : 0.05F);
+            case "pale_oak_checked": return WorldGenPaleOak.generate(world, origin, random, false);
+            case "red_poplar": return WorldGenPoplar.generateForStructure(world, random, origin, 0);
+            case "orange_poplar": return WorldGenPoplar.generateForStructure(world, random, origin, 1);
+            case "yellow_poplar": return WorldGenPoplar.generateForStructure(world, random, origin, 2);
+            case "jungle_tree":
+                return new net.minecraft.world.gen.feature.WorldGenTrees(false, 4 + random.nextInt(7),
+                        Blocks.LOG.getStateFromMeta(3), Blocks.LEAVES.getStateFromMeta(3), false)
+                        .generate(world, random, origin);
+            case "mega_jungle_tree_checked":
+                return new net.minecraft.world.gen.feature.WorldGenMegaJungle(false, 10, 20,
+                        Blocks.LOG.getStateFromMeta(3), Blocks.LEAVES.getStateFromMeta(3))
+                        .generate(world, random, origin);
+            case "mega_pine_checked":
+            case "mega_spruce_checked":
+                return new net.minecraft.world.gen.feature.WorldGenMegaPineTree(false,
+                        name.equals("mega_spruce_checked")).generate(world, random, origin);
+            default: break;
         }
         int count = "flower_plain".equals(name) ? 64 : "patch_berry_bush".equals(name) ? 96
                 : "patch_cactus".equals(name) ? 10 : 32;
@@ -95,7 +137,7 @@ final class FFDJigsawFeatures {
         return placed;
     }
 
-    private static boolean ancientCitySculkPatch(World world, BlockPos origin, Random random) {
+    public static boolean ancientCitySculkPatch(World world, BlockPos origin, Random random) {
         if (!SculkSpread.generatePatch(world, origin, random)) return false;
         if (random.nextFloat() < 0.5F && hasSturdyTop(world, origin.down())) {
             world.setBlockState(origin, FFDBlocks.SCULK_CATALYST.getDefaultState(), 2);
@@ -111,28 +153,28 @@ final class FFDJigsawFeatures {
         return true;
     }
 
-    private static boolean hasSturdyTop(World world, BlockPos position) {
+    public static boolean hasSturdyTop(World world, BlockPos position) {
         IBlockState state = world.getBlockState(position);
         return state.isSideSolid(world, position, EnumFacing.UP);
     }
 
-    private static int offset(Random random, int spread) {
+    public static int offset(Random random, int spread) {
         return random.nextInt(spread + 1) + random.nextInt(spread + 1) - spread;
     }
 
-    private static IBlockState property(IBlockState state, String name, String value) {
+    public static IBlockState property(IBlockState state, String name, String value) {
         if (state == null) return null;
         IProperty<?> property = state.getBlock().getBlockState().getProperty(name);
         if (property == null) return state;
         return assign(state, property, value);
     }
 
-    private static <Value extends Comparable<Value>> IBlockState assign(IBlockState state, IProperty<Value> property, String value) {
+    public static <Value extends Comparable<Value>> IBlockState assign(IBlockState state, IProperty<Value> property, String value) {
         com.google.common.base.Optional<Value> parsed = property.parseValue(value);
         return parsed.isPresent() ? state.withProperty(property, parsed.get()) : state;
     }
 
-    private static IBlockState flower(BlockPos position, Random random) {
+    public static IBlockState flower(BlockPos position, Random random) {
         String name;
         if (FLOWER_NOISE.sample(position.getX() * 0.005F, position.getY() * 0.005F,
                 position.getZ() * 0.005F) < -0.8F) name = LOW_FLOWERS[random.nextInt(LOW_FLOWERS.length)];
@@ -142,7 +184,7 @@ final class FFDJigsawFeatures {
         return property(Blocks.RED_FLOWER.getDefaultState(), "type", name);
     }
 
-    private static boolean pile(World world, BlockPos origin, Random random, String name) {
+    public static boolean pile(World world, BlockPos origin, Random random, String name) {
         if (origin.getY() < FFDHeightHooks.minY(world) + 5) return false;
         int radiusX = 2 + random.nextInt(2);
         int radiusZ = 2 + random.nextInt(2);
@@ -179,7 +221,7 @@ final class FFDJigsawFeatures {
         return true;
     }
 
-    private static boolean tree(World world, BlockPos origin, Random random, String type) {
+    public static boolean tree(World world, BlockPos origin, Random random, String type) {
         boolean acacia = "acacia".equals(type);
         boolean spruce = "spruce".equals(type);
         boolean pine = "pine".equals(type);
@@ -273,19 +315,19 @@ final class FFDJigsawFeatures {
         return true;
     }
 
-    private static void acaciaLeaves(World world, BlockPos origin, int extra, IBlockState state, Random random) {
+    public static void acaciaLeaves(World world, BlockPos origin, int extra, IBlockState state, Random random) {
         leavesRow(world, origin, 2 + extra, -1, state, random, 2);
         leavesRow(world, origin, 1, 0, state, random, 2);
         leavesRow(world, origin, 1 + extra, 0, state, random, 2);
     }
 
-    private static boolean putLog(World world, BlockPos position, IBlockState state) {
+    public static boolean putLog(World world, BlockPos position, IBlockState state) {
         if (!replaceable(world, position)) return false;
         world.setBlockState(position, state, 2);
         return true;
     }
 
-    private static void leavesRow(World world, BlockPos origin, int radius, int vertical, IBlockState state, Random random, int shape) {
+    public static void leavesRow(World world, BlockPos origin, int radius, int vertical, IBlockState state, Random random, int shape) {
         for (int deltaX = -radius; deltaX <= radius; deltaX++) {
             for (int deltaZ = -radius; deltaZ <= radius; deltaZ++) {
                 int absoluteX = Math.abs(deltaX);
@@ -306,7 +348,7 @@ final class FFDJigsawFeatures {
         }
     }
 
-    private static boolean replaceable(World world, BlockPos position) {
+    public static boolean replaceable(World world, BlockPos position) {
         IBlockState state = world.getBlockState(position);
         Block block = state.getBlock();
         Material material = state.getMaterial();
@@ -316,7 +358,7 @@ final class FFDJigsawFeatures {
                 || block == FFDBlocks.CORNFLOWER;
     }
 
-    private static boolean withinHeight(World world, BlockPos position) {
+    public static boolean withinHeight(World world, BlockPos position) {
         return position.getY() >= FFDHeightHooks.minY(world) && position.getY() < FFDHeightHooks.maxYExclusive(world);
     }
 }

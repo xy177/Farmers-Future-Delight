@@ -74,7 +74,7 @@ final class FFDNbtPath {
         return new FFDNbtPath(tokens);
     }
 
-    private static ParsedString parseQuoted(String path, int start) {
+    public static ParsedString parseQuoted(String path, int start) {
         char quote = path.charAt(start);
         StringBuilder value = new StringBuilder();
         int cursor = start + 1;
@@ -94,7 +94,7 @@ final class FFDNbtPath {
         throw new IllegalArgumentException(path);
     }
 
-    private static ParsedToken parseBracket(String path, int start) {
+    public static ParsedToken parseBracket(String path, int start) {
         int depth = 0;
         char quote = 0;
         boolean escaped = false;
@@ -137,7 +137,7 @@ final class FFDNbtPath {
         throw new IllegalArgumentException(path);
     }
 
-    private static boolean isAllowedInUnquotedName(char character) {
+    public static boolean isAllowedInUnquotedName(char character) {
         return character != ' ' && character != '"' && character != '\''
                 && character != '[' && character != ']' && character != '.'
                 && character != '{' && character != '}';
@@ -317,7 +317,7 @@ final class FFDNbtPath {
         return removed;
     }
 
-    private List<NBTBase> parents(NBTTagCompound root) {
+    public List<NBTBase> parents(NBTTagCompound root) {
         if (tokens.size() == 1) {
             return Collections.singletonList(root);
         }
@@ -328,7 +328,7 @@ final class FFDNbtPath {
         return current;
     }
 
-    private List<NBTBase> getOrCreateParents(NBTTagCompound root) {
+    public List<NBTBase> getOrCreateParents(NBTTagCompound root) {
         List<NBTBase> current = Collections.<NBTBase>singletonList(root);
         for (int index = 0; index < tokens.size() - 1; index++) {
             current = getOrCreate(current, tokens.get(index), preferredParent(tokens.get(index + 1)));
@@ -339,16 +339,16 @@ final class FFDNbtPath {
         return current;
     }
 
-    private List<NBTBase> getOrCreate(NBTTagCompound root, NBTBase value) {
+    public List<NBTBase> getOrCreate(NBTTagCompound root, NBTBase value) {
         List<NBTBase> parents = getOrCreateParents(root);
         return getOrCreate(parents, tokens.get(tokens.size() - 1), value);
     }
 
-    private static NBTBase preferredParent(Token token) {
+    public static NBTBase preferredParent(Token token) {
         return token.kind == Token.KEY ? new NBTTagCompound() : new NBTTagList();
     }
 
-    private static List<NBTBase> getOrCreate(List<NBTBase> sources, Token token,
+    public static List<NBTBase> getOrCreate(List<NBTBase> sources, Token token,
                                               NBTBase child) {
         List<NBTBase> selected = new ArrayList<>();
         for (NBTBase source : sources) {
@@ -400,7 +400,7 @@ final class FFDNbtPath {
         return selected;
     }
 
-    private static List<NBTBase> select(List<NBTBase> sources, Token token) {
+    public static List<NBTBase> select(List<NBTBase> sources, Token token) {
         List<NBTBase> selected = new ArrayList<>();
         for (NBTBase source : sources) {
             if (token.kind == Token.ROOT_FILTER && matchesCompound(token.filter, source)) {
@@ -434,11 +434,11 @@ final class FFDNbtPath {
         return selected;
     }
 
-    private static int resolveIndex(int requestedIndex, int size) {
+    public static int resolveIndex(int requestedIndex, int size) {
         return requestedIndex < 0 ? size + requestedIndex : requestedIndex;
     }
 
-    private static ParsedFilter parseFilter(String path, int start) {
+    public static ParsedFilter parseFilter(String path, int start) {
         int depth = 0;
         char quote = 0;
         boolean escaped = false;
@@ -484,7 +484,7 @@ final class FFDNbtPath {
         }
     }
 
-    private static NBTTagCompound parseCompound(String text) {
+    public static NBTTagCompound parseCompound(String text) {
         try {
             NBTBase value = JsonToNBT.getTagFromJson(text);
             if (value instanceof NBTTagCompound) {
@@ -511,7 +511,7 @@ final class FFDNbtPath {
         return true;
     }
 
-    private static boolean matchesTag(NBTBase expected, NBTBase actual) {
+    public static boolean matchesTag(NBTBase expected, NBTBase actual) {
         if (expected instanceof NBTTagCompound) {
             return matchesCompound((NBTTagCompound) expected, actual);
         }
@@ -559,23 +559,23 @@ final class FFDNbtPath {
             this.filter = filter;
         }
 
-        private static Token key(String key, NBTTagCompound filter) {
+        public static Token key(String key, NBTTagCompound filter) {
             return new Token(KEY, key, -1, filter);
         }
 
-        private static Token index(int index) {
+        public static Token index(int index) {
             return new Token(INDEX, null, index, null);
         }
 
-        private static Token wildcard() {
+        public static Token wildcard() {
             return new Token(WILDCARD, null, -1, null);
         }
 
-        private static Token filter(NBTTagCompound filter) {
+        public static Token filter(NBTTagCompound filter) {
             return new Token(FILTER, null, -1, filter);
         }
 
-        private static Token rootFilter(NBTTagCompound filter) {
+        public static Token rootFilter(NBTTagCompound filter) {
             return new Token(ROOT_FILTER, null, -1, filter);
         }
     }

@@ -7,13 +7,19 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.monster.EntityZombieVillager;
 import net.minecraft.util.math.MathHelper;
+import xy177.farmersfuturedelight.client.FFDMoBendsCompat;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import xy177.farmersfuturedelight.client.model.ClippedModelBox;
 
 @SideOnly(Side.CLIENT)
 public class ModelModernZombieVillager extends ModelBiped {
     protected final boolean baby;
     private final Map<ModelRenderer, float[]> pivots = new LinkedHashMap<>();
+    private final ModelRenderer hat;
+    private final ModelRenderer rim;
+    private final ModelRenderer robe;
+    private final ModelRenderer robeTop;
 
     public ModelModernZombieVillager(boolean baby) {
         super(0.0F, 0.0F, 64, 64);
@@ -23,11 +29,11 @@ public class ModelModernZombieVillager extends ModelBiped {
         if (baby) {
             bipedHead.addBox(-4.0F, -8.0F, -3.5F, 8, 8, 7);
             bipedHead.setRotationPoint(0.0F, 16.0F, 0.0F);
-            ModelRenderer hat = new ModelRenderer(this, 0, 31);
+            hat = new ModelRenderer(this, 0, 31);
             hat.addBox(-4.0F, -4.0F, -3.5F, 8, 8, 7, 0.3F);
             hat.setRotationPoint(0.0F, -4.0F, 0.0F);
             bipedHead.addChild(hat);
-            ModelRenderer rim = new ModelRenderer(this, 0, 46);
+            rim = new ModelRenderer(this, 0, 46);
             rim.addBox(-7.0F, -0.5F, -6.0F, 14, 1, 12);
             rim.setRotationPoint(0.0F, -4.5F, 0.0F);
             bipedHead.addChild(rim);
@@ -37,7 +43,9 @@ public class ModelModernZombieVillager extends ModelBiped {
             bipedHead.addChild(nose);
             bipedBody = new ModelRenderer(this, 0, 15);
             bipedBody.addBox(-2.0F, -2.75F, -1.5F, 4, 5, 3);
-            bipedBody.setTextureOffset(16, 22).addBox(-2.0F, -2.75F, -1.5F, 4, 6, 3, 0.1F);
+            robe = new ModelRenderer(this, 16, 22);
+            robe.addBox(-2.0F, -2.75F, -1.5F, 4, 6, 3, 0.1F);
+            robeTop = clippedRobe(2.25F);
             bipedBody.setRotationPoint(0.0F, 18.75F, 0.0F);
             bipedRightArm = new ModelRenderer(this, 24, 15);
             bipedRightArm.addBox(-1.0F, -0.5F, -1.0F, 2, 5, 2);
@@ -54,16 +62,18 @@ public class ModelModernZombieVillager extends ModelBiped {
         } else {
             bipedHead.addBox(-4.0F, -10.0F, -4.0F, 8, 10, 8);
             bipedHead.setTextureOffset(24, 0).addBox(-1.0F, -3.0F, -6.0F, 2, 4, 2);
-            ModelRenderer hat = new ModelRenderer(this, 32, 0);
+            hat = new ModelRenderer(this, 32, 0);
             hat.addBox(-4.0F, -10.0F, -4.0F, 8, 10, 8, 0.5F);
             bipedHead.addChild(hat);
-            ModelRenderer rim = new ModelRenderer(this, 30, 47);
+            rim = new ModelRenderer(this, 30, 47);
             rim.addBox(-8.0F, -8.0F, -6.0F, 16, 16, 1);
             rim.rotateAngleX = -(float) Math.PI / 2.0F;
             hat.addChild(rim);
             bipedBody = new ModelRenderer(this, 16, 20);
             bipedBody.addBox(-4.0F, 0.0F, -3.0F, 8, 12, 6);
-            bipedBody.setTextureOffset(0, 38).addBox(-4.0F, 0.0F, -3.0F, 8, 20, 6, 0.05F);
+            robe = new ModelRenderer(this, 0, 38);
+            robe.addBox(-4.0F, 0.0F, -3.0F, 8, 20, 6, 0.05F);
+            robeTop = clippedRobe(12.0F);
             bipedRightArm = new ModelRenderer(this, 44, 22);
             bipedRightArm.addBox(-3.0F, -2.0F, -2.0F, 4, 12, 4);
             bipedRightArm.setRotationPoint(-5.0F, 2.0F, 0.0F);
@@ -79,7 +89,24 @@ public class ModelModernZombieVillager extends ModelBiped {
             bipedLeftLeg.addBox(-2.0F, 0.0F, -2.0F, 4, 12, 4);
             bipedLeftLeg.setRotationPoint(2.0F, 12.0F, 0.0F);
         }
+        bipedBody.addChild(robe);
+        bipedBody.addChild(robeTop);
+        setArmorCoverage(false, false);
+        FFDMoBendsCompat.prepareMobModel(this, baby);
         rememberPivots();
+    }
+
+    public ModelRenderer clippedRobe(float waist) {
+        ModelRenderer part = new ModelRenderer(this);
+        part.cubeList.add(new ClippedModelBox(part, robe.cubeList.get(0), waist, false, false));
+        return part;
+    }
+
+    void setArmorCoverage(boolean helmet, boolean leggings) {
+        hat.showModel = !helmet;
+        rim.showModel = !helmet;
+        robe.showModel = !leggings;
+        robeTop.showModel = leggings;
     }
 
     protected final void rememberPivots() {
@@ -90,7 +117,7 @@ public class ModelModernZombieVillager extends ModelBiped {
         }
     }
 
-    private void resetPivots() {
+    public void resetPivots() {
         for (Map.Entry<ModelRenderer, float[]> entry : pivots.entrySet()) {
             float[] position = entry.getValue();
             entry.getKey().setRotationPoint(position[0], position[1], position[2]);
@@ -157,5 +184,6 @@ public class ModelModernZombieVillager extends ModelBiped {
             bipedLeftArm.rotateAngleX += 0.4F;
         }
         copyModelAngles(bipedHead, bipedHeadwear);
+        FFDMoBendsCompat.applyMobBendsPose(this, entity);
     }
 }

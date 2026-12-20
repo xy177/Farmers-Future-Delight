@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.common.world.modern;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
+import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
 import xy177.farmersfuturedelight.common.world.terrain.FFDDensityFunction;
@@ -18,6 +19,7 @@ public final class ModernNoiseContext {
     private final FFDModernStoneProvider stones;
     final ModernGenerationCache cache;
     private ModernTerrainPipeline pipeline;
+    private ModernTerrainPipeline previewPipeline;
     private final FFDDensityFunction[] fields;
     private final FFDXoroshiroRandom.PositionalFactory deepslateRandom;
     private final IBlockState deepslate;
@@ -73,9 +75,23 @@ public final class ModernNoiseContext {
     }
 
     void finish(ModernProtoChunk prepared, ModernGenerationInput input, boolean skylight,
-                FFDChunkLoadProgress progress, int progressIndex) {
+                FFDChunkLoadProgress progress, int progressIndex, boolean pauseForStructureDecoration) {
         if (pipeline == null) pipeline = new ModernTerrainPipeline(seed, this, stones);
-        pipeline.finish(prepared, input, skylight, progress, progressIndex);
+        pipeline.finish(prepared, input, skylight, progress, progressIndex, pauseForStructureDecoration, false);
+    }
+
+    void finishStructureDecoration(ModernProtoChunk prepared, net.minecraft.world.chunk.Chunk target,
+                                   boolean skylight, FFDChunkLoadProgress progress) {
+        if (pipeline == null) pipeline = new ModernTerrainPipeline(seed, this, stones);
+        ModernGenerationInput input = prepared.decorationTerrain.input;
+        int progressIndex = progress == null ? -1 : progress.index(input.chunkX, input.chunkZ);
+        pipeline.finishStructureDecoration(prepared, target, skylight, progress, progressIndex);
+    }
+
+    DecorationTerrainSnapshots.Terrain prepareDecorationPreview(ModernProtoChunk prepared, ModernGenerationInput input,
+                                                                 boolean skylight, Stage beforeStage) {
+        if (previewPipeline == null) previewPipeline = new ModernTerrainPipeline(seed, this, stones);
+        return previewPipeline.prepareDecorationPreview(prepared, input, skylight, beforeStage);
     }
 
     IBlockState deepCavesBoundary(int blockX, int blockY, int blockZ) {

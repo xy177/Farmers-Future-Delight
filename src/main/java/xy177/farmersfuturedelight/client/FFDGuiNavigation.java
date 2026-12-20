@@ -77,7 +77,7 @@ public final class FFDGuiNavigation {
         }
     }
 
-    private static void activate(GuiScreen screen, List<GuiButton> buttons, GuiButton button) {
+    public static void activate(GuiScreen screen, List<GuiButton> buttons, GuiButton button) {
         GuiScreenEvent.ActionPerformedEvent.Pre event =
                 new GuiScreenEvent.ActionPerformedEvent.Pre(screen, button, buttons);
         if (MinecraftForge.EVENT_BUS.post(event)) {
@@ -137,7 +137,7 @@ public final class FFDGuiNavigation {
         }
     }
 
-    private static void narrate(GuiButton button) {
+    public static void narrate(GuiButton button) {
         NarratorChatListener.INSTANCE.say(ChatType.SYSTEM, new TextComponentString(button.displayString));
     }
 
@@ -152,7 +152,7 @@ public final class FFDGuiNavigation {
             this.buttons = buttons;
         }
 
-        private GuiButton focusedButton() {
+        public GuiButton focusedButton() {
             if (index < 0 || index >= buttons.size()) {
                 return null;
             }
@@ -160,7 +160,7 @@ public final class FFDGuiNavigation {
             return button.enabled && button.visible ? button : null;
         }
 
-        private void move(int direction) {
+        public void move(int direction) {
             if (buttons.isEmpty()) {
                 return;
             }

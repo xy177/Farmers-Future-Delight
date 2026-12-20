@@ -451,13 +451,13 @@ public final class FFDProfessionWorkstations {
         return existingProfessionMode;
     }
 
-    private static int countMappings() {
+    public static int countMappings() {
         int count = 0;
         for (List<WorkstationMapping> mappings : BY_PROFESSION.values()) count += mappings.size();
         return count;
     }
 
-    private static void addMapping(WorkstationMapping mapping) {
+    public static void addMapping(WorkstationMapping mapping) {
         List<WorkstationMapping> mappings = BY_PROFESSION.computeIfAbsent(mapping.profession,
                 key -> new ArrayList<>());
         for (int index = 0; index < mappings.size(); index++) {
@@ -474,7 +474,7 @@ public final class FFDProfessionWorkstations {
         mappings.add(mapping);
     }
 
-    private static void addGeneratedModProfessionDefaults(JsonObject root, JsonArray mappings, File file) {
+    public static void addGeneratedModProfessionDefaults(JsonObject root, JsonArray mappings, File file) {
         Map<String, JsonObject> configured = new LinkedHashMap<>();
         for (JsonElement element : mappings) {
             try {
@@ -541,7 +541,7 @@ public final class FFDProfessionWorkstations {
         return careers;
     }
 
-    private static String mappingKey(String profession, String career) {
+    public static String mappingKey(String profession, String career) {
         return profession + "/" + career;
     }
 
@@ -615,7 +615,7 @@ public final class FFDProfessionWorkstations {
         }
 
         @Nullable
-        private static BlockStateMatcher parse(JsonObject entry) {
+        public static BlockStateMatcher parse(JsonObject entry) {
             ResourceLocation id = new ResourceLocation(entry.get("block").getAsString());
             Block block = ForgeRegistries.BLOCKS.containsKey(id) ? ForgeRegistries.BLOCKS.getValue(id) : null;
             if (block == null && FarmerFutureDelight.MODID.equals(id.getResourceDomain())) {
@@ -651,7 +651,7 @@ public final class FFDProfessionWorkstations {
             return new BlockStateMatcher(block, metadata, properties);
         }
 
-        private boolean matches(IBlockState state) {
+        public boolean matches(IBlockState state) {
             if (state.getBlock() != block) return false;
             if (metadata != null && block.getMetaFromState(state) != metadata) return false;
             for (Map.Entry<String, String> entry : properties.entrySet()) {
@@ -676,7 +676,7 @@ public final class FFDProfessionWorkstations {
         }
 
         @Nullable
-        private static IProperty<?> findProperty(IBlockState state, String name) {
+        public static IProperty<?> findProperty(IBlockState state, String name) {
             for (IProperty<?> property : state.getPropertyKeys()) {
                 if (property.getName().equals(name)) return property;
             }
@@ -684,7 +684,7 @@ public final class FFDProfessionWorkstations {
         }
 
         @SuppressWarnings({"rawtypes", "unchecked"})
-        private static IBlockState withProperty(IBlockState state, IProperty property, String value) {
+        public static IBlockState withProperty(IBlockState state, IProperty property, String value) {
             Optional parsed = property.parseValue(value);
             if (!parsed.isPresent()) throw new IllegalArgumentException("Invalid value " + value
                     + " for block state property " + property.getName());

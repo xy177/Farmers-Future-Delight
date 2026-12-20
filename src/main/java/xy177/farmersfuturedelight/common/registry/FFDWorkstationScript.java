@@ -131,7 +131,7 @@ public final class FFDWorkstationScript {
         };
     }
 
-    private static IAction action(String description, Runnable operation) {
+    public static IAction action(String description, Runnable operation) {
         return new IAction() {
             @Override
             public void apply() {

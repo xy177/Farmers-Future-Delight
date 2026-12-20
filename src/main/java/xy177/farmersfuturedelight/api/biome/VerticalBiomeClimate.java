@@ -35,7 +35,7 @@ public final class VerticalBiomeClimate implements ToDoubleFunction<VerticalBiom
                 + squaredDistance(sample.getWeirdness(), 5);
     }
 
-    private double squaredDistance(double value, int index) {
+    public double squaredDistance(double value, int index) {
         double distance = value < minimums[index] ? minimums[index] - value
                 : value > maximums[index] ? value - maximums[index] : 0.0D;
         return distance * distance;
@@ -96,7 +96,7 @@ public final class VerticalBiomeClimate implements ToDoubleFunction<VerticalBiom
             return this;
         }
 
-        private Builder range(int index, double minimum, double maximum) {
+        public Builder range(int index, double minimum, double maximum) {
             if (!Double.isFinite(minimum) || !Double.isFinite(maximum) || minimum > maximum) {
                 throw new IllegalArgumentException("Climate range requires finite ordered bounds");
             }

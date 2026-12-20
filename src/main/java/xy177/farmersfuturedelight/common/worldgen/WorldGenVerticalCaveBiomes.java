@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.BiFunction;
+import javax.annotation.Nullable;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -22,6 +23,7 @@ import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.BlockLog;
 import net.minecraft.block.BlockOldLog;
 import net.minecraft.block.BlockPlanks;
+import net.minecraft.block.BlockStone;
 import net.minecraft.block.BlockTallGrass;
 import net.minecraft.block.BlockVine;
 import net.minecraft.block.material.Material;
@@ -30,21 +32,33 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.block.BlockAmethystCluster;
+import xy177.farmersfuturedelight.common.block.BlockCaveVines;
 import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
+import xy177.farmersfuturedelight.common.block.BlockIcicle;
 import xy177.farmersfuturedelight.common.block.BlockPointedDripstone;
 import xy177.farmersfuturedelight.common.block.BlockSculkVein;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.registry.FFDSulfurContent;
 import xy177.farmersfuturedelight.common.vibration.SculkSpread;
+import xy177.farmersfuturedelight.common.world.FFDGeneratedBlockEntities;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeGeneration;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
+import xy177.farmersfuturedelight.common.world.modern.DecorationTerrainSnapshots;
+import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
+import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 public final class WorldGenVerticalCaveBiomes {
     private static final Logger LOGGER = LogManager.getLogger("FFD Large Dripstone Trace");
@@ -73,8 +87,15 @@ public final class WorldGenVerticalCaveBiomes {
     private static final int VEGETAL_DECORATION_STEP = 9;
 
     private static final int LARGE_DRIPSTONE_INDEX = 3;
+    private static final int LARGE_ICICLE_INDEX = 4;
     private static final int DRIPSTONE_CLUSTER_INDEX = 4;
     private static final int POINTED_DRIPSTONE_INDEX = 5;
+    private static final int SULFUR_CLUSTER_INDEX = 6;
+    private static final int SULFUR_SPIKE_INDEX = 7;
+    private static final int ICE_SNOW_INDEX = 37;
+    private static final int ICE_CRYSTAL_INDEX = 38;
+    private static final int ICICLE_CLUSTER_INDEX = 39;
+    private static final int ICE_CREVASSE_INDEX = 40;
     private static final int GLOW_LICHEN_INDEX = 0;
     private static final int LUSH_TALL_GRASS_INDEX = 29;
     private static final int LUSH_CEILING_INDEX = 30;
@@ -87,40 +108,78 @@ public final class WorldGenVerticalCaveBiomes {
 
     private final long worldSeed;
     private final FFDModernStoneProvider stones;
+    private final WorldGenSulfurWaterFeatures sulfurWaterFeatures;
+    private final WorldGenIceCrevasse iceCrevasse;
     private final long decorationXScale;
     private final long decorationZScale;
     private final NoiseGeneratorPerlin biomeInfoNoise;
 
-    public WorldGenVerticalCaveBiomes(long worldSeed, FFDModernStoneProvider stones) {
+    public WorldGenVerticalCaveBiomes(long worldSeed, FFDModernStoneProvider stones,
+                                      FFDModernWorldgenData worldgenData) {
         this.worldSeed = worldSeed;
         this.stones = stones;
+        this.sulfurWaterFeatures = new WorldGenSulfurWaterFeatures(worldSeed, stones, worldgenData);
+        this.iceCrevasse = new WorldGenIceCrevasse(stones);
         FFDXoroshiroRandom decorationRandom = new FFDXoroshiroRandom(worldSeed);
         decorationXScale = decorationRandom.nextLong() | 1L;
         decorationZScale = decorationRandom.nextLong() | 1L;
         biomeInfoNoise = new NoiseGeneratorPerlin(new Random(2345L), 1);
     }
 
+    public void generateSulfurWaterFeatures(int chunkX, int chunkZ, Access access) {
+        if (FFDConfig.isContentEnabled("sulfur_caves") && FFDConfig.isContentEnabled("sulfur")) {
+            sulfurWaterFeatures.generate(chunkX, chunkZ, access);
+        }
+    }
+
+    public void generatePreCarverSurface(int chunkX, int chunkZ, FFDVerticalBiomeData biomes, Access access,
+                                         @Nullable DecorationTerrainSnapshots.Reader preview) {
+        FFDVerticalBiomeGeneration.generate(this, worldSeed, chunkX, chunkZ,
+                biomes, access, Stage.PRE_CARVER_SURFACE, preview);
+    }
+
     public void generateLocalModifications(int chunkX, int chunkZ,
                                            FFDVerticalBiomeData biomes, Access access) {
+        generateLocalModifications(chunkX, chunkZ, biomes, access, null);
+    }
+
+    public void generateLocalModifications(int chunkX, int chunkZ, FFDVerticalBiomeData biomes, Access access,
+                                           DecorationTerrainSnapshots.Reader terrain) {
         FFDVerticalBiomeGeneration.generate(this, worldSeed, chunkX, chunkZ,
-                biomes, access, Stage.LOCAL_MODIFICATIONS);
-        if (!FFDItems.isDripstoneEnabled()) {
-            return;
-        }
+                biomes, access, Stage.LOCAL_MODIFICATIONS, terrain);
         int sourceRadius = sourceChunkRadius(LARGE_DRIPSTONE_HORIZONTAL_REACH);
         for (int sourceChunkX = chunkX - sourceRadius;
              sourceChunkX <= chunkX + sourceRadius; sourceChunkX++) {
             for (int sourceChunkZ = chunkZ - sourceRadius;
                  sourceChunkZ <= chunkZ + sourceRadius; sourceChunkZ++) {
-                placeLargeDripstone(sourceChunkX, sourceChunkZ, chunkX, chunkZ, access);
+                if (FFDItems.isDripstoneEnabled()) {
+                    placeLargeDripstone(sourceChunkX, sourceChunkZ, chunkX, chunkZ, access, false);
+                }
+                if (FFDConfig.isContentEnabled("ice_caves") && access.containsPlanningBiome(sourceChunkX, sourceChunkZ, FFDVerticalBiome.ICE_CAVES)) {
+                    placeLargeDripstone(sourceChunkX, sourceChunkZ, chunkX, chunkZ, access, true);
+                }
             }
         }
     }
 
     public void generateUndergroundDecoration(int chunkX, int chunkZ,
                                                FFDVerticalBiomeData biomes, Access access) {
+        generateUndergroundDecoration(chunkX, chunkZ, biomes, access, null);
+    }
+
+    public void generateUndergroundDecoration(int chunkX, int chunkZ, FFDVerticalBiomeData biomes,
+                                               Access access, DecorationTerrainSnapshots.Reader terrain) {
         FFDVerticalBiomeGeneration.generate(this, worldSeed, chunkX, chunkZ,
-                biomes, access, Stage.UNDERGROUND_DECORATION);
+                biomes, access, Stage.UNDERGROUND_DECORATION, terrain);
+        placeIceCaveDecoration(chunkX, chunkZ, access);
+        for (int sourceX = chunkX - 1; sourceX <= chunkX + 1; sourceX++) {
+            for (int sourceZ = chunkZ - 1; sourceZ <= chunkZ + 1; sourceZ++) {
+                if (!FFDConfig.isContentEnabled("sulfur_caves") || !FFDConfig.isContentEnabled("sulfur")
+                        || !FFDConfig.isContentEnabled("sulfur_spike") || !access.containsPlanningBiome(sourceX, sourceZ, FFDVerticalBiome.SULFUR_CAVES)) continue;
+                placeDripstoneClusters(sourceX, sourceZ, chunkX, chunkZ, access, true);
+                placePointedDripstone(sourceX, sourceZ, chunkX, chunkZ, access, true);
+            }
+        }
         if (!FFDItems.isDripstoneEnabled()) {
             return;
         }
@@ -131,20 +190,26 @@ public final class WorldGenVerticalCaveBiomes {
              sourceChunkX <= chunkX + sourceRadius; sourceChunkX++) {
             for (int sourceChunkZ = chunkZ - sourceRadius;
                  sourceChunkZ <= chunkZ + sourceRadius; sourceChunkZ++) {
-                placeDripstoneClusters(sourceChunkX, sourceChunkZ, chunkX, chunkZ, access);
-                placePointedDripstone(sourceChunkX, sourceChunkZ, chunkX, chunkZ, access);
+                placeDripstoneClusters(sourceChunkX, sourceChunkZ, chunkX, chunkZ, access, false);
+                placePointedDripstone(sourceChunkX, sourceChunkZ, chunkX, chunkZ, access, false);
             }
         }
     }
 
     public void generateVegetation(int chunkX, int chunkZ,
                                    FFDVerticalBiomeData biomes, Access access) {
+        generateVegetation(chunkX, chunkZ, biomes, access, null);
+    }
+
+    public void generateVegetation(int chunkX, int chunkZ, FFDVerticalBiomeData biomes,
+                                   Access access, DecorationTerrainSnapshots.Reader terrain) {
         FFDVerticalBiomeGeneration.generate(this, worldSeed, chunkX, chunkZ,
-                biomes, access, Stage.VEGETATION);
+                biomes, access, Stage.VEGETATION, terrain);
     }
 
     public void generateDeepDarkSculk(int chunkX, int chunkZ, Access access,
                                      BiFunction<Integer, Integer, Random> sourceRandom) {
+        if (!FFDConfig.isContentEnabled("sculk")) return;
         int sourceRadius = sourceChunkRadius(SCULK_FEATURE_REACH + 1);
         int minX = (chunkX << 4) - 1;
         int minZ = (chunkZ << 4) - 1;
@@ -180,7 +245,7 @@ public final class WorldGenVerticalCaveBiomes {
         if (placements != null) applySculkPlacements(access, placements);
     }
 
-    private void applySculkPlacements(Access access, Long2ObjectOpenHashMap<IBlockState> placements) {
+    public void applySculkPlacements(Access access, Long2ObjectOpenHashMap<IBlockState> placements) {
         for (Long2ObjectMap.Entry<IBlockState> entry : placements.long2ObjectEntrySet()) {
             if (entry.getValue().getBlock() != FFDBlocks.SCULK) continue;
             BlockPos pos = BlockPos.fromLong(entry.getLongKey());
@@ -231,7 +296,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeSculkFeatures(int chunkX, int chunkZ, SculkPlanningAccess access, Random random) {
+    public void placeSculkFeatures(int chunkX, int chunkZ, SculkPlanningAccess access, Random random) {
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
         Random veinRandom = new Random(random.nextLong());
@@ -255,7 +320,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeSculkVeinFeature(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
+    public void placeSculkVeinFeature(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
         EnumFacing[] searchDirections = SCULK_VEIN_DIRECTIONS.clone();
         shuffle(searchDirections, searchDirections.length, random);
         if (attachSculkVein(access, originX, originY, originZ, searchDirections, random)) return;
@@ -269,7 +334,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private boolean attachSculkVein(SculkPlanningAccess access, int blockX, int blockY, int blockZ,
+    public boolean attachSculkVein(SculkPlanningAccess access, int blockX, int blockY, int blockZ,
                                    EnumFacing[] directions, Random random) {
         if (!validY(blockY)) return false;
         IBlockState existing = access.getState(blockX, blockY, blockZ);
@@ -291,7 +356,7 @@ public final class WorldGenVerticalCaveBiomes {
         return false;
     }
 
-    private void spreadSculkVeins(SculkPlanningAccess access, int blockX, int blockY, int blockZ, int sourceFaces) {
+    public void spreadSculkVeins(SculkPlanningAccess access, int blockX, int blockY, int blockZ, int sourceFaces) {
         for (EnumFacing startingFace : DIRECTIONS) {
             if (sourceFaces >= 0 && (sourceFaces & BlockSculkVein.bit(startingFace)) == 0) continue;
             for (EnumFacing direction : DIRECTIONS) {
@@ -300,7 +365,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private boolean spreadSculkVein(SculkPlanningAccess access, int blockX, int blockY, int blockZ,
+    public boolean spreadSculkVein(SculkPlanningAccess access, int blockX, int blockY, int blockZ,
                                     EnumFacing startingFace, EnumFacing direction, int sourceFaces) {
         if (direction.getAxis() == startingFace.getAxis()
                 || sourceFaces >= 0 && (sourceFaces & BlockSculkVein.bit(direction)) != 0) return false;
@@ -315,7 +380,7 @@ public final class WorldGenVerticalCaveBiomes {
                 neighborZ + startingFace.getFrontOffsetZ());
     }
 
-    private boolean spreadSculkVeinFace(SculkPlanningAccess access, int sourceX, int sourceY, int sourceZ,
+    public boolean spreadSculkVeinFace(SculkPlanningAccess access, int sourceX, int sourceY, int sourceZ,
                                         EnumFacing face, int blockX, int blockY, int blockZ) {
         if (!validY(blockY)) return false;
         IBlockState existing = access.getState(blockX, blockY, blockZ);
@@ -335,7 +400,7 @@ public final class WorldGenVerticalCaveBiomes {
         return addSculkVeinFace(access, blockX, blockY, blockZ, face, existing);
     }
 
-    private static EnumFacing[] shuffledDirectionsExcept(EnumFacing excluded, Random random) {
+    public static EnumFacing[] shuffledDirectionsExcept(EnumFacing excluded, Random random) {
         EnumFacing[] directions = new EnumFacing[SCULK_VEIN_DIRECTIONS.length - 1];
         int index = 0;
         for (EnumFacing direction : SCULK_VEIN_DIRECTIONS) {
@@ -345,7 +410,7 @@ public final class WorldGenVerticalCaveBiomes {
         return directions;
     }
 
-    private boolean addSculkVeinFace(SculkPlanningAccess access, int blockX, int blockY, int blockZ,
+    public boolean addSculkVeinFace(SculkPlanningAccess access, int blockX, int blockY, int blockZ,
                                     EnumFacing face, IBlockState existing) {
         int faces = BlockSculkVein.mask(existing);
         int nextFace = BlockSculkVein.bit(face);
@@ -360,17 +425,17 @@ public final class WorldGenVerticalCaveBiomes {
         return true;
     }
 
-    private static boolean canSculkVeinOccupy(IBlockState state) {
+    public static boolean canSculkVeinOccupy(IBlockState state) {
         return isPlantSpace(state) || state.getBlock() instanceof BlockSculkVein;
     }
 
-    private static boolean canSpreadSculkVeinInto(IBlockState state) {
+    public static boolean canSpreadSculkVeinInto(IBlockState state) {
         Material material = state.getMaterial();
         return canSculkVeinOccupy(state) || material.isReplaceable() && !material.isLiquid()
                 && material != Material.FIRE && !WaterloggedBlockApi.isWaterlogged(state);
     }
 
-    private void seedSculkPatch(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
+    public void seedSculkPatch(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
         if (access.getBiome(originX, originY, originZ) != FFDVerticalBiome.DEEP_DARK) return;
         if (!canSpreadSculkFrom(access, originX, originY, originZ)) return;
 
@@ -389,14 +454,14 @@ public final class WorldGenVerticalCaveBiomes {
         placeSculkCatalyst(access, originX, originY, originZ, random);
     }
 
-    private void placeSculkCatalyst(SculkPlanningAccess access, int x, int y, int z, Random random) {
+    public void placeSculkCatalyst(SculkPlanningAccess access, int x, int y, int z, Random random) {
         if (random.nextFloat() < 0.5F && validY(y) && validY(y - 1)
                 && access.isSolid(x, y - 1, z)) {
             access.setState(x, y, z, FFDBlocks.SCULK_CATALYST.getDefaultState());
         }
     }
 
-    private boolean canSpreadSculkFrom(SculkPlanningAccess access, int x, int y, int z) {
+    public boolean canSpreadSculkFrom(SculkPlanningAccess access, int x, int y, int z) {
         IBlockState state = access.getState(x, y, z);
         if (isSculkBehavior(state)) return true;
         if (!isPlantSpace(state)) return false;
@@ -409,12 +474,12 @@ public final class WorldGenVerticalCaveBiomes {
         return false;
     }
 
-    private static boolean isSculkBehavior(IBlockState state) {
+    public static boolean isSculkBehavior(IBlockState state) {
         Block block = state.getBlock();
         return block == FFDBlocks.SCULK || block instanceof BlockSculkVein;
     }
 
-    private static BlockPos[] sculkMovementOffsets() {
+    public static BlockPos[] sculkMovementOffsets() {
         List<BlockPos> offsets = new ArrayList<>(18);
         for (int z = -1; z <= 1; z++) {
             for (int y = -1; y <= 1; y++) {
@@ -439,7 +504,7 @@ public final class WorldGenVerticalCaveBiomes {
             this.terrain = terrain;
         }
 
-        private IBlockState getState(int x, int y, int z) {
+        public IBlockState getState(int x, int y, int z) {
             if (!validY(y)) return Blocks.AIR.getDefaultState();
             long key = pos.setPos(x, y, z).toLong();
             IBlockState state = changes.get(key);
@@ -453,15 +518,15 @@ public final class WorldGenVerticalCaveBiomes {
             return state;
         }
 
-        private boolean isSolid(int x, int y, int z) {
+        public boolean isSolid(int x, int y, int z) {
             return getState(x, y, z).isFullCube();
         }
 
-        private FFDVerticalBiome getBiome(int x, int y, int z) {
+        public FFDVerticalBiome getBiome(int x, int y, int z) {
             return terrain.getBiome(x, y, z);
         }
 
-        private void setState(int x, int y, int z, IBlockState state) {
+        public void setState(int x, int y, int z, IBlockState state) {
             changes.put(pos.setPos(x, y, z).toLong(), state);
         }
     }
@@ -481,7 +546,7 @@ public final class WorldGenVerticalCaveBiomes {
             this.charge = charge;
         }
 
-        private void update(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
+        public void update(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
             if (charge <= 0) return;
             if (delay > 0) {
                 delay--;
@@ -529,7 +594,7 @@ public final class WorldGenVerticalCaveBiomes {
             delay = 1;
         }
 
-        private boolean replaceSculkSubstrate(SculkPlanningAccess access, int veinX, int veinY, int veinZ,
+        public boolean replaceSculkSubstrate(SculkPlanningAccess access, int veinX, int veinY, int veinZ,
                                                 int faces, Random random) {
             EnumFacing[] supportFaces = DIRECTIONS.clone();
             shuffle(supportFaces, supportFaces.length, random);
@@ -553,7 +618,7 @@ public final class WorldGenVerticalCaveBiomes {
             return false;
         }
 
-        private void useSculkCharge(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
+        public void useSculkCharge(SculkPlanningAccess access, int originX, int originY, int originZ, Random random) {
             if (random.nextInt(5) != 0) return;
             int dx = x - originX;
             int dy = y - originY;
@@ -584,7 +649,7 @@ public final class WorldGenVerticalCaveBiomes {
             charge = Math.max(0, charge - 50);
         }
 
-        private boolean canPlaceSculkGrowth(SculkPlanningAccess access, int blockX, int blockY, int blockZ) {
+        public boolean canPlaceSculkGrowth(SculkPlanningAccess access, int blockX, int blockY, int blockZ) {
             if (!isPlantSpace(access.getState(blockX, blockY + 1, blockZ))) return false;
             int inhibitors = 0;
             for (int xOffset = -4; xOffset <= 4; xOffset++) {
@@ -600,7 +665,7 @@ public final class WorldGenVerticalCaveBiomes {
             return true;
         }
 
-        private BlockPos movementTarget(SculkPlanningAccess access, int originX, int originZ, Random random) {
+        public BlockPos movementTarget(SculkPlanningAccess access, int originX, int originZ, Random random) {
             List<BlockPos> offsets = new ArrayList<>(SCULK_MOVEMENT_OFFSETS.length);
             Collections.addAll(offsets, SCULK_MOVEMENT_OFFSETS);
             Collections.shuffle(offsets, random);
@@ -622,7 +687,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private static boolean movementUnobstructed(SculkPlanningAccess access, int x, int y, int z, BlockPos offset) {
+    public static boolean movementUnobstructed(SculkPlanningAccess access, int x, int y, int z, BlockPos offset) {
         if (Math.abs(offset.getX()) + Math.abs(offset.getY()) + Math.abs(offset.getZ()) == 1) return true;
         EnumFacing first = offset.getX() == 0 ? null
                 : offset.getX() > 0 ? EnumFacing.EAST : EnumFacing.WEST;
@@ -635,7 +700,7 @@ public final class WorldGenVerticalCaveBiomes {
                 || isOpenMovementFace(access, x, y, z, third);
     }
 
-    private static boolean isOpenMovementFace(SculkPlanningAccess access, int x, int y, int z, EnumFacing direction) {
+    public static boolean isOpenMovementFace(SculkPlanningAccess access, int x, int y, int z, EnumFacing direction) {
         if (direction == null) return false;
         int targetX = x + direction.getFrontOffsetX();
         int targetY = y + direction.getFrontOffsetY();
@@ -643,7 +708,7 @@ public final class WorldGenVerticalCaveBiomes {
         return !access.isSolid(targetX, targetY, targetZ);
     }
 
-    private boolean hasSculkSubstrateAccess(SculkPlanningAccess access, BlockPos pos) {
+    public boolean hasSculkSubstrateAccess(SculkPlanningAccess access, BlockPos pos) {
         IBlockState state = access.getState(pos.getX(), pos.getY(), pos.getZ());
         int faces = BlockSculkVein.mask(state);
         for (EnumFacing face : DIRECTIONS) {
@@ -657,7 +722,7 @@ public final class WorldGenVerticalCaveBiomes {
         return false;
     }
 
-    private void dischargeSculkVein(SculkPlanningAccess access, int x, int y, int z) {
+    public void dischargeSculkVein(SculkPlanningAccess access, int x, int y, int z) {
         if (!validY(y)) return;
         IBlockState state = access.getState(x, y, z);
         int mask = BlockSculkVein.mask(state);
@@ -678,11 +743,11 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private boolean isSculkSubstrate(IBlockState state) {
+    public boolean isSculkSubstrate(IBlockState state) {
         return isSculkVeinSupport(state) || SculkSpread.isWorldgenSubstrate(state);
     }
 
-    private boolean isSculkVeinSupport(IBlockState state) {
+    public boolean isSculkVeinSupport(IBlockState state) {
         Block block = state.getBlock();
         return SculkSpread.isNaturalStone(state) || stones.isDeepBase(state) || stones.isDripstoneBlock(state)
                 || block == FFDBlocks.DEEPSLATE || block == FFDBlocks.CALCITE || block == FFDBlocks.TUFF
@@ -754,11 +819,12 @@ public final class WorldGenVerticalCaveBiomes {
             profileStages[2] = System.nanoTime() - profileStageStart;
             profileStageStart = System.nanoTime();
         }
-        if (lushBlocks().hasCaveVines()) {
+        if (lushBlocks().hasCaveVines() && !biomes.trialCaveVinesPending()) {
             if (profiledAccess != null) {
                 profiledAccess.stage(3);
             }
-            placeCaveVines(chunkX, chunkZ, biomes, featureAccess);
+            placeCaveVines(chunkX, chunkZ, featureAccess,
+                    randomForFeature(chunkX, chunkZ, LUSH_VINES_INDEX, VEGETAL_DECORATION_STEP), false);
         }
         if (FFDWorldgenFeatureProfiler.ENABLED) {
             profileStages[3] = System.nanoTime() - profileStageStart;
@@ -831,29 +897,30 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeLargeDripstone(int sourceChunkX, int sourceChunkZ,
-                                     int targetChunkX, int targetChunkZ, Access access) {
+    public void placeLargeDripstone(int sourceChunkX, int sourceChunkZ,
+                                     int targetChunkX, int targetChunkZ, Access access, boolean ice) {
         Random sourceRandom = randomForFeature(sourceChunkX, sourceChunkZ,
-                LARGE_DRIPSTONE_INDEX, LOCAL_MODIFICATIONS_STEP);
-        int attempts = between(sourceRandom, FFDConfig.dripstoneLargeMinAttempts,
-                FFDConfig.dripstoneLargeMaxAttempts);
+                ice ? LARGE_ICICLE_INDEX : LARGE_DRIPSTONE_INDEX, LOCAL_MODIFICATIONS_STEP);
+        int attempts = ice ? between(sourceRandom, 48, 64)
+                : between(sourceRandom, FFDConfig.dripstoneLargeMinAttempts, FFDConfig.dripstoneLargeMaxAttempts);
         for (int attempt = 0; attempt < attempts; attempt++) {
             int x = (sourceChunkX << 4) + sourceRandom.nextInt(16);
             int y = sampleFeatureY(sourceRandom);
             int z = (sourceChunkZ << 4) + sourceRandom.nextInt(16);
             long attemptSeed = sourceRandom.nextLong();
             if (!intersectsTargetChunk(x, z, 16, targetChunkX, targetChunkZ)
-                    || access.getBiome(x, y, z) != FFDVerticalBiome.DRIPSTONE_CAVES
+                    || access.getBiome(x, y, z) != (ice ? FFDVerticalBiome.ICE_CAVES : FFDVerticalBiome.DRIPSTONE_CAVES)
                     || !isPlanningUnderground(access, x, y, z)) {
                 continue;
             }
             LargeDripstonePlan plan = planLargeDripstone(access, x, y, z,
-                    new FeatureRandom(attemptSeed));
+                    new FeatureRandom(attemptSeed), ice);
             if (plan == null) {
                 continue;
             }
-            LargeDripstonePlacement placement = plan.place(access);
-            if (TRACE_LARGE_DRIPSTONE) {
+            LargeDripstonePlacement placement = plan.place(access,
+                    ice ? Blocks.PACKED_ICE.getDefaultState() : stones.dripstoneBlock());
+            if (TRACE_LARGE_DRIPSTONE && !ice) {
                 LOGGER.info("FFD_LARGE_DRIPSTONE source={},{} attempt={} target={},{} "
                                 + "fingerprint={} parameters={} expected={} writes={} bits={} "
                                 + "downBits={} upBits={}",
@@ -867,12 +934,12 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private LargeDripstonePlan planLargeDripstone(Access access, int x, int y, int z,
-                                                   Random random) {
+    public LargeDripstonePlan planLargeDripstone(Access access, int x, int y, int z,
+                                                   Random random, boolean ice) {
         if (!isEmptyOrWater(access.getPlanningState(x, y, z))) {
             return null;
         }
-        Column column = scanPlanningColumn(access, x, y, z, 30, true);
+        Column column = scanPlanningColumn(access, x, y, z, 30, ice);
         if (column == null || column.floor == Integer.MIN_VALUE
                 || column.ceiling == Integer.MIN_VALUE || column.height() < 4) {
             return null;
@@ -897,7 +964,7 @@ public final class WorldGenVerticalCaveBiomes {
                 : new LargeDripstonePlan(stalactite, stalagmite, wind);
     }
 
-    private LargeDripstone fitLargeDripstone(Access access, int rootX, int rootY, int rootZ,
+    public LargeDripstone fitLargeDripstone(Access access, int rootX, int rootY, int rootZ,
                                                boolean pointingUp, int originalRadius,
                                                double bluntness, double scale, long placementSeed,
                                                WindOffset wind) {
@@ -921,24 +988,25 @@ public final class WorldGenVerticalCaveBiomes {
         return null;
     }
 
-    private void placeDripstoneClusters(int sourceChunkX, int sourceChunkZ,
-                                        int targetChunkX, int targetChunkZ, Access access) {
+    public void placeDripstoneClusters(int sourceChunkX, int sourceChunkZ,
+                                        int targetChunkX, int targetChunkZ, Access access, boolean sulfur) {
         Random random = randomForFeature(sourceChunkX, sourceChunkZ,
-                DRIPSTONE_CLUSTER_INDEX, UNDERGROUND_DECORATION_STEP);
-        int attempts = between(random, FFDConfig.dripstoneClusterMinAttempts,
-                FFDConfig.dripstoneClusterMaxAttempts);
+                sulfur ? SULFUR_CLUSTER_INDEX : DRIPSTONE_CLUSTER_INDEX, UNDERGROUND_DECORATION_STEP);
+        int attempts = sulfur ? between(random, 48, 96)
+                : between(random, FFDConfig.dripstoneClusterMinAttempts, FFDConfig.dripstoneClusterMaxAttempts);
+        FFDVerticalBiome biome = sulfur ? FFDVerticalBiome.SULFUR_CAVES : FFDVerticalBiome.DRIPSTONE_CAVES;
         for (int attempt = 0; attempt < attempts; attempt++) {
             int x = (sourceChunkX << 4) + random.nextInt(16);
             int y = sampleFeatureY(random);
             int z = (sourceChunkZ << 4) + random.nextInt(16);
             if (!intersectsTargetChunk(x, z, 8, targetChunkX, targetChunkZ)
-                    || access.getBiome(x, y, z) != FFDVerticalBiome.DRIPSTONE_CAVES
+                    || access.getBiome(x, y, z) != biome
                     || !isUnderground(access, x, y, z)
                     || !isEmptyOrWater(access.getState(x, y, z))) {
                 continue;
             }
-            int clusterHeight = between(random, 3, 6);
-            float wetness = clampedGaussian(random, 0.1F, 0.3F, 0.1F, 0.9F);
+            int clusterHeight = sulfur ? between(random, 1, 4) : between(random, 3, 6);
+            float wetness = sulfur ? 0.0F : clampedGaussian(random, 0.1F, 0.3F, 0.1F, 0.9F);
             float density = randomBetween(random, 0.3F, 0.7F);
             int radiusX = between(random, 2, 8);
             int radiusZ = between(random, 2, 8);
@@ -948,16 +1016,16 @@ public final class WorldGenVerticalCaveBiomes {
                     int columnZ = z + dz;
                     double chance = dripstoneChance(radiusX, radiusZ, dx, dz);
                     placeDripstoneClusterColumn(access, columnX, y, columnZ, dx, dz,
-                            clusterHeight, density, wetness, chance, random);
+                            clusterHeight, density, wetness, chance, random, sulfur);
                 }
             }
         }
     }
 
-    private void placeDripstoneClusterColumn(Access access, int x, int y, int z,
+    public void placeDripstoneClusterColumn(Access access, int x, int y, int z,
                                              int dx, int dz, int clusterHeight,
                                              float density, float wetness,
-                                             double chance, Random random) {
+                                             double chance, Random random, boolean sulfur) {
         Column column = scanColumn(access, x, y, z, 12, false);
         if (column == null || column.floor == Integer.MIN_VALUE
                 && column.ceiling == Integer.MIN_VALUE) {
@@ -974,7 +1042,7 @@ public final class WorldGenVerticalCaveBiomes {
         if (column.ceiling != Integer.MIN_VALUE && random.nextDouble() < chance
                 && !isLava(access.getState(x, column.ceiling, z))) {
             replaceWithDripstone(access, x, column.ceiling, z,
-                    between(random, 2, 4), EnumFacing.UP);
+                    between(random, 2, 4), EnumFacing.UP, sulfur);
             int maxHeight = column.floor == Integer.MIN_VALUE ? clusterHeight
                     : Math.min(clusterHeight, column.ceiling - column.floor);
             stalactiteHeight = sampleClusterHeight(random, dx, dz, density, maxHeight);
@@ -984,7 +1052,7 @@ public final class WorldGenVerticalCaveBiomes {
         if (column.floor != Integer.MIN_VALUE && random.nextDouble() < chance
                 && !isLava(access.getState(x, column.floor, z))) {
             replaceWithDripstone(access, x, column.floor, z,
-                    between(random, 2, 4), EnumFacing.DOWN);
+                    between(random, 2, 4), EnumFacing.DOWN, sulfur);
             stalagmiteHeight = column.ceiling == Integer.MIN_VALUE
                     ? sampleClusterHeight(random, dx, dz, density, clusterHeight)
                     : Math.max(0, stalactiteHeight + between(random, -1, 1));
@@ -1006,20 +1074,21 @@ public final class WorldGenVerticalCaveBiomes {
                 && actualStalactite + actualStalagmite == column.height();
         if (column.ceiling != Integer.MIN_VALUE) {
             growPointedDripstone(access, x, column.ceiling - 1, z,
-                    EnumFacing.DOWN, actualStalactite, merge);
+                    EnumFacing.DOWN, actualStalactite, merge, sulfur);
         }
         if (column.floor != Integer.MIN_VALUE) {
             growPointedDripstone(access, x, column.floor + 1, z,
-                    EnumFacing.UP, actualStalagmite, merge);
+                    EnumFacing.UP, actualStalagmite, merge, sulfur);
         }
     }
 
-    private void placePointedDripstone(int sourceChunkX, int sourceChunkZ,
-                                       int targetChunkX, int targetChunkZ, Access access) {
+    public void placePointedDripstone(int sourceChunkX, int sourceChunkZ,
+                                       int targetChunkX, int targetChunkZ, Access access, boolean sulfur) {
         Random random = randomForFeature(sourceChunkX, sourceChunkZ,
-                POINTED_DRIPSTONE_INDEX, UNDERGROUND_DECORATION_STEP);
-        int attempts = between(random, FFDConfig.dripstonePointedMinAttempts,
-                FFDConfig.dripstonePointedMaxAttempts);
+                sulfur ? SULFUR_SPIKE_INDEX : POINTED_DRIPSTONE_INDEX, UNDERGROUND_DECORATION_STEP);
+        int attempts = sulfur ? between(random, 192, 256)
+                : between(random, FFDConfig.dripstonePointedMinAttempts, FFDConfig.dripstonePointedMaxAttempts);
+        FFDVerticalBiome biome = sulfur ? FFDVerticalBiome.SULFUR_CAVES : FFDVerticalBiome.DRIPSTONE_CAVES;
         for (int attempt = 0; attempt < attempts; attempt++) {
             int originX = (sourceChunkX << 4) + random.nextInt(16);
             int originY = sampleFeatureY(random);
@@ -1033,7 +1102,7 @@ public final class WorldGenVerticalCaveBiomes {
                 int y = originY + clampedGaussianInt(random, 0.0D, 0.6D, -2, 2);
                 int z = originZ + clampedGaussianInt(random, 0.0D, 3.0D, -10, 10);
                 if (!validY(y)
-                        || access.getBiome(x, y, z) != FFDVerticalBiome.DRIPSTONE_CAVES
+                        || access.getBiome(x, y, z) != biome
                         || !isUnderground(access, x, y, z)) {
                     continue;
                 }
@@ -1045,16 +1114,16 @@ public final class WorldGenVerticalCaveBiomes {
                     continue;
                 }
                 int supportY = airY + searchDirection.getDirectionVec().getY();
-                createDripstoneBasePatch(access, x, supportY, z, random);
+                createDripstoneBasePatch(access, x, supportY, z, random, sulfur);
                 int height = random.nextFloat() < 0.2F
                         && isEmptyOrWater(access.getState(x,
                         airY + tipDirection.getDirectionVec().getY(), z)) ? 2 : 1;
-                growPointedDripstone(access, x, airY, z, tipDirection, height, false);
+                growPointedDripstone(access, x, airY, z, tipDirection, height, false, sulfur);
             }
         }
     }
 
-    private void placeGlowLichen(int sourceChunkX, int sourceChunkZ,
+    public void placeGlowLichen(int sourceChunkX, int sourceChunkZ,
                                  int targetChunkX, int targetChunkZ, Access access) {
         Random random = randomForFeature(sourceChunkX, sourceChunkZ,
                 GLOW_LICHEN_INDEX, VEGETAL_DECORATION_STEP);
@@ -1075,7 +1144,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeGlowLichenFeature(Access access, int originX, int originY,
+    public void placeGlowLichenFeature(Access access, int originX, int originY,
                                         int originZ, Random random) {
         if (!canLichenOccupy(access.getState(originX, originY, originZ))) {
             return;
@@ -1109,7 +1178,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private boolean tryPlaceLichen(Access access, int x, int y, int z,
+    public boolean tryPlaceLichen(Access access, int x, int y, int z,
                                    EnumFacing[] directions, int directionCount, Random random) {
         for (int index = 0; index < directionCount; index++) {
             EnumFacing face = directions[index];
@@ -1119,6 +1188,7 @@ public final class WorldGenVerticalCaveBiomes {
             if (!validY(supportY) || !isLichenSupport(access.getState(supportX, supportY, supportZ))) {
                 continue;
             }
+            if (!allowsDefaultGlowLichenGeneration(access, x, y, z)) return false;
             IBlockState oldState = access.getState(x, y, z);
             int mask = BlockGlowLichen.getFaceMask(oldState) | BlockGlowLichen.faceBit(face);
             boolean waterlogged = BlockGlowLichen.isGlowLichen(oldState)
@@ -1135,7 +1205,7 @@ public final class WorldGenVerticalCaveBiomes {
         return false;
     }
 
-    private void spreadLichen(Access access, int x, int y, int z,
+    public void spreadLichen(Access access, int x, int y, int z,
                               EnumFacing sourceFace, Random random) {
         EnumFacing[] directions = DIRECTIONS.clone();
         shuffle(directions, directions.length, random);
@@ -1154,7 +1224,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private boolean trySpreadLichen(Access access, int x, int y, int z, EnumFacing face) {
+    public boolean trySpreadLichen(Access access, int x, int y, int z, EnumFacing face) {
         if (!validY(y)) {
             return false;
         }
@@ -1168,6 +1238,7 @@ public final class WorldGenVerticalCaveBiomes {
         if (!validY(supportY) || !isLichenSupport(access.getState(supportX, supportY, supportZ))) {
             return false;
         }
+        if (!allowsDefaultGlowLichenGeneration(access, x, y, z)) return false;
         boolean waterlogged = BlockGlowLichen.isGlowLichen(oldState)
                 ? BlockGlowLichen.isWaterlogged(oldState) : isSourceWater(oldState);
         access.setState(x, y, z, BlockGlowLichen.stateFor(
@@ -1178,7 +1249,12 @@ public final class WorldGenVerticalCaveBiomes {
         return true;
     }
 
-    private void placeCeilingMoss(int sourceChunkX, int sourceChunkZ,
+    private static boolean allowsDefaultGlowLichenGeneration(Access access, int x, int y, int z) {
+        VerticalBiomeDefinition biome = access.getBiome(x, y, z).definition();
+        return biome == null || biome.allowsDefaultGlowLichenGeneration();
+    }
+
+    public void placeCeilingMoss(int sourceChunkX, int sourceChunkZ,
                                   int targetChunkX, int targetChunkZ, Access access) {
         Random random = randomForFeature(sourceChunkX, sourceChunkZ,
                 LUSH_CEILING_INDEX, VEGETAL_DECORATION_STEP);
@@ -1198,7 +1274,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeSurfaceTallGrass(int sourceChunkX, int sourceChunkZ,
+    public void placeSurfaceTallGrass(int sourceChunkX, int sourceChunkZ,
                                        int targetChunkX, int targetChunkZ, Access access) {
         int sourceX = sourceChunkX << 4;
         int sourceZ = sourceChunkZ << 4;
@@ -1238,7 +1314,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeCeilingMossPatch(Access access, int originX, int airY,
+    public void placeCeilingMossPatch(Access access, int originX, int airY,
                                        int originZ, Random random) {
         int radiusX = between(random, FFDConfig.lushCaveMossPatchMinRadius,
                 FFDConfig.lushCaveMossPatchMaxRadius) + 1;
@@ -1280,13 +1356,13 @@ public final class WorldGenVerticalCaveBiomes {
             for (BlockPos pos : vegetation) {
                 if (random.nextFloat() < FFDConfig.lushCaveMossCeilingVineChance) {
                     placeCaveVineColumn(access, pos.getX(), pos.getY(), pos.getZ(),
-                            random.nextInt(6) < 5 ? random.nextInt(4) : 1 + random.nextInt(7), random);
+                            random.nextInt(6) < 5 ? random.nextInt(4) : 1 + random.nextInt(7), random, false);
                 }
             }
         }
     }
 
-    private void placeFloorMoss(int sourceChunkX, int sourceChunkZ,
+    public void placeFloorMoss(int sourceChunkX, int sourceChunkZ,
                                 int targetChunkX, int targetChunkZ, Access access) {
         Random random = randomForFeature(sourceChunkX, sourceChunkZ,
                 LUSH_FLOOR_INDEX, VEGETAL_DECORATION_STEP);
@@ -1306,7 +1382,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeFloorMossPatch(Access access, int originX, int airY,
+    public void placeFloorMossPatch(Access access, int originX, int airY,
                                      int originZ, Random random) {
         int radiusX = between(random, FFDConfig.lushCaveMossPatchMinRadius,
                 FFDConfig.lushCaveMossPatchMaxRadius) + 1;
@@ -1339,7 +1415,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeLushClay(int sourceChunkX, int sourceChunkZ,
+    public void placeLushClay(int sourceChunkX, int sourceChunkZ,
                                int targetChunkX, int targetChunkZ, Access access) {
         Random random = randomForFeature(sourceChunkX, sourceChunkZ,
                 LUSH_CLAY_INDEX, VEGETAL_DECORATION_STEP);
@@ -1359,7 +1435,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeClayPatch(Access access, int originX, int airY,
+    public void placeClayPatch(Access access, int originX, int airY,
                                 int originZ, Random random) {
         boolean waterPool = random.nextInt(100) < FFDConfig.lushCaveWaterPoolChance;
         int radiusX = between(random, FFDConfig.lushCaveClayPatchMinRadius,
@@ -1418,45 +1494,119 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeCaveVines(int chunkX, int chunkZ,
-                                FFDVerticalBiomeData biomes, Access access) {
-        Random random = randomForFeature(chunkX, chunkZ,
-                LUSH_VINES_INDEX, VEGETAL_DECORATION_STEP);
+    static void placeTrialCaveVines(World world, Chunk chunk) {
+        if (!FFDItems.isLushCaveEnabled() || !lushBlocks().hasCaveVines()) return;
+        int offset = DeepCaves.isDeepCaves(world) ? DeepCaves.OFFSET : 0;
+        int top = DeepCaves.isDeepCaves(world) ? DeepCaves.ROOF : FFDHeightHooks.maxYExclusive(world);
+        Random decorationRandom = decorationRandom(world.getSeed());
+        long seed = (chunk.x * 16L * (decorationRandom.nextLong() | 1L)
+                + chunk.z * 16L * (decorationRandom.nextLong() | 1L)) ^ world.getSeed();
+        Random random = decorationRandom(seed + LUSH_VINES_INDEX + 10000L * VEGETAL_DECORATION_STEP);
+        placeCaveVines(chunk.x, chunk.z, new Access() {
+            private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+            @Override
+            public IBlockState getState(int x, int y, int z) {
+                return y + offset >= top ? Blocks.BEDROCK.getDefaultState()
+                        : chunk.getBlockState(x, y + offset, z);
+            }
+
+            @Override
+            public BlockFaceShape getFaceShape(int x, int y, int z, EnumFacing face) {
+                return getState(x, y, z).isSideSolid(world, pos.setPos(x, y + offset, z), face)
+                        ? BlockFaceShape.SOLID : BlockFaceShape.UNDEFINED;
+            }
+
+            @Override
+            public boolean isTargetChunk(int x, int z) {
+                return x >> 4 == chunk.x && z >> 4 == chunk.z;
+            }
+
+            @Override
+            public FFDVerticalBiome getBiome(int x, int y, int z) {
+                return FFDVerticalBiomeManager.getBiome(world, pos.setPos(x, y + offset, z));
+            }
+
+            @Override
+            public void setState(int x, int y, int z, IBlockState state) {
+                world.setBlockState(pos.setPos(x, y + offset, z), state, 2 | 16);
+            }
+
+            @Override
+            public void setCaveVineTipAge(int x, int y, int z, int age) {
+                if (getState(x, y, z).getBlock() instanceof BlockCaveVines) {
+                    BlockCaveVines.setAge(world, pos.setPos(x, y + offset, z), age);
+                }
+            }
+
+            @Override
+            public void markFluidUpdate(int x, int y, int z) { }
+
+            @Override
+            public int getOceanFloorY(int x, int z) {
+                return chunk.getHeightValue(x & 15, z & 15) - offset - 1;
+            }
+        }, random, true);
+    }
+
+    public static Random decorationRandom(long seed) {
+        FFDXoroshiroRandom source = new FFDXoroshiroRandom(seed);
+        return new Random(0L) {
+            @Override
+            protected int next(int bits) {
+                return (int) (source.nextLong() >>> 64 - bits);
+            }
+        };
+    }
+
+    public static void placeCaveVines(int chunkX, int chunkZ, Access access, Random random, boolean afterStructure) {
         for (int attempt = 0; attempt < FFDConfig.lushCaveVineAttempts; attempt++) {
             int x = (chunkX << 4) + random.nextInt(16);
             int z = (chunkZ << 4) + random.nextInt(16);
-            int airY = findAirAtSurface(access, x, sampleFeatureY(random), z,
-                    EnumFacing.UP, 12, false);
-            if (airY == Integer.MIN_VALUE
-                    || !isLushCaveUnderground(access, x, airY, z)) {
+            int startY = sampleFeatureY(random);
+            int airY = afterStructure ? findCaveVineCeiling(access, x, startY, z)
+                    : findAirAtSurface(access, x, startY, z, EnumFacing.UP, 12, false);
+            if (airY == Integer.MIN_VALUE || access.getBiome(x, airY, z) != FFDVerticalBiome.LUSH_CAVES
+                    || !afterStructure && !isUnderground(access, x, airY, z)) {
                 continue;
             }
             int distribution = random.nextInt(15);
             int bodyLength = distribution < 2 ? random.nextInt(20)
                     : distribution < 5 ? random.nextInt(3) : random.nextInt(7);
-            placeCaveVineColumn(access, x, airY, z, bodyLength, random);
+            placeCaveVineColumn(access, x, airY, z, bodyLength, random, afterStructure);
         }
     }
 
-    private void placeCaveVineColumn(Access access, int x, int startY, int z,
-                                     int bodyLength, Random random) {
+    public static int findCaveVineCeiling(Access access, int x, int startY, int z) {
+        if (!isAir(access.getState(x, startY, z))) return Integer.MIN_VALUE;
+        for (int y = startY + 1; y <= startY + 12 && validY(y); y++) {
+            if (access.getFaceShape(x, y, z, EnumFacing.DOWN) == BlockFaceShape.SOLID) return y - 1;
+            if (!isAir(access.getState(x, y, z))) break;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    public static void placeCaveVineColumn(Access access, int x, int startY, int z,
+                                           int bodyLength, Random random, boolean afterStructure) {
         int length = bodyLength + 1;
         int placed = 0;
-        for (int offset = 0; offset < length && startY - offset >= MIN_Y; offset++) {
-            if (!isAir(access.getState(x, startY - offset, z))) {
+        int lookAhead = afterStructure ? 1 : 0;
+        for (int offset = 0; offset < length && startY - offset - lookAhead >= MIN_Y; offset++) {
+            if (!isAir(access.getState(x, startY - offset - lookAhead, z))) {
                 break;
             }
             placed++;
         }
         for (int offset = 0; offset < placed; offset++) {
             boolean tip = offset == placed - 1;
-            boolean berries = random.nextInt(5) == 0;
+            boolean berries = random.nextInt(5) == (afterStructure ? 4 : 0);
             IBlockState state = lushBlocks().caveVines(tip, berries);
             access.setState(x, startY - offset, z, state);
+            if (tip && afterStructure) access.setCaveVineTipAge(x, startY - offset, z, 23 + random.nextInt(3));
         }
     }
 
-    private void placeRootedAzaleaTrees(int sourceChunkX, int sourceChunkZ,
+    public void placeRootedAzaleaTrees(int sourceChunkX, int sourceChunkZ,
                                         int targetChunkX, int targetChunkZ, Access access) {
         Random random = randomForFeature(sourceChunkX, sourceChunkZ,
                 LUSH_AZALEA_INDEX, VEGETAL_DECORATION_STEP);
@@ -1479,7 +1629,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeRootedAzaleaTree(Access access, int originX, int originY,
+    public void placeRootedAzaleaTree(Access access, int originX, int originY,
                                        int originZ, Random random) {
         if (!isAir(access.getState(originX, originY, originZ))) {
             return;
@@ -1497,7 +1647,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeSporeBlossoms(int chunkX, int chunkZ,
+    public void placeSporeBlossoms(int chunkX, int chunkZ,
                                     FFDVerticalBiomeData biomes, Access access) {
         Random random = randomForFeature(chunkX, chunkZ,
                 LUSH_SPORE_INDEX, VEGETAL_DECORATION_STEP);
@@ -1513,7 +1663,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeClassicVines(int chunkX, int chunkZ,
+    public void placeClassicVines(int chunkX, int chunkZ,
                                    FFDVerticalBiomeData biomes, Access access) {
         Random random = randomForFeature(chunkX, chunkZ,
                 LUSH_CLASSIC_VINE_INDEX, VEGETAL_DECORATION_STEP);
@@ -1539,7 +1689,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private static int findAirAtSurface(Access access, int x, int startY, int z,
+    public static int findAirAtSurface(Access access, int x, int startY, int z,
                                         EnumFacing searchDirection, int maxSteps,
                                         boolean allowWater) {
         if (!validY(startY) || !isSearchSpace(access.getState(x, startY, z), allowWater)) {
@@ -1563,7 +1713,7 @@ public final class WorldGenVerticalCaveBiomes {
         return Integer.MIN_VALUE;
     }
 
-    private static int findSurfaceNear(Access access, int x, int startY, int z,
+    public static int findSurfaceNear(Access access, int x, int startY, int z,
                                        EnumFacing direction,
                                        int range) {
         int y = clamp(startY, MIN_Y + 1, MAX_Y - 1);
@@ -1580,7 +1730,7 @@ public final class WorldGenVerticalCaveBiomes {
                 && isSolid(access.getState(x, supportY, z)) ? y : Integer.MIN_VALUE;
     }
 
-    private Column scanColumn(Access access, int x, int y, int z,
+    public Column scanColumn(Access access, int x, int y, int z,
                               int range, boolean requireBaseBoundary) {
         if (!isEmptyOrWater(access.getState(x, y, z))) {
             return null;
@@ -1611,8 +1761,8 @@ public final class WorldGenVerticalCaveBiomes {
                 ? null : new Column(floor, ceiling);
     }
 
-    private Column scanPlanningColumn(Access access, int x, int y, int z,
-                                      int range, boolean requireBaseBoundary) {
+    public Column scanPlanningColumn(Access access, int x, int y, int z,
+                                      int range, boolean ice) {
         if (!isEmptyOrWater(access.getPlanningState(x, y, z))) {
             return null;
         }
@@ -1623,7 +1773,7 @@ public final class WorldGenVerticalCaveBiomes {
             if (isEmptyOrWater(state)) {
                 continue;
             }
-            if (!requireBaseBoundary || isDripstoneBase(state) || isLava(state)) {
+            if (isLargeSpeleothemBoundary(state, ice)) {
                 floor = y - step;
             }
             break;
@@ -1633,7 +1783,7 @@ public final class WorldGenVerticalCaveBiomes {
             if (isEmptyOrWater(state)) {
                 continue;
             }
-            if (!requireBaseBoundary || isDripstoneBase(state) || isLava(state)) {
+            if (isLargeSpeleothemBoundary(state, ice)) {
                 ceiling = y + step;
             }
             break;
@@ -1642,7 +1792,155 @@ public final class WorldGenVerticalCaveBiomes {
                 ? null : new Column(floor, ceiling);
     }
 
-    private boolean canPlaceDripstonePool(Access access, int x, int y, int z) {
+    public boolean isLargeSpeleothemBoundary(IBlockState state, boolean ice) {
+        if (isLava(state)) {
+            return true;
+        }
+        if (!ice) {
+            return isDripstoneBase(state);
+        }
+        Block block = state.getBlock();
+        return block == Blocks.PACKED_ICE || block == FFDBlocks.CALCITE
+                || block == Blocks.STONE && state.getValue(BlockStone.VARIANT) == BlockStone.EnumType.STONE
+                || stones.isDeepBase(state);
+    }
+
+    public void placeIceCaveDecoration(int chunkX, int chunkZ, Access access) {
+        if (!FFDConfig.isContentEnabled("ice_caves")) return;
+        for (int sourceX = chunkX - 1; sourceX <= chunkX + 1; sourceX++) {
+            for (int sourceZ = chunkZ - 1; sourceZ <= chunkZ + 1; sourceZ++) {
+                if (!access.containsPlanningBiome(sourceX, sourceZ, FFDVerticalBiome.ICE_CAVES)) {
+                    continue;
+                }
+                scatterIceCaveFloor(sourceX, sourceZ, access, false);
+                if (FFDConfig.isContentEnabled("ice_crystal")) scatterIceCaveFloor(sourceX, sourceZ, access, true);
+                if (FFDConfig.isContentEnabled("icicle")) placeIcicleClusters(sourceX, sourceZ, chunkX, chunkZ, access);
+            }
+        }
+        if (!FFDConfig.isContentEnabled("ice_crevasse")) return;
+        for (int sourceX = chunkX - 1; sourceX <= chunkX + 1; sourceX++) {
+            for (int sourceZ = chunkZ - 1; sourceZ <= chunkZ + 1; sourceZ++) {
+                if (access.containsPlanningBiome(sourceX, sourceZ, FFDVerticalBiome.ICE_CAVES)) {
+                    iceCrevasse.generate(sourceX, sourceZ, chunkX, chunkZ, access,
+                            randomForFeature(sourceX, sourceZ, ICE_CREVASSE_INDEX, UNDERGROUND_DECORATION_STEP));
+                }
+            }
+        }
+    }
+
+    public void scatterIceCaveFloor(int chunkX, int chunkZ, Access access, boolean crystal) {
+        Random random = randomForFeature(chunkX, chunkZ,
+                crystal ? ICE_CRYSTAL_INDEX : ICE_SNOW_INDEX, UNDERGROUND_DECORATION_STEP);
+        int attempts = crystal ? between(random, 48, 64) : between(random, 16, 24);
+        int spread = crystal ? 2 : 4;
+        IBlockState decoration = crystal ? FFDBlocks.ICE_CRYSTAL.getDefaultState()
+                .withProperty(BlockAmethystCluster.FACING, EnumFacing.UP) : Blocks.SNOW_LAYER.getDefaultState();
+        for (int attempt = 0; attempt < attempts; attempt++) {
+            int originX = (chunkX << 4) + random.nextInt(16);
+            int originZ = (chunkZ << 4) + random.nextInt(16);
+            int originY = sampleFeatureY(random);
+            for (int sample = 0; sample < (crystal ? 2 : 32); sample++) {
+                int x = originX + random.nextInt(spread + 1) - random.nextInt(spread + 1);
+                int z = originZ + random.nextInt(spread + 1) - random.nextInt(spread + 1);
+                if (!access.isTargetChunk(x, z)) {
+                    continue;
+                }
+                for (int step = 0; step < 32 && originY - step > MIN_Y; step++) {
+                    int y = originY - step;
+                    if (!isAir(access.getState(x, y, z))) {
+                        break;
+                    }
+                    IBlockState floor = access.getState(x, y - 1, z);
+                    if (isAir(floor)) {
+                        continue;
+                    }
+                    boolean supported = crystal ? floor.getBlock() == Blocks.PACKED_ICE
+                            : floor.isFullCube() && floor.getMaterial().isSolid()
+                            && floor.getBlock() != Blocks.ICE && floor.getBlock() != Blocks.BARRIER;
+                    if (supported && access.getBiome(x, y, z) == FFDVerticalBiome.ICE_CAVES) {
+                        access.setState(x, y, z, decoration);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    public void placeIcicleClusters(int sourceX, int sourceZ, int targetX, int targetZ, Access access) {
+        Random random = randomForFeature(sourceX, sourceZ, ICICLE_CLUSTER_INDEX, UNDERGROUND_DECORATION_STEP);
+        int attempts = between(random, 24, 64);
+        for (int attempt = 0; attempt < attempts; attempt++) {
+            int x = (sourceX << 4) + random.nextInt(16);
+            int y = sampleFeatureY(random);
+            int z = (sourceZ << 4) + random.nextInt(16);
+            long seed = random.nextLong();
+            if (!intersectsTargetChunk(x, z, 6, targetX, targetZ) || !validY(y)
+                    || access.getBiome(x, y, z) != FFDVerticalBiome.ICE_CAVES
+                    || !isEmptyOrWater(access.getPlanningState(x, y, z))) {
+                continue;
+            }
+            Random cluster = new FeatureRandom(seed);
+            int maxHeight = between(cluster, 3, 5);
+            float density = randomBetween(cluster, 0.3F, 0.7F);
+            for (int dx = -6; dx <= 6; dx++) {
+                for (int dz = -6; dz <= 6; dz++) {
+                    int columnX = x + dx;
+                    int columnZ = z + dz;
+                    Random column = new FeatureRandom(cluster.nextLong());
+                    if (access.isTargetChunk(columnX, columnZ)
+                            && column.nextDouble() < dripstoneChance(6, 6, dx, dz)) {
+                        placeHangingIcicles(access, columnX, y, columnZ, maxHeight, density, dx, dz, column);
+                    }
+                }
+            }
+        }
+    }
+
+    public void placeHangingIcicles(Access access, int x, int y, int z, int maxHeight,
+                                     float density, int dx, int dz, Random random) {
+        if (!isAir(access.getState(x, y, z))) {
+            return;
+        }
+        int ceiling = y + 1;
+        while (ceiling <= Math.min(y + 32, MAX_Y) && isAir(access.getState(x, ceiling, z))) {
+            ceiling++;
+        }
+        if (ceiling > Math.min(y + 32, MAX_Y)
+                || access.getState(x, ceiling, z).getBlock() != Blocks.PACKED_ICE) {
+            return;
+        }
+        int floor = y - 1;
+        while (floor >= Math.max(y - 32, MIN_Y) && isAir(access.getState(x, floor, z))) {
+            floor--;
+        }
+        if (floor >= Math.max(y - 32, MIN_Y) && !isSourceWater(access.getState(x, floor, z))) {
+            maxHeight = Math.min(maxHeight, ceiling - floor - 1);
+        }
+        int height = sampleClusterHeight(random, dx, dz, density, maxHeight);
+        for (int offset = 1; offset <= height; offset++) {
+            if (!validY(ceiling - offset) || !isAir(access.getState(x, ceiling - offset, z))) {
+                height = offset - 1;
+                break;
+            }
+        }
+        IBlockState ice = FFDBlocks.ICICLE.getDefaultState()
+                .withProperty(BlockPointedDripstone.VERTICAL_DIRECTION, EnumFacing.DOWN);
+        for (int offset = 1; offset <= height; offset++) {
+            BlockPointedDripstone.Thickness shape;
+            if (offset == height) {
+                shape = BlockPointedDripstone.Thickness.TIP;
+            } else if (offset == height - 1) {
+                shape = BlockPointedDripstone.Thickness.FRUSTUM;
+            } else {
+                shape = offset == 1 ? BlockPointedDripstone.Thickness.BASE
+                        : BlockPointedDripstone.Thickness.MIDDLE;
+            }
+            access.setState(x, ceiling - offset, z, ice.withProperty(BlockPointedDripstone.THICKNESS, shape)
+                    .withProperty(BlockIcicle.ATTACHED, offset == 1));
+        }
+    }
+
+    public boolean canPlaceDripstonePool(Access access, int x, int y, int z) {
         IBlockState state = access.getState(x, y, z);
         if (isSourceWater(state) || stones.isDripstoneBlock(state)
                 || stones.isPointedDripstone(state)
@@ -1658,11 +1956,11 @@ public final class WorldGenVerticalCaveBiomes {
         return canBorderWater(access.getState(x, y - 1, z));
     }
 
-    private boolean canBorderWater(IBlockState state) {
+    public boolean canBorderWater(IBlockState state) {
         return isDripstoneBase(state) || isSourceWater(state);
     }
 
-    private static int sampleClusterHeight(Random random, int dx, int dz,
+    public static int sampleClusterHeight(Random random, int dx, int dz,
                                            float density, int maxHeight) {
         if (maxHeight <= 0 || random.nextFloat() > density) {
             return 0;
@@ -1672,25 +1970,24 @@ public final class WorldGenVerticalCaveBiomes {
         return (int) clampedGaussian(random, (float) mean, 3.0F, 0.0F, maxHeight);
     }
 
-    private static double dripstoneChance(int radiusX, int radiusZ, int dx, int dz) {
+    public static double dripstoneChance(int radiusX, int radiusZ, int dx, int dz) {
         int distance = Math.min(radiusX - Math.abs(dx), radiusZ - Math.abs(dz));
         return clampedMap(distance, 0.0D, 3.0D, 0.1D, 1.0D);
     }
 
-    private void replaceWithDripstone(Access access, int x, int y, int z,
-                                      int count, EnumFacing direction) {
+    public void replaceWithDripstone(Access access, int x, int y, int z,
+                                      int count, EnumFacing direction, boolean sulfur) {
         for (int offset = 0; offset < count; offset++) {
             int targetY = y + direction.getDirectionVec().getY() * offset;
-            if (!validY(targetY) || !isDripstoneReplaceable(access.getState(x, targetY, z))) {
+            if (!placeDripstoneBase(access, x, targetY, z, sulfur)) {
                 return;
             }
-            access.setState(x, targetY, z, stones.dripstoneBlock());
         }
     }
 
-    private void createDripstoneBasePatch(Access access, int x, int y, int z,
-                                           Random random) {
-        placeDripstoneBase(access, x, y, z);
+    public void createDripstoneBasePatch(Access access, int x, int y, int z,
+                                           Random random, boolean sulfur) {
+        placeDripstoneBase(access, x, y, z, sulfur);
         for (EnumFacing facing : EnumFacing.Plane.HORIZONTAL) {
             if (random.nextFloat() > 0.7F) {
                 continue;
@@ -1698,7 +1995,7 @@ public final class WorldGenVerticalCaveBiomes {
             int x2 = x + facing.getDirectionVec().getX();
             int y2 = y + facing.getDirectionVec().getY();
             int z2 = z + facing.getDirectionVec().getZ();
-            placeDripstoneBase(access, x2, y2, z2);
+            placeDripstoneBase(access, x2, y2, z2, sulfur);
             if (random.nextFloat() > 0.5F) {
                 continue;
             }
@@ -1706,25 +2003,35 @@ public final class WorldGenVerticalCaveBiomes {
             int x3 = x2 + spread2.getDirectionVec().getX();
             int y3 = y2 + spread2.getDirectionVec().getY();
             int z3 = z2 + spread2.getDirectionVec().getZ();
-            placeDripstoneBase(access, x3, y3, z3);
+            placeDripstoneBase(access, x3, y3, z3, sulfur);
             if (random.nextFloat() <= 0.5F) {
                 EnumFacing spread3 = DIRECTIONS[random.nextInt(DIRECTIONS.length)];
                 placeDripstoneBase(access, x3 + spread3.getDirectionVec().getX(), y3 + spread3.getDirectionVec().getY(),
-                        z3 + spread3.getDirectionVec().getZ());
+                        z3 + spread3.getDirectionVec().getZ(), sulfur);
             }
         }
     }
 
-    private void placeDripstoneBase(Access access, int x, int y, int z) {
-        if (validY(y) && isDripstoneReplaceable(access.getState(x, y, z))) {
-            access.setState(x, y, z, stones.dripstoneBlock());
+    public boolean placeDripstoneBase(Access access, int x, int y, int z, boolean sulfur) {
+        if (!validY(y)) {
+            return false;
         }
+        IBlockState existing = access.getState(x, y, z);
+        if (sulfur ? !isSulfurBase(existing) : !isDripstoneReplaceable(existing)) {
+            return false;
+        }
+        access.setState(x, y, z, sulfur ? FFDSulfurContent.SULFUR.getDefaultState() : stones.dripstoneBlock());
+        return true;
     }
 
-    private void growPointedDripstone(Access access, int x, int y, int z,
-                                      EnumFacing direction, int height, boolean mergedTip) {
-        if (height <= 0 || !isDripstoneBase(access.getState(x - direction.getDirectionVec().getX(),
-                y - direction.getDirectionVec().getY(), z - direction.getDirectionVec().getZ()))) {
+    public void growPointedDripstone(Access access, int x, int y, int z,
+                                      EnumFacing direction, int height, boolean mergedTip, boolean sulfur) {
+        if (height <= 0) {
+            return;
+        }
+        int stepY = direction.getDirectionVec().getY();
+        IBlockState base = access.getState(x, y - stepY, z);
+        if (sulfur ? !isSulfurBase(base) : !isDripstoneBase(base)) {
             return;
         }
         List<BlockPointedDripstone.Thickness> states = new ArrayList<>();
@@ -1740,22 +2047,31 @@ public final class WorldGenVerticalCaveBiomes {
         states.add(mergedTip ? BlockPointedDripstone.Thickness.TIP_MERGE
                 : BlockPointedDripstone.Thickness.TIP);
         for (int index = 0; index < states.size(); index++) {
-            int targetX = x + direction.getDirectionVec().getX() * index;
-            int targetY = y + direction.getDirectionVec().getY() * index;
-            int targetZ = z + direction.getDirectionVec().getZ() * index;
-            if (!validY(targetY) || !isAir(access.getState(targetX, targetY, targetZ))) {
+            int targetY = y + stepY * index;
+            if (!validY(targetY)) {
                 return;
             }
-            IBlockState pointed = stones.pointedDripstone(direction,
-                    states.get(index).getName());
+            IBlockState existing = access.getState(x, targetY, z);
+            boolean wet = sulfur && isSourceWater(existing);
+            if (!wet && !isAir(existing)) {
+                return;
+            }
+            BlockPointedDripstone.Thickness thickness = states.get(index);
+            IBlockState pointed = sulfur ? FFDSulfurContent.SULFUR_SPIKE.getDefaultState()
+                    .withProperty(BlockPointedDripstone.VERTICAL_DIRECTION, direction)
+                    .withProperty(BlockPointedDripstone.THICKNESS, thickness)
+                    : stones.pointedDripstone(direction, thickness.getName());
             if (pointed == null) {
                 return;
             }
-            access.setState(targetX, targetY, targetZ, pointed);
+            access.setState(x, targetY, z, wet ? WaterloggedBlockApi.withWaterlogged(pointed, true) : pointed);
+            if (wet) {
+                access.markFluidUpdate(x, targetY, z);
+            }
         }
     }
 
-    private static void placeMossVegetation(Access access, int x, int y, int z, Random random) {
+    public static void placeMossVegetation(Access access, int x, int y, int z, Random random) {
         if (!isAir(access.getState(x, y, z))) {
             return;
         }
@@ -1783,7 +2099,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private static void placeTallGrass(Access access, int x, int y, int z) {
+    public static void placeTallGrass(Access access, int x, int y, int z) {
         if (!validY(y) || !validY(y + 1)
                 || !isAir(access.getState(x, y, z))
                 || !isAir(access.getState(x, y + 1, z))
@@ -1798,14 +2114,14 @@ public final class WorldGenVerticalCaveBiomes {
                 .withProperty(BlockDoublePlant.HALF, BlockDoublePlant.EnumBlockHalf.UPPER));
     }
 
-    private static boolean supportsVegetation(IBlockState state) {
+    public static boolean supportsVegetation(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.MYCELIUM
                 || block == Blocks.FARMLAND || lushBlocks().isMossBlock(state)
                 || lushBlocks().isRootedDirt(state);
     }
 
-    private boolean placeClayGround(Access access, int x, int y, int z, int depth) {
+    public boolean placeClayGround(Access access, int x, int y, int z, int depth) {
         boolean placed = false;
         for (int offset = 0; offset < depth && y - offset >= MIN_Y; offset++) {
             int groundY = y - offset;
@@ -1822,7 +2138,7 @@ public final class WorldGenVerticalCaveBiomes {
         return placed;
     }
 
-    private static boolean isClaySurfaceExposed(Access access, BlockPos pos) {
+    public static boolean isClaySurfaceExposed(Access access, BlockPos pos) {
         if (!isSolid(access.getState(pos.getX(), pos.getY() - 1, pos.getZ()))) {
             return true;
         }
@@ -1835,7 +2151,7 @@ public final class WorldGenVerticalCaveBiomes {
         return false;
     }
 
-    private static void placeDripleaf(Access access, int x, int baseY, int z, Random random) {
+    public static void placeDripleaf(Access access, int x, int baseY, int z, Random random) {
         if (!validY(baseY) || !isDripleafGround(access.getState(x, baseY - 1, z))
                 || !isPlantSpace(access.getState(x, baseY, z))) {
             return;
@@ -1889,12 +2205,12 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private static boolean isAllowedTreePosition(Access access, int x, int y, int z) {
+    public static boolean isAllowedTreePosition(Access access, int x, int y, int z) {
         return validY(y) && isTreeReplaceable(access.getState(x, y, z))
                 && supportsVegetation(access.getState(x, y - 1, z));
     }
 
-    private static boolean hasRequiredTreeSpace(Access access, int x, int treeY, int z) {
+    public static boolean hasRequiredTreeSpace(Access access, int x, int treeY, int z) {
         for (int offset = 1; offset <= FFDConfig.lushCaveRequiredVerticalSpaceForTree; offset++) {
             int y = treeY + offset;
             if (y > MAX_Y) {
@@ -1912,7 +2228,7 @@ public final class WorldGenVerticalCaveBiomes {
         return true;
     }
 
-    private static boolean placeAzaleaTree(Access access, int baseX, int baseY,
+    public static boolean placeAzaleaTree(Access access, int baseX, int baseY,
                                            int baseZ, Random random) {
         int height = 4 + random.nextInt(3);
         EnumFacing bend = EnumFacing.getHorizontal(random.nextInt(4));
@@ -1954,7 +2270,7 @@ public final class WorldGenVerticalCaveBiomes {
         return true;
     }
 
-    private static void placeRandomFoliage(Access access, Random random, BlockPos origin) {
+    public static void placeRandomFoliage(Access access, Random random, BlockPos origin) {
         for (int attempt = 0; attempt < 50; attempt++) {
             int x = origin.getX() + random.nextInt(3) - random.nextInt(3);
             int y = origin.getY() + random.nextInt(2) - random.nextInt(2);
@@ -1966,7 +2282,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private void placeRootedDirtColumn(Access access, int originX, int originY,
+    public void placeRootedDirtColumn(Access access, int originX, int originY,
                                        int originZ, int targetY, Random random) {
         if (!lushBlocks().hasRootedDirt()) {
             return;
@@ -1984,7 +2300,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private static void placeHangingRoots(Access access, int originX, int originY,
+    public static void placeHangingRoots(Access access, int originX, int originY,
                                           int originZ, Random random) {
         if (!lushBlocks().hasHangingRoots()) {
             return;
@@ -2003,7 +2319,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private static boolean usePatchColumn(int dx, int dz, int radiusX, int radiusZ,
+    public static boolean usePatchColumn(int dx, int dz, int radiusX, int radiusZ,
                                           Random random, float edgeChance) {
         boolean xEdge = dx == -radiusX || dx == radiusX;
         boolean zEdge = dz == -radiusZ || dz == radiusZ;
@@ -2013,7 +2329,7 @@ public final class WorldGenVerticalCaveBiomes {
         return !xEdge && !zEdge || random.nextFloat() <= edgeChance;
     }
 
-    private static EnumFacing[] createLichenDirections() {
+    public static EnumFacing[] createLichenDirections() {
         EnumFacing[] directions = new EnumFacing[5];
         directions[0] = EnumFacing.UP;
         int index = 1;
@@ -2023,13 +2339,13 @@ public final class WorldGenVerticalCaveBiomes {
         return directions;
     }
 
-    private static EnumFacing[] shuffledLichenDirections(Random random) {
+    public static EnumFacing[] shuffledLichenDirections(Random random) {
         EnumFacing[] directions = LICHEN_DIRECTIONS.clone();
         shuffle(directions, directions.length, random);
         return directions;
     }
 
-    private static void shuffle(EnumFacing[] directions, int length, Random random) {
+    public static void shuffle(EnumFacing[] directions, int length, Random random) {
         for (int index = length; index > 1; index--) {
             int swap = random.nextInt(index);
             EnumFacing value = directions[index - 1];
@@ -2038,37 +2354,37 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private static boolean canLichenOccupy(IBlockState state) {
+    public static boolean canLichenOccupy(IBlockState state) {
         return isAir(state) || isSourceWater(state) || BlockGlowLichen.isGlowLichen(state);
     }
 
-    private boolean isLichenSupport(IBlockState state) {
+    public boolean isLichenSupport(IBlockState state) {
         Block block = state.getBlock();
         return isBaseStone(state) || stones.isDripstoneBlock(state)
                 || block == FFDBlocks.CALCITE || block == FFDBlocks.TUFF;
     }
 
-    private boolean isMossReplaceable(IBlockState state) {
+    public boolean isMossReplaceable(IBlockState state) {
         Block block = state.getBlock();
         return isBaseStone(state) || block == Blocks.DIRT || block == Blocks.GRASS
                 || block == Blocks.MYCELIUM || lushBlocks().isMossBlock(state)
                 || lushBlocks().isRootedDirt(state) || lushBlocks().isCaveVine(state);
     }
 
-    private boolean isLushGroundReplaceable(IBlockState state) {
+    public boolean isLushGroundReplaceable(IBlockState state) {
         Block block = state.getBlock();
         return isMossReplaceable(state) || block == Blocks.CLAY
                 || block == Blocks.SAND || block == Blocks.GRAVEL;
     }
 
-    private static boolean isDripleafGround(IBlockState state) {
+    public static boolean isDripleafGround(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.CLAY
                 || block == Blocks.MYCELIUM || block == Blocks.FARMLAND
                 || lushBlocks().isMossBlock(state) || lushBlocks().isRootedDirt(state);
     }
 
-    private boolean isRootReplaceable(IBlockState state) {
+    public boolean isRootReplaceable(IBlockState state) {
         Block block = state.getBlock();
         return isBaseStone(state) || block == Blocks.DIRT || block == Blocks.GRASS
                 || block == Blocks.SAND || block == Blocks.GRAVEL || block == Blocks.CLAY
@@ -2078,7 +2394,7 @@ public final class WorldGenVerticalCaveBiomes {
                 || block == FFDBlocks.POWDER_SNOW;
     }
 
-    private static boolean isTreeReplaceable(IBlockState state) {
+    public static boolean isTreeReplaceable(IBlockState state) {
         Material material = state.getMaterial();
         return material == Material.AIR || material == Material.PLANTS || material == Material.VINE
                 || material == Material.LEAVES || material == Material.WATER
@@ -2086,49 +2402,53 @@ public final class WorldGenVerticalCaveBiomes {
                 || lushBlocks().isCaveVine(state);
     }
 
-    private boolean isDripstoneReplaceable(IBlockState state) {
+    public boolean isDripstoneReplaceable(IBlockState state) {
         return isBaseStone(state);
     }
 
-    private boolean isDripstoneBase(IBlockState state) {
+    public boolean isDripstoneBase(IBlockState state) {
         return stones.isDripstoneBlock(state) || isDripstoneReplaceable(state);
     }
 
-    private boolean isBaseStone(IBlockState state) {
+    public static boolean isSulfurBase(IBlockState state) {
+        return state.getBlock() == FFDSulfurContent.SULFUR || state.getBlock() == FFDSulfurContent.CINNABAR;
+    }
+
+    public boolean isBaseStone(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.STONE || stones.isDeepBase(state);
     }
 
-    private static boolean isPlantSpace(IBlockState state) {
+    public static boolean isPlantSpace(IBlockState state) {
         return isAir(state) || isSourceWater(state);
     }
 
-    private static FFDLushCaveBlockProvider lushBlocks() {
+    public static FFDLushCaveBlockProvider lushBlocks() {
         return FFDLushCaveBlockProvider.get();
     }
 
-    private static boolean isSearchSpace(IBlockState state, boolean allowWater) {
+    public static boolean isSearchSpace(IBlockState state, boolean allowWater) {
         return isAir(state) || allowWater && isSourceWater(state);
     }
 
-    private static boolean isEmptyOrWater(IBlockState state) {
+    public static boolean isEmptyOrWater(IBlockState state) {
         return isAir(state) || isSourceWater(state);
     }
 
-    private static boolean isAir(IBlockState state) {
+    public static boolean isAir(IBlockState state) {
         return state == null || state.getMaterial() == Material.AIR;
     }
 
-    private static boolean isSolid(IBlockState state) {
+    public static boolean isSolid(IBlockState state) {
         return state != null && state.getMaterial().isSolid();
     }
 
-    private static boolean isLava(IBlockState state) {
+    public static boolean isLava(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.LAVA || block == Blocks.FLOWING_LAVA;
     }
 
-    private static boolean isSourceWater(IBlockState state) {
+    public static boolean isSourceWater(IBlockState state) {
         if (state == null || state.getMaterial() != Material.WATER
                 || !state.getPropertyKeys().contains(BlockLiquid.LEVEL)) {
             return false;
@@ -2136,28 +2456,28 @@ public final class WorldGenVerticalCaveBiomes {
         return state.getValue(BlockLiquid.LEVEL) == 0;
     }
 
-    private static boolean validY(int y) {
+    public static boolean validY(int y) {
         return y >= MIN_Y && y <= MAX_Y;
     }
 
-    private static int sampleFeatureY(Random random) {
+    public static int sampleFeatureY(Random random) {
         return between(random, MIN_Y, FEATURE_MAX_Y);
     }
 
-    private static boolean isUnderground(Access access, int x, int y, int z) {
+    public static boolean isUnderground(Access access, int x, int y, int z) {
         return y <= access.getOceanFloorY(x, z) - MIN_SURFACE_DEPTH;
     }
 
-    private static boolean isPlanningUnderground(Access access, int x, int y, int z) {
+    public static boolean isPlanningUnderground(Access access, int x, int y, int z) {
         return y <= access.getPlanningOceanFloorY(x, z) - MIN_SURFACE_DEPTH;
     }
 
-    private static boolean isLushCaveUnderground(Access access, int x, int y, int z) {
+    public static boolean isLushCaveUnderground(Access access, int x, int y, int z) {
         return access.getBiome(x, y, z) == FFDVerticalBiome.LUSH_CAVES
                 && isUnderground(access, x, y, z);
     }
 
-    private static boolean intersectsTargetChunk(int x, int z, int radius,
+    public static boolean intersectsTargetChunk(int x, int z, int radius,
                                                   int targetChunkX, int targetChunkZ) {
         int minX = targetChunkX << 4;
         int minZ = targetChunkZ << 4;
@@ -2167,7 +2487,7 @@ public final class WorldGenVerticalCaveBiomes {
                 && z + radius >= minZ && z - radius <= maxZ;
     }
 
-    private static int lushHorizontalReach() {
+    public static int lushHorizontalReach() {
         int mossReach = FFDConfig.lushCaveMossPatchMaxRadius + 1;
         int clayReach = FFDConfig.lushCaveClayPatchMaxRadius + 1;
         int rootReach = Math.max(8, Math.max(FFDConfig.lushCaveRootRadius,
@@ -2175,11 +2495,11 @@ public final class WorldGenVerticalCaveBiomes {
         return Math.max(mossReach, Math.max(clayReach, rootReach));
     }
 
-    private static int sourceChunkRadius(int horizontalReach) {
+    public static int sourceChunkRadius(int horizontalReach) {
         return (Math.max(0, horizontalReach) + 15) / 16;
     }
 
-    private Random randomForFeature(int chunkX, int chunkZ, int featureIndex, int decorationStep) {
+    public Random randomForFeature(int chunkX, int chunkZ, int featureIndex, int decorationStep) {
         long blockX = (long) chunkX << 4;
         long blockZ = (long) chunkZ << 4;
         long decorationSeed = blockX * decorationXScale + blockZ * decorationZScale ^ worldSeed;
@@ -2259,33 +2579,33 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private static int between(Random random, int min, int max) {
+    public static int between(Random random, int min, int max) {
         return min + random.nextInt(max - min + 1);
     }
 
-    private static int triangle(Random random, int radius) {
+    public static int triangle(Random random, int radius) {
         return radius <= 0 ? 0 : random.nextInt(radius + 1) - random.nextInt(radius + 1);
     }
 
-    private static float randomBetween(Random random, float min, float max) {
+    public static float randomBetween(Random random, float min, float max) {
         return min + random.nextFloat() * (max - min);
     }
 
-    private static double randomBetween(Random random, double min, double max) {
+    public static double randomBetween(Random random, double min, double max) {
         return min + random.nextDouble() * (max - min);
     }
 
-    private static float clampedGaussian(Random random, float mean, float deviation,
+    public static float clampedGaussian(Random random, float mean, float deviation,
                                          float min, float max) {
         return (float) clamp(mean + random.nextGaussian() * deviation, min, max);
     }
 
-    private static int clampedGaussianInt(Random random, double mean, double deviation,
+    public static int clampedGaussianInt(Random random, double mean, double deviation,
                                           int min, int max) {
         return clamp((int) Math.round(mean + random.nextGaussian() * deviation), min, max);
     }
 
-    private static double clampedMap(double value, double fromMin, double fromMax,
+    public static double clampedMap(double value, double fromMin, double fromMax,
                                      double toMin, double toMax) {
         if (fromMin == fromMax) {
             return toMin;
@@ -2294,29 +2614,29 @@ public final class WorldGenVerticalCaveBiomes {
         return toMin + amount * (toMax - toMin);
     }
 
-    private static int clamp(int value, int min, int max) {
+    public static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
     }
 
-    private static double clamp(double value, double min, double max) {
+    public static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }
 
-    private static int dripstoneBitIndex(int x, int y, int z) {
+    public static int dripstoneBitIndex(int x, int y, int z) {
         return ((y - MIN_Y) * 16 + (z & 15)) * 16 + (x & 15);
     }
 
-    private static int largeDripstoneHeightAt(float distance, int radius,
+    public static int largeDripstoneHeightAt(float distance, int radius,
                                                double scale, double bluntness) {
         return (int) speleothemHeight(distance, radius, scale, bluntness);
     }
 
-    private static long fingerprint(long hash, long value) {
+    public static long fingerprint(long hash, long value) {
         hash ^= value;
         return hash * 0x100000001B3L;
     }
 
-    private static long fingerprint(long hash, LargeDripstone dripstone) {
+    public static long fingerprint(long hash, LargeDripstone dripstone) {
         if (dripstone == null) {
             return fingerprint(hash, 0L);
         }
@@ -2331,7 +2651,7 @@ public final class WorldGenVerticalCaveBiomes {
         return fingerprint(hash, dripstone.placementSeed);
     }
 
-    private static IBlockState oakLog() {
+    public static IBlockState oakLog() {
         return Blocks.LOG.getDefaultState()
                 .withProperty(BlockOldLog.VARIANT, BlockPlanks.EnumType.OAK)
                 .withProperty(BlockLog.LOG_AXIS, BlockLog.EnumAxis.Y);
@@ -2350,17 +2670,17 @@ public final class WorldGenVerticalCaveBiomes {
             this.delegate = delegate;
         }
 
-        private void stage(int stage) {
+        public void stage(int stage) {
             flushUniqueCounts();
             offset = stage * COUNTERS_PER_STAGE;
         }
 
-        private long[] finish() {
+        public long[] finish() {
             flushUniqueCounts();
             return counts;
         }
 
-        private void flushUniqueCounts() {
+        public void flushUniqueCounts() {
             counts[offset + 6] += uniqueNeighborReads.size();
             counts[offset + 7] += uniqueFloorQueries.size();
             uniqueNeighborReads.clear();
@@ -2424,7 +2744,7 @@ public final class WorldGenVerticalCaveBiomes {
             return delegate.getPlanningOceanFloorY(x, z);
         }
 
-        private static long profileBlockKey(int x, int y, int z) {
+        public static long profileBlockKey(int x, int y, int z) {
             return ((long) x & 0x3FFFFFFL) << 38
                     | ((long) z & 0x3FFFFFFL) << 12
                     | (long) y & 0xFFFL;
@@ -2434,6 +2754,15 @@ public final class WorldGenVerticalCaveBiomes {
     public interface Access {
         IBlockState getState(int x, int y, int z);
 
+        @Nullable
+        default FFDGeneratedBlockEntities.Pending pendingBlockEntities() {
+            return null;
+        }
+
+        default boolean isMapFeaturesEnabled() {
+            return true;
+        }
+
         default IBlockState getPlanningState(int x, int y, int z) {
             return getState(x, y, z);
         }
@@ -2441,6 +2770,10 @@ public final class WorldGenVerticalCaveBiomes {
         BlockFaceShape getFaceShape(int x, int y, int z, EnumFacing face);
 
         boolean isTargetChunk(int x, int z);
+
+        default int biomeWriteMaxYExclusive() {
+            return FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT;
+        }
 
         FFDVerticalBiome getBiome(int x, int y, int z);
 
@@ -2450,7 +2783,13 @@ public final class WorldGenVerticalCaveBiomes {
 
         void setState(int x, int y, int z, IBlockState state);
 
+        default void setCaveVineTipAge(int x, int y, int z, int age) { }
+
         void markFluidUpdate(int x, int y, int z);
+
+        default void markFluidUpdate(int x, int y, int z, boolean explicit) {
+            markFluidUpdate(x, y, z);
+        }
 
         int getOceanFloorY(int x, int z);
 
@@ -2495,23 +2834,23 @@ public final class WorldGenVerticalCaveBiomes {
             fingerprint = hash;
         }
 
-        private LargeDripstonePlacement place(Access access) {
+        public LargeDripstonePlacement place(Access access, IBlockState material) {
             LargeDripstonePlacement result = new LargeDripstonePlacement();
             if (stalactite != null) {
-                stalactite.place(access, wind, result, result.stalactiteExpected);
+                stalactite.place(access, wind, result, result.stalactiteExpected, material);
             }
             if (stalagmite != null) {
-                stalagmite.place(access, wind, result, result.stalagmiteExpected);
+                stalagmite.place(access, wind, result, result.stalagmiteExpected, material);
             }
             return result;
         }
 
-        private String parameters() {
+        public String parameters() {
             return "wind:" + wind.describe() + ";down:"
                     + describe(stalactite) + ";up:" + describe(stalagmite);
         }
 
-        private String describe(LargeDripstone dripstone) {
+        public String describe(LargeDripstone dripstone) {
             return dripstone == null ? "none" : dripstone.describe();
         }
     }
@@ -2548,7 +2887,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
 
         void place(Access access, WindOffset wind, LargeDripstonePlacement result,
-                   BitSet traceExpected) {
+                   BitSet traceExpected, IBlockState material) {
             Random random = new FeatureRandom(placementSeed);
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
@@ -2581,7 +2920,7 @@ public final class WorldGenVerticalCaveBiomes {
                                 IBlockState actual = access.getState(offset[0], offset[1], offset[2]);
                                 if (isAir(actual) || isSourceWater(actual) || isLava(actual)) {
                                     access.setState(offset[0], offset[1], offset[2],
-                                            stones.dripstoneBlock());
+                                            material);
                                     result.writes++;
                                 }
                             }
@@ -2594,11 +2933,11 @@ public final class WorldGenVerticalCaveBiomes {
             }
         }
 
-        private int heightAt(float distance) {
+        public int heightAt(float distance) {
             return largeDripstoneHeightAt(distance, radius, scale, bluntness);
         }
 
-        private String describe() {
+        public String describe() {
             return rootX + "," + rootY + "," + rootZ + ","
                     + (pointingUp ? "up" : "down") + "," + radius + ","
                     + Long.toUnsignedString(Double.doubleToLongBits(bluntness), 16) + ","
@@ -2607,7 +2946,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private static String encodeTraceBits(BitSet bits) {
+    public static String encodeTraceBits(BitSet bits) {
         return bits == null ? "" : Base64.getEncoder().encodeToString(bits.toByteArray());
     }
 
@@ -2655,7 +2994,7 @@ public final class WorldGenVerticalCaveBiomes {
         }
     }
 
-    private static boolean circleEmbedded(Access access, int centerX, int centerY,
+    public static boolean circleEmbedded(Access access, int centerX, int centerY,
                                           int centerZ, int radius) {
         if (isAir(access.getPlanningState(centerX, centerY, centerZ))
                 || isSourceWater(access.getPlanningState(centerX, centerY, centerZ))
@@ -2674,7 +3013,7 @@ public final class WorldGenVerticalCaveBiomes {
         return true;
     }
 
-    private static double speleothemHeight(double distance, double radius,
+    public static double speleothemHeight(double distance, double radius,
                                            double scale, double bluntness) {
         distance = Math.max(distance, bluntness);
         double ratio = distance / radius * 0.384D;

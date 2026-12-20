@@ -159,7 +159,7 @@ public final class FFDCustomRawOres {
         return result.toString();
     }
 
-    private static void loadFile(File file) {
+    public static void loadFile(File file) {
         try (Reader reader = new InputStreamReader(new FileInputStream(file),
                 StandardCharsets.UTF_8)) {
             JsonElement root = new JsonParser().parse(reader);
@@ -191,7 +191,7 @@ public final class FFDCustomRawOres {
         }
     }
 
-    private static String requiredString(JsonObject json, String name) {
+    public static String requiredString(JsonObject json, String name) {
         JsonElement value = json.get(name);
         if (value == null || !value.isJsonPrimitive()
                 || !value.getAsJsonPrimitive().isString()
@@ -201,7 +201,7 @@ public final class FFDCustomRawOres {
         return value.getAsString();
     }
 
-    private static List<Selector> selectorList(JsonObject json, String name) {
+    public static List<Selector> selectorList(JsonObject json, String name) {
         JsonElement value = json.get(name);
         if (value == null || !value.isJsonArray()) {
             throw new IllegalArgumentException(name + " must be an array");
@@ -219,7 +219,7 @@ public final class FFDCustomRawOres {
         return Collections.unmodifiableList(selectors);
     }
 
-    private static Integer optionalColor(JsonObject json) {
+    public static Integer optionalColor(JsonObject json) {
         JsonElement value = json.get("color");
         if (value == null || value.isJsonNull()) {
             return null;
@@ -237,7 +237,7 @@ public final class FFDCustomRawOres {
         return Integer.parseInt(text.substring(1), 16);
     }
 
-    private static Map<String, String> languageMap(JsonElement value) {
+    public static Map<String, String> languageMap(JsonElement value) {
         if (value == null || value.isJsonNull()) {
             return Collections.emptyMap();
         }
@@ -256,7 +256,7 @@ public final class FFDCustomRawOres {
         return Collections.unmodifiableMap(result);
     }
 
-    private static void createExampleFile() {
+    public static void createExampleFile() {
         File file = new File(directory, "_example.json");
         if (file.exists()) {
             return;
@@ -320,7 +320,7 @@ public final class FFDCustomRawOres {
         }
     }
 
-    private static JsonObject bilingualGuide(String chinese, String english) {
+    public static JsonObject bilingualGuide(String chinese, String english) {
         JsonObject guide = new JsonObject();
         guide.addProperty("zh_cn", chinese);
         guide.addProperty("en_us", english);
@@ -478,7 +478,7 @@ public final class FFDCustomRawOres {
             return configuredColor != null || colorResolved;
         }
 
-        private String fallbackName(String language, boolean blockName) {
+        public String fallbackName(String language, boolean blockName) {
             String normalized = language == null ? "en_us" : language.toLowerCase(Locale.ROOT);
             Map<String, String> names = blockName ? blockLang : lang;
             String value = names.get(normalized);
@@ -507,7 +507,7 @@ public final class FFDCustomRawOres {
             return normalized.startsWith("zh_") ? base + "块" : "Block of " + base;
         }
 
-        private String suffixFromOreName(String name) {
+        public String suffixFromOreName(String name) {
             if (name == null) {
                 return null;
             }

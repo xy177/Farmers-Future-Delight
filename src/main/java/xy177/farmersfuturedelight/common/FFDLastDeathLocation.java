@@ -73,7 +73,7 @@ public final class FFDLastDeathLocation {
         sync(event.player);
     }
 
-    private static void sync(EntityPlayer player) {
+    public static void sync(EntityPlayer player) {
         if (!(player instanceof EntityPlayerMP)) return;
         NBTTagCompound data = player.getEntityData();
         NBTTagCompound location = data.getCompoundTag(KEY);
@@ -81,7 +81,7 @@ public final class FFDLastDeathLocation {
         FFDNetwork.sendLastDeathLocation((EntityPlayerMP) player, location.getInteger("Dimension"), pos);
     }
 
-    private static BlockPos position(NBTTagCompound location) {
+    public static BlockPos position(NBTTagCompound location) {
         return new BlockPos(location.getInteger("X"), location.getInteger("Y"), location.getInteger("Z"));
     }
 }

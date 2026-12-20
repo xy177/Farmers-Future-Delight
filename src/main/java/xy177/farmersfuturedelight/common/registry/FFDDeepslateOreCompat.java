@@ -219,7 +219,7 @@ public final class FFDDeepslateOreCompat {
         return Collections.unmodifiableList(pairs);
     }
 
-    private static void addRecipePair(List<RecipePair> pairs, ItemStack source, ItemStack deep) {
+    public static void addRecipePair(List<RecipePair> pairs, ItemStack source, ItemStack deep) {
         if (source.isEmpty() || deep.isEmpty()
                 || ItemStack.areItemsEqual(source, deep)) {
             return;
@@ -301,7 +301,7 @@ public final class FFDDeepslateOreCompat {
         return 0xFFFFFF;
     }
 
-    private static void add(IForgeRegistry<Block> registry, String modid, String sourceMaterial, String rawMaterial,
+    public static void add(IForgeRegistry<Block> registry, String modid, String sourceMaterial, String rawMaterial,
                             String sourceId, int metadata, int fallbackHarvestLevel,
                             int tintColor, GenerationSpec... generationSpecs) {
         String toggle = modid + ":" + sourceMaterial;
@@ -339,7 +339,7 @@ public final class FFDDeepslateOreCompat {
                 tintColor, modelPath, legacyPath));
     }
 
-    private static net.minecraft.block.state.IBlockState stateFromMeta(Block source, int metadata) {
+    public static net.minecraft.block.state.IBlockState stateFromMeta(Block source, int metadata) {
         try {
             net.minecraft.block.state.IBlockState state = source.getStateFromMeta(metadata);
             if (state == null || state.getBlock() != source
@@ -352,7 +352,7 @@ public final class FFDDeepslateOreCompat {
         }
     }
 
-    private static void addCustom(IForgeRegistry<Block> registry) {
+    public static void addCustom(IForgeRegistry<Block> registry) {
         for (FFDCustomDeepslateOres.Entry entry : FFDCustomDeepslateOres.entries()) {
             List<FFDCustomDeepslateOres.Source> sources = entry.resolveSources(registry);
             if (sources.isEmpty()) {
@@ -390,7 +390,7 @@ public final class FFDDeepslateOreCompat {
         }
     }
 
-    private static Definition findByMaterial(String material) {
+    public static Definition findByMaterial(String material) {
         for (Definition definition : DEFINITIONS) {
             if (definition.rawMaterial.equals(material)) {
                 return definition;
@@ -399,7 +399,7 @@ public final class FFDDeepslateOreCompat {
         return null;
     }
 
-    private static List<Generation> buildGenerations(BlockCompatDeepslateOre block,
+    public static List<Generation> buildGenerations(BlockCompatDeepslateOre block,
                                                      String sourceKey,
                                                      GenerationSpec... generationSpecs) {
         long salt = 0x5D000000L ^ (long) sourceKey.hashCode() * 0x9E3779B97F4A7C15L;
@@ -415,7 +415,7 @@ public final class FFDDeepslateOreCompat {
         return values;
     }
 
-    private static List<Generation> buildCustomGenerations(
+    public static List<Generation> buildCustomGenerations(
             BlockCompatDeepslateOre block, String sourceKey,
             List<FFDCustomDeepslateOres.GenerationSpec> generationSpecs) {
         long salt = 0x5D000000L ^ (long) sourceKey.hashCode() * 0x9E3779B97F4A7C15L;
@@ -431,19 +431,19 @@ public final class FFDDeepslateOreCompat {
         return values;
     }
 
-    private static GenerationSpec generation(String key, int count, int size,
+    public static GenerationSpec generation(String key, int count, int size,
                                              int minY, int maxY, boolean trapezoid) {
         return generation(key, count, size, minY, maxY, trapezoid, 0.0F, 0);
     }
 
-    private static GenerationSpec generation(String key, int count, int size,
+    public static GenerationSpec generation(String key, int count, int size,
                                              int minY, int maxY, boolean trapezoid,
                                              float discardChance, int plateau) {
         return new GenerationSpec(key, count, size, minY, maxY, trapezoid,
                 discardChance, plateau);
     }
 
-    private static void addDefaultOreNames(Set<String> names, String material) {
+    public static void addDefaultOreNames(Set<String> names, String material) {
         if (material == null || material.isEmpty()) {
             return;
         }
@@ -508,7 +508,7 @@ public final class FFDDeepslateOreCompat {
             addSource(modid, sourceMaterial, sourceStack, legacyPath);
         }
 
-        private void addSource(String modid, String sourceMaterial,
+        public void addSource(String modid, String sourceMaterial,
                                ItemStack sourceStack, String legacyPath) {
             sourceMaterials.add(sourceMaterial);
             sourceStacks.add(sourceStack.copy());
@@ -518,7 +518,7 @@ public final class FFDDeepslateOreCompat {
             }
         }
 
-        private void addGenerations(List<Generation> values) {
+        public void addGenerations(List<Generation> values) {
             generations.addAll(values);
         }
     }

@@ -34,7 +34,7 @@ public final class FFDCauldronEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLeatherHorseArmorWash(PlayerInteractEvent.RightClickBlock event) {
         ItemStack stack = event.getItemStack();
-        if (stack.getItem() != FFDItems.LEATHER_HORSE_ARMOR
+        if ((stack.getItem() != FFDItems.LEATHER_HORSE_ARMOR && stack.getItem() != FFDItems.WOLF_ARMOR)
                 || !ItemLeatherHorseArmor.hasColor(stack)
                 || event.getUseBlock() == Event.Result.DENY
                 || event.getUseItem() == Event.Result.DENY) return;
@@ -133,7 +133,7 @@ public final class FFDCauldronEvents {
         event.setResult(Event.Result.ALLOW);
     }
 
-    private static void consumeFilledBucket(EntityPlayer player, net.minecraft.util.EnumHand hand) {
+    public static void consumeFilledBucket(EntityPlayer player, net.minecraft.util.EnumHand hand) {
         if (player.capabilities.isCreativeMode) {
             return;
         }

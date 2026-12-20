@@ -1,0 +1,320 @@
+[
+  {
+    "id": "minecraft:calcite_pillar_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "id": "farmers_future_delight:calcite_pillar"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:calcite_slab_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:calcite_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:calcite_stairs_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "id": "farmers_future_delight:calcite_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:calcite_wall_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "id": "farmers_future_delight:calcite_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:chiseled_packed_ice_from_packed_ice_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:packed_ice_bricks",
+    "result": {
+      "id": "farmers_future_delight:chiseled_packed_ice"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:chiseled_packed_ice_from_packed_ice_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "minecraft:packed_ice",
+    "result": {
+      "id": "farmers_future_delight:chiseled_packed_ice"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:packed_ice_brick_slab_from_packed_ice_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:packed_ice_bricks",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:packed_ice_brick_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:packed_ice_brick_slab_from_packed_ice_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "minecraft:packed_ice",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:packed_ice_brick_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:packed_ice_brick_stairs_from_packed_ice_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:packed_ice_bricks",
+    "result": {
+      "id": "farmers_future_delight:packed_ice_brick_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:packed_ice_brick_stairs_from_packed_ice_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "minecraft:packed_ice",
+    "result": {
+      "id": "farmers_future_delight:packed_ice_brick_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:packed_ice_brick_wall_from_packed_ice_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:packed_ice_bricks",
+    "result": {
+      "id": "farmers_future_delight:packed_ice_brick_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:packed_ice_brick_wall_from_packed_ice_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "minecraft:packed_ice",
+    "result": {
+      "id": "farmers_future_delight:packed_ice_brick_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:packed_ice_bricks_from_packed_ice_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "minecraft:packed_ice",
+    "result": {
+      "id": "farmers_future_delight:packed_ice_bricks"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_brick_slab_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:polished_calcite_brick_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_brick_slab_from_polished_calcite_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_calcite_bricks",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:polished_calcite_brick_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_brick_slab_from_polished_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_calcite",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:polished_calcite_brick_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_brick_stairs_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_brick_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_brick_stairs_from_polished_calcite_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_calcite_bricks",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_brick_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_brick_stairs_from_polished_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_brick_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_brick_wall_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_brick_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_brick_wall_from_polished_calcite_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_calcite_bricks",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_brick_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_brick_wall_from_polished_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_brick_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_bricks_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_bricks"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_bricks_from_polished_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_bricks"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_slab_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:polished_calcite_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_slab_from_polished_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_calcite",
+    "result": {
+      "count": 2,
+      "id": "farmers_future_delight:polished_calcite_slab"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_stairs_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_stairs_from_polished_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_stairs"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_wall_from_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:polished_calcite_wall_from_polished_calcite_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:polished_calcite",
+    "result": {
+      "id": "farmers_future_delight:polished_calcite_wall"
+    },
+    "processingTime": 1,
+    "experience": 0
+  }
+]

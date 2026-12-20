@@ -8,6 +8,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
@@ -19,7 +20,6 @@ import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.ai.EntityAIWatchClosest;
-import net.minecraft.entity.ai.EntityLookHelper;
 import net.minecraft.entity.ai.EntityMoveHelper;
 import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityBoat;
@@ -76,7 +76,7 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
         setPathPriority(PathNodeType.WATER, 0.0F);
         moveHelper = new DolphinMoveHelper(this);
         ObfuscationReflectionHelper.setPrivateValue(EntityLiving.class, this,
-                new DolphinLookHelper(this), "field_70749_g");
+                new FFDSwimmingLookHelper(this, 1), "field_70749_g");
         setCanPickUpLoot(true);
     }
 
@@ -250,6 +250,11 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
     }
 
     @Override
+    public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
+        return type == EnumCreatureType.WATER_CREATURE && (!forSpawnCount || !isNoDespawnRequired());
+    }
+
+    @Override
     public int getMaxSpawnedInChunk() {
         return 2;
     }
@@ -392,12 +397,12 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
         return item;
     }
 
-    private static boolean isFish(ItemStack stack) {
+    public static boolean isFish(ItemStack stack) {
         return !stack.isEmpty() && (stack.getItem() == Items.FISH
                 || stack.getItem() == Items.COOKED_FISH);
     }
 
-    private static boolean isWater(World world, BlockPos pos) {
+    public static boolean isWater(World world, BlockPos pos) {
         return world.getBlockState(pos).getMaterial() == Material.WATER;
     }
 
@@ -451,81 +456,6 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
         }
     }
 
-    private static final class DolphinLookHelper extends EntityLookHelper {
-        private final EntityDolphin dolphin;
-        private double targetX;
-        private double targetY;
-        private double targetZ;
-        private float maxYawChange;
-        private float maxPitchChange;
-        private boolean looking;
-
-        private DolphinLookHelper(EntityDolphin dolphin) {
-            super(dolphin);
-            this.dolphin = dolphin;
-        }
-
-        @Override
-        public void setLookPositionWithEntity(Entity entity, float deltaYaw, float deltaPitch) {
-            targetX = entity.posX;
-            targetY = entity instanceof net.minecraft.entity.EntityLivingBase
-                    ? entity.posY + entity.getEyeHeight()
-                    : (entity.getEntityBoundingBox().minY
-                    + entity.getEntityBoundingBox().maxY) * 0.5D;
-            targetZ = entity.posZ;
-            maxYawChange = deltaYaw;
-            maxPitchChange = deltaPitch;
-            looking = true;
-        }
-
-        @Override
-        public void setLookPosition(double x, double y, double z,
-                                    float deltaYaw, float deltaPitch) {
-            targetX = x;
-            targetY = y;
-            targetZ = z;
-            maxYawChange = deltaYaw;
-            maxPitchChange = deltaPitch;
-            looking = true;
-        }
-
-        @Override
-        public void onUpdateLook() {
-            if (looking) {
-                looking = false;
-                double x = targetX - dolphin.posX;
-                double y = targetY - (dolphin.posY + dolphin.getEyeHeight());
-                double z = targetZ - dolphin.posZ;
-                double horizontal = Math.sqrt(x * x + z * z);
-                float yaw = (float) (MathHelper.atan2(z, x) * 57.295776D) - 70.0F;
-                float pitch = (float) (-(MathHelper.atan2(y, horizontal) * 57.295776D))
-                        + 10.0F;
-                dolphin.rotationYawHead = rotateTowards(dolphin.rotationYawHead,
-                        yaw, maxYawChange);
-                dolphin.rotationPitch = rotateTowards(dolphin.rotationPitch,
-                        pitch, maxPitchChange);
-            } else {
-                if (dolphin.getNavigator().noPath()) {
-                    dolphin.rotationPitch = rotateTowards(dolphin.rotationPitch, 0.0F, 5.0F);
-                }
-                dolphin.rotationYawHead = rotateTowards(dolphin.rotationYawHead,
-                        dolphin.renderYawOffset, 10.0F);
-            }
-            float difference = MathHelper.wrapDegrees(
-                    dolphin.rotationYawHead - dolphin.renderYawOffset);
-            if (difference < -10.0F) {
-                dolphin.renderYawOffset -= 4.0F;
-            } else if (difference > 10.0F) {
-                dolphin.renderYawOffset += 4.0F;
-            }
-        }
-
-        private static float rotateTowards(float current, float target, float maximum) {
-            float difference = MathHelper.wrapDegrees(target - current);
-            return current + MathHelper.clamp(difference, -maximum, maximum);
-        }
-    }
-
     private static final class DolphinGroupData implements IEntityLivingData {
         private int groupSize;
     }
@@ -572,7 +502,7 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
         }
 
         @Nullable
-        private static void findBreathingPos(EntityDolphin dolphin) {
+        public static void findBreathingPos(EntityDolphin dolphin) {
             int minX = MathHelper.floor(dolphin.posX - 1.0D);
             int minY = MathHelper.floor(dolphin.posY);
             int minZ = MathHelper.floor(dolphin.posZ - 1.0D);
@@ -698,7 +628,7 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
         }
     }
 
-    private static boolean isWaterPath(EntityDolphin dolphin, BlockPos pos) {
+    public static boolean isWaterPath(EntityDolphin dolphin, BlockPos pos) {
         return dolphin.world.getBlockState(pos).getMaterial() == Material.WATER;
     }
 
@@ -749,14 +679,14 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
             dolphin.getNavigator().clearPath();
         }
 
-        private void applyGrace() {
+        public void applyGrace() {
             Potion grace = FFDPotions.effectiveDolphinsGrace();
             if (player != null && grace != null) {
                 player.addPotionEffect(new PotionEffect(grace, 100));
             }
         }
 
-        private static boolean isSwimming(EntityPlayer player) {
+        public static boolean isSwimming(EntityPlayer player) {
             return player != null && !player.isSpectator()
                     && (FFDGameplayHooks.isSwimming(player)
                     || !FFDGameplayHooks.isSwimmingSystemEnabled()
@@ -882,7 +812,7 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
             }
         }
 
-        private List<EntityItem> nearbyItems() {
+        public List<EntityItem> nearbyItems() {
             AxisAlignedBB area = dolphin.getEntityBoundingBox().grow(8.0D);
             return dolphin.world.getEntitiesWithinAABB(EntityItem.class, area,
                     item -> item != null && !item.cannotPickup() && item.isEntityAlive()
@@ -975,7 +905,7 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
             }
         }
 
-        private static boolean hasMovementInput(EntityLivingBase entity) {
+        public static boolean hasMovementInput(EntityLivingBase entity) {
             return entity != null && (Math.abs(entity.moveStrafing) > 0.0F
                     || Math.abs(entity.moveForward) > 0.0F);
         }
@@ -1068,14 +998,14 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
             dolphin.rotationPitch = 0.0F;
         }
 
-        private static float limitAngle(float current, float target, float maximum) {
+        public static float limitAngle(float current, float target, float maximum) {
             float difference = MathHelper.wrapDegrees(target - current);
             return current + MathHelper.clamp(difference, -maximum, maximum);
         }
     }
 
     @Nullable
-    private static Vec3d findWaterToward(EntityDolphin dolphin, BlockPos target,
+    public static Vec3d findWaterToward(EntityDolphin dolphin, BlockPos target,
                                          int horizontal, int vertical) {
         BlockPos origin = dolphin.getPosition();
         Vec3d best = null;

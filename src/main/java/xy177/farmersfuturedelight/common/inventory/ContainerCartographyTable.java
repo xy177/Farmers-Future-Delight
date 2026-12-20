@@ -98,7 +98,7 @@ public class ContainerCartographyTable extends ContainerWorkstation {
         if (packet != null) ((EntityPlayerMP) viewer).connection.sendPacket(packet);
     }
 
-    private void refreshResult() {
+    public void refreshResult() {
         if (!table.getWorld().isRemote) {
             output.setInventorySlotContents(0, table.getResult());
         }
@@ -176,7 +176,7 @@ public class ContainerCartographyTable extends ContainerWorkstation {
         }
     }
 
-    private boolean hasRoom(ItemStack output) {
+    public boolean hasRoom(ItemStack output) {
         int required = output.getCount();
         boolean duplicate = table.getOperation() == TileEntityCartographyTable.DUPLICATE;
         for (int index = 3; index < 39; index++) {

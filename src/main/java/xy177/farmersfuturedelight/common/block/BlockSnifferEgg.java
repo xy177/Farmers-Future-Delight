@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.block;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
@@ -51,6 +52,7 @@ public final class BlockSnifferEgg extends Block {
 
     @Override
     public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
+        if (FFDConfig.snifferMode == FFDConfig.FeatureMode.DISABLED) return;
         if (world.isRemote || state.getBlock() != this) return;
         float pitch = 0.9F + random.nextFloat() * 0.2F;
         int cracks = state.getValue(HATCH);
@@ -70,11 +72,11 @@ public final class BlockSnifferEgg extends Block {
         world.spawnEntity(child);
     }
 
-    private static boolean isBoosted(World world, BlockPos pos) {
+    public static boolean isBoosted(World world, BlockPos pos) {
         return FFDLushCaveBlockProvider.get().isMossBlock(world.getBlockState(pos.down()));
     }
 
-    private void scheduleHatch(World world, BlockPos pos, boolean boosted) {
+    public void scheduleHatch(World world, BlockPos pos, boolean boosted) {
         world.scheduleUpdate(pos, this, (boosted ? 4000 : 8000) + world.rand.nextInt(300));
     }
 

@@ -57,6 +57,9 @@ public class CommonProxy {
     public void init() {
     }
 
+    public void refreshArmorTrimMaterials() {
+    }
+
     public void spawnGlowParticle(EntityGlowSquid squid) {
     }
 
@@ -70,6 +73,13 @@ public class CommonProxy {
                                           boolean ambient) {
     }
 
+    public boolean isRiderJumping(net.minecraft.entity.player.EntityPlayer player) {
+        return false;
+    }
+
+    public void spawnDriedGhastParticle(World world, double x, double y, double z, boolean wet, double speedY) {
+    }
+
     public void spawnHoneyDripParticle(World world, double x, double y, double z) {
     }
 
@@ -80,10 +90,30 @@ public class CommonProxy {
                                        boolean lava) {
     }
 
+    public void spawnSulfurEffect(World world, BlockPos source, int depth, boolean eruption) {
+    }
+
+    public void spawnSulfurBubble(World world, double x, double y, double z) {
+    }
+
+    public void spawnSulfurCubeLanding(xy177.farmersfuturedelight.common.entity.EntitySulfurCube cube) {
+    }
+
     public void spawnSmallFlameParticle(World world, double x, double y, double z) {
     }
 
+    public void tickTrialSpawnerEffects(World world, BlockPos pos,
+            xy177.farmersfuturedelight.common.block.BlockTrialSpawner.Stage stage, boolean ominous) {
+    }
+
+    public void tickVaultEffects(xy177.farmersfuturedelight.common.tile.TileEntityVault vault,
+            net.minecraft.block.state.IBlockState state) {
+    }
+
     public void spawnSoulFlameParticle(World world, double x, double y, double z) {
+    }
+
+    public void spawnCopperFlameParticle(World world, double x, double y, double z) {
     }
 
     public void spawnCryingObsidianParticle(World world, double x, double y, double z) {
@@ -94,6 +124,9 @@ public class CommonProxy {
 
     public void spawnCampfireSmoke(World world, double x, double y, double z,
                                    boolean signalFire) {
+    }
+
+    public void crafterEffect(World world, BlockPos pos, int event, int data) {
     }
 
     public void spawnConduitParticle(World world, double x, double y, double z,
@@ -114,6 +147,12 @@ public class CommonProxy {
     public void handleSculkParticles(int dimension, BlockPos pos, int effect) {
     }
 
+    public void handleWindGust(int dimension, Vec3d center, boolean large) {
+    }
+
+    public void handlePaleTrail(int dimension, Vec3d origin, Vec3d target, int color, int duration) {
+    }
+
     public void handleSonicBoom(int dimension, Vec3d start, Vec3d direction) {
     }
 
@@ -127,6 +166,9 @@ public class CommonProxy {
     public void handleImmediateRespawnRule(boolean enabled) {
     }
 
+    public void handleLocatorBar(xy177.farmersfuturedelight.common.network.PacketLocatorBar message) {
+    }
+
     public void handleLastDeathLocation(int dimension, BlockPos pos) {
     }
 
@@ -137,6 +179,9 @@ public class CommonProxy {
     }
 
     public void handleMooshroomState(int dimension, int entityId, boolean brown) {
+    }
+
+    public void handleFarmAnimalVariant(int dimension, int entityId, int variant) {
     }
 
     public void handleFluidloggedChunk(int dimension, int chunkX, int chunkZ,
@@ -164,4 +209,8 @@ public class CommonProxy {
     }
 
     public void spawnSoulParticle(net.minecraft.entity.EntityLivingBase entity) { }
+
+    public void spawnTrialEffectParticle(World world, double x, double y, double z, int effect) { }
+
+    public void spawnOminousItemParticles(xy177.farmersfuturedelight.common.entity.EntityOminousItemSpawner entity) { }
 }

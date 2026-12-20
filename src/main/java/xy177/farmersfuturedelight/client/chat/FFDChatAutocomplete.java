@@ -71,7 +71,7 @@ public final class FFDChatAutocomplete {
         return false;
     }
 
-    private boolean complete(boolean reverse) {
+    public boolean complete(boolean reverse) {
         if (completions.isEmpty()) {
             Request request = queuedRequest != null ? queuedRequest : pendingRequest;
             if (request == null || !request.matches(textField)) {
@@ -168,13 +168,13 @@ public final class FFDChatAutocomplete {
         clickBox = new ClickBox(left, top, right - left, bottom - top);
     }
 
-    private static void drawScrollEdge(int left, int right, int y) {
+    public static void drawScrollEdge(int left, int right, int y) {
         for (int x = left; x < right; x += 2) {
             Gui.drawRect(x, y, x + 1, y + 1, 0xFFFFFFFF);
         }
     }
 
-    private int textScrollStart() {
+    public int textScrollStart() {
         try {
             return SCROLL_START.getInt(textField);
         } catch (IllegalAccessException exception) {
@@ -258,7 +258,7 @@ public final class FFDChatAutocomplete {
         clickBox = new ClickBox(0, 0, 0, 0);
     }
 
-    private void updateCompletions(Request request, String[] serverCompletions) {
+    public void updateCompletions(Request request, String[] serverCompletions) {
         String query = request.prefix.substring(request.start);
         Set<String> merged = new LinkedHashSet<>();
         addMatches(merged, request.local, query, request.start == 1 && request.prefix.startsWith("/"));
@@ -279,7 +279,7 @@ public final class FFDChatAutocomplete {
         clickBox = new ClickBox(0, 0, 0, 0);
     }
 
-    private void addMatches(Set<String> output, String[] values, String query, boolean commandRoot) {
+    public void addMatches(Set<String> output, String[] values, String query, boolean commandRoot) {
         if (values == null) {
             return;
         }
@@ -298,7 +298,7 @@ public final class FFDChatAutocomplete {
         }
     }
 
-    private void cycle(int direction) {
+    public void cycle(int direction) {
         selected = Math.floorMod(selected + direction, completions.size());
         if (selected < offset) {
             offset = selected;
@@ -307,7 +307,7 @@ public final class FFDChatAutocomplete {
         }
     }
 
-    private void applySelected() {
+    public void applySelected() {
         String completion = completions.get(selected);
         textField.setText(displayedRequest.apply(completion));
         textField.setCursorPosition(displayedRequest.start + completion.length());
@@ -316,12 +316,12 @@ public final class FFDChatAutocomplete {
         tabCycles = true;
     }
 
-    private void sendRequest(Request request) {
+    public void sendRequest(Request request) {
         pendingRequest = request;
         minecraft.player.connection.sendPacket(new CPacketTabComplete(request.prefix, null, false));
     }
 
-    private void sendQueuedRequest() {
+    public void sendQueuedRequest() {
         if (queuedRequest != null && minecraft.player != null
                 && minecraft.player.connection != null) {
             Request next = queuedRequest;
@@ -330,12 +330,12 @@ public final class FFDChatAutocomplete {
         }
     }
 
-    private static int replacementStart(String text, int cursor) {
+    public static int replacementStart(String text, int cursor) {
         int start = wordStart(text, cursor);
         return start == 0 && text.startsWith("/") ? 1 : start;
     }
 
-    private static int wordStart(String text, int cursor) {
+    public static int wordStart(String text, int cursor) {
         int end = Math.min(Math.max(cursor, 0), text.length());
         Matcher matcher = WHITESPACE.matcher(text.substring(0, end));
         int start = 0;
@@ -361,12 +361,12 @@ public final class FFDChatAutocomplete {
             this.local = local;
         }
 
-        private boolean matches(GuiTextField field) {
+        public boolean matches(GuiTextField field) {
             return !cancelled && cursor == field.getCursorPosition()
                     && text.equals(field.getText());
         }
 
-        private String apply(String completion) {
+        public String apply(String completion) {
             return text.substring(0, start) + completion + text.substring(cursor);
         }
     }
@@ -384,7 +384,7 @@ public final class FFDChatAutocomplete {
             this.height = height;
         }
 
-        private boolean contains(int mouseX, int mouseY) {
+        public boolean contains(int mouseX, int mouseY) {
             return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
         }
     }

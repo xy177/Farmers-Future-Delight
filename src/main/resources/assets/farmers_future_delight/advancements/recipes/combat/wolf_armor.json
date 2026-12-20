@@ -1,0 +1,36 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:armadillo_scute" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:wolf_armor" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_armadillo_scute": {
+      "conditions": {
+        "items": [
+          {
+            "item": "farmers_future_delight:armadillo_scute"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "farmers_future_delight:wolf_armor"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_armadillo_scute"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "farmers_future_delight:wolf_armor"
+    ]
+  }
+}

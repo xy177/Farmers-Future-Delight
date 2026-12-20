@@ -244,7 +244,7 @@ public class BlockLectern extends BlockContainer {
         return state.withRotation(mirror.toRotation(state.getValue(FACING)));
     }
 
-    private static boolean isBook(ItemStack stack) {
+    public static boolean isBook(ItemStack stack) {
         return !stack.isEmpty() && (stack.getItem() == Items.WRITABLE_BOOK
                 || stack.getItem() == Items.WRITTEN_BOOK);
     }

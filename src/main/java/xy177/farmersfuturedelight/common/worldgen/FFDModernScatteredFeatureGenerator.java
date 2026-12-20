@@ -69,7 +69,7 @@ public final class FFDModernScatteredFeatureGenerator extends MapGenScatteredFea
         return super.getStructureStart(chunkX, chunkZ);
     }
 
-    private static int readMaxDistance(MapGenScatteredFeature original) {
+    public static int readMaxDistance(MapGenScatteredFeature original) {
         if (original == null) {
             return 32;
         }

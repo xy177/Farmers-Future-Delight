@@ -18,12 +18,15 @@ import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.worldgen.FFDStructureBeard;
 
 final class NetherFossils {
-    private static final List<List<Bone>> TEMPLATES = templates();
+    private static final List<Template> TEMPLATES = templates();
+    private static final Fossil NO_FOSSIL = new Fossil(0, 0, 0, null, null, null);
     private final long seed;
     private final NetherBiomeSource biomes;
     private final Map<Long, Fossil> fossils = new LinkedHashMap<Long, Fossil>(256, .75F, true) {
@@ -59,33 +62,64 @@ final class NetherFossils {
         for (Bone bone : fossil.bones) {
             world.setBlockState(origin.add(bone.x, bone.y, bone.z), bone.state, 2 | 16);
         }
+        if (fossil.driedGhast != null) {
+            BlockPos pos = origin.add(fossil.driedGhast.x, fossil.driedGhast.y, fossil.driedGhast.z);
+            if (world.isBlockLoaded(pos, false) && world.isAirBlock(pos)) {
+                world.setBlockState(pos, fossil.driedGhast.state, 2 | 16);
+            }
+        }
     }
 
-    private static boolean isValleyTerrain(Block block, IBlockState soulSoil) {
+    public static boolean isValleyTerrain(Block block, IBlockState soulSoil) {
         return block == Blocks.NETHERRACK || block == Blocks.SOUL_SAND || (soulSoil != null && block == soulSoil.getBlock());
     }
 
-    void apply(ChunkPrimer primer, int chunkX, int chunkZ) {
+    List<Fossil> prepare(int chunkX, int chunkZ) {
+        List<Fossil> result = new ArrayList<>();
+        int minX = chunkX * 16;
+        int minZ = chunkZ * 16;
         for (int sourceX = chunkX - 2; sourceX <= chunkX + 2; sourceX++) {
             if ((sourceX & 1) != 0) continue;
             for (int sourceZ = chunkZ - 2; sourceZ <= chunkZ + 2; sourceZ++) {
                 if ((sourceZ & 1) != 0) continue;
                 long key = (sourceX & 0xFFFFFFFFL) | (long) sourceZ << 32;
                 Fossil fossil = fossils.get(key);
-                if (fossil == null) { fossil = create(sourceX, sourceZ); fossils.put(key, fossil); }
-                if (fossil.bones == null) continue;
-                for (Bone bone : fossil.bones) {
-                    int x = fossil.x + bone.x;
-                    int y = fossil.y + bone.y;
-                    int z = fossil.z + bone.z;
-                    if (x >> 4 == chunkX && z >> 4 == chunkZ && y >= 0 && y < 128)
-                        primer.setBlockState(x & 15, y, z & 15, bone.state);
+                if (fossil == null) {
+                    fossil = create(sourceX, sourceZ);
+                    fossils.put(key, fossil);
+                }
+                if (fossil != NO_FOSSIL && fossil.bounds.intersectsWith(minX - 11, minZ - 11, minX + 26, minZ + 26)) {
+                    result.add(fossil);
                 }
             }
         }
+        return result;
     }
 
-    private Random random(int chunkX, int chunkZ) {
+    static FFDStructureBeard terrain(List<Fossil> fossils, int chunkX, int chunkZ) {
+        List<StructureBoundingBox> bounds = new ArrayList<>(fossils.size());
+        for (Fossil fossil : fossils) bounds.add(fossil.bounds);
+        return FFDStructureBeard.thin(chunkX, chunkZ, 0, NetherGeneration.GENERATION_HEIGHT, bounds);
+    }
+
+    static void apply(List<Fossil> fossils, ChunkPrimer primer, int chunkX, int chunkZ) {
+        for (Fossil fossil : fossils) {
+            for (Bone bone : fossil.bones) place(fossil, bone, primer, chunkX, chunkZ, false);
+            if (fossil.driedGhast != null) place(fossil, fossil.driedGhast, primer, chunkX, chunkZ, true);
+        }
+    }
+
+    public static void place(Fossil fossil, Bone block, ChunkPrimer primer, int chunkX, int chunkZ, boolean airOnly) {
+        int x = fossil.x + block.x;
+        int y = fossil.y + block.y;
+        int z = fossil.z + block.z;
+        if (x >> 4 == chunkX && z >> 4 == chunkZ && y >= 0 && y < NetherGeneration.GENERATION_HEIGHT
+                && (!airOnly || primer.getBlockState(x & 15, y, z & 15).getBlock() == Blocks.AIR)) {
+            primer.setBlockState(x & 15, y, z & 15, block.state);
+        }
+    }
+
+    public Random random(int chunkX, int chunkZ) {
         Random random = new Random(seed);
         long first = random.nextLong();
         long second = random.nextLong();
@@ -93,27 +127,28 @@ final class NetherFossils {
         return random;
     }
 
-    private Fossil create(int chunkX, int chunkZ) {
+    public Fossil create(int chunkX, int chunkZ) {
         Random random = random(chunkX, chunkZ);
         int x = chunkX * 16 + random.nextInt(16);
         int z = chunkZ * 16 + random.nextInt(16);
-        int y = 32 + random.nextInt(94);
-        float[] column = new float[128];
+        int seaLevel = NetherGeneration.SEA_LEVEL;
+        int height = NetherGeneration.GENERATION_HEIGHT;
+        int y = 32 + random.nextInt(height - 34);
+        float[] column = new float[height];
         NetherNoise.column(biomes.noise().lattice(chunkX, chunkZ), x & 15, z & 15, column);
-        while (y > 32) {
+        while (y > seaLevel) {
             boolean air = column[y--] <= 0;
             if (air && column[y] > 0) break;
         }
-        if (y <= 32 || biomes.sample(x >> 2, y >> 2, z >> 2) != FFDVerticalBiome.SOUL_SAND_VALLEY)
-            return new Fossil(0, 0, 0, null);
+        if (y <= seaLevel || biomes.sample(x >> 2, y >> 2, z >> 2) != FFDVerticalBiome.SOUL_SAND_VALLEY) return NO_FOSSIL;
         return fossil(random, x, y, z);
     }
 
-    private static Fossil fossil(Random random, int x, int y, int z) {
+    public Fossil fossil(Random random, int x, int y, int z) {
         Rotation rotation = Rotation.values()[random.nextInt(4)];
-        List<Bone> template = TEMPLATES.get(random.nextInt(TEMPLATES.size()));
-        List<Bone> bones = new ArrayList<>(template.size());
-        for (Bone bone : template) {
+        Template template = TEMPLATES.get(random.nextInt(TEMPLATES.size()));
+        List<Bone> bones = new ArrayList<>(template.bones.size());
+        for (Bone bone : template.bones) {
             int rotatedX = rotation == Rotation.CLOCKWISE_90 ? -bone.z
                     : rotation == Rotation.COUNTERCLOCKWISE_90 ? bone.z
                     : rotation == Rotation.CLOCKWISE_180 ? -bone.x : bone.x;
@@ -122,13 +157,33 @@ final class NetherFossils {
                     : rotation == Rotation.CLOCKWISE_180 ? -bone.z : bone.z;
             bones.add(new Bone(rotatedX, bone.y, rotatedZ, bone.state.withRotation(rotation)));
         }
-        return new Fossil(x, y, z, bones);
+        BlockPos corner = new BlockPos(template.width - 1, template.height - 1, template.depth - 1).rotate(rotation);
+        int minX = Math.min(0, corner.getX());
+        int minZ = Math.min(0, corner.getZ());
+        int spanX = Math.abs(corner.getX()) + 1;
+        int spanZ = Math.abs(corner.getZ()) + 1;
+        BlockPos center = new BlockPos(x + minX + spanX / 2, y + template.height / 2, z + minZ + spanZ / 2);
+        long positionSeed = NetherMaterialNoise.positionSeed(center.getX(), center.getY(), center.getZ());
+        Random placement = new Random(new Random(seed).nextLong() ^ positionSeed);
+        Bone ghast = null;
+        if (placement.nextFloat() < 0.5F) {
+            int ghastX = minX + placement.nextInt(spanX);
+            int ghastZ = minZ + placement.nextInt(spanZ);
+            boolean occupied = bones.stream().anyMatch(bone -> bone.x == ghastX && bone.y == 0 && bone.z == ghastZ);
+            if (!occupied) {
+                ghast = new Bone(ghastX, 0, ghastZ, FFDBlocks.DRIED_GHAST.getDefaultState()
+                        .withRotation(Rotation.values()[placement.nextInt(4)]));
+            }
+        }
+        StructureBoundingBox bounds = new StructureBoundingBox(x + minX, y, z + minZ,
+                x + minX + spanX - 1, y + template.height - 1, z + minZ + spanZ - 1);
+        return new Fossil(x, y, z, bounds, bones, ghast);
     }
 
-    private static List<List<Bone>> templates() {
-        List<List<Bone>> result = new ArrayList<>();
+    public static List<Template> templates() {
+        List<Template> result = new ArrayList<>();
         for (int index = 1; index <= 14; index++) {
-            String path = "/assets/farmers_future_delight/worldgen/26_3/nether/structure/fossil_" + index + ".nbt";
+            String path = "/assets/farmers_future_delight/worldgen/26_4/nether/structure/fossil_" + index + ".nbt";
             try (InputStream stream = NetherFossils.class.getResourceAsStream(path)) {
                 if (stream == null) throw new IllegalStateException("Missing Nether fossil: " + path);
                 NBTTagCompound template = CompressedStreamTools.readCompressed(stream);
@@ -149,18 +204,42 @@ final class NetherFossils {
                     NBTTagList pos = entry.getTagList("pos", 3);
                     bones.add(new Bone(pos.getIntAt(0), pos.getIntAt(1), pos.getIntAt(2), state));
                 }
-                result.add(bones);
+                NBTTagList size = template.getTagList("size", 3);
+                result.add(new Template(bones, size.getIntAt(0), size.getIntAt(1), size.getIntAt(2)));
             } catch (IOException exception) { throw new IllegalStateException("Cannot read Nether fossil: " + path, exception); }
         }
         return result;
     }
 
-    private static final class Fossil {
+    private static final class Template {
+        final List<Bone> bones;
+        final int width;
+        final int height;
+        final int depth;
+
+        Template(List<Bone> bones, int width, int height, int depth) {
+            this.bones = bones;
+            this.width = width;
+            this.height = height;
+            this.depth = depth;
+        }
+    }
+
+    static final class Fossil {
         final int x;
         final int y;
         final int z;
+        final StructureBoundingBox bounds;
         final List<Bone> bones;
-        Fossil(int x, int y, int z, List<Bone> bones) { this.x = x; this.y = y; this.z = z; this.bones = bones; }
+        final Bone driedGhast;
+        Fossil(int x, int y, int z, StructureBoundingBox bounds, List<Bone> bones, Bone driedGhast) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.bounds = bounds;
+            this.bones = bones;
+            this.driedGhast = driedGhast;
+        }
     }
 
     private static final class Bone {

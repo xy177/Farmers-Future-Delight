@@ -1409,7 +1409,8 @@
         }
       ],
       "group": "common",
-      "amount": 5
+      "amount": 5,
+      "id": "common"
     }
   ],
   "source": "Minecraft Java 26.3"

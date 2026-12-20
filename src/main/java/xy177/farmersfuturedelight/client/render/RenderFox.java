@@ -34,7 +34,7 @@ public class RenderFox extends RenderLiving<EntityFox> {
     protected void applyRotations(EntityFox entity, float ageInTicks, float rotationYaw,
                                   float partialTicks) {
         super.applyRotations(entity, ageInTicks, rotationYaw, partialTicks);
-        if (entity.isPouncing()) {
+        if (entity.isPouncing() || entity.isFaceplanted()) {
             float pitch = entity.prevRotationPitch
                     + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks;
             GlStateManager.rotate(-pitch, 1.0F, 0.0F, 0.0F);

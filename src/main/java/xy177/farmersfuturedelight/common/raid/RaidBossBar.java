@@ -26,7 +26,7 @@ final class RaidBossBar {
         name = language -> new TextComponentTranslation(style.getTitle());
     }
 
-    private ITextComponent title(EntityPlayerMP player) {
+    public ITextComponent title(EntityPlayerMP player) {
         try {
             return name.apply((String) LANGUAGE.get(player));
         } catch (IllegalAccessException exception) {

@@ -1,0 +1,83 @@
+{
+  "pools": [
+    {
+      "name": "main",
+      "rolls": {
+        "min": 2,
+        "max": 3
+      },
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_0",
+          "weight": 1,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:trial_key" },
+            {
+              "function": "minecraft:set_count",
+              "count": 1
+            }
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:trial_key" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_1",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:wooden_axe",
+          "entryName": "entry_2",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_3",
+          "weight": 10,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:honeycomb" },
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 8
+              }
+            }
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:honeycomb" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:arrow",
+          "entryName": "entry_4",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 5,
+                "max": 10
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

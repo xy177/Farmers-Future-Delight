@@ -9,7 +9,7 @@ import xy177.farmersfuturedelight.common.FFDCreativeTab;
 
 public final class ItemNetheriteHorseArmor extends Item implements INetheriteItem {
     private static final HorseArmorType ARMOR_TYPE = EnumHelper.addHorseArmor(
-            "FFD_NETHERITE", null, 15);
+            "FFD_NETHERITE", null, 19);
 
     public ItemNetheriteHorseArmor() {
         setMaxStackSize(1);

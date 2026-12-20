@@ -69,7 +69,7 @@ public final class WorldGenLegacyAmethystGeodes {
         }, FFDConfig.amethystGeodeLegacyMinY, FFDConfig.amethystGeodeLegacyMaxY, false);
     }
 
-    private static boolean isNaturalWorld(WorldType type) {
+    public static boolean isNaturalWorld(WorldType type) {
         return type == WorldType.DEFAULT || type == WorldType.DEFAULT_1_1
                 || type == WorldType.LARGE_BIOMES || type == WorldType.AMPLIFIED
                 || type == WorldType.CUSTOMIZED;

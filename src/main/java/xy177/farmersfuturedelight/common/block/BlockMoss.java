@@ -28,9 +28,13 @@ public class BlockMoss extends Block implements IGrowable {
     private static final int VERTICAL_RANGE = 5;
 
     public BlockMoss() {
+        this("moss_block");
+    }
+
+    protected BlockMoss(String name) {
         super(Material.GRASS);
-        setRegistryName(FarmerFutureDelight.MODID, "moss_block");
-        setUnlocalizedName(FarmerFutureDelight.MODID + ".moss_block");
+        setRegistryName(FarmerFutureDelight.MODID, name);
+        setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
         setCreativeTab(FFDCreativeTab.INSTANCE);
         setHardness(0.1F);
         setSoundType(FFDSounds.MOSS);
@@ -83,7 +87,7 @@ public class BlockMoss extends Block implements IGrowable {
         }
     }
 
-    private static BlockPos findSurface(World world, BlockPos start) {
+    protected static BlockPos findSurface(World world, BlockPos start) {
         BlockPos cursor = start;
         int offset = 0;
         while (world.isAirBlock(cursor) && offset++ < VERTICAL_RANGE) {
@@ -96,7 +100,7 @@ public class BlockMoss extends Block implements IGrowable {
         return world.isAirBlock(cursor) ? cursor : null;
     }
 
-    private static void placeVegetation(World world, Random random, BlockPos pos) {
+    public static void placeVegetation(World world, Random random, BlockPos pos) {
         if (!world.isAirBlock(pos)) {
             return;
         }

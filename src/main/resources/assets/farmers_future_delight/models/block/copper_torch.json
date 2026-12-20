@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/template_torch",
+  "textures": {
+    "torch": "farmers_future_delight:block/copper_torch"
+  }
+}

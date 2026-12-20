@@ -111,9 +111,14 @@ public class BlockHangingRoots extends Block implements IWaterloggableBlock {
     }
 
     @Override
+    public boolean isReplaceable(IBlockAccess world, BlockPos pos) {
+        return true;
+    }
+
+    @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
         return FFDItems.isHangingRootsEnabled()
-                && (world.isAirBlock(pos) || WaterloggedBlockApi.containsWater(world, pos))
+                && (super.canPlaceBlockAt(world, pos) || WaterloggedBlockApi.containsWater(world, pos))
                 && canStay(world, pos);
     }
 
@@ -148,7 +153,7 @@ public class BlockHangingRoots extends Block implements IWaterloggableBlock {
         }
     }
 
-    private static boolean canStay(World world, BlockPos pos) {
+    public static boolean canStay(World world, BlockPos pos) {
         return world.getBlockState(pos.up()).isSideSolid(world, pos.up(), EnumFacing.DOWN);
     }
 

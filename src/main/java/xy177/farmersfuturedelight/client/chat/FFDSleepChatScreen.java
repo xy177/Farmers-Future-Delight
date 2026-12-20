@@ -63,7 +63,7 @@ public final class FFDSleepChatScreen extends GuiSleepMP {
             return;
         }
         if (keyCode == 1) {
-            wakeFromSleep();
+            requestWakeFromSleep();
             return;
         }
         if (keyCode == 28 || keyCode == 156) {
@@ -76,10 +76,10 @@ public final class FFDSleepChatScreen extends GuiSleepMP {
         }
         if (keyCode == Keyboard.KEY_UP) {
             getSentHistory(-1);
-            autocomplete.requestUpdate();
+            autocomplete.clear();
         } else if (keyCode == Keyboard.KEY_DOWN) {
             getSentHistory(1);
-            autocomplete.requestUpdate();
+            autocomplete.clear();
         } else if (keyCode == Keyboard.KEY_PRIOR) {
             mc.ingameGUI.getChatGUI().scroll(mc.ingameGUI.getChatGUI().getLineCount() - 1);
         } else if (keyCode == Keyboard.KEY_NEXT) {
@@ -92,7 +92,7 @@ public final class FFDSleepChatScreen extends GuiSleepMP {
         }
     }
 
-    private void wakeFromSleep() {
+    public void requestWakeFromSleep() {
         mc.player.connection.sendPacket(new net.minecraft.network.play.client.CPacketEntityAction(
                 mc.player, net.minecraft.network.play.client.CPacketEntityAction.Action.STOP_SLEEPING));
     }

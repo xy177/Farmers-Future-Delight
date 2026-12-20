@@ -1,6 +1,7 @@
 package xy177.farmersfuturedelight.common.item;
 
 import java.util.List;
+import java.util.Objects;
 
 import javax.annotation.Nullable;
 
@@ -28,14 +29,16 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.entity.IFishBucketEntity;
 import xy177.farmersfuturedelight.common.entity.EntityTropicalFish;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public final class ItemFishBucket extends ItemBucket {
+    private static final ResourceLocation TROPICAL_FISH_ID =
+            new ResourceLocation(FarmerFutureDelight.MODID, "tropical_fish");
     private final ResourceLocation entityId;
-    private final String entityPath;
     private final SoundEvent emptySound;
 
     public ItemFishBucket(String entityPath) {
@@ -43,9 +46,16 @@ public final class ItemFishBucket extends ItemBucket {
     }
 
     public ItemFishBucket(String entityPath, SoundEvent emptySound) {
+        this(new ResourceLocation(FarmerFutureDelight.MODID, entityPath), emptySound);
+    }
+
+    public ItemFishBucket(ResourceLocation entityId) {
+        this(entityId, FFDSounds.BUCKET_EMPTY_FISH);
+    }
+
+    private ItemFishBucket(ResourceLocation entityId, SoundEvent emptySound) {
         super(Blocks.FLOWING_WATER);
-        this.entityId = new ResourceLocation("farmers_future_delight", entityPath);
-        this.entityPath = entityPath;
+        this.entityId = Objects.requireNonNull(entityId, "entityId");
         this.emptySound = emptySound;
         setMaxStackSize(1);
         setContainerItem(Items.BUCKET);
@@ -68,8 +78,8 @@ public final class ItemFishBucket extends ItemBucket {
 
     public boolean spawnFish(World world, BlockPos pos, ItemStack bucket) {
         EntityEntry entry = ForgeRegistries.ENTITIES.getValue(entityId);
-        if (entry == null) {
-            entry = FFDCompat.getExternalEntityEntry(FFDCompat.Feature.FISH, entityPath);
+        if (entry == null && FarmerFutureDelight.MODID.equals(entityId.getResourceDomain())) {
+            entry = FFDCompat.getExternalEntityEntry(FFDCompat.Feature.FISH, entityId.getResourcePath());
         }
         Entity fish = entry == null ? null : entry.newInstance(world);
         if (fish == null) {
@@ -127,7 +137,7 @@ public final class ItemFishBucket extends ItemBucket {
     public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip,
                                ITooltipFlag flag) {
         super.addInformation(stack, world, tooltip, flag);
-        if (!"tropical_fish".equals(entityPath) || !stack.hasTagCompound()
+        if (!TROPICAL_FISH_ID.equals(entityId) || !stack.hasTagCompound()
                 || !stack.getTagCompound().hasKey("BucketVariantTag", 99)) {
             return;
         }
@@ -148,7 +158,7 @@ public final class ItemFishBucket extends ItemBucket {
                 + (base.equals(pattern) ? base : base + ", " + pattern));
     }
 
-    private static String dyeName(int metadata) {
+    public static String dyeName(int metadata) {
         net.minecraft.item.EnumDyeColor color = net.minecraft.item.EnumDyeColor.byMetadata(metadata);
         return I18n.format("item.fireworksCharge." + color.getUnlocalizedName());
     }

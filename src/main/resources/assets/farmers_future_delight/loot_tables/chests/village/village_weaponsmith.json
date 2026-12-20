@@ -127,14 +127,16 @@
           "entryName": "pool_0_entry_6"
         },
         {
-          "type": "empty",
+          "type": "item",
           "weight": 5,
-          "entryName": "pool_0_entry_7"
+          "name": "minecraft:stick",
+          "entryName": "pool_0_entry_7", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:iron_spear" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:iron_spear" }]
         },
         {
-          "type": "empty",
+          "type": "item",
           "weight": 7,
-          "entryName": "pool_0_entry_8"
+          "name": "minecraft:stick",
+          "entryName": "pool_0_entry_8", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:copper_spear" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:copper_spear" }]
         },
         {
           "type": "item",
@@ -235,9 +237,10 @@
           "entryName": "pool_0_entry_15"
         },
         {
-          "type": "empty",
+          "type": "item",
           "weight": 1,
-          "entryName": "pool_0_entry_16"
+          "name": "minecraft:stick",
+          "entryName": "pool_0_entry_16", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:copper_horse_armor" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:copper_horse_armor" }]
         },
         {
           "type": "item",

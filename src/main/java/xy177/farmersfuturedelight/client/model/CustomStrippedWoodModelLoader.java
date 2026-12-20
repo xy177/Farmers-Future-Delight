@@ -84,7 +84,7 @@ public final class CustomStrippedWoodModelLoader implements ICustomModelLoader {
         return rotated(retextured, rotation(modelLocation));
     }
 
-    private ModelRotation rotation(ResourceLocation modelLocation) {
+    public ModelRotation rotation(ResourceLocation modelLocation) {
         if (!(modelLocation instanceof ModelResourceLocation)) {
             return ModelRotation.X0_Y0;
         }
@@ -98,7 +98,7 @@ public final class CustomStrippedWoodModelLoader implements ICustomModelLoader {
         return ModelRotation.X0_Y0;
     }
 
-    private IModel rotated(final IModel model, ModelRotation rotation) {
+    public IModel rotated(final IModel model, ModelRotation rotation) {
         if (rotation == ModelRotation.X0_Y0) {
             return model;
         }
@@ -137,7 +137,7 @@ public final class CustomStrippedWoodModelLoader implements ICustomModelLoader {
         return entry.tintColor();
     }
 
-    private ResourceLocation sourceTexture(Block source, String preferred, String fallback) {
+    public ResourceLocation sourceTexture(Block source, String preferred, String fallback) {
         try {
             ResourceLocation name = source.getRegistryName();
             IModel model = ModelLoaderRegistry.getModel(new ResourceLocation(
@@ -166,7 +166,7 @@ public final class CustomStrippedWoodModelLoader implements ICustomModelLoader {
         return null;
     }
 
-    private ResourceLocation resolve(ModelBlock model, String key) {
+    public ResourceLocation resolve(ModelBlock model, String key) {
         String texture = model.resolveTextureName("#" + key);
         if (texture == null || texture.startsWith("#") || "missingno".equals(texture)) {
             return null;
@@ -178,7 +178,7 @@ public final class CustomStrippedWoodModelLoader implements ICustomModelLoader {
         }
     }
 
-    private ResourceLocation fallbackTexture(Block source, boolean wood) {
+    public ResourceLocation fallbackTexture(Block source, boolean wood) {
         ResourceLocation name = source.getRegistryName();
         String path = "block/" + name.getResourcePath();
         if (!wood) {
@@ -187,7 +187,7 @@ public final class CustomStrippedWoodModelLoader implements ICustomModelLoader {
         return new ResourceLocation(name.getResourceDomain(), path);
     }
 
-    private int deriveColor(FFDCustomStrippedWoods.Entry entry) {
+    public int deriveColor(FFDCustomStrippedWoods.Entry entry) {
         ItemStack source = entry.sourceStack();
         if (source.isEmpty()) {
             return 0xFFFFFF;
@@ -219,7 +219,7 @@ public final class CustomStrippedWoodModelLoader implements ICustomModelLoader {
                 | blue / representatives;
     }
 
-    private void collect(Map<Integer, Bucket> colors, List<BakedQuad> quads,
+    public void collect(Map<Integer, Bucket> colors, List<BakedQuad> quads,
                          ItemStack stack, Minecraft minecraft) {
         for (BakedQuad quad : quads) {
             TextureAtlasSprite sprite = quad.getSprite();
@@ -256,26 +256,26 @@ public final class CustomStrippedWoodModelLoader implements ICustomModelLoader {
         private long green;
         private long blue;
 
-        private void add(int red, int green, int blue) {
+        public void add(int red, int green, int blue) {
             count++;
             this.red += red;
             this.green += green;
             this.blue += blue;
         }
 
-        private int count() {
+        public int count() {
             return count;
         }
 
-        private int red() {
+        public int red() {
             return (int) (red / count);
         }
 
-        private int green() {
+        public int green() {
             return (int) (green / count);
         }
 
-        private int blue() {
+        public int blue() {
             return (int) (blue / count);
         }
     }

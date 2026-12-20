@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/template_leaf_litter_4",
+  "textures": {
+    "texture": "farmers_future_delight:block/leaf_litter"
+  }
+}

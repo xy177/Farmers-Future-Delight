@@ -4,18 +4,18 @@
       "name": "find",
       "rolls": 1,
       "entries": [
-        {"type": "item", "name": "farmers_future_delight:burn_pottery_sherd", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:danger_pottery_sherd", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:friend_pottery_sherd", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:heart_pottery_sherd", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:heartbreak_pottery_sherd", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:howl_pottery_sherd", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:sheaf_pottery_sherd", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:wayfinder_armor_trim_smithing_template", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:raiser_armor_trim_smithing_template", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:shaper_armor_trim_smithing_template", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:host_armor_trim_smithing_template", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:music_disc_relic", "weight": 1}
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:burn_pottery_sherd", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:burn_pottery_sherd"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:burn_pottery_sherd"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:danger_pottery_sherd", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:danger_pottery_sherd"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:danger_pottery_sherd"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:friend_pottery_sherd", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:friend_pottery_sherd"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:friend_pottery_sherd"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:heart_pottery_sherd", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:heart_pottery_sherd"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:heart_pottery_sherd"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:heartbreak_pottery_sherd", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:heartbreak_pottery_sherd"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:heartbreak_pottery_sherd"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:howl_pottery_sherd", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:howl_pottery_sherd"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:howl_pottery_sherd"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:sheaf_pottery_sherd", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:sheaf_pottery_sherd"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:sheaf_pottery_sherd"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:wayfinder_armor_trim_smithing_template", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:wayfinder_armor_trim_smithing_template"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:wayfinder_armor_trim_smithing_template"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:raiser_armor_trim_smithing_template", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:raiser_armor_trim_smithing_template"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:raiser_armor_trim_smithing_template"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:shaper_armor_trim_smithing_template", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:shaper_armor_trim_smithing_template"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:shaper_armor_trim_smithing_template"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:host_armor_trim_smithing_template", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:host_armor_trim_smithing_template"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:host_armor_trim_smithing_template"}], "weight": 1},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:music_disc_relic", "conditions": [{"condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:music_disc_relic"}], "functions": [{"function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:music_disc_relic"}], "weight": 1}
       ]
     }
   ]

@@ -66,7 +66,7 @@ public class GuiCookingFurnace extends GuiContainer {
         recipeBook.tick();
     }
 
-    private static ResourceLocation texture(String path) {
+    public static ResourceLocation texture(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/gui/" + path);
     }
 

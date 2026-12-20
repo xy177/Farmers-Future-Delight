@@ -52,21 +52,24 @@ public final class ModernSpawnEggModel extends BakedModelWrapper<IBakedModel> {
                 "polar_bear", "rabbit", "sheep", "shulker", "silverfish", "skeleton", "skeleton_horse",
                 "slime", "spider", "squid", "stray", "vex", "villager", "witch", "wither_skeleton",
                 "wolf", "zombie", "zombie_horse", "zombie_villager");
+        registerModels("minecraft", "ender_dragon", "wither");
+        registerModel("minecraft", "villager_golem", "iron_golem");
+        registerModel("minecraft", "snowman", "snow_golem");
         registerModel("minecraft", "evocation_illager", "evoker");
         registerModel("minecraft", "vindication_illager", "vindicator");
         registerModel("minecraft", "zombie_pigman", "zombified_piglin");
-        registerModels(FarmerFutureDelight.MODID, "allay", "axolotl", "bee", "camel", "cat", "cod", "dolphin", "drowned",
-                "fox", "frog", "glow_squid", "goat", "panda", "phantom", "pillager", "pufferfish", "ravager", "tadpole",
-                "salmon", "sniffer", "trader_llama", "tropical_fish", "turtle", "wandering_trader", "hoglin", "zoglin", "strider", "piglin", "piglin_brute");
+        registerModels(FarmerFutureDelight.MODID, "allay", "armadillo", "axolotl", "bee", "bogged", "breeze", "camel", "cat", "cod", "copper_golem", "creaking", "dolphin", "drowned",
+                "fox", "frog", "frostbite", "glow_squid", "goat", "happy_ghast", "nautilus", "panda", "phantom", "pillager", "pufferfish", "ravager", "tadpole",
+                "salmon", "sniffer", "sulfur_cube", "trader_llama", "tropical_fish", "turtle", "wandering_trader", "warden", "hoglin", "zoglin", "strider", "piglin", "piglin_brute", "zombie_nautilus", "parched", "camel_husk");
     }
 
-    private static void registerModels(String domain, String... names) {
+    public static void registerModels(String domain, String... names) {
         for (String name : names) {
             registerModel(domain, name, name);
         }
     }
 
-    private static void registerModel(String domain, String entityName, String modelName) {
+    public static void registerModel(String domain, String entityName, String modelName) {
         String modelPath = "optional_spawn_egg/" + modelName;
         MODELS.put(new ResourceLocation(domain, entityName), new ModelResourceLocation(
                 FarmerFutureDelight.MODID + ":" + modelPath, "inventory"));
@@ -171,7 +174,7 @@ public final class ModernSpawnEggModel extends BakedModelWrapper<IBakedModel> {
             }
         }
 
-        private static List<BakedQuad> withoutTint(List<BakedQuad> source) {
+        public static List<BakedQuad> withoutTint(List<BakedQuad> source) {
             List<BakedQuad> converted = new ArrayList<>();
             for (BakedQuad quad : source) {
                 converted.add(new BakedQuad(quad.getVertexData(), -1, quad.getFace(), quad.getSprite(),

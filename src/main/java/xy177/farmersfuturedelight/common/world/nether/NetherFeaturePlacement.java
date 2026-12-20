@@ -78,14 +78,14 @@ final class NetherFeaturePlacement {
         return NetherFeatures.compile(definition.getAsJsonObject(), this);
     }
 
-    private static void place(List<Placement> placements, int index, Feature feature, Context context, Random random, BlockPos pos) {
+    public static void place(List<Placement> placements, int index, Feature feature, Context context, Random random, BlockPos pos) {
         if (index == placements.size()) {
             if (context.available(pos)) feature.place(context, random, pos);
         } else placements.get(index).positions(context, random, pos,
                 candidate -> place(placements, index + 1, feature, context, random, candidate));
     }
 
-    private Placement placement(JsonObject definition) {
+    public Placement placement(JsonObject definition) {
         String type = path(definition.get("type").getAsString());
         switch (type) {
             case "count": {
@@ -289,7 +289,7 @@ final class NetherFeaturePlacement {
         throw new IllegalArgumentException("Unknown Nether integer provider: " + type);
     }
 
-    private static IntProvider height(JsonObject definition) {
+    public static IntProvider height(JsonObject definition) {
         int minimum = anchor(definition.get("min_inclusive"));
         int maximum = anchor(definition.get("max_inclusive"));
         String type = path(definition.get("type").getAsString());
@@ -305,7 +305,7 @@ final class NetherFeaturePlacement {
         return integer(integer);
     }
 
-    private static int anchor(JsonElement definition) {
+    public static int anchor(JsonElement definition) {
         if (definition.isJsonPrimitive()) return definition.getAsInt();
         JsonObject object = definition.getAsJsonObject();
         if (object.has("absolute")) return object.get("absolute").getAsInt();
@@ -337,7 +337,7 @@ final class NetherFeaturePlacement {
         return result;
     }
 
-    private static Set<Block> tag(String name) { return blocks(NetherMaterialNoise.resource("tags/" + name).get("values")); }
+    public static Set<Block> tag(String name) { return blocks(NetherMaterialNoise.resource("tags/" + name).get("values")); }
 
     static IBlockState state(JsonElement definition) {
         String name = definition.isJsonPrimitive() ? definition.getAsString() : definition.getAsJsonObject().get("id").getAsString();
@@ -356,7 +356,7 @@ final class NetherFeaturePlacement {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static IBlockState property(IBlockState state, String name, String value) {
+    public static IBlockState property(IBlockState state, String name, String value) {
         if (state == null) return null;
         IProperty property = state.getBlock().getBlockState().getProperty(name);
         if (property == null || !property.parseValue(value).isPresent()) return state;

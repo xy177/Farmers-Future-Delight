@@ -66,7 +66,7 @@ public final class FFDEarlyTweaker implements ITweaker {
     }
 
     @SuppressWarnings("unchecked")
-    private static void registerLateTweakerSorting() {
+    public static void registerLateTweakerSorting() {
         try {
             Field sortingField = CoreModManager.class.getDeclaredField("tweakSorting");
             sortingField.setAccessible(true);
@@ -78,7 +78,7 @@ public final class FFDEarlyTweaker implements ITweaker {
         }
     }
 
-    private static void ensureModDiscovery() {
+    public static void ensureModDiscovery() {
         File source = findSourceJar();
         if (source == null || !source.isFile()) {
             return;
@@ -95,7 +95,7 @@ public final class FFDEarlyTweaker implements ITweaker {
         }
     }
 
-    private static void preloadLateTweaker() {
+    public static void preloadLateTweaker() {
         try {
             Class.forName(LATE_TWEAKER, true, FFDEarlyTweaker.class.getClassLoader());
             Class.forName("xy177.farmersfuturedelight.bootstrap.FFDMixinHeightCompat",
@@ -106,7 +106,7 @@ public final class FFDEarlyTweaker implements ITweaker {
         }
     }
 
-    private static File findSourceJar() {
+    public static File findSourceJar() {
         try {
             URL resource = FFDEarlyTweaker.class.getResource("FFDEarlyTweaker.class");
             if (resource != null && "jar".equalsIgnoreCase(resource.getProtocol())) {
@@ -124,7 +124,7 @@ public final class FFDEarlyTweaker implements ITweaker {
     }
 
     @SuppressWarnings("unchecked")
-    private static void detachSourceFromParent(LaunchClassLoader classLoader) {
+    public static void detachSourceFromParent(LaunchClassLoader classLoader) {
         ClassLoader parent = FFDEarlyTweaker.class.getClassLoader();
         File source = findSourceJar();
         if (!(parent instanceof URLClassLoader) || source == null || !source.isFile()) {
@@ -171,7 +171,7 @@ public final class FFDEarlyTweaker implements ITweaker {
         }
     }
 
-    private static void attachSourceToLaunchClassLoader(LaunchClassLoader classLoader) {
+    public static void attachSourceToLaunchClassLoader(LaunchClassLoader classLoader) {
         File source = findSourceJar();
         if (source == null || !source.isFile()) {
             return;
@@ -183,13 +183,13 @@ public final class FFDEarlyTweaker implements ITweaker {
         }
     }
 
-    private static Field field(Object target, String name) throws NoSuchFieldException {
+    public static Field field(Object target, String name) throws NoSuchFieldException {
         Field field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);
         return field;
     }
 
-    private static void removeUrl(Collection<URL> urls, URL source) {
+    public static void removeUrl(Collection<URL> urls, URL source) {
         for (Iterator<URL> iterator = urls.iterator(); iterator.hasNext();) {
             if (iterator.next().sameFile(source)) {
                 iterator.remove();
@@ -197,7 +197,7 @@ public final class FFDEarlyTweaker implements ITweaker {
         }
     }
 
-    private static URL loaderLocation(Object loader) throws IllegalAccessException {
+    public static URL loaderLocation(Object loader) throws IllegalAccessException {
         for (String name : new String[] {"csu", "base"}) {
             for (Class<?> type = loader.getClass(); type != null; type = type.getSuperclass()) {
                 try {
@@ -221,7 +221,7 @@ public final class FFDEarlyTweaker implements ITweaker {
         return new String[0];
     }
 
-    private static boolean isCleanMix(LaunchClassLoader classLoader) {
+    public static boolean isCleanMix(LaunchClassLoader classLoader) {
         try {
             Class.forName("com.cleanroommc.cleanmix.service.CleanMixService", false,
                     classLoader);
@@ -281,7 +281,7 @@ public final class FFDEarlyTweaker implements ITweaker {
     }
 
     @SuppressWarnings("unchecked")
-    private static boolean replacePendingMixin(Object mixinTransformer, String mixinClass,
+    public static boolean replacePendingMixin(Object mixinTransformer, String mixinClass,
             Object classNode)
             throws ReflectiveOperationException {
         Object processor = findField(mixinTransformer.getClass(), "processor")
@@ -315,7 +315,7 @@ public final class FFDEarlyTweaker implements ITweaker {
         return false;
     }
 
-    private static Field findField(Class<?> owner, String name) throws NoSuchFieldException {
+    public static Field findField(Class<?> owner, String name) throws NoSuchFieldException {
         for (Class<?> type = owner; type != null; type = type.getSuperclass()) {
             try {
                 Field field = type.getDeclaredField(name);
@@ -327,7 +327,7 @@ public final class FFDEarlyTweaker implements ITweaker {
         throw new NoSuchFieldException(name);
     }
 
-    private static Method findMethod(Class<?> owner, String name, Class<?>... parameterTypes)
+    public static Method findMethod(Class<?> owner, String name, Class<?>... parameterTypes)
             throws NoSuchMethodException {
         for (Class<?> type = owner; type != null; type = type.getSuperclass()) {
             try {

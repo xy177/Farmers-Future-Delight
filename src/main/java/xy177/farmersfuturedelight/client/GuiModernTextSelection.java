@@ -24,7 +24,7 @@ final class GuiModernTextSelection {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    private static void quad(int left, int top, int right, int bottom) {
+    public static void quad(int left, int top, int right, int bottom) {
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
         buffer.begin(7, DefaultVertexFormats.POSITION);

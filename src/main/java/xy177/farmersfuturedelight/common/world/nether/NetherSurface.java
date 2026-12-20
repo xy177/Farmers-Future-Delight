@@ -93,11 +93,11 @@ public final class NetherSurface {
         }
     }
 
-    private static float random(int blockX, int blockY, int blockZ, long seed) {
+    public static float random(int blockX, int blockY, int blockZ, long seed) {
         return new Random(NetherMaterialNoise.positionSeed(blockX, blockY, blockZ) ^ seed).nextFloat();
     }
 
-    private static IBlockState material(FFDVerticalBiome biome, int blockY, int above, int below,
+    public static IBlockState material(FFDVerticalBiome biome, int blockY, int above, int below,
                                         int depth, boolean patch, boolean soul, boolean gravel,
                                         boolean plain, boolean wart, boolean first) {
         boolean underFloor = above <= 1 + depth;
@@ -127,7 +127,7 @@ public final class NetherSurface {
         return Blocks.NETHERRACK.getDefaultState();
     }
 
-    private static IBlockState block(net.minecraft.block.Block requested) {
+    public static IBlockState block(net.minecraft.block.Block requested) {
         net.minecraft.block.Block effective = FFDItems.effectiveBlock(requested);
         return effective == null || effective == Blocks.AIR ? Blocks.NETHERRACK.getDefaultState() : effective.getDefaultState();
     }

@@ -1,0 +1,20 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:chiseled_resin_bricks" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:resin_brick_slab" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "item": "farmers_future_delight:chiseled_resin_bricks"
+  },
+  "pattern": [
+    "#",
+    "#"
+  ],
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:resin_brick_slab",
+      "data": 0
+    }
+  }
+}

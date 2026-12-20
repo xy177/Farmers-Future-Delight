@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -36,6 +37,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
 
     @Override
     public boolean generate(World world, Random random, BlockPos origin) {
+        if (!FFDConfig.isContentEnabled("cherry_log") || !FFDConfig.isContentEnabled("cherry_leaves")) return false;
         int height = 7 + random.nextInt(2) + random.nextInt(1);
         if (origin.getY() <= FFDHeightHooks.minY(world)
                 || origin.getY() + height + 2 >= FFDHeightHooks.maxYExclusive(world)) {
@@ -88,7 +90,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
         return true;
     }
 
-    private static int getMaxFreeTreeHeight(World world, BlockPos origin, int height) {
+    public static int getMaxFreeTreeHeight(World world, BlockPos origin, int height) {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int y = 0; y <= height + 1; y++) {
             int radius = y < 1 ? 0 : 2;
@@ -104,7 +106,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
         return height;
     }
 
-    private static BlockPos buildBranch(Random random, BlockPos origin, Map<BlockPos, EnumFacing.Axis> logs,
+    public static BlockPos buildBranch(Random random, BlockPos origin, Map<BlockPos, EnumFacing.Axis> logs,
                                         EnumFacing direction, int height, int start, boolean doubleBranch) {
         int endY = height - 1 - 1 + random.nextInt(2);
         boolean extended = doubleBranch || endY < start;
@@ -128,7 +130,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
         return end.up();
     }
 
-    private static void placeCrown(World world, Random random, BlockPos center, Set<BlockPos> leaves) {
+    public static void placeCrown(World world, Random random, BlockPos center, Set<BlockPos> leaves) {
         placeLeavesRow(world, random, center, 1, 2, false, leaves);
         placeLeavesRow(world, random, center, 2, 1, false, leaves);
         placeLeavesRow(world, random, center, 3, 0, false, leaves);
@@ -136,7 +138,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
         placeLeavesRowWithHangingLeaves(world, random, center, 2, -2, false, leaves);
     }
 
-    private static void placeLeavesRow(World world, Random random, BlockPos center, int radius, int localY,
+    public static void placeLeavesRow(World world, Random random, BlockPos center, int radius, int localY,
                                        boolean large, Set<BlockPos> leaves) {
         int positiveLimit = radius + (large ? 1 : 0);
         for (int x = -radius; x <= positiveLimit; x++) {
@@ -148,7 +150,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
         }
     }
 
-    private static boolean shouldSkipLocation(Random random, int x, int y, int z, int radius) {
+    public static boolean shouldSkipLocation(Random random, int x, int y, int z, int radius) {
         int localX = Math.abs(x);
         int localZ = Math.abs(z);
         if (y == -1 && (localX == radius || localZ == radius)
@@ -163,7 +165,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
         return corner && random.nextFloat() < CORNER_HOLE_CHANCE;
     }
 
-    private static void placeLeavesRowWithHangingLeaves(World world, Random random, BlockPos center, int radius,
+    public static void placeLeavesRowWithHangingLeaves(World world, Random random, BlockPos center, int radius,
                                                         int localY, boolean large, Set<BlockPos> leaves) {
         placeLeavesRow(world, random, center, radius, localY, large, leaves);
         int extra = large ? 1 : 0;
@@ -191,7 +193,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
         }
     }
 
-    private static boolean tryPlaceExtension(World world, Random random, BlockPos anchor,
+    public static boolean tryPlaceExtension(World world, Random random, BlockPos anchor,
                                              BlockPos.MutableBlockPos pos, float chance, Set<BlockPos> leaves) {
         if (manhattanDistance(pos, anchor) >= 7 || random.nextFloat() > chance) {
             return false;
@@ -199,7 +201,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
         return placeLeaf(world, pos, leaves);
     }
 
-    private static boolean placeLeaf(World world, BlockPos pos, Set<BlockPos> leaves) {
+    public static boolean placeLeaf(World world, BlockPos pos, Set<BlockPos> leaves) {
         if (!world.isBlockLoaded(pos) || !isTreeReplaceable(world, pos)) {
             return false;
         }
@@ -214,7 +216,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
         return true;
     }
 
-    private static void placeLog(World world, BlockPos origin, BlockPos pos, EnumFacing.Axis axis) {
+    public static void placeLog(World world, BlockPos origin, BlockPos pos, EnumFacing.Axis axis) {
         if (!world.isBlockLoaded(pos)) {
             return;
         }
@@ -228,7 +230,7 @@ public final class WorldGenCherryTree extends WorldGenerator {
         BeeNestTreeGeneration.recordPlacement(world, pos, log);
     }
 
-    private static boolean isTreeReplaceable(World world, BlockPos pos) {
+    public static boolean isTreeReplaceable(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
         return world.isAirBlock(pos) || block.isLeaves(state, world, pos)
@@ -240,11 +242,11 @@ public final class WorldGenCherryTree extends WorldGenerator {
                 || WaterloggedBlockApi.containsWater(state);
     }
 
-    private static boolean isFreeTrunkPosition(World world, BlockPos pos) {
+    public static boolean isFreeTrunkPosition(World world, BlockPos pos) {
         return isTreeReplaceable(world, pos);
     }
 
-    private static int manhattanDistance(BlockPos first, BlockPos second) {
+    public static int manhattanDistance(BlockPos first, BlockPos second) {
         return Math.abs(first.getX() - second.getX()) + Math.abs(first.getY() - second.getY())
                 + Math.abs(first.getZ() - second.getZ());
     }

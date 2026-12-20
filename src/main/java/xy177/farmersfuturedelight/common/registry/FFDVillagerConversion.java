@@ -130,7 +130,7 @@ public final class FFDVillagerConversion {
         return snapshot.getInteger("Profession") == zombie.getProfession() ? snapshot : null;
     }
 
-    private static void copy(NBTTagCompound source, NBTTagCompound target, String field) {
+    public static void copy(NBTTagCompound source, NBTTagCompound target, String field) {
         NBTBase value = source.getTag(field);
         if (value != null) target.setTag(field, value.copy());
     }

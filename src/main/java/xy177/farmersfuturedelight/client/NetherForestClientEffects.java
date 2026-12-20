@@ -29,6 +29,7 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.client.particle.ParticleNetherAsh;
 import xy177.farmersfuturedelight.client.particle.ParticleNetherSpore;
 import xy177.farmersfuturedelight.client.sound.MovingSoundNetherBiome;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
@@ -94,6 +95,15 @@ public final class NetherForestClientEffects {
         if (world.provider.getDimension() != -1 || material == Material.WATER || material == Material.LAVA) return;
         BlockPos center = new BlockPos(event.getEntity().posX,
                 event.getEntity().posY + event.getEntity().getEyeHeight(), event.getEntity().posZ);
+        if (!FFDConfig.smoothBiomeFog) {
+            Environment biome = environment(world, center);
+            if (biome != null) {
+                event.setRed((biome.color >> 16 & 255) / 255.0F);
+                event.setGreen((biome.color >> 8 & 255) / 255.0F);
+                event.setBlue((biome.color & 255) / 255.0F);
+            }
+            return;
+        }
         BlockPos.MutableBlockPos sample = new BlockPos.MutableBlockPos();
         float red = 0;
         float green = 0;
@@ -131,7 +141,7 @@ public final class NetherForestClientEffects {
         GlStateManager.setFogEnd(end);
     }
 
-    private static void tickLoopSound(Minecraft minecraft, Environment biome) {
+    public static void tickLoopSound(Minecraft minecraft, Environment biome) {
         Iterator<MovingSoundNetherBiome> iterator = LOOP_SOUNDS.values().iterator();
         while (iterator.hasNext()) if (iterator.next().isDonePlaying()) iterator.remove();
         if (previousLoopBiome != biome) {
@@ -149,7 +159,7 @@ public final class NetherForestClientEffects {
         sound.fadeIn();
     }
 
-    private static void tickMoodSound(Minecraft minecraft, Environment biome) {
+    public static void tickMoodSound(Minecraft minecraft, Environment biome) {
         EntityPlayer player = minecraft.player;
         Random random = minecraft.world.rand;
         double eyeY = player.posY + player.getEyeHeight();
@@ -170,7 +180,7 @@ public final class NetherForestClientEffects {
         moodiness = 0;
     }
 
-    private static void spawnAmbientParticles(Minecraft minecraft) {
+    public static void spawnAmbientParticles(Minecraft minecraft) {
         if (minecraft.gameSettings.particleSetting == 2) return;
         BlockPos center = new BlockPos(minecraft.player);
         BlockPos.MutableBlockPos sample = new BlockPos.MutableBlockPos();
@@ -181,7 +191,7 @@ public final class NetherForestClientEffects {
         }
     }
 
-    private static void trySpawnParticle(Minecraft minecraft, BlockPos center, BlockPos.MutableBlockPos sample,
+    public static void trySpawnParticle(Minecraft minecraft, BlockPos center, BlockPos.MutableBlockPos sample,
                                          Random random, int radius) {
         int x = center.getX() + random.nextInt(radius) - random.nextInt(radius);
         int y = center.getY() + random.nextInt(radius) - random.nextInt(radius);
@@ -200,7 +210,7 @@ public final class NetherForestClientEffects {
                 : ParticleNetherAsh.create(minecraft.world, particleX, particleY, particleZ, biome == Environment.DELTAS));
     }
 
-    private static Environment environment(World world, BlockPos pos) {
+    public static Environment environment(World world, BlockPos pos) {
         if (NetherGeneration.isModern(world) || NetherApiCompat.isWorld(world)) {
             FFDVerticalBiome biome = FFDVerticalBiomeManager.getBiome(world, pos);
             for (Environment candidate : Environment.values()) if (candidate.biome == biome) return candidate;
@@ -211,7 +221,7 @@ public final class NetherForestClientEffects {
                 : biome == FFDBiomes.WARPED_FOREST ? Environment.WARPED : null;
     }
 
-    private static void playRelative(Minecraft minecraft, SoundEvent sound) {
+    public static void playRelative(Minecraft minecraft, SoundEvent sound) {
         minecraft.getSoundHandler().playSound(new PositionedSoundRecord(sound.getSoundName(),
                 SoundCategory.AMBIENT, 1, 1, false, 0, ISound.AttenuationType.NONE, 0, 0, 0));
     }

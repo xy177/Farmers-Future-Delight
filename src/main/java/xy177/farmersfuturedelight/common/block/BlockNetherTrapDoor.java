@@ -51,7 +51,12 @@ public class BlockNetherTrapDoor extends BlockTrapDoor implements IWaterloggable
 
     public BlockNetherTrapDoor(String name, boolean waterlogged, Function<Boolean, BlockNetherTrapDoor> variants,
                                SoundType sound, SoundEvent openSound, SoundEvent closeSound) {
-        super(Material.WOOD);
+        this(name, waterlogged, variants, Material.WOOD, sound, openSound, closeSound);
+    }
+
+    protected BlockNetherTrapDoor(String name, boolean waterlogged, Function<Boolean, BlockNetherTrapDoor> variants,
+                                  Material material, SoundType sound, SoundEvent openSound, SoundEvent closeSound) {
+        super(material);
         this.waterlogged = waterlogged;
         this.variants = variants;
         this.openSound = openSound;

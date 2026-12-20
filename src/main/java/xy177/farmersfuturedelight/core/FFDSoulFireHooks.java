@@ -25,7 +25,7 @@ public final class FFDSoulFireHooks {
     private FFDSoulFireHooks() {
     }
 
-    private static List<List<AxisAlignedBB>> fireOutlines() {
+    public static List<List<AxisAlignedBB>> fireOutlines() {
         List<List<AxisAlignedBB>> outlines = new ArrayList<>();
         AxisAlignedBB[] faces = {
                 new AxisAlignedBB(0, 0, 0, 1, 1, 0.0625D),

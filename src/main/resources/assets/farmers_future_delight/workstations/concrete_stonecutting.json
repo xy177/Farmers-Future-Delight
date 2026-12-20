@@ -1,0 +1,450 @@
+[
+  {
+    "id": "minecraft:white_concrete_stairs_from_white_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 0
+    },
+    "result": {
+      "id": "farmers_future_delight:white_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:white_concrete_slab_from_white_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 0
+    },
+    "result": {
+      "id": "farmers_future_delight:white_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:orange_concrete_stairs_from_orange_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 1
+    },
+    "result": {
+      "id": "farmers_future_delight:orange_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:orange_concrete_slab_from_orange_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 1
+    },
+    "result": {
+      "id": "farmers_future_delight:orange_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:magenta_concrete_stairs_from_magenta_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 2
+    },
+    "result": {
+      "id": "farmers_future_delight:magenta_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:magenta_concrete_slab_from_magenta_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 2
+    },
+    "result": {
+      "id": "farmers_future_delight:magenta_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:light_blue_concrete_stairs_from_light_blue_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 3
+    },
+    "result": {
+      "id": "farmers_future_delight:light_blue_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:light_blue_concrete_slab_from_light_blue_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 3
+    },
+    "result": {
+      "id": "farmers_future_delight:light_blue_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:yellow_concrete_stairs_from_yellow_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 4
+    },
+    "result": {
+      "id": "farmers_future_delight:yellow_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:yellow_concrete_slab_from_yellow_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 4
+    },
+    "result": {
+      "id": "farmers_future_delight:yellow_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:lime_concrete_stairs_from_lime_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 5
+    },
+    "result": {
+      "id": "farmers_future_delight:lime_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:lime_concrete_slab_from_lime_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 5
+    },
+    "result": {
+      "id": "farmers_future_delight:lime_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:pink_concrete_stairs_from_pink_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 6
+    },
+    "result": {
+      "id": "farmers_future_delight:pink_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:pink_concrete_slab_from_pink_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 6
+    },
+    "result": {
+      "id": "farmers_future_delight:pink_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:gray_concrete_stairs_from_gray_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 7
+    },
+    "result": {
+      "id": "farmers_future_delight:gray_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:gray_concrete_slab_from_gray_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 7
+    },
+    "result": {
+      "id": "farmers_future_delight:gray_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:light_gray_concrete_stairs_from_light_gray_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 8
+    },
+    "result": {
+      "id": "farmers_future_delight:light_gray_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:light_gray_concrete_slab_from_light_gray_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 8
+    },
+    "result": {
+      "id": "farmers_future_delight:light_gray_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:cyan_concrete_stairs_from_cyan_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 9
+    },
+    "result": {
+      "id": "farmers_future_delight:cyan_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:cyan_concrete_slab_from_cyan_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 9
+    },
+    "result": {
+      "id": "farmers_future_delight:cyan_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:purple_concrete_stairs_from_purple_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 10
+    },
+    "result": {
+      "id": "farmers_future_delight:purple_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:purple_concrete_slab_from_purple_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 10
+    },
+    "result": {
+      "id": "farmers_future_delight:purple_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:blue_concrete_stairs_from_blue_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 11
+    },
+    "result": {
+      "id": "farmers_future_delight:blue_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:blue_concrete_slab_from_blue_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 11
+    },
+    "result": {
+      "id": "farmers_future_delight:blue_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:brown_concrete_stairs_from_brown_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 12
+    },
+    "result": {
+      "id": "farmers_future_delight:brown_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:brown_concrete_slab_from_brown_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 12
+    },
+    "result": {
+      "id": "farmers_future_delight:brown_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:green_concrete_stairs_from_green_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 13
+    },
+    "result": {
+      "id": "farmers_future_delight:green_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:green_concrete_slab_from_green_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 13
+    },
+    "result": {
+      "id": "farmers_future_delight:green_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:red_concrete_stairs_from_red_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 14
+    },
+    "result": {
+      "id": "farmers_future_delight:red_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:red_concrete_slab_from_red_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 14
+    },
+    "result": {
+      "id": "farmers_future_delight:red_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:black_concrete_stairs_from_black_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 15
+    },
+    "result": {
+      "id": "farmers_future_delight:black_concrete_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:black_concrete_slab_from_black_concrete_stonecutting",
+    "type": "stonecutting",
+    "ingredient": {
+      "id": "minecraft:concrete",
+      "meta": 15
+    },
+    "result": {
+      "id": "farmers_future_delight:black_concrete_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  }
+]

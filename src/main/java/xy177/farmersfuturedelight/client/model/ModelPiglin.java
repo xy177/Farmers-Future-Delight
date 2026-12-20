@@ -5,6 +5,7 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.monster.EntityPigZombie;
 import net.minecraft.util.math.MathHelper;
+import xy177.farmersfuturedelight.client.FFDMoBendsCompat;
 import xy177.farmersfuturedelight.common.entity.EntityPiglin;
 
 public final class ModelPiglin extends ModelBiped {
@@ -46,9 +47,13 @@ public final class ModelPiglin extends ModelBiped {
         }
         bipedHead.addChild(leftEar);bipedHead.addChild(rightEar);
         bipedHeadwear.showModel=false;
+        FFDMoBendsCompat.prepareMobModel(this, baby);
+        for (int index = 0; index < outerLayers.length; index++) {
+            outerLayers[index] = FFDMoBendsCompat.prepareMobOverlay(this, outerLayers[index], index + 1);
+        }
     }
 
-    private ModelRenderer part(int textureX,int textureY,float posX,float posY,float posZ) {
+    public ModelRenderer part(int textureX,int textureY,float posX,float posY,float posZ) {
         ModelRenderer part=new ModelRenderer(this,textureX,textureY);part.setRotationPoint(posX,posY,posZ);return part;
     }
 
@@ -118,5 +123,6 @@ public final class ModelPiglin extends ModelBiped {
             bipedRightArm.rotateAngleY=(.1F-attack*.6F)*(raised?-1:1);bipedLeftArm.rotateAngleY=-bipedRightArm.rotateAngleY;
             bipedRightArm.rotateAngleZ=0;bipedLeftArm.rotateAngleZ=0;
         }
+        FFDMoBendsCompat.applyMobBendsPose(this, entity);
     }
 }

@@ -4,6 +4,7 @@ import java.util.Random;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 import xy177.farmersfuturedelight.common.registry.FFDItems;
@@ -42,6 +43,11 @@ public class BlockNetherFungus extends BlockNetherPlant implements net.minecraft
     }
 
     @Override
+    public boolean isReplaceable(IBlockAccess world, BlockPos pos) {
+        return false;
+    }
+
+    @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
         return isPlantEnabled() && super.canPlaceBlockAt(world, pos);
     }
@@ -60,15 +66,15 @@ public class BlockNetherFungus extends BlockNetherPlant implements net.minecraft
         return EnumOffsetType.NONE;
     }
 
-    private boolean hasMatchingNylium(World world, BlockPos pos) {
+    public boolean hasMatchingNylium(World world, BlockPos pos) {
         return FFDNetherBlockProvider.get().isNylium(world.getBlockState(pos.down()), warped);
     }
 
-    private boolean isPlantEnabled() {
+    public boolean isPlantEnabled() {
         return warped ? FFDItems.isWarpedEnabled() : FFDItems.isCrimsonEnabled();
     }
 
-    private boolean isHugeFungusEnabled() {
+    public boolean isHugeFungusEnabled() {
         return isPlantEnabled() && (warped ? FFDItems.isWarpedWoodEnabled()
                 : FFDItems.isCrimsonWoodEnabled());
     }

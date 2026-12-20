@@ -17,6 +17,7 @@ import net.minecraft.world.gen.ChunkGeneratorFlat;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraft.world.gen.MapGenBase;
 import net.minecraft.world.gen.structure.MapGenScatteredFeature;
+import net.minecraft.world.gen.structure.MapGenMineshaft;
 import net.minecraft.world.gen.structure.MapGenStructure;
 import net.minecraft.world.gen.structure.MapGenVillage;
 import net.minecraft.world.gen.structure.StructureOceanMonument;
@@ -42,6 +43,24 @@ public final class FFDExplorationMaps {
 
     @Nullable
     public static BlockPos find(WorldServer world, BlockPos origin, JsonObject rule) {
+        int radius = rule.has("search_radius") ? rule.get("search_radius").getAsInt() : 50;
+        boolean skip = !rule.has("skip_existing_chunks") || rule.get("skip_existing_chunks").getAsBoolean();
+        String destination = rule.get("destination").getAsString();
+        if (radius < 0 || radius > 100 || !world.getWorldInfo().isMapFeaturesEnabled()) return null;
+        String campPrefix = "#minecraft:on_abandoned_camp_";
+        if (destination.startsWith(campPrefix)) {
+            return MapGenFFDAbandonedCamp.locate(world, "abandoned_camp_"
+                    + destination.substring(campPrefix.length()), origin, skip, radius);
+        }
+        if ("#minecraft:on_ancient_city_maps".equals(destination)) {
+            return MapGenFFDAncientCity.locate(world, origin, skip, radius);
+        }
+        if ("#minecraft:on_buried_trial_chambers_maps".equals(destination)) {
+            return MapGenFFDTrialChambers.locate(world, origin, skip, radius);
+        }
+        if ("#minecraft:on_ocean_ruin_warm_maps".equals(destination)) {
+            return MapGenFFDOceanRuin.locate(world, origin, skip, MapGenFFDOceanRuin.Climate.WARM, radius);
+        }
         IChunkGenerator generator = ObfuscationReflectionHelper.getPrivateValue(
                 net.minecraft.world.gen.ChunkProviderServer.class, world.getChunkProvider(), "field_186029_c");
         if (generator instanceof ChunkGeneratorOverworld) {
@@ -49,10 +68,10 @@ public final class FFDExplorationMaps {
                     ChunkGeneratorOverworld.class, (ChunkGeneratorOverworld) generator, "field_185996_o");
             if (!Boolean.TRUE.equals(enabled)) return null;
         } else if (generator.getClass() != ChunkGeneratorFlat.class) return null;
-        int radius = rule.has("search_radius") ? rule.get("search_radius").getAsInt() : 50;
-        boolean skip = !rule.has("skip_existing_chunks") || rule.get("skip_existing_chunks").getAsBoolean();
-        String destination = rule.get("destination").getAsString();
-        if (radius < 0 || radius > 100) return null;
+        if ("#minecraft:on_mineshaft_maps".equals(destination)) {
+            MapGenStructure selected = structure(generator, "field_186006_y", "Mineshaft");
+            return selected instanceof MapGenMineshaft ? selected.getNearestStructurePos(world, origin, skip) : null;
+        }
         if ("#minecraft:on_woodland_mansion_maps".equals(destination)) {
             MapGenStructure selected = structure(generator, "field_191060_C", "Mansion");
             WoodlandMansion mansion = selected instanceof WoodlandMansion ? (WoodlandMansion) selected : null;
@@ -69,14 +88,16 @@ public final class FFDExplorationMaps {
                     StructureOceanMonument.class, monument, "field_175801_g");
             return lookup(world, origin, monument, spacing, separation, 10387313, true, radius, skip, null);
         }
-        if ("#minecraft:on_swamp_hut_maps".equals(destination) || "#minecraft:on_jungle_pyramid_maps".equals(destination)) {
+        if ("#minecraft:on_swamp_hut_maps".equals(destination) || "#minecraft:on_jungle_pyramid_maps".equals(destination)
+                || "#minecraft:on_desert_pyramid_maps".equals(destination)) {
             MapGenStructure selected = structure(generator, "field_186007_z", "Temple");
             MapGenScatteredFeature temple = selected instanceof MapGenScatteredFeature ? (MapGenScatteredFeature) selected : null;
             if (temple == null || temple.getClass() != MapGenScatteredFeature.class
                     && temple.getClass() != FFDModernScatteredFeatureGenerator.class) return null;
             Integer spacing = ObfuscationReflectionHelper.getPrivateValue(
                     MapGenScatteredFeature.class, temple, "field_82669_g");
-            String type = destination.contains("swamp") ? "swamp" : "jungle";
+            String type = destination.contains("swamp") ? "swamp"
+                    : destination.contains("jungle") ? "jungle" : "desert";
             return lookup(world, origin, temple, spacing, 8, 14357617, false, radius, skip, type);
         }
         String prefix = "#minecraft:on_";
@@ -99,7 +120,7 @@ public final class FFDExplorationMaps {
     }
 
     @Nullable
-    private static MapGenStructure structure(IChunkGenerator generator, String overworldField, String flatName) {
+    public static MapGenStructure structure(IChunkGenerator generator, String overworldField, String flatName) {
         if (generator instanceof ChunkGeneratorOverworld) {
             return ObfuscationReflectionHelper.getPrivateValue(ChunkGeneratorOverworld.class,
                     (ChunkGeneratorOverworld) generator, overworldField);
@@ -110,7 +131,7 @@ public final class FFDExplorationMaps {
     }
 
     @Nullable
-    private static BlockPos lookup(WorldServer world, BlockPos origin, MapGenStructure structure,
+    public static BlockPos lookup(WorldServer world, BlockPos origin, MapGenStructure structure,
                                     int spacing, int separation, int salt, boolean triangular,
                                     int radius, boolean skip, @Nullable String type) {
         if (CAN_SPAWN == null || INITIALIZE == null || PREPARE == null || STARTS == null
@@ -120,7 +141,7 @@ public final class FFDExplorationMaps {
     }
 
     @Nullable
-    private static MethodHandle spawnMethod() {
+    public static MethodHandle spawnMethod() {
         for (String name : new String[]{"canSpawnStructureAtCoords", "func_75047_a"}) {
             try {
                 Method method = MapGenStructure.class.getDeclaredMethod(name, int.class, int.class);
@@ -135,7 +156,7 @@ public final class FFDExplorationMaps {
     }
 
     @Nullable
-    private static MethodHandle method(String mapped, String runtime, Class<?>... arguments) {
+    public static MethodHandle method(String mapped, String runtime, Class<?>... arguments) {
         for (String name : new String[]{mapped, runtime}) {
             try {
                 Method method = MapGenStructure.class.getDeclaredMethod(name, arguments);
@@ -149,7 +170,7 @@ public final class FFDExplorationMaps {
     }
 
     @Nullable
-    private static Field startsField() {
+    public static Field startsField() {
         try {
             for (Field field : MapGenStructure.class.getDeclaredFields()) {
                 if (Long2ObjectMap.class.isAssignableFrom(field.getType())) {
@@ -178,7 +199,7 @@ public final class FFDExplorationMaps {
             this.rand = ObfuscationReflectionHelper.getPrivateValue(MapGenBase.class, source, "field_75038_b");
         }
 
-        private BlockPos find(BlockPos origin, int spacing, int separation, int salt,
+        public BlockPos find(BlockPos origin, int spacing, int separation, int salt,
                               boolean triangular, int radius, boolean skip) {
             skipKnown = skip;
             try {
@@ -202,7 +223,7 @@ public final class FFDExplorationMaps {
         }
 
         @SuppressWarnings("unchecked")
-        private Long2ObjectMap<StructureStart> starts() {
+        public Long2ObjectMap<StructureStart> starts() {
             try {
                 return (Long2ObjectMap<StructureStart>) STARTS.get(source);
             } catch (IllegalAccessException exception) {
@@ -210,7 +231,7 @@ public final class FFDExplorationMaps {
             }
         }
 
-        private boolean matches(int chunkX, int chunkZ) {
+        public boolean matches(int chunkX, int chunkZ) {
             return type == null || type.equals(FFDVillagerTypes.byBiome(world.getBiomeProvider().getBiome(
                     new BlockPos(chunkX * 16 + 8, 0, chunkZ * 16 + 8))));
         }

@@ -1,5 +1,8 @@
 package xy177.farmersfuturedelight.core;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -8,6 +11,8 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper;
+import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
+import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.objectweb.asm.ClassReader;
@@ -41,6 +46,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     private static final String HOOKS = Type.getInternalName(FFDHeightHooks.class);
     private static final String GAMEPLAY_HOOKS = Type.getInternalName(FFDGameplayHooks.class);
     private static final String TRAILS_RULES = "xy177/farmersfuturedelight/core/FFDTrailsRules";
+    private static final String TRAPDOOR_POWER = "xy177/farmersfuturedelight/common/FFDTrapdoorPower";
     private static final String FIREWORK_HOOKS =
             "xy177/farmersfuturedelight/core/FFDFireworkHooks";
     private static final String CROSSBOW_ARROW_HOOKS =
@@ -104,6 +110,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     private static final Set<String> BLOCK_PORTAL_SIZE_CLASS = names("net.minecraft.block.BlockPortal$Size");
     private static final Set<String> BLOCK_MUSHROOM_CLASS = names("net.minecraft.block.BlockMushroom");
     private static final Set<String> BLOCK_LILY_PAD_CLASS = names("net.minecraft.block.BlockLilyPad");
+    private static final Set<String> BLOCK_SNOW_CLASS = names("net.minecraft.block.BlockSnow");
     private static final Set<String> BLOCK_GRASS_CLASS = names("net.minecraft.block.BlockGrass");
     private static final Set<String> BLOCK_FARMLAND_CLASS = names("net.minecraft.block.BlockFarmland");
     private static final Set<String> SNOWY_GROUND_CLASS = names(
@@ -138,11 +145,15 @@ public final class FFDHeightTransformer implements IClassTransformer {
     private static final Set<String> GUI_INGAME_CLASS = names("net.minecraft.client.gui.GuiIngame");
     private static final Set<String> ENTITY_RENDERER_CLASS = names(
             "net.minecraft.client.renderer.EntityRenderer");
+    private static final Set<String> TILE_RENDERER_DISPATCHER_CLASS = names(
+            "net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher");
     private static final Set<String> MODEL_BIPED_CLASS = names("net.minecraft.client.model.ModelBiped");
+    private static final Set<String> MODEL_ZOMBIE_CLASS = names("net.minecraft.client.model.ModelZombie");
     private static final Set<String> RENDER_PLAYER_CLASS = names("net.minecraft.client.renderer.entity.RenderPlayer");
     private static final Set<String> LAYER_HELD_ITEM_CLASS = names(
             "net.minecraft.client.renderer.entity.layers.LayerHeldItem");
     private static final Set<String> ENTITY_BAT_CLASS = names("net.minecraft.entity.passive.EntityBat");
+    private static final Set<String> ENTITY_SLIME_CLASS = names("net.minecraft.entity.monster.EntitySlime");
     private static final Set<String> ENTITY_SHULKER_CLASS = names("net.minecraft.entity.monster.EntityShulker");
     private static final Set<String> ENTITY_ARROW_CLASS = names("net.minecraft.entity.projectile.EntityArrow");
     private static final Set<String> ITEM_ARROW_CLASS = names("net.minecraft.item.ItemArrow");
@@ -153,6 +164,8 @@ public final class FFDHeightTransformer implements IClassTransformer {
     private static final Set<String> BOAT_CLASS = names("net.minecraft.entity.item.EntityBoat");
     private static final Set<String> RENDER_BOAT_CLASS = names(
             "net.minecraft.client.renderer.entity.RenderBoat");
+    private static final Set<String> RENDER_LIVING_CLASS = names(
+            "net.minecraft.client.renderer.entity.RenderLiving");
     private static final Set<String> RENDER_MOOSHROOM_CLASS = names(
             "net.minecraft.client.renderer.entity.RenderMooshroom",
             "net.minecraft.client.renderer.entity.layers.LayerMooshroomMushroom");
@@ -357,11 +370,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
             "net.minecraft.network.play.server.SPacketMultiBlockChange",
             "net.minecraft.network.play.server.SPacketMultiBlockChange$BlockUpdateData");
 
-    private static Set<String> names(String... names) {
+    public static Set<String> names(String... names) {
         return new HashSet<>(Arrays.asList(names));
     }
 
-    private static Map<String, String> pulsarDevMixinTargets() {
+    public static Map<String, String> pulsarDevMixinTargets() {
         Map<String, String> result = new HashMap<>();
         result.put("com.sumirelabs.pulsar.mixin.MixinBlockFaceLight",
                 "net/minecraft/block/Block");
@@ -404,7 +417,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static Map<String, String> pulsarDevMethodNames() {
+    public static Map<String, String> pulsarDevMethodNames() {
         Map<String, String> result = new HashMap<>();
         putPulsarMethod(result, "net/minecraft/block/Block", "getPackedLightmapCoords",
                 "(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;"
@@ -528,7 +541,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static Map<String, String> pulsarDevFieldNames() {
+    public static Map<String, String> pulsarDevFieldNames() {
         Map<String, String> result = new HashMap<>();
         putPulsarField(result, "net/minecraft/world/chunk/Chunk", "x", "I", "field_76635_g");
         putPulsarField(result, "net/minecraft/world/chunk/Chunk", "z", "I", "field_76647_h");
@@ -569,7 +582,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static Map<String, String> pulsarDevClassMethodNames() {
+    public static Map<String, String> pulsarDevClassMethodNames() {
         Map<String, String> result = new HashMap<>();
         putPulsarMethod(result, "net/minecraft/block/Block", "getDefaultState",
                 "()Lnet/minecraft/block/state/IBlockState;", "func_176223_P");
@@ -746,7 +759,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static Map<String, String> pulsarDevClassFieldNames() {
+    public static Map<String, String> pulsarDevClassFieldNames() {
         Map<String, String> result = new HashMap<>();
         putPulsarField(result, "net/minecraft/client/Minecraft", "gameSettings",
                 "Lnet/minecraft/client/settings/GameSettings;", "field_71474_y");
@@ -807,7 +820,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static void putPulsarMethod(Map<String, String> result, String owner, String name,
+    public static void putPulsarMethod(Map<String, String> result, String owner, String name,
             String desc, String mappedName) {
         result.put(pulsarMemberKey(owner, name, desc), mappedName);
         String nameOnlyKey = pulsarMemberKey(owner, name, "");
@@ -817,12 +830,12 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static void putPulsarField(Map<String, String> result, String owner, String name,
+    public static void putPulsarField(Map<String, String> result, String owner, String name,
             String desc, String mappedName) {
         result.put(pulsarMemberKey(owner, name, desc), mappedName);
     }
 
-    private static String pulsarMemberKey(String owner, String name, String desc) {
+    public static String pulsarMemberKey(String owner, String name, String desc) {
         return owner + '#' + name + desc;
     }
 
@@ -830,6 +843,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
         if (basicClass == null) {
             return null;
+        }
+        if (FFDGibbedTransformer.handles(transformedName) && FMLLaunchHandler.side() == Side.CLIENT) {
+            return transformOptionalCompat(transformedName, basicClass,
+                    bytes -> FFDGibbedTransformer.transform(transformedName, bytes));
         }
         if ("mcjty.theoneprobe.apiimpl.providers.DefaultProbeInfoEntityProvider".equals(transformedName)
                 || "mcjty.theoneprobe.apiimpl.providers.DefaultProbeInfoProvider".equals(transformedName)
@@ -845,11 +862,20 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (FFDTreeGenerationTransformer.handles(transformedName)) {
             basicClass = FFDTreeGenerationTransformer.transform(transformedName, basicClass);
         }
+        if (FFDFurnaceExperienceTransformer.handles(transformedName)) {
+            basicClass = FFDFurnaceExperienceTransformer.transform(basicClass);
+        }
+        if (FFDSpringAnimalTransformer.handles(transformedName)) {
+            basicClass = FFDSpringAnimalTransformer.transform(basicClass);
+        }
         if (FFDArchaeologyTransformer.handles(transformedName)) {
             basicClass = FFDArchaeologyTransformer.transform(basicClass);
         }
         if (FFDBraveryClientTransformer.handles(transformedName)) {
             basicClass = FFDBraveryClientTransformer.transform(basicClass);
+        }
+        if (FFDMapCompatTransformer.handles(transformedName)) {
+            basicClass = FFDMapCompatTransformer.transform(transformedName, basicClass);
         }
         if (FFDBraveryTransformer.handles(transformedName)) {
             basicClass = FFDBraveryTransformer.transform(basicClass);
@@ -859,6 +885,15 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if (FFDTrailsRulesTransformer.handles(transformedName)) {
             basicClass = FFDTrailsRulesTransformer.transform(basicClass);
+        }
+        if ("bettercombat.mod.util.Helpers".equals(transformedName)) {
+            return transformOptionalCompat(transformedName, basicClass, FFDMaceTransformer::transform);
+        }
+        if (FFDMaceTransformer.handles(transformedName)) {
+            basicClass = FFDMaceTransformer.transform(basicClass);
+        }
+        if ("net.minecraft.client.renderer.entity.RenderPainting".equals(transformedName)) {
+            basicClass = transformTrialPaintingTexture(basicClass);
         }
         if (VINTAGE_FIX_CHUNK_MIXIN_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
@@ -1030,6 +1065,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
                             return transformLycanitesBlockSpawnLocation(bytes);
                         }
                     });
+        }
+        if ("vazkii.quark.misc.feature.HorseWhistle".equals(transformedName)) {
+            return transformQuarkHorseWhistle(basicClass);
         }
         if (FORGIVING_VOID_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
@@ -1247,6 +1285,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 return basicClass;
             }
         }
+        if ("mod.acgaming.universaltweaks.util.UTEntityAABBUtil".equals(transformedName)
+                && !CAVE_BIOMES_HEIGHT_CORE && !DEPTHS_UPDATE_HEIGHT_CORE) {
+            return transformOptionalCompat(transformedName, basicClass,
+                    FFDHeightTransformer::transformUniversalTweaksEntityQuery);
+        }
         if (DYNAMIC_LIGHTS_CLASS.contains(transformedName)) {
             return transformDynamicLights(basicClass);
         }
@@ -1255,6 +1298,12 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if (MINECRAFT_CLIENT_CLASS.contains(transformedName)) {
             return transformMinecraftClient(basicClass);
+        }
+        if ("net.minecraft.client.audio.MusicTicker".equals(transformedName)) {
+            return transformMusicTicker(basicClass);
+        }
+        if ("net.minecraft.client.renderer.ItemRenderer".equals(transformedName)) {
+            return transformItemRenderer(basicClass);
         }
         if (GUI_SCREEN_BOOK_CLASS.contains(transformedName)) {
             return transformGuiScreenBook(basicClass);
@@ -1283,6 +1332,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         }
                     });
         }
+        if ("net.minecraftforge.fluids.FluidStack".equals(transformedName)) {
+            return transformSavedFluidStack(basicClass);
+        }
         if (BLOCK_RENDERER_DISPATCHER_CLASS.contains(transformedName)) {
             return transformBlockRendererDispatcher(basicClass);
         }
@@ -1307,8 +1359,14 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (ENTITY_RENDERER_CLASS.contains(transformedName)) {
             return transformEntityRendererSwimmingCamera(basicClass);
         }
+        if (TILE_RENDERER_DISPATCHER_CLASS.contains(transformedName)) {
+            return transformBeaconRenderDistance(basicClass);
+        }
         if (MODEL_BIPED_CLASS.contains(transformedName)) {
             return transformModelBiped(basicClass);
+        }
+        if (MODEL_ZOMBIE_CLASS.contains(transformedName)) {
+            return transformModelZombie(basicClass);
         }
         if ("goblinbob.mobends.standard.animation.bit.biped.item.BipedActionController".equals(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
@@ -1334,6 +1392,15 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         @Override
                         public byte[] transform(byte[] bytes) {
                             return transformMoBendsAnimations(bytes);
+                        }
+                    });
+        }
+        if ("goblinbob.mobends.core.client.event.EntityRenderHandler".equals(transformedName)) {
+            return transformOptionalCompat(transformedName, basicClass,
+                    new OptionalTransformer() {
+                        @Override
+                        public byte[] transform(byte[] bytes) {
+                            return transformMoBendsEntityRendering(bytes);
                         }
                     });
         }
@@ -1419,6 +1486,19 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if ("net.minecraft.item.ItemMap".equals(transformedName)) {
             return transformItemMap(basicClass);
         }
+        if ("net.minecraft.item.crafting.RecipesMapExtending".equals(transformedName)) {
+            ClassNode node = read(basicClass);
+            MethodNode exploration = findMethod(node, "isExplorationMap", "func_190934_a",
+                    "(Lnet/minecraft/world/storage/MapData;)Z");
+            LabelNode vanilla = new LabelNode();
+            exploration.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 1),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/common/item/FFDMapDecorations", "isExplorationMap",
+                            "(Lnet/minecraft/world/storage/MapData;)Z", false),
+                    new JumpInsnNode(Opcodes.IFEQ, vanilla), new InsnNode(Opcodes.ICONST_1),
+                    new InsnNode(Opcodes.IRETURN), vanilla, new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
+            return write(node);
+        }
         if ("net.minecraft.world.storage.MapData".equals(transformedName)) {
             return transformMapDecorationData(basicClass);
         }
@@ -1436,6 +1516,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if ("net.minecraft.command.CommandLocate".equals(transformedName)) {
             return transformLocateCommand(basicClass);
+        }
+        if ("net.minecraft.command.CommandHandler".equals(transformedName)) {
+            return transformCommandCompletion(basicClass);
         }
         if ("net.minecraft.entity.item.EntityFireworkRocket".equals(transformedName)) {
             return transformFireworkRocket(basicClass);
@@ -1501,6 +1584,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (BLOCK_GRASS_CLASS.contains(transformedName)) {
             return transformGrass(basicClass);
         }
+        if (BLOCK_SNOW_CLASS.contains(transformedName)) {
+            return transformSnowLayer(basicClass);
+        }
         if (BLOCK_FARMLAND_CLASS.contains(transformedName)) {
             return transformFarmland(basicClass);
         }
@@ -1530,6 +1616,16 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (BLOCK_DYNAMIC_LIQUID_CLASS.contains(transformedName)) {
             return transformDynamicLiquid(basicClass);
         }
+        if ("net.minecraft.block.BlockTrapDoor".equals(transformedName)) {
+            return transformTrapDoor(basicClass);
+        }
+        if ("net.minecraft.block.BlockFenceGate".equals(transformedName)) {
+            ClassNode node = read(basicClass);
+            MethodNode place = findMethod(node, "canPlaceBlockAt", "func_176196_c",
+                    "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Z");
+            node.methods.remove(place);
+            return write(node);
+        }
         if (BLOCK_STATIC_LIQUID_CLASS.contains(transformedName)) {
             return transformStaticLiquid(basicClass);
         }
@@ -1544,6 +1640,35 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if (ENTITY_ARROW_CLASS.contains(transformedName)) {
             return transformEntityArrow(basicClass);
+        }
+        if ("net.minecraft.entity.projectile.EntityThrowable".equals(transformedName)) {
+            ClassNode node = read(basicClass);
+            MethodNode update = findMethod(node, "onUpdate", "func_70071_h_", "()V");
+            require(patchProjectileFire(update) == 1, "Expected one thrown projectile fire-path hook");
+            for (AbstractInsnNode instruction : update.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode)) continue;
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                if (!"net/minecraft/world/World".equals(call.owner)
+                        || !("rayTraceBlocks".equals(call.name) || "func_72933_a".equals(call.name))
+                        || !"(Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/util/math/Vec3d;)Lnet/minecraft/util/math/RayTraceResult;"
+                                .equals(call.desc)) continue;
+                String hooks = Type.getInternalName(FFDProjectileFire.class);
+                LabelNode start = new LabelNode();
+                LabelNode end = new LabelNode();
+                LabelNode handler = new LabelNode();
+                update.instructions.insertBefore(call, list(
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "beginThrowableTrace", "()V", false),
+                        start));
+                update.instructions.insert(call, list(end,
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "endThrowableTrace", "()V", false)));
+                update.instructions.add(list(handler,
+                        new FrameNode(Opcodes.F_FULL, 0, new Object[0], 1, new Object[]{"java/lang/Throwable"}),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "endThrowableTrace", "()V", false),
+                        new InsnNode(Opcodes.ATHROW)));
+                update.tryCatchBlocks.add(new TryCatchBlockNode(start, end, handler, null));
+                break;
+            }
+            return write(node);
         }
         if ("net.minecraft.entity.projectile.EntitySpectralArrow".equals(transformedName)) {
             return transformEntitySpectralArrow(basicClass);
@@ -1562,6 +1687,15 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if ("net.minecraft.entity.EntityLiving".equals(transformedName)) {
             return transformEntityLiving(basicClass);
+        }
+        if ("net.minecraft.entity.EntityCreature".equals(transformedName)) {
+            return transformCreatureLeash(basicClass);
+        }
+        if ("net.minecraft.item.ItemLead".equals(transformedName)) {
+            return transformLead(basicClass);
+        }
+        if ("net.minecraft.entity.EntityLeashKnot".equals(transformedName)) {
+            return transformLeashKnot(basicClass);
         }
         if ("net.minecraft.entity.ai.EntityAITarget".equals(transformedName)) {
             return transformAITarget(basicClass);
@@ -1612,11 +1746,17 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if ("net.minecraft.entity.passive.EntityHorse".equals(transformedName)) {
             return FFDHorseSoundTransformer.transformArmor(basicClass);
         }
+        if ("net.minecraft.entity.passive.EntityZombieHorse".equals(transformedName)) {
+            return FFDZombieHorseTransformer.transform(basicClass);
+        }
         if ("net.minecraft.entity.passive.EntityOcelot".equals(transformedName)) {
             return FFDOcelotSoundTransformer.transform(basicClass);
         }
         if (ENTITY_BAT_CLASS.contains(transformedName)) {
             return transformEntityBat(basicClass);
+        }
+        if (ENTITY_SLIME_CLASS.contains(transformedName)) {
+            return transformEntitySlime(basicClass);
         }
         if (ENTITY_XP_ORB_CLASS.contains(transformedName)) {
             return transformExperienceOrb(basicClass);
@@ -1636,6 +1776,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (RENDER_BOAT_CLASS.contains(transformedName)) {
             return transformRenderBoat(basicClass);
         }
+        if (RENDER_LIVING_CLASS.contains(transformedName)) {
+            return transformRenderLiving(basicClass);
+        }
         if (RENDER_MOOSHROOM_CLASS.contains(transformedName)) {
             return transformRenderMooshroom(basicClass);
         }
@@ -1651,10 +1794,26 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (JUKEBOX_CLASS.contains(transformedName)) {
             return transformJukebox(basicClass);
         }
+        if ("net.minecraft.block.BlockChest".equals(transformedName)) {
+            return transformPlaylistChest(basicClass);
+        }
+        if ("net.minecraftforge.items.VanillaDoubleChestItemHandler".equals(transformedName)) {
+            ClassNode node = read(basicClass);
+            MethodNode get = findMethod(node, "get", "get", "(Lnet/minecraft/tileentity/TileEntityChest;)"
+                    + "Lnet/minecraftforge/items/VanillaDoubleChestItemHandler;");
+            patchChestInventoryNeighbor(get, 1, 2);
+            return write(node);
+        }
+        if ("net.minecraft.client.renderer.tileentity.TileEntityChestRenderer".equals(transformedName)) {
+            return transformModernChestRenderer(basicClass);
+        }
         if ("net.minecraft.entity.projectile.EntityFishHook".equals(transformedName)) {
             ClassNode node = read(basicClass);
             FFDNetherUpdateTransformer.fishing(node);
             return write(node);
+        }
+        if ("net.minecraft.block.BlockRedstoneComparator".equals(transformedName)) {
+            return transformShelfComparator(basicClass);
         }
         if ("net.minecraft.block.BlockRedstoneWire".equals(transformedName)) {
             ClassNode node = read(basicClass);
@@ -1665,6 +1824,15 @@ public final class FFDHeightTransformer implements IClassTransformer {
             ClassNode node = read(basicClass);
             FFDNetherUpdateTransformer.containerLoot(node);
             return write(node);
+        }
+        if ("net.minecraft.tileentity.TileEntityChest".equals(transformedName)) {
+            return transformCopperChest(basicClass);
+        }
+        if ("net.minecraft.item.ItemStack".equals(transformedName)) {
+            return transformLegacySpawnEggStack(basicClass);
+        }
+        if ("net.minecraft.item.ItemMonsterPlacer".equals(transformedName)) {
+            return transformSpawnEggItem(basicClass);
         }
         if (COMPASS_BASE_ITEM_CLASS.contains(transformedName)) {
             return transformCompassBaseItem(basicClass);
@@ -1696,8 +1864,25 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (RENDER_GLOBAL_CLASS.contains(transformedName)) {
             return transformRenderGlobal(basicClass);
         }
+        if ("net.minecraft.client.particle.ParticleManager".equals(transformedName)) {
+            if (FFDCoreCompat.hasActiniumIrisMixins()) return basicClass;
+            ClassNode node = read(basicClass);
+            MethodNode particles = findMethodOptional(node, "renderParticles", "func_78874_a",
+                    "(Lnet/minecraft/entity/Entity;F)V");
+            return patchTransparencyBatches(particles) ? write(node) : basicClass;
+        }
         if (RENDER_CHUNK_CLASS.contains(transformedName)) {
             return transformRenderChunk(basicClass);
+        }
+        if ("net.minecraft.client.renderer.ChunkRenderContainer".equals(transformedName)) {
+            ClassNode node = read(basicClass);
+            MethodNode prepare = findMethod(node, "preRenderChunk", "func_178003_a",
+                    "(Lnet/minecraft/client/renderer/chunk/RenderChunk;)V");
+            prepare.instructions.insert(list(
+                    new VarInsnNode(Opcodes.ALOAD, 1),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/client/ModernChunkFade",
+                            "prepareSection", prepare.desc, false)));
+            return write(node);
         }
         if (OPTIFINE_RENDER_CHUNK_UTILS_CLASS.contains(transformedName)) {
             return transformOptiFineRenderChunkUtils(basicClass);
@@ -1777,17 +1962,19 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (FORGE_HOOKS_CLIENT_CLASS.contains(transformedName)) {
             return transformForgeHooksClient(basicClass);
         }
-        if (OPTIMIZED_WORLD_RENDERER_CLASSES.contains(transformedName)) {
-            return transformOptimizedWorldRenderer(basicClass);
-        }
-        if (OPTIMIZED_SECTION_MANAGER_CLASSES.contains(transformedName)) {
-            return transformOptimizedSectionManager(basicClass);
-        }
-        if (OPTIMIZED_WORLD_SLICE_CLASSES.contains(transformedName)) {
-            return transformOptimizedWorldSlice(basicClass);
-        }
-        if (OPTIMIZED_CLONED_SECTION_CLASSES.contains(transformedName)) {
-            return transformOptimizedClonedSection(basicClass);
+        if (!FFDCoreCompat.usesNativeActiniumHeight(transformedName)) {
+            if (OPTIMIZED_WORLD_RENDERER_CLASSES.contains(transformedName)) {
+                return transformOptimizedWorldRenderer(basicClass);
+            }
+            if (OPTIMIZED_SECTION_MANAGER_CLASSES.contains(transformedName)) {
+                return transformOptimizedSectionManager(basicClass);
+            }
+            if (OPTIMIZED_WORLD_SLICE_CLASSES.contains(transformedName)) {
+                return transformOptimizedWorldSlice(basicClass);
+            }
+            if (OPTIMIZED_CLONED_SECTION_CLASSES.contains(transformedName)) {
+                return transformOptimizedClonedSection(basicClass);
+            }
         }
         if (XAERO_WRITER_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
@@ -1927,17 +2114,17 @@ public final class FFDHeightTransformer implements IClassTransformer {
         byte[] transform(byte[] bytes);
     }
 
-    private static byte[] transformOptionalCompat(String className, byte[] basicClass,
+    public static byte[] transformOptionalCompat(String className, byte[] basicClass,
             OptionalTransformer transformer) {
         try {
             return transformer.transform(basicClass);
         } catch (RuntimeException exception) {
-            LOGGER.warn("Skipping optional height compatibility for {}", className, exception);
+            LOGGER.warn("Skipping optional FFD compatibility for {}", className, exception);
             return basicClass;
         }
     }
 
-    private static byte[] transformForgivingVoid(byte[] basicClass) {
+    public static byte[] transformForgivingVoid(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onPlayerTick", "onPlayerTick",
                 "(Lnet/minecraftforge/fml/common/gameevent/TickEvent$PlayerTickEvent;)V");
@@ -1948,7 +2135,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformUnforgivingVoid(byte[] basicClass) {
+    public static byte[] transformUnforgivingVoid(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onPlayerTick", "onPlayerTick",
                 "(Lnet/minecraftforge/fml/common/gameevent/TickEvent$PlayerTickEvent;)V");
@@ -1960,7 +2147,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static int patchVoidTriggerYReads(MethodNode method, String configOwner) {
+    public static int patchVoidTriggerYReads(MethodNode method, String configOwner) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode next = instruction.getNext();
@@ -1989,7 +2176,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static byte[] transformFfdWorldTypeForCaveBiomes(byte[] basicClass) {
+    public static byte[] transformFfdWorldTypeForCaveBiomes(byte[] basicClass) {
         ClassNode node = read(basicClass);
         if (!node.interfaces.contains(CAVE_BIOMES_EXTENDED_WORLD_TYPE)) {
             node.interfaces.add(CAVE_BIOMES_EXTENDED_WORLD_TYPE);
@@ -1998,7 +2185,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformFluidloggedFluidState(byte[] basicClass) {
+    public static byte[] transformFluidloggedFluidState(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String owner = "git/jbredwards/fluidlogged_api/api/util/FluidState";
         MethodNode ofState = findMethod(node, "of", "of",
@@ -2042,7 +2229,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformLycanitesRandomSpawnLocation(byte[] basicClass) {
+    public static byte[] transformLycanitesRandomSpawnLocation(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode randomY = findMethod(node, "getRandomYCoord", "getRandomYCoord",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)I");
@@ -2107,7 +2294,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformTaigaGenerator(byte[] basicClass) {
+    public static byte[] transformTaigaGenerator(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "generateOreDescending", "generateOreDescending",
                 "(Ljava/util/List;Lnet/minecraft/block/state/IBlockState;Ljava/util/Random;"
@@ -2148,7 +2335,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformHbmBedrockOre(byte[] basicClass) {
+    public static byte[] transformHbmBedrockOre(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode spawning = findMethodByName(node, "checkSpawningConditions");
         int originY = patchHbmOriginY(spawning);
@@ -2161,7 +2348,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformHbmBedrockOilDeposit(byte[] basicClass) {
+    public static byte[] transformHbmBedrockOilDeposit(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode generation = findMethodByName(node, "postGenerate");
         int positions = patchHbmMutableSetPosY(generation, 1);
@@ -2170,7 +2357,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static int patchHbmOriginY(MethodNode method) {
+    public static int patchHbmOriginY(MethodNode method) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -2194,7 +2381,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static int patchHbmMutableSetPosY(MethodNode method, int worldLocal) {
+    public static int patchHbmMutableSetPosY(MethodNode method, int worldLocal) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -2218,7 +2405,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static boolean isHbmMutableSetPos(MethodInsnNode call) {
+    public static boolean isHbmMutableSetPos(MethodInsnNode call) {
         boolean deobfuscatedOwner = "net/minecraft/util/math/BlockPos$MutableBlockPos".equals(call.owner)
                 && ("(III)Lnet/minecraft/util/math/BlockPos$MutableBlockPos;".equals(call.desc)
                         || "(III)Lnet/minecraft/util/math/BlockPos;".equals(call.desc));
@@ -2229,7 +2416,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         || "a".equals(call.name));
     }
 
-    private static byte[] transformLycanitesBlockSpawnLocation(byte[] basicClass) {
+    public static byte[] transformLycanitesBlockSpawnLocation(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode positions = findMethod(node, "getSpawnPositions", "getSpawnPositions",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/entity/player/EntityPlayer;"
@@ -2267,7 +2454,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformWeather2StormObject(byte[] basicClass) {
+    public static byte[] transformWeather2StormObject(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("weather2/weathersystem/storm/StormObject".equals(node.name),
                 "Unexpected Weather2 storm class");
@@ -2300,7 +2487,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformYungMineshaftPiece(byte[] basicClass) {
+    public static byte[] transformYungMineshaftPiece(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "generateLeg", "generateLeg",
                 "(Lnet/minecraft/world/World;Ljava/util/Random;"
@@ -2332,7 +2519,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformDeadlyWorldConfigProperty(byte[] basicClass) {
+    public static byte[] transformDeadlyWorldConfigProperty(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "cprop", "cprop",
                 "(Ljava/lang/String;ILjava/lang/String;[I)"
@@ -2366,7 +2553,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformDeadlyWorldFeatureGenerator(byte[] basicClass) {
+    public static byte[] transformDeadlyWorldFeatureGenerator(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode pre = findMethod(node, "prePopulateChunk", "prePopulateChunk",
                 "(Lnet/minecraftforge/event/terraingen/PopulateChunkEvent$Pre;)V");
@@ -2381,7 +2568,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformDeadlyWorldOreGenerator(byte[] basicClass) {
+    public static byte[] transformDeadlyWorldOreGenerator(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode pre = findMethod(node, "preOreGen", "preOreGen",
                 "(Lnet/minecraftforge/event/terraingen/DecorateBiomeEvent$Pre;)V");
@@ -2396,7 +2583,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static int wrapDeadlyWorldEvent(MethodNode method, String eventOwner) {
+    public static int wrapDeadlyWorldEvent(MethodNode method, String eventOwner) {
         method.instructions.insert(list(
                 new VarInsnNode(Opcodes.ALOAD, 1),
                 new MethodInsnNode(Opcodes.INVOKEVIRTUAL, eventOwner, "getWorld",
@@ -2418,7 +2605,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return 1;
     }
 
-    private static byte[] transformDeadlyWorldFloorFeature(byte[] basicClass) {
+    public static byte[] transformDeadlyWorldFloorFeature(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "generate", "generate",
                 "(Lfathertoast/deadlyworld/config/Config;"
@@ -2467,7 +2654,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformCorpseEntity(byte[] basicClass) {
+    public static byte[] transformCorpseEntity(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode create = findMethod(node, "createFromDeath", "createFromDeath",
                 "(Lnet/minecraft/entity/player/EntityPlayer;Lde/maxhenkel/corpse/Death;)"
@@ -2531,7 +2718,16 @@ public final class FFDHeightTransformer implements IClassTransformer {
 
     public static void repairMixedHeightOverrides(Object target) {
         ClassNode node = (ClassNode) target;
-        if ("net/minecraft/world/World".equals(node.name)) {
+        if ("net/minecraft/block/Block".equals(node.name)) {
+            for (MethodNode method : node.methods) {
+                if (isMergedFrom(method, "org.dimdev.jeid.mixin.core.misc.MixinBlock")) {
+                    MethodNode getStateId = findMethod(node, "getStateId", "func_176210_f",
+                            "(Lnet/minecraft/block/state/IBlockState;)I");
+                    patchStateIdReturns(getStateId);
+                    break;
+                }
+            }
+        } else if ("net/minecraft/world/World".equals(node.name)) {
             MethodNode method = findMethodOptional(node, "isOutsideBuildHeight", "func_189509_E",
                     "(Lnet/minecraft/util/math/BlockPos;)Z");
             if (method != null && isMergedFrom(method,
@@ -2559,7 +2755,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static boolean isMergedFrom(MethodNode method, String mixin) {
+    public static boolean isMergedFrom(MethodNode method, String mixin) {
         AnnotationNode annotation = findAnnotation(method.visibleAnnotations,
                 "Lorg/spongepowered/asm/mixin/transformer/meta/MixinMerged;");
         if (annotation == null) annotation = findAnnotation(method.invisibleAnnotations,
@@ -2573,13 +2769,33 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return false;
     }
 
-    private static byte[] transformStellarCoreWorldPosMixin(byte[] basicClass) {
+    public static boolean hasStellarCoreHeightOverwrite(URL mixinClass) {
+        try (InputStream input = mixinClass.openStream()) {
+            ClassNode node = new ClassNode(Opcodes.ASM5);
+            new ClassReader(input).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG
+                    | ClassReader.SKIP_FRAMES);
+            return findStellarCoreHeightOverwrite(node) != null;
+        } catch (IOException | IllegalArgumentException exception) {
+            LOGGER.warn("Could not inspect StellarCore world-position mixin", exception);
+            return true;
+        }
+    }
+
+    public static MethodNode findStellarCoreHeightOverwrite(ClassNode node) {
+        MethodNode method = findMethodOptional(node, "isOutsideBuildHeight", "func_189509_E",
+                "(Lnet/minecraft/util/math/BlockPos;)Z");
+        return method != null && findAnnotation(method.visibleAnnotations,
+                "Lorg/spongepowered/asm/mixin/Overwrite;") != null ? method : null;
+    }
+
+    public static byte[] transformStellarCoreWorldPosMixin(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("github/kasuminova/stellarcore/mixin/minecraft/world_pos_judgement/MixinWorld"
                         .equals(node.name),
                 "Unexpected StellarCore world-position mixin class");
-        replace(findMethod(node, "isOutsideBuildHeight", "func_189509_E",
-                "(Lnet/minecraft/util/math/BlockPos;)Z"), list(
+        MethodNode overwrite = findStellarCoreHeightOverwrite(node);
+        if (overwrite == null) return basicClass;
+        replace(overwrite, list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST,
                         "net/minecraft/world/World"),
@@ -2591,7 +2807,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformVintageFixChunkMixin(byte[] basicClass) {
+    public static byte[] transformVintageFixChunkMixin(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("org/embeddedt/vintagefix/mixin/chunk_access/ChunkMixin".equals(node.name),
                 "Unexpected VintageFix ChunkMixin class");
@@ -2611,7 +2827,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformNothiriumWorldUtil(byte[] basicClass) {
+    public static byte[] transformNothiriumWorldUtil(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("meldexun/nothirium/mc/util/WorldUtil".equals(node.name),
                 "Unexpected Nothirium WorldUtil class");
@@ -2631,7 +2847,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformNothiriumRenderChunk(byte[] basicClass) {
+    public static byte[] transformNothiriumRenderChunk(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("meldexun/nothirium/mc/renderer/chunk/RenderChunk".equals(node.name),
                 "Unexpected Nothirium RenderChunk class");
@@ -2661,7 +2877,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformNothiriumRenderManager(byte[] basicClass) {
+    public static byte[] transformNothiriumRenderManager(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("meldexun/nothirium/mc/renderer/ChunkRenderManager".equals(node.name),
                 "Unexpected Nothirium ChunkRenderManager class");
@@ -2713,7 +2929,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformNothiriumCompileTask(byte[] basicClass) {
+    public static byte[] transformNothiriumCompileTask(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("meldexun/nothirium/mc/renderer/chunk/RenderChunkTaskCompile".equals(node.name),
                 "Unexpected Nothirium RenderChunkTaskCompile class");
@@ -2775,7 +2991,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformNothiriumVerticalDirection(String className,
+    public static byte[] transformNothiriumVerticalDirection(String className,
             byte[] basicClass) {
         ClassNode node = read(basicClass);
         require(className.replace('.', '/').equals(node.name),
@@ -2820,7 +3036,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformDistantHorizonsChunkWrapper(byte[] basicClass) {
+    public static byte[] transformDistantHorizonsChunkWrapper(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("com/seibel/distanthorizons/common/wrappers/chunk/ChunkWrapper".equals(node.name),
                 "Unexpected Distant Horizons ChunkWrapper class");
@@ -2867,7 +3083,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformDistantHorizonsLevelWrapper(String className,
+    public static byte[] transformDistantHorizonsLevelWrapper(String className,
             byte[] basicClass) {
         ClassNode node = read(basicClass);
         require(className.replace('.', '/').equals(node.name),
@@ -2898,7 +3114,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformNetherApiChunkGenerator(byte[] basicClass) {
+    public static byte[] transformNetherApiChunkGenerator(byte[] basicClass) {
         ClassNode node = read(basicClass);
         int patched = 0;
         for (MethodNode method : node.methods) {
@@ -2961,7 +3177,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformForgeHooksClient(byte[] basicClass) {
+    public static byte[] transformForgeHooksClient(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getSkyBlendColour", "getSkyBlendColour",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)I");
@@ -2982,7 +3198,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformBoat(byte[] basicClass) {
+    public static byte[] transformBoat(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "checkInWater", "func_184446_u", "()Z");
         int patched = 0;
@@ -3001,18 +3217,65 @@ public final class FFDHeightTransformer implements IClassTransformer {
             if (instruction instanceof TypeInsnNode && instruction.getOpcode() == Opcodes.INSTANCEOF
                     && "net/minecraft/entity/passive/EntityWaterMob"
                             .equals(((TypeInsnNode) instruction).desc)) {
-                update.instructions.set(instruction, new MethodInsnNode(Opcodes.INVOKESTATIC,
-                        GAMEPLAY_HOOKS, "cannotBePickedUpByBoat",
-                        "(Lnet/minecraft/entity/Entity;)Z", false));
+                update.instructions.insertBefore(instruction, new InsnNode(Opcodes.DUP));
+                update.instructions.insert(instruction, list(new InsnNode(Opcodes.SWAP),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS, "cannotBePickedUpByBoat",
+                                "(ZLnet/minecraft/entity/Entity;)Z", false)));
                 pickupChecks++;
             }
         }
         require(pickupChecks == 1, "Expected one boat automatic pickup check, patched " + pickupChecks);
+        MethodNode positionRider = findMethod(node, "updatePassenger", "func_184232_k", "(Lnet/minecraft/entity/Entity;)V");
+        for (AbstractInsnNode instruction : positionRider.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.RETURN) positionRider.instructions.insertBefore(instruction,
+                    list(new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                            new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/common/entity/EntityFutureBoat",
+                                    "updateVanillaPassenger", "(Lnet/minecraft/entity/item/EntityBoat;Lnet/minecraft/entity/Entity;)V", false)));
+        }
+        patchBoatLeashes(node, update);
         LOGGER.info("Patched boat water-level detection for negative heights");
         return write(node);
     }
 
-    private static byte[] transformRenderBoat(byte[] basicClass) {
+    public static void patchBoatLeashes(ClassNode node, MethodNode update) {
+        String hooks = "xy177/farmersfuturedelight/common/entity/FFDBoatLeashes";
+        String boat = "(Lnet/minecraft/entity/item/EntityBoat;)V";
+        MethodNode staticInit = findMethod(node, "<clinit>", "<clinit>", "()V");
+        for (AbstractInsnNode instruction : staticInit.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.RETURN) staticInit.instructions.insertBefore(instruction,
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "registerParameter", "()V", false));
+        }
+        MethodNode init = findMethod(node, "entityInit", "func_70088_a", "()V");
+        for (AbstractInsnNode instruction : init.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.RETURN) init.instructions.insertBefore(instruction,
+                    list(new VarInsnNode(Opcodes.ALOAD, 0), new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            hooks, "initBoat", boat, false)));
+        }
+        int tickCalls = 0;
+        for (AbstractInsnNode instruction : update.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode) || instruction.getOpcode() != Opcodes.INVOKESPECIAL) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!node.superName.equals(call.owner) || !update.name.equals(call.name) || !update.desc.equals(call.desc)) continue;
+            update.instructions.insert(call, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "tick", boat, false)));
+            tickCalls++;
+        }
+        require(tickCalls == 1, "Expected one superclass boat update, found " + tickCalls);
+        MethodNode death = findMethodOptional(node, "setDead", "func_70106_y", "()V");
+        if (death == null) {
+            death = new MethodNode(Opcodes.ACC_PUBLIC, "onUpdate".equals(update.name) ? "setDead" : "func_70106_y",
+                    "()V", null, null);
+            death.instructions.add(list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, death.name, "()V", false),
+                    new InsnNode(Opcodes.RETURN)));
+            death.maxLocals = 1;
+            node.methods.add(death);
+        }
+        death.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 0),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "onDeath", boat, false)));
+    }
+
+    public static byte[] transformRenderBoat(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "setupRotation", "func_188311_a",
                 "(Lnet/minecraft/entity/item/EntityBoat;FF)V");
@@ -3035,11 +3298,51 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
         }
         require(patched == 1, "Expected one boat render scale call, patched " + patched);
+        MethodNode render = findMethod(node, "doRender", "func_76986_a",
+                "(Lnet/minecraft/entity/item/EntityBoat;DDDFF)V");
+        String outlines = "doRender".equals(render.name) ? "renderOutlines" : "field_188301_f";
+        for (AbstractInsnNode instruction : render.instructions.toArray()) {
+            if (instruction.getOpcode() != Opcodes.RETURN) continue;
+            render.instructions.insertBefore(instruction, list(
+                    new VarInsnNode(Opcodes.ALOAD, 1),
+                    new VarInsnNode(Opcodes.DLOAD, 2),
+                    new VarInsnNode(Opcodes.DLOAD, 4),
+                    new VarInsnNode(Opcodes.DLOAD, 6),
+                    new VarInsnNode(Opcodes.FLOAD, 8),
+                    new VarInsnNode(Opcodes.FLOAD, 9),
+                    new VarInsnNode(Opcodes.ALOAD, 0),
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, outlines, "Z"),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/client/render/RenderFFDLeash", "renderBoat",
+                            "(Lnet/minecraft/entity/item/EntityBoat;DDDFFZ)V", false)));
+        }
         LOGGER.info("Patched boat bubble-column rocking render");
         return writeWithFrames(node);
     }
 
-    private static byte[] transformRenderMooshroom(byte[] basicClass) {
+    public static byte[] transformRenderLiving(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode render = findMethod(node, "renderLeash", "func_110827_b",
+                "(Lnet/minecraft/entity/EntityLiving;DDDFF)V");
+        LabelNode legacy = new LabelNode();
+        render.instructions.insert(list(
+                new VarInsnNode(Opcodes.ALOAD, 1),
+                new VarInsnNode(Opcodes.DLOAD, 2),
+                new VarInsnNode(Opcodes.DLOAD, 4),
+                new VarInsnNode(Opcodes.DLOAD, 6),
+                new VarInsnNode(Opcodes.FLOAD, 8),
+                new VarInsnNode(Opcodes.FLOAD, 9),
+                new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/client/render/RenderFFDLeash", "renderLiving",
+                        "(Lnet/minecraft/entity/EntityLiving;DDDFF)Z", false),
+                new JumpInsnNode(Opcodes.IFEQ, legacy),
+                new InsnNode(Opcodes.RETURN),
+                legacy));
+        LOGGER.info("Patched living entity leash rendering");
+        return writeWithFrames(node);
+    }
+
+    public static byte[] transformRenderMooshroom(byte[] basicClass) {
         ClassNode node = read(basicClass);
         if (node.name.endsWith("/LayerMooshroomMushroom")) {
             int mushrooms = 0;
@@ -3103,7 +3406,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return writeWithFrames(node);
     }
 
-    private static byte[] transformOptimizedWorldRenderer(byte[] basicClass) {
+    public static byte[] transformOptimizedWorldRenderer(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode minimum = findMethodOptional(node, "getMinimumBuildHeight",
                 "getMinimumBuildHeight", "()I");
@@ -3116,13 +3419,44 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         require(minimum != null && maximum != null,
                 "Expected matching optimized renderer build-height methods");
+        for (MethodNode method : node.methods) {
+            if (method != minimum && !"initRenderer".equals(method.name)) {
+                continue;
+            }
+            for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
+                    instruction = instruction.getNext()) {
+                if (!(instruction instanceof MethodInsnNode)
+                        || instruction.getOpcode() != Opcodes.INVOKESTATIC) {
+                    continue;
+                }
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                if (!"com/dhj/actinium/compat/depthsupdate/DepthsUpdateCompat".equals(call.owner)
+                        || !"getMinBuildHeight".equals(call.name)
+                        || !"(Lnet/minecraft/world/World;)I".equals(call.desc)) {
+                    continue;
+                }
+                call.owner = HOOKS;
+                call.name = "minY";
+                LOGGER.info("Patched optimized renderer minimum build height for {}", node.name);
+                return write(node);
+            }
+        }
         org.objectweb.asm.tree.FieldInsnNode worldField = null;
         for (AbstractInsnNode instruction = maximum.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
             if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode
                     && instruction.getOpcode() == Opcodes.GETFIELD) {
-                worldField = (org.objectweb.asm.tree.FieldInsnNode) instruction;
-                break;
+                org.objectweb.asm.tree.FieldInsnNode field = (org.objectweb.asm.tree.FieldInsnNode) instruction;
+                AbstractInsnNode cast = nextReal(field);
+                if ("Lnet/minecraft/client/multiplayer/WorldClient;".equals(field.desc)
+                        || "Lnet/minecraft/world/World;".equals(field.desc)
+                        || ("Ljava/lang/Object;".equals(field.desc) && cast instanceof TypeInsnNode
+                        && cast.getOpcode() == Opcodes.CHECKCAST
+                        && ("net/minecraft/client/multiplayer/WorldClient".equals(((TypeInsnNode) cast).desc)
+                            || "net/minecraft/world/World".equals(((TypeInsnNode) cast).desc)))) {
+                    worldField = field;
+                    break;
+                }
             }
         }
         require(worldField != null, "Missing optimized renderer world field");
@@ -3139,7 +3473,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformOptimizedSectionManager(byte[] basicClass) {
+    public static byte[] transformOptimizedSectionManager(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode create = null;
         for (MethodNode method : node.methods) {
@@ -3240,7 +3574,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformOptimizedWorldSlice(byte[] basicClass) {
+    public static byte[] transformOptimizedWorldSlice(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode prepare = null;
         for (MethodNode method : node.methods) {
@@ -3334,7 +3668,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformOptimizedClonedSection(byte[] basicClass) {
+    public static byte[] transformOptimizedClonedSection(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String legacyDescriptor = "(Lnet/minecraft/world/chunk/Chunk;I)"
                 + "Lnet/minecraft/world/chunk/storage/ExtendedBlockStorage;";
@@ -3361,7 +3695,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformPulsarWorldUtil(byte[] basicClass) {
+    public static byte[] transformPulsarWorldUtil(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getHeightContext", "getHeightContext",
                 "(Lnet/minecraft/world/World;)Lcom/sumirelabs/pulsar/util/WorldHeightContext;");
@@ -3376,7 +3710,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformPulsarDevClass(String className, byte[] basicClass) {
+    public static byte[] transformPulsarDevClass(String className, byte[] basicClass) {
         if (classMajorVersion(basicClass) != 69) {
             return basicClass;
         }
@@ -3423,7 +3757,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformPulsarDevMixin(String className, byte[] basicClass) {
+    public static byte[] transformPulsarDevMixin(String className, byte[] basicClass) {
         if (classMajorVersion(basicClass) != 69) {
             return basicClass;
         }
@@ -3491,7 +3825,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static int remapPulsarMixinAnnotations(List<AnnotationNode> annotations,
+    public static int remapPulsarMixinAnnotations(List<AnnotationNode> annotations,
             String targetOwner) {
         if (annotations == null) {
             return 0;
@@ -3503,7 +3837,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static int remapPulsarMixinAnnotation(AnnotationNode annotation, String targetOwner) {
+    public static int remapPulsarMixinAnnotation(AnnotationNode annotation, String targetOwner) {
         if (annotation.values == null || !pulsarAnnotationRemaps(annotation)) {
             return 0;
         }
@@ -3531,7 +3865,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     }
 
     @SuppressWarnings("unchecked")
-    private static int remapPulsarMixinSelectorValue(List<Object> annotationValues,
+    public static int remapPulsarMixinSelectorValue(List<Object> annotationValues,
             int valueIndex, Object value, String targetOwner) {
         if (value instanceof String) {
             String selector = (String) value;
@@ -3562,7 +3896,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static String remapPulsarMixinSelector(String selector, String targetOwner) {
+    public static String remapPulsarMixinSelector(String selector, String targetOwner) {
         if (selector == null || selector.startsWith("<")) {
             return selector;
         }
@@ -3585,7 +3919,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return mapped.equals(name) ? selector : mapped + desc;
     }
 
-    private static boolean pulsarAnnotationRemaps(AnnotationNode annotation) {
+    public static boolean pulsarAnnotationRemaps(AnnotationNode annotation) {
         if (annotation.values == null) {
             return true;
         }
@@ -3597,7 +3931,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return true;
     }
 
-    private static boolean hasPulsarMixinAnnotation(List<AnnotationNode> annotations, String desc) {
+    public static boolean hasPulsarMixinAnnotation(List<AnnotationNode> annotations, String desc) {
         if (annotations == null) {
             return false;
         }
@@ -3609,7 +3943,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return false;
     }
 
-    private static String mapPulsarMethod(String owner, String name, String desc) {
+    public static String mapPulsarMethod(String owner, String name, String desc) {
         String mapped = PULSAR_DEV_METHOD_NAMES.get(pulsarMemberKey(owner, name, desc));
         if (mapped == null && desc.length() == 0) {
             mapped = PULSAR_DEV_METHOD_NAMES.get(pulsarMemberKey(owner, name, ""));
@@ -3617,26 +3951,26 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return mapped == null ? name : mapped;
     }
 
-    private static String mapPulsarField(String owner, String name, String desc) {
+    public static String mapPulsarField(String owner, String name, String desc) {
         String mapped = PULSAR_DEV_FIELD_NAMES.get(pulsarMemberKey(owner, name, desc));
         return mapped == null ? name : mapped;
     }
 
-    private static String mapPulsarDevClassMethod(String owner, String name, String desc) {
+    public static String mapPulsarDevClassMethod(String owner, String name, String desc) {
         String mapped = PULSAR_DEV_CLASS_METHOD_NAMES.get(pulsarMemberKey(owner, name, desc));
         return mapped == null ? name : mapped;
     }
 
-    private static String mapPulsarDevClassField(String owner, String name, String desc) {
+    public static String mapPulsarDevClassField(String owner, String name, String desc) {
         String mapped = PULSAR_DEV_CLASS_FIELD_NAMES.get(pulsarMemberKey(owner, name, desc));
         return mapped == null ? name : mapped;
     }
 
-    private static int classMajorVersion(byte[] bytes) {
+    public static int classMajorVersion(byte[] bytes) {
         return (bytes[6] & 0xFF) << 8 | bytes[7] & 0xFF;
     }
 
-    private static byte[] transformXaeroWriter(String className, byte[] basicClass) {
+    public static byte[] transformXaeroWriter(String className, byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getSectionBasedHeight", "getSectionBasedHeight",
                 "(Lnet/minecraft/world/chunk/Chunk;I)I");
@@ -3669,7 +4003,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformXaeroCaveStartCalculator(byte[] basicClass) {
+    public static byte[] transformXaeroCaveStartCalculator(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getCaving", "getCaving",
                 "(DDDLnet/minecraft/world/World;)I");
@@ -3678,7 +4012,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformXaeroMapProcessor(byte[] basicClass) {
+    public static byte[] transformXaeroMapProcessor(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "updateCaveStart", "updateCaveStart", "()V");
         String worldField = findReferencedField(method, node.name,
@@ -3829,7 +4163,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformXaeroWorldDataReader(byte[] basicClass) {
+    public static byte[] transformXaeroWorldDataReader(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "buildTile", "buildTile",
                 "(Lnet/minecraft/nbt/NBTTagCompound;Lxaero/map/region/MapTile;"
@@ -3895,7 +4229,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformXaeroMapSaveLoad(byte[] basicClass) {
+    public static byte[] transformXaeroMapSaveLoad(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getCacheFolder", "getCacheFolder",
                 "(Ljava/nio/file/Path;)Ljava/nio/file/Path;");
@@ -3935,7 +4269,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformXaeroMinimapTile(byte[] basicClass) {
+    public static byte[] transformXaeroMinimapTile(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getHeight", "getHeight", "(II)I");
         int patched = 0;
@@ -3965,7 +4299,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformXaeroMapTileChunk(byte[] basicClass) {
+    public static byte[] transformXaeroMapTileChunk(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethodByName(node, "updateBuffers");
         int worldLocal = -1;
@@ -4051,7 +4385,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformXaeroMapBlock(byte[] basicClass) {
+    public static byte[] transformXaeroMapBlock(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethodByName(node, "fixHeightType");
         int patched = 0;
@@ -4079,7 +4413,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformXaeroCaveOptions(byte[] basicClass) {
+    public static byte[] transformXaeroCaveOptions(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethodByName(node, "createSlider");
         int patched = 0;
@@ -4113,7 +4447,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchXaeroCaveDetector(MethodNode method, int worldLocal) {
+    public static void patchXaeroCaveDetector(MethodNode method, int worldLocal) {
         int yLocal = -1;
         int topLocal = -1;
         int lowerBoundPatched = 0;
@@ -4253,7 +4587,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 "Expected two Xaero cave detector section heights, patched " + sectionYPatched);
     }
 
-    private static void patchXaeroLowYFloor(MethodNode method, int worldLocal,
+    public static void patchXaeroLowYFloor(MethodNode method, int worldLocal,
             boolean patchInitialValue) {
         int lowYLocal = -1;
         AbstractInsnNode clampAssignment = null;
@@ -4308,7 +4642,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         replaceIntConstantWithWorldHook(method, initialValue, worldLocal, "minY");
     }
 
-    private static void patchXaeroMaxYConstants(MethodNode method, int worldLocal,
+    public static void patchXaeroMaxYConstants(MethodNode method, int worldLocal,
             int expected) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
@@ -4326,7 +4660,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         + ", patched " + patched);
     }
 
-    private static int patchXaeroWorldMapEffectiveHeights(MethodNode method,
+    public static int patchXaeroWorldMapEffectiveHeights(MethodNode method,
             int caveStartLocal) {
         int surfaceReferenceLocal = -1;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
@@ -4375,7 +4709,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static void replaceIntConstantWithWorldHook(MethodNode method,
+    public static void replaceIntConstantWithWorldHook(MethodNode method,
             AbstractInsnNode constant, int worldLocal, String hook) {
         method.instructions.insertBefore(constant, list(
                 new VarInsnNode(Opcodes.ALOAD, worldLocal),
@@ -4384,7 +4718,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         method.instructions.remove(constant);
     }
 
-    private static void replaceIntConstantWithWorldHook(MethodNode method,
+    public static void replaceIntConstantWithWorldHook(MethodNode method,
             AbstractInsnNode constant, int thisLocal, String worldField, String worldDesc,
             String hook) {
         method.instructions.insertBefore(constant, list(
@@ -4396,7 +4730,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         method.instructions.remove(constant);
     }
 
-    private static byte[] transformVoxelMap(byte[] basicClass) {
+    public static byte[] transformVoxelMap(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode newWorld = findMethod(node, "newWorld", "newWorld",
                 "(Lnet/minecraft/world/World;)V");
@@ -4443,7 +4777,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformVoxelMapData(byte[] basicClass) {
+    public static byte[] transformVoxelMapData(byte[] basicClass) {
         ClassNode node = read(basicClass);
         patchVoxelMapDataGetter(node, "getHeight", 0);
         patchVoxelMapDataGetter(node, "getOceanFloorHeight", 4);
@@ -4457,7 +4791,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformVoxelMapWaypointTeleport(byte[] basicClass,
+    public static byte[] transformVoxelMapWaypointTeleport(byte[] basicClass,
             String methodName, String methodDesc) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, methodName, methodName, methodDesc);
@@ -4489,7 +4823,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchVoxelMapDataGetter(ClassNode node, String name, int bit) {
+    public static void patchVoxelMapDataGetter(ClassNode node, String name, int bit) {
         MethodNode method = findMethod(node, name, name, "(II)I");
         replace(method, list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
@@ -4505,7 +4839,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new InsnNode(Opcodes.IRETURN)));
     }
 
-    private static void patchVoxelMapDataSetter(ClassNode node, String name, int bit) {
+    public static void patchVoxelMapDataSetter(ClassNode node, String name, int bit) {
         MethodNode method = findMethod(node, name, name, "(III)V");
         replace(method, list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
@@ -4521,7 +4855,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new InsnNode(Opcodes.RETURN)));
     }
 
-    private static int patchVoxelMapHeightClamps(ClassNode node) {
+    public static int patchVoxelMapHeightClamps(ClassNode node) {
         int patched = 0;
         for (MethodNode method : node.methods) {
             for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
@@ -4568,7 +4902,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static int findWorldArgumentLocal(MethodNode method) {
+    public static int findWorldArgumentLocal(MethodNode method) {
         Type[] arguments = Type.getArgumentTypes(method.desc);
         int local = (method.access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
         for (Type argument : arguments) {
@@ -4580,7 +4914,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return -1;
     }
 
-    private static byte[] transformOverworldStructures(byte[] basicClass) {
+    public static byte[] transformOverworldStructures(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String hooks = "xy177/farmersfuturedelight/common/worldgen/FFDStructureHooks";
         MethodNode generate = findMethod(node, "generateChunk", "func_185932_a", "(II)Lnet/minecraft/world/chunk/Chunk;");
@@ -4624,7 +4958,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformBiomesOPlentyStructures(byte[] basicClass) {
+    public static byte[] transformBiomesOPlentyStructures(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String hooks = "xy177/farmersfuturedelight/common/worldgen/FFDStructureHooks";
         MethodNode locate = findMethod(node, "getNearestStructurePos", "func_180513_a",
@@ -4657,7 +4991,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformStructureStart(byte[] basicClass) {
+    public static byte[] transformStructureStart(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "generateStructure", "func_75068_a",
                 "(Lnet/minecraft/world/World;Ljava/util/Random;"
@@ -4697,7 +5031,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformAncientWarfareStructureBuilder(byte[] basicClass) {
+    public static byte[] transformAncientWarfareStructureBuilder(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode placeBlock = findMethod(node, "placeBlock", "placeBlock",
                 "(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;I)Z");
@@ -4797,7 +5131,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformAncientWarfareWorldStructureGenerator(byte[] basicClass) {
+    public static byte[] transformAncientWarfareWorldStructureGenerator(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getTargetY", "getTargetY",
                 "(Lnet/minecraft/world/World;IIZI)I");
@@ -4825,7 +5159,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformAncientWarfareSmoothingMatrix(byte[] basicClass) {
+    public static byte[] transformAncientWarfareSmoothingMatrix(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "decorate", "decorate",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V");
@@ -4855,7 +5189,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformAncientWarfareQuarry(byte[] basicClass) {
+    public static byte[] transformAncientWarfareQuarry(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "harvestBlock", "harvestBlock",
                 "(Lnet/minecraft/util/math/BlockPos;)Z");
@@ -4896,7 +5230,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformMinerGolemsMinerAi(byte[] basicClass) {
+    public static byte[] transformMinerGolemsMinerAi(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "mine", "mine",
                 "(Lnet/minecraft/util/math/BlockPos;Z)V");
@@ -4931,7 +5265,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformIceAndFireWorldgenEvents(byte[] basicClass) {
+    public static byte[] transformIceAndFireWorldgenEvents(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "degradeSurface", "degradeSurface",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/BlockPos;");
@@ -4982,7 +5316,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformDeeperDepthsStructureGenerator(byte[] basicClass) {
+    public static byte[] transformDeeperDepthsStructureGenerator(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode generate = findMethod(node, "generate", "func_180709_b",
                 "(Lnet/minecraft/world/World;Ljava/util/Random;"
@@ -5007,7 +5341,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformCommandBase(byte[] basicClass) {
+    public static byte[] transformCommandBase(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "parseBlockPos", "func_175757_a",
                 "(Lnet/minecraft/command/ICommandSender;[Ljava/lang/String;IZ)Lnet/minecraft/util/math/BlockPos;");
@@ -5023,7 +5357,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformNetHandlerPlayServer(byte[] basicClass) {
+    public static byte[] transformNetHandlerPlayServer(byte[] basicClass) {
         ClassNode node = read(basicClass);
         int diggingPatched = patchPlayerBuildLimitCalls(findMethod(node,
                 "processPlayerDigging", "func_147345_a",
@@ -5044,12 +5378,68 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 "(Lnet/minecraft/network/play/client/CPacketEntityAction;)V");
         patchMountJumpControl(entityAction, list(new VarInsnNode(Opcodes.ALOAD, 0),
                 new FieldInsnNode(Opcodes.GETFIELD, node.name, findField(node, playerType), playerType)));
+        MethodNode playerMove = findMethod(node, "processPlayer", "func_147347_a",
+                "(Lnet/minecraft/network/play/client/CPacketPlayer;)V");
+        MethodNode vehicleMove = findMethod(node, "processVehicleMove", "func_184338_a",
+                "(Lnet/minecraft/network/play/client/CPacketVehicleMove;)V");
+        patchHappyGhastFlightCheck(node, playerMove, "hasPlayerSupport");
+        patchHappyGhastFlightCheck(node, vehicleMove, "hasVehicleSupport");
+        patchSpearMovement(node, playerMove, false);
+        patchSpearMovement(node, vehicleMove, true);
+        MethodNode teleport = findMethod(node, "setPlayerLocation", "func_175089_a", "(DDDFFLjava/util/Set;)V");
+        teleport.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 0),
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, findField(node, playerType), playerType),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/common/item/ItemSpear",
+                        "clearPlayerMovement", "(" + playerType + ")V", false)));
         LOGGER.info("Patched player block digging and placement build limits");
         LOGGER.info("Patched server book edit validation for the 100-page limit");
         return write(node);
     }
 
-    private static int patchBookPageValidation(MethodNode method) {
+    public static void patchSpearMovement(ClassNode node, MethodNode method, boolean vehicle) {
+        String playerType = "Lnet/minecraft/entity/player/EntityPlayerMP;";
+        String playerField = findField(node, playerType);
+        String mcpName = vehicle ? "addMovementStat" : "handleFalling";
+        String srgName = vehicle ? "func_71000_j" : "func_71122_b";
+        String desc = vehicle ? "(DDD)V" : "(DZ)V";
+        int oldX = vehicle ? 4 : 3;
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!"net/minecraft/entity/player/EntityPlayerMP".equals(call.owner) || !desc.equals(call.desc)
+                    || !(mcpName.equals(call.name) || srgName.equals(call.name))) continue;
+            InsnList hook = list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, playerField, playerType));
+            hook.add(vehicle ? new VarInsnNode(Opcodes.ALOAD, 2) : new InsnNode(Opcodes.DUP));
+            hook.add(list(new VarInsnNode(Opcodes.DLOAD, oldX), new VarInsnNode(Opcodes.DLOAD, oldX + 2),
+                    new VarInsnNode(Opcodes.DLOAD, oldX + 4),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/common/item/ItemSpear",
+                            "recordPlayerMovement", "(" + playerType + "Lnet/minecraft/entity/Entity;DDD)V", false)));
+            method.instructions.insert(call, hook);
+            return;
+        }
+        throw new IllegalStateException("Missing accepted movement in " + method.name);
+    }
+
+    public static void patchHappyGhastFlightCheck(ClassNode node, MethodNode method, String hook) {
+        String playerType = "Lnet/minecraft/entity/player/EntityPlayerMP;";
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!"net/minecraft/world/WorldServer".equals(call.owner)
+                    || !"(Lnet/minecraft/util/math/AxisAlignedBB;)Z".equals(call.desc)
+                    || !("checkBlockCollision".equals(call.name) || "func_72829_c".equals(call.name))) continue;
+            method.instructions.insert(call, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, findField(node, playerType), playerType),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/common/entity/EntityHappyGhast", hook,
+                            "(ZLnet/minecraft/entity/player/EntityPlayer;)Z", false)));
+            return;
+        }
+        throw new IllegalStateException("Missing flight support check in " + method.name);
+    }
+
+    public static int patchBookPageValidation(MethodNode method) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode next = instruction.getNext();
@@ -5063,13 +5453,12 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 instruction = next;
                 continue;
             }
-            if ("net/minecraft/item/ItemWritableBook".equals(call.owner)) {
-                method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
-                        GAMEPLAY_HOOKS, "isWritableBookEditValid", call.desc, false));
-                patched++;
-            } else if ("net/minecraft/item/ItemWrittenBook".equals(call.owner)) {
-                method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
-                        GAMEPLAY_HOOKS, "isWrittenBookSignValid", call.desc, false));
+            if ("net/minecraft/item/ItemWritableBook".equals(call.owner)
+                    || "net/minecraft/item/ItemWrittenBook".equals(call.owner)) {
+                method.instructions.insertBefore(call, new InsnNode(Opcodes.DUP));
+                method.instructions.insert(call, list(new InsnNode(Opcodes.SWAP),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS, "isBookPageContentValid",
+                                "(ZLnet/minecraft/nbt/NBTTagCompound;)Z", false)));
                 patched++;
             }
             instruction = next;
@@ -5077,7 +5466,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static byte[] transformBookPageButton(byte[] basicClass) {
+    public static byte[] transformBookPageButton(byte[] basicClass) {
         ClassNode node = read(basicClass);
         boolean mapped = node.methods.stream().anyMatch(method -> method.name.startsWith("func_"));
         MethodNode sound = new MethodNode(Opcodes.ACC_PUBLIC,
@@ -5092,7 +5481,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformGuiScreenBook(byte[] basicClass) {
+    public static byte[] transformGuiScreenBook(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode addPage = findMethod(node, "addNewPage", "func_146461_i", "()V");
         int pageCountPatched = 0;
@@ -5124,7 +5513,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static int patchPlayerBuildLimitCalls(MethodNode method) {
+    public static int patchPlayerBuildLimitCalls(MethodNode method) {
         int worldLocal = -1;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -5170,7 +5559,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static byte[] transformCauldron(byte[] basicClass) {
+    public static byte[] transformCauldron(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "fillWithRain", "func_176224_k",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V");
@@ -5191,7 +5580,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformJukebox(byte[] basicClass) {
+    public static byte[] transformJukebox(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getComparatorInputOverride", "func_180641_l",
                 "(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;"
@@ -5213,11 +5602,193 @@ public final class FFDHeightTransformer implements IClassTransformer {
             patched++;
         }
         require(patched >= 1, "Expected at least one occupied-jukebox comparator return, patched " + patched);
-        LOGGER.info("Patched jukebox comparator output for modern music discs");
+        String hooks = "xy177/farmersfuturedelight/common/FFDAllayJukeboxes";
+        String worldPos = "Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;";
+        String state = "Lnet/minecraft/block/state/IBlockState;";
+        boolean mcp = "getComparatorInputOverride".equals(method.name);
+
+        MethodNode eject = findMethod(node, "dropRecord", "func_180678_e", "(" + worldPos + state + ")V");
+        LabelNode vanillaDrop = new LabelNode();
+        eject.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "ejectPlaylistRecord", "(" + worldPos + ")Z", false),
+                new JumpInsnNode(Opcodes.IFEQ, vanillaDrop), new InsnNode(Opcodes.RETURN), vanillaDrop,
+                new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
+
+        String addedName = mcp ? "onBlockAdded" : "func_176213_c";
+        MethodNode added = new MethodNode(Opcodes.ACC_PUBLIC, addedName, "(" + worldPos + state + ")V", null, null);
+        added.instructions.add(list(new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new VarInsnNode(Opcodes.ALOAD, 2), new VarInsnNode(Opcodes.ALOAD, 3),
+                new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, addedName, added.desc, false),
+                new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "trackJukebox", "(" + worldPos + ")V", false),
+                new InsnNode(Opcodes.RETURN)));
+        node.methods.add(added);
+
+        MethodNode powerSource = new MethodNode(Opcodes.ACC_PUBLIC, mcp ? "canProvidePower" : "func_149744_f",
+                "(" + state + ")Z", null, null);
+        powerSource.instructions.add(list(new InsnNode(Opcodes.ICONST_1), new InsnNode(Opcodes.IRETURN)));
+        node.methods.add(powerSource);
+        String accessPos = "Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;";
+        String powerArgs = "(" + state + accessPos + "Lnet/minecraft/util/EnumFacing;)";
+        MethodNode weakPower = new MethodNode(Opcodes.ACC_PUBLIC, mcp ? "getWeakPower" : "func_180656_a",
+                powerArgs + "I", null, null);
+        weakPower.instructions.add(list(new VarInsnNode(Opcodes.ALOAD, 2), new VarInsnNode(Opcodes.ALOAD, 3),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "playbackSignal", "(" + accessPos + ")I", false),
+                new InsnNode(Opcodes.IRETURN)));
+        node.methods.add(weakPower);
+        MethodNode checkWeak = new MethodNode(Opcodes.ACC_PUBLIC, "shouldCheckWeakPower", powerArgs + "Z", null, null);
+        checkWeak.instructions.add(list(new InsnNode(Opcodes.ICONST_0), new InsnNode(Opcodes.IRETURN)));
+        node.methods.add(checkWeak);
+        LOGGER.info("Patched jukebox playlist, playback power and modern comparator output");
         return write(node);
     }
 
-    private static byte[] transformBeaconTileEntity(byte[] basicClass) {
+    public static byte[] transformPlaylistChest(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode activate = findMethod(node, "onBlockActivated", "func_180639_a",
+                "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;"
+                        + "Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/EnumHand;Lnet/minecraft/util/EnumFacing;FFF)Z");
+        String inventory = "Lnet/minecraft/inventory/IInventory;";
+        int patched = 0;
+        for (AbstractInsnNode instruction : activate.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!("(" + inventory + ")V").equals(call.desc)) continue;
+            activate.instructions.insertBefore(call, list(new VarInsnNode(Opcodes.ALOAD, 1),
+                    new VarInsnNode(Opcodes.ALOAD, 2)));
+            activate.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                    "xy177/farmersfuturedelight/common/FFDAllayJukeboxes", "openChest",
+                    "(Lnet/minecraft/entity/player/EntityPlayer;" + inventory
+                            + "Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V", false));
+            patched++;
+        }
+        require(patched == 1, "Expected one chest menu opening, patched " + patched);
+        patchModernChestPlacement(node);
+        return write(node);
+    }
+
+    public static void patchModernChestPlacement(ClassNode node) {
+        String chest = "Lnet/minecraft/block/BlockChest;";
+        String state = "Lnet/minecraft/block/state/IBlockState;";
+        String stateContainer = "Lnet/minecraft/block/state/BlockStateContainer;";
+        String block = "Lnet/minecraft/block/Block;";
+        String world = "Lnet/minecraft/world/World;";
+        String access = "Lnet/minecraft/world/IBlockAccess;";
+        String pos = "Lnet/minecraft/util/math/BlockPos;";
+        String facing = "Lnet/minecraft/util/EnumFacing;";
+        String mirror = "Lnet/minecraft/util/Mirror;";
+        String living = "Lnet/minecraft/entity/EntityLivingBase;";
+        String stack = "Lnet/minecraft/item/ItemStack;";
+        String bounds = "Lnet/minecraft/util/math/AxisAlignedBB;";
+
+        MethodNode create = findMethod(node, "createBlockState", "func_180661_e", "()" + stateContainer);
+        chestReturn(create, Opcodes.ARETURN, "createStateContainer", "(" + stateContainer + chest + ")" + stateContainer,
+                new VarInsnNode(Opcodes.ALOAD, 0));
+        MethodNode decode = findMethod(node, "getStateFromMeta", "func_176203_a", "(I)" + state);
+        chestReturn(decode, Opcodes.ARETURN, "decode", "(" + state + "I)" + state,
+                new VarInsnNode(Opcodes.ILOAD, 1));
+        MethodNode encode = findMethod(node, "getMetaFromState", "func_176201_c", "(" + state + ")I");
+        chestReturn(encode, Opcodes.IRETURN, "encode", "(I" + state + ")I", new VarInsnNode(Opcodes.ALOAD, 1));
+        MethodNode place = findMethod(node, "getStateForPlacement", "func_180642_a",
+                "(" + world + pos + facing + "FFFI" + living + ")" + state);
+        chestReturn(place, Opcodes.ARETURN, "place", "(" + state + world + pos + facing + living + ")" + state,
+                new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2),
+                new VarInsnNode(Opcodes.ALOAD, 3), new VarInsnNode(Opcodes.ALOAD, 8));
+        MethodNode canPlace = findMethod(node, "canPlaceBlockAt", "func_176196_c", "(" + world + pos + ")Z");
+        chestReturn(canPlace, Opcodes.IRETURN, "canPlace", "(Z" + chest + ")Z", new VarInsnNode(Opcodes.ALOAD, 0));
+        MethodNode doubleChest = findMethod(node, "isDoubleChest", "func_176454_e", "(" + world + pos + ")Z");
+        chestReturn(doubleChest, Opcodes.IRETURN, "isDouble", "(Z" + world + pos + ")Z",
+                new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2));
+        MethodNode mirrorState = findMethod(node, "withMirror", "func_185471_a", "(" + state + mirror + ")" + state);
+        chestReturn(mirrorState, Opcodes.ARETURN, "mirror", "(" + state + state + mirror + ")" + state,
+                new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2));
+
+        MethodNode added = findMethod(node, "onBlockAdded", "func_176213_c", "(" + world + pos + state + ")V");
+        chestGuard(added, "onAdded", "(" + world + pos + state + ")Z", 1, 2, 3);
+        MethodNode placed = findMethod(node, "onBlockPlacedBy", "func_180633_a",
+                "(" + world + pos + state + living + stack + ")V");
+        chestGuard(placed, "onPlaced", "(" + world + pos + state + stack + ")Z", 1, 2, 3, 5);
+        MethodNode changed = findMethod(node, "neighborChanged", "func_189540_a",
+                "(" + state + world + pos + block + pos + ")V");
+        changed.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2),
+                new VarInsnNode(Opcodes.ALOAD, 3), new VarInsnNode(Opcodes.ALOAD, 5),
+                chestHook("neighborChanged", "(" + state + world + pos + pos + ")V")));
+
+        MethodNode box = findMethod(node, "getBoundingBox", "func_185496_a", "(" + state + access + pos + ")" + bounds);
+        LabelNode legacyBounds = new LabelNode();
+        box.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2),
+                new VarInsnNode(Opcodes.ALOAD, 3), chestHook("bounds", "(" + state + access + pos + ")" + bounds),
+                new InsnNode(Opcodes.DUP), new JumpInsnNode(Opcodes.IFNULL, legacyBounds),
+                new InsnNode(Opcodes.ARETURN), legacyBounds, new FrameNode(Opcodes.F_SAME1, 0, null, 1,
+                        new Object[]{"net/minecraft/util/math/AxisAlignedBB"}), new InsnNode(Opcodes.POP)));
+
+        MethodNode container = findMethod(node, "getContainer", "func_189418_a",
+                "(" + world + pos + "Z)Lnet/minecraft/world/ILockableContainer;");
+        patchChestInventoryNeighbor(container, 1, 2);
+    }
+
+    public static void patchChestInventoryNeighbor(MethodNode method, int worldSlot, int posSlot) {
+        String block = "Lnet/minecraft/block/Block;";
+        String world = "Lnet/minecraft/world/World;";
+        String pos = "Lnet/minecraft/util/math/BlockPos;";
+        int patched = 0;
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!call.desc.equals("()" + block) || !call.owner.equals("net/minecraft/block/state/IBlockState")) continue;
+            AbstractInsnNode neighborPos = previousReal(previousReal(call));
+            require(neighborPos instanceof VarInsnNode && neighborPos.getOpcode() == Opcodes.ALOAD,
+                    "Expected a local chest neighbor position");
+            method.instructions.insert(call, list(new VarInsnNode(Opcodes.ALOAD, worldSlot),
+                    new VarInsnNode(Opcodes.ALOAD, posSlot), new VarInsnNode(Opcodes.ALOAD, ((VarInsnNode) neighborPos).var),
+                    chestHook("inventoryNeighbor", "(" + block + world + pos + pos + ")" + block)));
+            patched++;
+        }
+        require(patched == 1, "Expected one chest inventory neighbor, patched " + patched);
+    }
+
+    public static byte[] transformModernChestRenderer(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        String chest = "Lnet/minecraft/tileentity/TileEntityChest;";
+        MethodNode render = findMethod(node, "render", "func_192841_a", "(" + chest + "DDDFIF)V");
+        int patched = 0;
+        for (AbstractInsnNode instruction : render.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!"()I".equals(call.desc)
+                    || !("getBlockMetadata".equals(call.name) || "func_145832_p".equals(call.name))) continue;
+            render.instructions.insert(call, list(new VarInsnNode(Opcodes.ALOAD, 1), chestHook("renderFacing", "(I" + chest + ")I")));
+            patched++;
+        }
+        require(patched > 0, "Expected chest renderer metadata reads");
+        return write(node);
+    }
+
+    public static MethodInsnNode chestHook(String hook, String descriptor) {
+        return new MethodInsnNode(Opcodes.INVOKESTATIC,
+                "xy177/farmersfuturedelight/common/block/ModernChestPlacement", hook, descriptor, false);
+    }
+
+    public static void chestReturn(MethodNode method, int opcode, String hook, String descriptor,
+                                    AbstractInsnNode... arguments) {
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (instruction.getOpcode() != opcode) continue;
+            InsnList call = new InsnList();
+            for (AbstractInsnNode argument : arguments) call.add(argument.clone(null));
+            call.add(chestHook(hook, descriptor));
+            method.instructions.insertBefore(instruction, call);
+        }
+    }
+
+    public static void chestGuard(MethodNode method, String hook, String descriptor, int... slots) {
+        InsnList guard = new InsnList();
+        for (int slot : slots) guard.add(new VarInsnNode(Opcodes.ALOAD, slot));
+        LabelNode legacy = new LabelNode();
+        method.instructions.insert(list(guard, chestHook(hook, descriptor), new JumpInsnNode(Opcodes.IFEQ, legacy),
+                new InsnNode(Opcodes.RETURN), legacy, new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
+    }
+
+    public static byte[] transformBeaconTileEntity(byte[] basicClass) {
         ClassNode node = read(basicClass);
         java.util.List<String> booleanFields = findFields(node, "Z");
         require(booleanFields.size() == 1,
@@ -5258,10 +5829,24 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         "(Lnet/minecraft/tileentity/TileEntityBeacon;IZ)V", false)));
         require(fieldHooks == 1,
                 "Expected one beacon field-update return, patched " + fieldHooks);
+
+        MethodNode bounds = new MethodNode(Opcodes.ACC_PUBLIC, "getRenderBoundingBox",
+                "()Lnet/minecraft/util/math/AxisAlignedBB;", null, null);
+        bounds.instructions.add(list(
+                new VarInsnNode(Opcodes.ALOAD, 0),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS, "getBeaconRenderBounds",
+                        "(Lnet/minecraft/tileentity/TileEntityBeacon;)Lnet/minecraft/util/math/AxisAlignedBB;", false),
+                new InsnNode(Opcodes.ARETURN)));
+        node.methods.add(bounds);
         return write(node);
     }
 
-    private static byte[] transformBlockFence(byte[] basicClass) {
+    public static MethodInsnNode blockReplacementStateCall() {
+        return new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS, "blockReplacementState",
+                "(Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/block/state/IBlockState;", false);
+    }
+
+    public static byte[] transformBlockFence(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode connect = findMethod(node, "canConnectTo", "func_176524_e",
                 "(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;"
@@ -5276,12 +5861,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             if ("net/minecraft/block/state/IBlockState".equals(call.owner)
                     && ("getMaterial".equals(call.name) || "func_185904_a".equals(call.name))
                     && "()Lnet/minecraft/block/material/Material;".equals(call.desc)) {
-                call.setOpcode(Opcodes.INVOKESTATIC);
-                call.owner = GAMEPLAY_HOOKS;
-                call.name = "blockReplacementMaterial";
-                call.desc = "(Lnet/minecraft/block/state/IBlockState;)"
-                        + "Lnet/minecraft/block/material/Material;";
-                call.itf = false;
+                connect.instructions.insertBefore(call, blockReplacementStateCall());
                 materials++;
             }
         }
@@ -5300,7 +5880,25 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformBlock(byte[] basicClass) {
+    private static void patchStateIdReturns(MethodNode method) {
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (instruction.getOpcode() != Opcodes.IRETURN) continue;
+            AbstractInsnNode previous = instruction.getPrevious();
+            if (previous instanceof MethodInsnNode) {
+                MethodInsnNode call = (MethodInsnNode) previous;
+                if (GAMEPLAY_HOOKS.equals(call.owner) && "encodeUniversalWaterloggedStateId".equals(call.name)) {
+                    continue;
+                }
+            }
+            method.instructions.insertBefore(instruction, list(
+                    new VarInsnNode(Opcodes.ALOAD, 0),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
+                            "encodeUniversalWaterloggedStateId",
+                            "(ILnet/minecraft/block/state/IBlockState;)I", false)));
+        }
+    }
+
+    public static byte[] transformBlock(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode metadata = findMethod(node, "getMetaFromState", "func_176201_c",
                 "(Lnet/minecraft/block/state/IBlockState;)I");
@@ -5328,12 +5926,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 MethodInsnNode call = (MethodInsnNode) instruction;
                 if (("getMaterial".equals(call.name) || "func_185904_a".equals(call.name))
                         && "()Lnet/minecraft/block/material/Material;".equals(call.desc)) {
-                    call.setOpcode(Opcodes.INVOKESTATIC);
-                    call.owner = GAMEPLAY_HOOKS;
-                    call.name = "blockReplacementMaterial";
-                    call.desc = "(Lnet/minecraft/block/state/IBlockState;)"
-                            + "Lnet/minecraft/block/material/Material;";
-                    call.itf = false;
+                    replaceable.instructions.insertBefore(call, blockReplacementStateCall());
                     replacementMaterials++;
                 }
             }
@@ -5351,19 +5944,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         patchPlantWaterLevel(canSustainPlant, 2, 3, false);
         MethodNode getStateId = findMethod(node, "getStateId", "func_176210_f",
                 "(Lnet/minecraft/block/state/IBlockState;)I");
-        int stateIds = 0;
-        for (AbstractInsnNode instruction = getStateId.instructions.getFirst(); instruction != null;
-                instruction = instruction.getNext()) {
-            if (instruction.getOpcode() == Opcodes.IRETURN) {
-                getStateId.instructions.insertBefore(instruction, list(
-                        new VarInsnNode(Opcodes.ALOAD, 0),
-                        new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
-                                "encodeUniversalWaterloggedStateId",
-                                "(ILnet/minecraft/block/state/IBlockState;)I", false)));
-                stateIds++;
-            }
-        }
-        require(stateIds == 1, "Expected one Block state-id return, patched " + stateIds);
+        patchStateIdReturns(getStateId);
         MethodNode getStateById = findMethod(node, "getStateById", "func_176220_d",
                 "(I)Lnet/minecraft/block/state/IBlockState;");
         int decodedStateIds = 0;
@@ -5503,7 +6084,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformBlockLeaves(byte[] basicClass) {
+    public static byte[] transformBlockLeaves(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode destroy = findMethod(node, "destroy", "func_176235_d",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V");
@@ -5512,7 +6093,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static int redirectSetBlockToAir(MethodNode method) {
+    public static int redirectSetBlockToAir(MethodNode method) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst();
                 instruction != null; instruction = instruction.getNext()) {
@@ -5534,7 +6115,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static byte[] transformItemShears(byte[] basicClass) {
+    public static byte[] transformItemShears(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onBlockStartBreak", "onBlockStartBreak",
                 "(Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/math/BlockPos;"
@@ -5561,7 +6142,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformItemBlock(byte[] basicClass) {
+    public static byte[] transformItemBlock(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onItemUse", "func_180614_a",
                 "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;"
@@ -5637,7 +6218,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformBlockStateContainer(byte[] basicClass) {
+    public static byte[] transformBlockStateContainer(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode constructor = findMethod(node, "<init>", "<init>",
                 "(Lnet/minecraft/block/Block;[Lnet/minecraft/block/properties/IProperty;"
@@ -5655,7 +6236,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformStateMapperBase(byte[] basicClass) {
+    public static byte[] transformStateMapperBase(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getPropertyString", "func_178131_a",
                 "(Ljava/util/Map;)Ljava/lang/String;");
@@ -5669,7 +6250,67 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformDynamicLiquid(byte[] basicClass) {
+    public static byte[] transformTrapDoor(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        String state = "Lnet/minecraft/block/state/IBlockState;";
+        String worldPos = "Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;";
+        MethodNode neighbor = findMethod(node, "neighborChanged", "func_189540_a",
+                "(" + state + worldPos + "Lnet/minecraft/block/Block;Lnet/minecraft/util/math/BlockPos;)V");
+        boolean mcp = "neighborChanged".equals(neighbor.name);
+        LabelNode done = new LabelNode();
+        replace(neighbor, list(
+                new VarInsnNode(Opcodes.ALOAD, 1),
+                new VarInsnNode(Opcodes.ALOAD, 2),
+                new VarInsnNode(Opcodes.ALOAD, 3),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, TRAPDOOR_POWER, "onNeighborChanged",
+                        "(" + state + worldPos + ")I", false),
+                new VarInsnNode(Opcodes.ISTORE, 6),
+                new VarInsnNode(Opcodes.ILOAD, 6),
+                new JumpInsnNode(Opcodes.IFLT, done),
+                new VarInsnNode(Opcodes.ALOAD, 0),
+                new InsnNode(Opcodes.ACONST_NULL),
+                new VarInsnNode(Opcodes.ALOAD, 2),
+                new VarInsnNode(Opcodes.ALOAD, 3),
+                new VarInsnNode(Opcodes.ILOAD, 6),
+                new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, mcp ? "playSound" : "func_185731_a",
+                        "(Lnet/minecraft/entity/player/EntityPlayer;" + worldPos + "Z)V", false),
+                done,
+                new FrameNode(Opcodes.F_APPEND, 1, new Object[]{Opcodes.INTEGER}, 0, null),
+                new InsnNode(Opcodes.RETURN)));
+        MethodNode placed = new MethodNode(Opcodes.ACC_PUBLIC, mcp ? "onBlockPlacedBy" : "func_180633_a",
+                "(" + worldPos + state + "Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;)V",
+                null, null);
+        placed.instructions.add(list(new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2),
+                new VarInsnNode(Opcodes.ALOAD, 3),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, TRAPDOOR_POWER, "onPlaced",
+                        "(" + worldPos + state + ")V", false),
+                new InsnNode(Opcodes.RETURN)));
+        node.methods.add(placed);
+        int patched = 0;
+        for (MethodNode method : node.methods) {
+            if (!"onBlockActivated".equals(method.name) && !"func_180639_a".equals(method.name)) continue;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode)) continue;
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                if ("net/minecraft/world/World".equals(call.owner)
+                        && ("setBlockState".equals(call.name) || "func_180501_a".equals(call.name))
+                        && "(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;I)Z"
+                                .equals(call.desc)) {
+                    method.instructions.insert(call, list(new InsnNode(Opcodes.DUP),
+                            new VarInsnNode(Opcodes.ALOAD, 1),
+                            new VarInsnNode(Opcodes.ALOAD, 2),
+                            new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
+                                    "updateWaterloggedTrapdoor", "(ZLnet/minecraft/world/World;"
+                                            + "Lnet/minecraft/util/math/BlockPos;)V", false)));
+                    patched++;
+                }
+            }
+        }
+        require(patched == 1, "Expected one manual trapdoor open state change, patched " + patched);
+        return write(node);
+    }
+
+    public static byte[] transformDynamicLiquid(byte[] basicClass) {
         if (FFDCoreCompat.isFluidloggedBlockPluginPresent()) {
             LOGGER.info("Preserved Fluidlogged API BlockDynamicLiquid flow hook");
             return basicClass;
@@ -5813,7 +6454,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformLiquid(byte[] basicClass) {
+    public static byte[] transformLiquid(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode mixing=findMethod(node,"checkForMixing","func_176365_e","(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;)Z");
         LabelNode legacyMixing=new LabelNode();
@@ -5870,7 +6511,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformForgeBlockFluidBase(byte[] basicClass) {
+    public static byte[] transformForgeBlockFluidBase(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode displace = findMethod(node, "canDisplace", "canDisplace",
                 "(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z");
@@ -5928,7 +6569,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformForgeBlockFluidClassic(byte[] basicClass) {
+    public static byte[] transformForgeBlockFluidClassic(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode quanta = findMethod(node, "getQuantaValue", "getQuantaValue",
                 "(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)I");
@@ -5966,7 +6607,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformPistonStructureHelper(byte[] basicClass) {
+    public static byte[] transformPistonStructureHelper(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "addBranchingBlocks", "func_177250_b",
                 "(Lnet/minecraft/util/math/BlockPos;)Z");
@@ -6104,7 +6745,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return writeWithFrames(node);
     }
 
-    private static byte[] transformPistonEntityMovement(byte[] basicClass) {
+    public static byte[] transformPistonEntityMovement(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode update = findMethod(node, "update", "func_73660_a", "()V");
         MethodNode collisions = findMethod(node, "moveCollidedEntities", "func_184322_i", "(F)V");
@@ -6159,7 +6800,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return writeWithFrames(node);
     }
 
-    private static byte[] transformPistonBase(byte[] basicClass) {
+    public static byte[] transformPistonBase(byte[] basicClass) {
         ClassNode node = read(basicClass);
         if (!CAVE_BIOMES_HEIGHT_CORE) {
             MethodNode canPush = findMethod(node, "canPush", "func_185646_a",
@@ -6238,7 +6879,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformFallingBlockLogic(byte[] basicClass) {
+    public static byte[] transformFallingBlockLogic(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "checkFallable", "func_176503_e",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V");
@@ -6248,7 +6889,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformDragonEgg(byte[] basicClass) {
+    public static byte[] transformDragonEgg(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "checkFall", "func_180683_d",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V");
@@ -6258,7 +6899,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static int patchDynamicLowerBounds(MethodNode method, int worldLocal,
+    public static int patchDynamicLowerBounds(MethodNode method, int worldLocal,
             int posLocal, int expected) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
@@ -6286,7 +6927,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static byte[] transformBlockPortal(byte[] basicClass) {
+    public static byte[] transformBlockPortal(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode update = findMethod(node, "updateTick", "func_180650_b",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
@@ -6297,7 +6938,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformPortalSize(byte[] basicClass) {
+    public static byte[] transformPortalSize(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode constructor = findMethod(node, "<init>", "<init>",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
@@ -6308,7 +6949,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformMushroom(byte[] basicClass) {
+    public static byte[] transformMushroom(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "canBlockStay", "func_180671_f",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
@@ -6320,7 +6961,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformLilyPad(byte[] basicClass) {
+    public static byte[] transformLilyPad(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "canBlockStay", "func_180671_f",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
@@ -6333,17 +6974,30 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformLilyPadItem(byte[] basicClass) {
+    public static byte[] transformSnowLayer(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        String descriptor = "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Z";
+        MethodNode method = findMethod(node, "canPlaceBlockAt", "func_176196_c", descriptor);
+        LabelNode vanilla = new LabelNode();
+        method.instructions.insert(list(
+                new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS, "canPackIceSupportCaveSnow", descriptor, false),
+                new JumpInsnNode(Opcodes.IFEQ, vanilla),
+                new InsnNode(Opcodes.ICONST_1), new InsnNode(Opcodes.IRETURN),
+                vanilla, new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
+        return write(node);
+    }
+
+    public static byte[] transformLilyPadItem(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onItemRightClick", "func_77659_a",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/entity/player/EntityPlayer;"
                         + "Lnet/minecraft/util/EnumHand;)Lnet/minecraft/util/ActionResult;");
-        patchPlantWaterLevel(method, 1, 6, false);
-        return write(node);
+        return patchPlantWaterLevel(method, 1, 6, false) ? write(node) : basicClass;
     }
 
-    private static void patchPlantWaterLevel(MethodNode method, int worldLocal, int posLocal,
-                                             boolean aboveSupport) {
+    public static boolean patchPlantWaterLevel(MethodNode method, int worldLocal, int posLocal,
+                                                boolean aboveSupport) {
         int patched = 0;
         int external = 0;
         String fluidState = "git/jbredwards/fluidlogged_api/api/util/FluidState";
@@ -6386,9 +7040,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         require(patched + external == 1, "Expected one plant water-level lookup in " + method.name
                 + ", patched " + patched + ", handled by Fluidlogged API " + external);
+        return patched != 0;
     }
 
-    private static int[] patchDynamicWorldBounds(MethodNode method, int worldLocal) {
+    public static int[] patchDynamicWorldBounds(MethodNode method, int worldLocal) {
         int minPatched = 0;
         int maxPatched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
@@ -6437,7 +7092,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return new int[] {minPatched, maxPatched};
     }
 
-    private static byte[] transformGrass(byte[] basicClass) {
+    public static byte[] transformGrass(byte[] basicClass) {
         ClassNode node = read(basicClass);
         patchPowderSnowCover(node);
         MethodNode method = findMethod(node, "updateTick", "func_180650_b",
@@ -6497,7 +7152,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchBukkitGrassTick(MethodNode method) {
+    public static void patchBukkitGrassTick(MethodNode method) {
         AbstractInsnNode lightStart = null;
         JumpInsnNode decayBranch = null;
         TypeInsnNode spread = null;
@@ -6571,7 +7226,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         method.instructions.insertBefore(spread, guard);
     }
 
-    private static byte[] transformFarmland(byte[] basicClass) {
+    public static byte[] transformFarmland(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode added = findMethod(node, "onBlockAdded", "func_176213_c",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
@@ -6657,7 +7312,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return writeWithFrames(node);
     }
 
-    private static void patchPowderSnowCover(ClassNode node) {
+    public static void patchPowderSnowCover(ClassNode node) {
         MethodNode method = findMethod(node, "getActualState", "func_176221_a",
                 "(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;"
                         + "Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/block/state/IBlockState;");
@@ -6681,7 +7336,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 + ", patched " + patched);
     }
 
-    private static byte[] transformUnderwaterBonemeal(byte[] basicClass) {
+    public static byte[] transformUnderwaterBonemeal(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onItemUse", "func_180614_a",
                 "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;"
@@ -6730,7 +7385,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformSeedPlantingSound(byte[] basicClass) {
+    public static byte[] transformSeedPlantingSound(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onItemUse", "func_180614_a",
                 "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;"
@@ -6763,7 +7418,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformStaticLiquid(byte[] basicClass) {
+    public static byte[] transformStaticLiquid(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "updateTick", "func_180650_b",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
@@ -6780,11 +7435,33 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         || (burnPatched[0] == 0 && burnPatched[1] == 0 && fluidloggedBurn),
                 "Expected static-liquid burn min/max bounds, patched "
                         + burnPatched[0] + "/" + burnPatched[1]);
+        MethodNode ignitionCheck = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC,
+                "ffd$canLavaIgniteBlock", burn.desc, null, null);
+        int callsPatched = 0;
+        for (MethodNode caller : node.methods) {
+            for (AbstractInsnNode instruction : caller.instructions.toArray()) {
+                if (instruction instanceof MethodInsnNode) {
+                    MethodInsnNode call = (MethodInsnNode) instruction;
+                    if (node.name.equals(call.owner) && burn.name.equals(call.name) && burn.desc.equals(call.desc)) {
+                        call.name = ignitionCheck.name;
+                        callsPatched++;
+                    }
+                }
+            }
+        }
+        require(callsPatched == 2, "Expected two static-liquid ignition checks, patched " + callsPatched);
+        ignitionCheck.instructions.add(list(new VarInsnNode(Opcodes.ALOAD, 0),
+                new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2),
+                new MethodInsnNode(Opcodes.INVOKESPECIAL, node.name, burn.name, burn.desc, false),
+                new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 2),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS, "canLavaIgniteBlock",
+                        "(Z" + burn.desc.substring(1), false), new InsnNode(Opcodes.IRETURN)));
+        node.methods.add(ignitionCheck);
         LOGGER.info("Patched static-liquid fire checks build-height bounds");
         return write(node);
     }
 
-    private static boolean isFluidloggedStaticLiquidBurnHook(MethodNode method) {
+    public static boolean isFluidloggedStaticLiquidBurnHook(MethodNode method) {
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
             if (instruction instanceof MethodInsnNode) {
@@ -6802,7 +7479,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return false;
     }
 
-    private static byte[] transformChorusFlower(byte[] basicClass) {
+    public static byte[] transformChorusFlower(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "updateTick", "func_180650_b",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
@@ -6815,7 +7492,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformExplosion(byte[] basicClass) {
+    public static byte[] transformExplosion(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "doExplosionB", "func_77279_a", "(Z)V");
         String sourceField = findField(node, "Lnet/minecraft/entity/Entity;");
@@ -6851,7 +7528,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformPathFinder(byte[] basicClass) {
+    public static byte[] transformPathFinder(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String budgetField = "ffd$navigationBudget";
         String routines = "xy177/farmersfuturedelight/common/registry/FFDVillagerRoutines";
@@ -6902,7 +7579,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformPathNavigateGround(byte[] basicClass) {
+    public static byte[] transformPathNavigateGround(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getPathToPos", "func_179680_a",
                 "(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/pathfinding/Path;");
@@ -6956,7 +7633,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static int patchPathNavigateLowerBounds(MethodNode method, String owner, int expected) {
+    public static int patchPathNavigateLowerBounds(MethodNode method, String owner, int expected) {
         org.objectweb.asm.tree.FieldInsnNode worldField = findReferencedFieldInstruction(
                 method, "Lnet/minecraft/world/World;");
         int patched = 0;
@@ -6990,7 +7667,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static byte[] transformWalkNodeProcessor(byte[] basicClass) {
+    public static byte[] transformWalkNodeProcessor(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String pathMinYField = "ffd$pathMinY";
         node.fields.add(new FieldNode(Opcodes.ACC_PRIVATE, pathMinYField, "I", null, null));
@@ -7145,7 +7822,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformSquid(byte[] basicClass) {
+    public static byte[] transformSquid(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode update = findMethod(node, "onLivingUpdate", "func_70636_d", "()V");
         boolean mcp = "onLivingUpdate".equals(update.name);
@@ -7305,7 +7982,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformZombifiedPiglin(byte[] basicClass) {
+    public static byte[] transformZombifiedPiglin(byte[] basicClass) {
         ClassNode node=read(basicClass);
         MethodNode eye=findMethodOptional(node,"getEyeHeight","func_70047_e","()F");
         if(eye!=null) {
@@ -7326,7 +8003,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformVillageGolems(byte[] basicClass) {
+    public static byte[] transformVillageGolems(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode tick = findMethod(node, "tick", "func_75560_a", "(I)V");
         int patched = 0;
@@ -7345,7 +8022,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformVillagerConversion(byte[] basicClass, boolean curing) {
+    public static byte[] transformVillagerConversion(byte[] basicClass, boolean curing) {
         ClassNode node = read(basicClass);
         MethodNode method = curing
                 ? findMethod(node, "finishConversion", "func_190738_dp", "()V")
@@ -7394,7 +8071,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformProbeProviders(byte[] basicClass) {
+    public static byte[] transformProbeProviders(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String hooks = "xy177/farmersfuturedelight/common/compat/FFDProbeCompat";
         boolean nativeCauldronInfo = node.methods.stream().anyMatch(method -> "showCauldron".equals(method.name));
@@ -7459,7 +8136,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformImplicitEnchantmentSources(byte[] basicClass, boolean trade, String descriptor) {
+    public static byte[] transformImplicitEnchantmentSources(byte[] basicClass, boolean trade, String descriptor) {
         ClassNode node = read(basicClass);
         String registry = "net/minecraft/util/registry/RegistryNamespaced";
         String original = trade ? "(Ljava/util/Random;)Ljava/lang/Object;" : "()Ljava/util/Iterator;";
@@ -7481,9 +8158,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return basicClass;
     }
 
-    private static byte[] transformVillagerTrades(byte[] basicClass) {
+    public static byte[] transformVillagerTrades(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String hooks = "xy177/farmersfuturedelight/common/registry/FFDVillagerRestocking";
+        String routines = "xy177/farmersfuturedelight/common/registry/FFDVillagerRoutines";
         String villager = "Lnet/minecraft/entity/passive/EntityVillager;";
         String compound = "Lnet/minecraft/nbt/NBTTagCompound;";
         String recipes = "Lnet/minecraft/village/MerchantRecipeList;";
@@ -7514,6 +8192,12 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         require(vanillaRestockChecks == 1, "Expected one vanilla villager trade refresh check, patched "
                 + vanillaRestockChecks);
+        MethodNode growingAdult = findMethod(node, "onGrowingAdult", "func_175500_n", "()V");
+        for (AbstractInsnNode instruction : growingAdult.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.RETURN) growingAdult.instructions.insertBefore(instruction,
+                    list(new VarInsnNode(Opcodes.ALOAD, 0), new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            routines, "onGrowingAdult", "(" + villager + ")V", false)));
+        }
         MethodNode removed = findMethodOptional(node, "setDead", "func_70106_y", "()V");
         if (removed == null) {
             removed = new MethodNode(Opcodes.ACC_PUBLIC,
@@ -7526,8 +8210,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             node.methods.add(removed);
         }
         removed.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 0),
-                new MethodInsnNode(Opcodes.INVOKESTATIC,
-                        "xy177/farmersfuturedelight/common/registry/FFDVillagerRoutines", "onRemoved",
+                new MethodInsnNode(Opcodes.INVOKESTATIC, routines, "onRemoved",
                         "(" + villager + ")V", false)));
         String stateHooks = "xy177/farmersfuturedelight/common/registry/FFDVillagerTypes";
         MethodNode eyeHeight = findMethod(node, "getEyeHeight", "func_70047_e", "()F");
@@ -7684,7 +8367,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformEntityLiving(byte[] basicClass) {
+    public static byte[] transformEntityLiving(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "despawnEntity", "func_70623_bb", "()V");
         LabelNode natural = new LabelNode();
@@ -7700,10 +8383,114 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 "(Lnet/minecraft/entity/EntityLivingBase;)V");
         insertIllagerTargetGuard(setAttackTarget, "ignores", Opcodes.RETURN,
                 new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1));
+        MethodNode interaction = findMethod(node, "processInitialInteract", "func_184230_a",
+                "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/EnumHand;)Z");
+        replaceLeashCall(interaction, "setLeashHolder", "func_110162_b", "(Lnet/minecraft/entity/Entity;Z)V", "tieLiving");
+        replaceLeashCall(interaction, "clearLeashed", "func_110160_i", "(ZZ)V", "untieLiving");
+        MethodNode ai = findMethod(node, "updateEntityActionState", "func_70626_be", "()V");
+        for (AbstractInsnNode instruction : ai.instructions.toArray()) {
+            if (instruction.getOpcode() != Opcodes.INSTANCEOF || !(instruction instanceof TypeInsnNode)
+                    || !"net/minecraft/entity/EntityLiving".equals(((TypeInsnNode) instruction).desc)) continue;
+            AbstractInsnNode previous = previousReal(instruction);
+            if (!(previous instanceof MethodInsnNode)) continue;
+            String name = ((MethodInsnNode) previous).name;
+            if (!"getRidingEntity".equals(name) && !"func_184187_bx".equals(name)) continue;
+            ai.instructions.insertBefore(instruction, new VarInsnNode(Opcodes.ALOAD, 0));
+            ai.instructions.set(instruction, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                    "xy177/farmersfuturedelight/common/entity/FFDZombieSpearGoal", "shouldTransferRiderNavigation",
+                    "(Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/Entity;)Z", false));
+            break;
+        }
         return write(node);
     }
 
-    private static byte[] transformAITarget(byte[] basicClass) {
+    public static byte[] transformCreatureLeash(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode update = findMethod(node, "updateLeashedState", "func_110159_bB", "()V");
+        for (AbstractInsnNode instruction : update.instructions.toArray()) {
+            if (!(instruction instanceof LdcInsnNode) || !Float.valueOf(10.0F).equals(((LdcInsnNode) instruction).cst)) continue;
+            AbstractInsnNode originalDistance = instruction.getPrevious();
+            if (originalDistance.getOpcode() != Opcodes.FLOAD) continue;
+            update.instructions.insertBefore(originalDistance, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    leashCall("distance", "(Lnet/minecraft/entity/EntityLiving;)F")));
+            update.instructions.remove(originalDistance);
+            update.instructions.insertBefore(instruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    leashCall("snapDistance", "(Lnet/minecraft/entity/EntityLiving;)F")));
+            update.instructions.remove(instruction);
+        }
+        replaceLeashCall(update, "clearLeashed", "func_110160_i", "(ZZ)V", "snapLiving");
+        replaceCreatureLeashPull(update);
+        return write(node);
+    }
+
+    public static byte[] transformLead(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        String descriptor = "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Z";
+        MethodNode attach = findMethod(node, "attachToFence", "func_180618_a", descriptor);
+        replace(attach, list(new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new VarInsnNode(Opcodes.ALOAD, 2), leashCall("attachToFence", descriptor), new InsnNode(Opcodes.IRETURN)));
+        return write(node);
+    }
+
+    public static byte[] transformLeashKnot(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        String interaction = "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/EnumHand;)Z";
+        MethodNode interact = findMethod(node, "processInitialInteract", "func_184230_a", interaction);
+        replace(interact, list(new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new VarInsnNode(Opcodes.ALOAD, 2), leashCall("interactKnot", "(Lnet/minecraft/entity/EntityLeashKnot;"
+                        + interaction.substring(1)), new InsnNode(Opcodes.IRETURN)));
+        MethodNode placeSound = findMethod(node, "playPlaceSound", "func_184523_o", "()V");
+        for (AbstractInsnNode instruction : placeSound.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.GETSTATIC && instruction instanceof FieldInsnNode
+                    && "Lnet/minecraft/util/SoundEvent;".equals(((FieldInsnNode) instruction).desc)) {
+                placeSound.instructions.set(instruction, new FieldInsnNode(Opcodes.GETSTATIC,
+                        "xy177/farmersfuturedelight/common/registry/FFDSounds", "LEAD_TIED", "Lnet/minecraft/util/SoundEvent;"));
+            }
+        }
+        return write(node);
+    }
+
+    public static void replaceCreatureLeashPull(MethodNode method) {
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof LdcInsnNode) || !Float.valueOf(6.0F).equals(((LdcInsnNode) instruction).cst)) continue;
+            AbstractInsnNode start = previousReal(instruction);
+            AbstractInsnNode compare = nextReal(instruction);
+            AbstractInsnNode branch = nextReal(compare);
+            if (start.getOpcode() != Opcodes.FLOAD || compare.getOpcode() != Opcodes.FCMPL
+                    || branch.getOpcode() != Opcodes.IFLE) continue;
+            LabelNode close = ((JumpInsnNode) branch).label;
+            AbstractInsnNode skipClose = previousReal(close);
+            require(skipClose.getOpcode() == Opcodes.GOTO, "Missing leash pull exit");
+            method.instructions.insertBefore(start, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new VarInsnNode(Opcodes.ALOAD, 1), leashCall("pullCreature",
+                            "(Lnet/minecraft/entity/EntityLiving;Lnet/minecraft/entity/Entity;)Z"),
+                    new JumpInsnNode(Opcodes.IFNE, ((JumpInsnNode) skipClose).label)));
+            for (AbstractInsnNode original = start; original != close;) {
+                AbstractInsnNode next = original.getNext();
+                if (original.getOpcode() >= 0) method.instructions.remove(original);
+                original = next;
+            }
+            return;
+        }
+        throw new IllegalStateException("Missing creature leash pull");
+    }
+
+    public static void replaceLeashCall(MethodNode method, String mcp, String srg, String descriptor, String hook) {
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if ((mcp.equals(call.name) || srg.equals(call.name)) && descriptor.equals(call.desc)) {
+                method.instructions.set(call, leashCall(hook, "(Lnet/minecraft/entity/EntityLiving;" + descriptor.substring(1)));
+            }
+        }
+    }
+
+    public static MethodInsnNode leashCall(String name, String descriptor) {
+        return new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/common/entity/FFDLeashes",
+                name, descriptor, false);
+    }
+
+    public static byte[] transformAITarget(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode suitable = findMethod(node, "isSuitableTarget", "func_179445_a",
                 "(Lnet/minecraft/entity/EntityLiving;Lnet/minecraft/entity/EntityLivingBase;ZZ)Z");
@@ -7721,7 +8508,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void insertIllagerTargetGuard(MethodNode method, String hook, int returnOpcode,
+    public static void insertIllagerTargetGuard(MethodNode method, String hook, int returnOpcode,
                                                  AbstractInsnNode... arguments) {
         LabelNode allowed = new LabelNode();
         InsnList guard = list(arguments);
@@ -7738,7 +8525,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         method.instructions.insert(guard);
     }
 
-    private static byte[] transformEntityLivingBase(byte[] basicClass) {
+    public static byte[] transformEntityLivingBase(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "attemptTeleport", "func_184595_k",
                 "(DDD)Z");
@@ -7750,13 +8537,67 @@ public final class FFDHeightTransformer implements IClassTransformer {
         patchDolphinsGraceWaterDrag(node);
         patchJumpClimbing(node);
         patchWaterSinking(node);
+        patchSlowFallingGravity(node);
         patchSweetBerryHurtStatus(node);
+        patchTrialEffectParticles(node);
+        MethodNode dismount = findMethod(node, "dismountEntity", "func_110145_l", "(Lnet/minecraft/entity/Entity;)V");
+        LabelNode vanillaDismount = new LabelNode();
+        LabelNode handledDismount = new LabelNode();
+        dismount.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/common/entity/EntityFutureBoat",
+                        "dismount", "(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/entity/Entity;)Z", false),
+                new JumpInsnNode(Opcodes.IFNE, handledDismount),
+                new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/common/entity/EntityHappyGhast",
+                        "dismountOnRoof", "(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/entity/Entity;)Z", false),
+                new JumpInsnNode(Opcodes.IFEQ, vanillaDismount), handledDismount,
+                new FrameNode(Opcodes.F_SAME, 0, null, 0, null), new InsnNode(Opcodes.RETURN), vanillaDismount,
+                new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
+        MethodNode swing = findMethod(node, "getArmSwingAnimationEnd", "func_82166_i", "()I");
+        for (AbstractInsnNode instruction : swing.instructions.toArray()) {
+            if (instruction.getOpcode() != Opcodes.IRETURN) continue;
+            swing.instructions.insertBefore(instruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/common/item/ItemSpear",
+                            "swingDuration", "(ILnet/minecraft/entity/EntityLivingBase;)I", false)));
+        }
         FFDNetherUpdateTransformer.knockBack(node);
         LOGGER.info("Patched entity teleport lower build-height bound, powder-snow jump, conduit breathing and dolphins-grace water drag");
         return write(node);
     }
 
-    private static void patchWaterSinking(ClassNode node) {
+    public static void patchTrialEffectParticles(ClassNode node) {
+        String hooks = "xy177/farmersfuturedelight/common/potion/FFDTrialEffects";
+        String entity = "(Lnet/minecraft/entity/EntityLivingBase;)V";
+        MethodNode clinit = findMethod(node, "<clinit>", "<clinit>", "()V");
+        insertBeforeReturns(clinit, list(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                hooks, "defineKey", "()V", false)));
+        MethodNode init = findMethod(node, "entityInit", "func_70088_a", "()V");
+        insertBeforeReturns(init, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "initialize", entity, false)));
+        MethodNode metadata = findMethod(node, "updatePotionMetadata", "func_175135_B", "()V");
+        insertBeforeReturns(metadata, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "updateParticles", entity, false)));
+        MethodNode update = findMethod(node, "updatePotionEffects", "func_70679_bo", "()V");
+        MethodNode hurt = findMethod(node, "attackEntityFrom", "func_70097_a", "(Lnet/minecraft/util/DamageSource;F)Z");
+        for (AbstractInsnNode instruction : hurt.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.IRETURN) {
+                hurt.instructions.insertBefore(instruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "onHurt",
+                                "(ZLnet/minecraft/entity/EntityLivingBase;)Z", false)));
+            }
+        }
+        for (AbstractInsnNode instruction : update.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!("spawnParticle".equals(call.name) || "func_175688_a".equals(call.name))
+                    || !"(Lnet/minecraft/util/EnumParticleTypes;DDDDDD[I)V".equals(call.desc)) continue;
+            update.instructions.insertBefore(call, new VarInsnNode(Opcodes.ALOAD, 0));
+            update.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "spawnEffectParticle",
+                    "(Lnet/minecraft/world/World;Lnet/minecraft/util/EnumParticleTypes;DDDDDD[ILnet/minecraft/entity/EntityLivingBase;)V", false));
+        }
+    }
+
+    public static void patchWaterSinking(ClassNode node) {
         MethodNode jump = findMethod(node, "handleJumpWater", "func_70629_bd", "()V");
         int impulses = 0;
         for (AbstractInsnNode instruction : jump.instructions.toArray()) {
@@ -7783,7 +8624,28 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         "(DLnet/minecraft/entity/EntityLivingBase;)D", false)));
     }
 
-    private static byte[] transformItemBuoyancy(byte[] basicClass) {
+    public static void patchSlowFallingGravity(ClassNode node) {
+        MethodNode travel = findMethod(node, "travel", "func_191986_a", "(FFF)V");
+        int patched = 0;
+        for (AbstractInsnNode instruction : travel.instructions.toArray()) {
+            if (!(instruction instanceof LdcInsnNode)
+                    || !Double.valueOf(0.08D).equals(((LdcInsnNode) instruction).cst)) {
+                continue;
+            }
+            AbstractInsnNode subtraction = nextReal(instruction);
+            if (subtraction == null || subtraction.getOpcode() != Opcodes.DSUB) {
+                continue;
+            }
+            travel.instructions.insertBefore(subtraction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/common/FFDGameplayEvents", "slowFallingAirGravity",
+                            "(DLnet/minecraft/entity/EntityLivingBase;)D", false)));
+            patched++;
+        }
+        require(patched == 1, "Expected one ordinary air gravity subtraction, patched " + patched);
+    }
+
+    public static byte[] transformItemBuoyancy(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode update = findMethod(node, "onUpdate", "func_70071_h_", "()V");
         transformNetheriteItemFireProtection(node, update);
@@ -7817,7 +8679,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return writeWithFrames(node);
     }
 
-    private static void transformNetheriteItemFireProtection(ClassNode node, MethodNode update) {
+    public static void transformNetheriteItemFireProtection(ClassNode node, MethodNode update) {
         update.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 0),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
                         "updateNetheriteItemFireImmunity",
@@ -7864,7 +8726,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 notNetheriteFireDamage));
     }
 
-    private static void transformNetheriteItemLavaBounce(MethodNode update) {
+    public static void transformNetheriteItemLavaBounce(MethodNode update) {
         int lavaChecksPatched = 0;
         boolean foundLavaMaterial = false;
         for (AbstractInsnNode instruction : update.instructions.toArray()) {
@@ -7922,7 +8784,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 "Expected one item lava movement check, patched " + lavaChecksPatched);
     }
 
-    private static byte[] transformUncarvedPumpkin(byte[] basicClass) {
+    public static byte[] transformUncarvedPumpkin(byte[] basicClass) {
         ClassNode node = read(basicClass);
         int patched = 0;
         for (MethodNode method : node.methods) {
@@ -7958,7 +8820,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchSweetBerryHurtStatus(ClassNode node) {
+    public static void patchSweetBerryHurtStatus(ClassNode node) {
         MethodNode attack = findMethod(node, "attackEntityFrom", "func_70097_a",
                 "(Lnet/minecraft/util/DamageSource;F)Z");
         int packets = 0;
@@ -8016,7 +8878,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 "Expected one berry hurt-status branch and sound, patched " + branches + "/" + sounds);
     }
 
-    private static void patchJumpClimbing(ClassNode node) {
+    public static void patchJumpClimbing(ClassNode node) {
         MethodNode method = findMethod(node, "travel", "func_191986_a", "(FFF)V");
         String jumpingField = null;
         for (FieldNode field : node.fields) {
@@ -8117,7 +8979,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static void patchConduitPowerBreathing(ClassNode node) {
+    public static void patchConduitPowerBreathing(ClassNode node) {
         MethodNode method = findMethod(node, "onEntityUpdate", "func_70030_z", "()V");
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
@@ -8142,18 +9004,16 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     || "field_76427_o".equals(field.name))) {
                 continue;
             }
-            call.setOpcode(Opcodes.INVOKESTATIC);
-            call.owner = GAMEPLAY_HOOKS;
-            call.name = "hasWaterBreathingOrConduit";
-            call.desc = "(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/potion/Potion;)Z";
-            call.itf = false;
+            method.instructions.insert(call, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS, "hasWaterBreathingEffect",
+                            "(ZLnet/minecraft/entity/EntityLivingBase;)Z", false)));
             patched++;
         }
         require(patched == 1,
                 "Expected one conduit breathing branch, patched " + patched);
     }
 
-    private static void patchAirRecovery(ClassNode node) {
+    public static void patchAirRecovery(ClassNode node) {
         MethodNode method = findMethod(node, "onEntityUpdate", "func_70030_z", "()V");
         int submerged = 0;
         int recovery = 0;
@@ -8185,7 +9045,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         LOGGER.info("Patched bubble-column breathing and player air recovery");
     }
 
-    private static void patchDolphinsGraceWaterDrag(ClassNode node) {
+    public static void patchDolphinsGraceWaterDrag(ClassNode node) {
         MethodNode method = findMethod(node, "travel", "func_191986_a", "(FFF)V");
         int dragLocal = -1;
         MethodInsnNode waterMoveRelative = null;
@@ -8233,7 +9093,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new VarInsnNode(Opcodes.FSTORE, dragLocal)));
     }
 
-    private static byte[] transformEntityPlayer(byte[] basicClass) {
+    public static byte[] transformEntityPlayer(byte[] basicClass) {
         ClassNode node = read(basicClass);
         transformPlayerSleep(node);
         MethodNode canEat = findMethod(node, "canEat", "func_71043_e", "(Z)Z");
@@ -8375,7 +9235,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void transformPlayerSleep(ClassNode node) {
+    public static void transformPlayerSleep(ClassNode node) {
         MethodNode sleep = findMethod(node, "trySleep", "func_180469_a",
                 "(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/entity/player/EntityPlayer$SleepResult;");
         String hooks = "xy177/farmersfuturedelight/core/FFDBedHooks";
@@ -8385,6 +9245,12 @@ public final class FFDHeightTransformer implements IClassTransformer {
         int monsters = 0;
         int results = 0;
         for (AbstractInsnNode instruction : sleep.instructions.toArray()) {
+            if (instruction instanceof LdcInsnNode && Float.valueOf(0.6875F).equals(((LdcInsnNode) instruction).cst)) {
+                sleep.instructions.insert(instruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                        new VarInsnNode(Opcodes.ALOAD, 1),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "sleepHeight",
+                                "(FLnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/math/BlockPos;)F", false)));
+            }
             if (instruction.getOpcode() == Opcodes.ARETURN) {
                 sleep.instructions.insertBefore(instruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
                         new MethodInsnNode(Opcodes.INVOKESTATIC,
@@ -8430,20 +9296,35 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 bounds++;
             } else if ("java/util/List".equals(call.owner) && "isEmpty".equals(call.name)
                     && "()Z".equals(call.desc)) {
-                sleep.instructions.insertBefore(call, list(new VarInsnNode(Opcodes.ALOAD, 0),
-                        new VarInsnNode(Opcodes.ALOAD, 1)));
-                sleep.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "noMonsters",
-                        "(Ljava/util/List;Lnet/minecraft/entity/player/EntityPlayer;"
-                                + "Lnet/minecraft/util/math/BlockPos;)Z", false));
+                sleep.instructions.insert(call, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                        new VarInsnNode(Opcodes.ALOAD, 1),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "noMonsters",
+                                "(ZLnet/minecraft/entity/player/EntityPlayer;"
+                                        + "Lnet/minecraft/util/math/BlockPos;)Z", false)));
                 monsters++;
             }
         }
         require(events == 1 && ranges == 1 && bounds == 1 && monsters == 1 && results > 0,
                 "Unexpected player bed hooks " + events + "/" + ranges + "/" + bounds + "/" + monsters
                         + "/" + results);
+        MethodNode wake = findMethod(node, "wakeUpPlayer", "func_70999_a", "(ZZZ)V");
+        for (AbstractInsnNode instruction : wake.instructions.toArray()) {
+            if (instruction instanceof MethodInsnNode) {
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                if (node.name.equals(call.owner) && "(Lnet/minecraft/util/math/BlockPos;Z)V".equals(call.desc)
+                        && ("setSpawnPoint".equals(call.name) || "func_180473_a".equals(call.name))) {
+                    wake.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "setSleepingSpawn",
+                            "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/math/BlockPos;Z)V", false));
+                }
+            } else if (instruction.getOpcode() == Opcodes.RETURN) {
+                wake.instructions.insertBefore(instruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "finishWake",
+                                "(Lnet/minecraft/entity/player/EntityPlayer;)V", false)));
+            }
+        }
     }
 
-    private static byte[] transformNoteBlock(byte[] basicClass) {
+    public static byte[] transformNoteBlock(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String hooks = "xy177/farmersfuturedelight/core/FFDNoteBlockHooks";
         MethodNode received = findMethod(node, "eventReceived", "func_189539_a",
@@ -8483,11 +9364,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
         }
         require(patched == 1, "Unexpected note block instrument calls " + patched);
-        LOGGER.info("Patched six modern note block instruments preserving Forge play events");
+        LOGGER.info("Patched modern note block instruments preserving Forge play events");
         return write(node);
     }
 
-    private static byte[] transformNoteTile(byte[] basicClass) {
+    public static byte[] transformNoteTile(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode trigger = findMethod(node, "triggerNote", "func_175108_a",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V");
@@ -8505,7 +9386,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return basicClass;
     }
 
-    private static byte[] transformFireworkRocket(byte[] basicClass) {
+    public static byte[] transformFireworkRocket(byte[] basicClass) {
         ClassNode node = new ClassNode(Opcodes.ASM5);
         new ClassReader(basicClass).accept(node, ClassReader.EXPAND_FRAMES);
         MethodNode clinit = findMethod(node, "<clinit>", "<clinit>", "()V");
@@ -8656,7 +9537,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return writeWithFrames(node);
     }
 
-    private static byte[] transformSpongePlacement(byte[] basicClass) {
+    public static byte[] transformSpongePlacement(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode added = findMethod(node, "onBlockAdded", "func_176213_c",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
@@ -8677,7 +9558,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformStructureBannerItem(byte[] basicClass) {
+    public static byte[] transformStructureBannerItem(byte[] basicClass) {
         ClassNode node = new ClassNode(Opcodes.ASM5);
         new ClassReader(basicClass).accept(node, ClassReader.EXPAND_FRAMES);
         String hooks = "xy177/farmersfuturedelight/common/worldgen/FFDStructureBanners";
@@ -8708,7 +9589,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformStructureBannerTile(byte[] basicClass) {
+    public static byte[] transformStructureBannerTile(byte[] basicClass) {
         ClassNode node = new ClassNode(Opcodes.ASM5);
         new ClassReader(basicClass).accept(node, ClassReader.EXPAND_FRAMES);
         String hooks = "xy177/farmersfuturedelight/common/worldgen/FFDStructureBanners";
@@ -8739,7 +9620,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void normalizeFrameLocals(ClassNode node, MethodNode method, Object... arguments) {
+    public static void normalizeFrameLocals(ClassNode node, MethodNode method, Object... arguments) {
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (!(instruction instanceof FrameNode)) continue;
             FrameNode frame = (FrameNode) instruction;
@@ -8751,7 +9632,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static byte[] transformMapDecorationData(byte[] basicClass) {
+    public static byte[] transformMapDecorationData(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String access = "xy177/farmersfuturedelight/common/item/FFDMapDecorationData";
         String hooks = "xy177/farmersfuturedelight/common/item/FFDMapDecorations";
@@ -8798,7 +9679,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformMapViewer(byte[] basicClass) {
+    public static byte[] transformMapViewer(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String player = "Lnet/minecraft/entity/player/EntityPlayer;";
         FieldNode viewer = node.fields.stream().filter(field -> player.equals(field.desc)).findFirst()
@@ -8826,7 +9707,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformBundleContainer(byte[] basicClass) {
+    public static byte[] transformBundleContainer(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String clickType = "Lnet/minecraft/inventory/ClickType;";
         String player = "Lnet/minecraft/entity/player/EntityPlayer;";
@@ -8844,7 +9725,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void addMapDataField(ClassNode node, String field, String property, String descriptor) {
+    public static void addMapDataField(ClassNode node, String field, String property, String descriptor) {
         node.fields.add(new FieldNode(Opcodes.ACC_PRIVATE, field, descriptor, null, null));
         MethodNode getter = new MethodNode(Opcodes.ACC_PUBLIC, "ffd$get" + property, "()" + descriptor, null, null);
         getter.instructions.add(list(new VarInsnNode(Opcodes.ALOAD, 0),
@@ -8856,7 +9737,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         node.methods.add(setter);
     }
 
-    private static byte[] transformMapDecorationRenderer(byte[] basicClass) {
+    public static byte[] transformMapDecorationRenderer(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode render = findMethod(node, "renderMap", "func_148250_a", "(Lnet/minecraft/world/storage/MapData;Z)V");
         String renderer = "xy177/farmersfuturedelight/client/FFDMapDecorationRenderer";
@@ -8873,7 +9754,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformLocateCommand(byte[] basicClass) {
+    public static byte[] transformLocateCommand(byte[] basicClass) {
         ClassNode node = new ClassNode(Opcodes.ASM5);
         new ClassReader(basicClass).accept(node, ClassReader.EXPAND_FRAMES);
         String hooks = "xy177/farmersfuturedelight/common/worldgen/FFDStructureHooks";
@@ -8891,31 +9772,76 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 execute.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "locateFromCommand",
                         "(Lnet/minecraft/world/World;" + lookup.substring(1), false));
             }
-        }
-        MethodNode complete = findMethod(node, "getTabCompletions", "func_184883_a",
-                "(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/command/ICommandSender;"
-                        + "[Ljava/lang/String;Lnet/minecraft/util/math/BlockPos;)Ljava/util/List;");
-        for (AbstractInsnNode instruction : complete.instructions.toArray()) {
-            if (instruction instanceof FrameNode) {
-                FrameNode frame = (FrameNode) instruction;
-                frame.local = frame.local == null ? new java.util.ArrayList<Object>()
-                        : new java.util.ArrayList<Object>(frame.local);
-                while (frame.local.size() < 5) frame.local.add(Opcodes.TOP);
-                frame.local.set(0, node.name);
-                frame.local.set(1, "net/minecraft/server/MinecraftServer");
-                frame.local.set(2, "net/minecraft/command/ICommandSender");
-                frame.local.set(3, "[Ljava/lang/String;");
-                frame.local.set(4, "net/minecraft/util/math/BlockPos");
+            if ("net/minecraft/command/ICommandSender".equals(call.owner)
+                    && ("sendMessage".equals(call.name) || "func_145747_a".equals(call.name))
+                    && "(Lnet/minecraft/util/text/ITextComponent;)V".equals(call.desc)) {
+                execute.instructions.insertBefore(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/common/command/FFDLocateResults", "structure",
+                        "(Lnet/minecraft/util/text/ITextComponent;)Lnet/minecraft/util/text/ITextComponent;", false));
             }
-            if (instruction.getOpcode() == Opcodes.ARETURN) complete.instructions.insertBefore(instruction, list(
-                    new VarInsnNode(Opcodes.ALOAD, 3), new MethodInsnNode(Opcodes.INVOKESTATIC,
-                            hooks, "completeLocate",
-                            "(Ljava/util/List;[Ljava/lang/String;)Ljava/util/List;", false)));
         }
         return write(node);
     }
 
-    private static byte[] transformItemMap(byte[] basicClass) {
+    public static byte[] transformCommandCompletion(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode complete = findMethod(node, "getTabCompletions", "func_180524_a",
+                "(Lnet/minecraft/command/ICommandSender;Ljava/lang/String;"
+                        + "Lnet/minecraft/util/math/BlockPos;)Ljava/util/List;");
+        String descriptor = "(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/command/ICommandSender;"
+                + "[Ljava/lang/String;Lnet/minecraft/util/math/BlockPos;)Ljava/util/List;";
+        for (AbstractInsnNode instruction : complete.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if ("net/minecraft/command/ICommand".equals(call.owner) && descriptor.equals(call.desc)
+                    && ("getTabCompletions".equals(call.name) || "func_184883_a".equals(call.name))) {
+                complete.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/common/worldgen/FFDStructureHooks", "completeCommand",
+                        "(Lnet/minecraft/command/ICommand;" + descriptor.substring(1), false));
+            }
+        }
+        return write(node);
+    }
+
+    public static byte[] transformCopperChest(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        String hooks = "xy177/farmersfuturedelight/common/tile/TileEntityCopperChest";
+        MethodNode invalidate = findMethod(node, "invalidate", "func_145843_s", "()V");
+        chestReturn(invalidate, Opcodes.RETURN, "clearRemovedChestAdjacency",
+                "(Lnet/minecraft/tileentity/TileEntityChest;)V", new VarInsnNode(Opcodes.ALOAD, 0));
+        MethodNode adjacent = findMethod(node, "isChestAt", "func_174912_b",
+                "(Lnet/minecraft/util/math/BlockPos;)Z");
+        for (AbstractInsnNode instruction : adjacent.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.IRETURN) adjacent.instructions.insertBefore(instruction, list(
+                    new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, 1),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "allowsAdjacency",
+                            "(ZLnet/minecraft/tileentity/TileEntityChest;Lnet/minecraft/util/math/BlockPos;)Z", false)));
+        }
+        MethodNode tick = findMethod(node, "update", "func_73660_a", "()V");
+        for (AbstractInsnNode instruction : tick.instructions.toArray()) {
+            if (!(instruction instanceof FieldInsnNode)) continue;
+            FieldInsnNode field = (FieldInsnNode) instruction;
+            if (field.getOpcode() == Opcodes.PUTFIELD && node.name.equals(field.owner)
+                    && ("numPlayersUsing".equals(field.name) || "field_145987_o".equals(field.name))) {
+                AbstractInsnNode count = previousReal(field);
+                if (count.getOpcode() == Opcodes.ICONST_0) {
+                    tick.instructions.insertBefore(count, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                            new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "countGolemOpeners",
+                                    "(Lnet/minecraft/tileentity/TileEntityChest;)I", false)));
+                    tick.instructions.remove(count);
+                }
+            }
+            if (field.getOpcode() != Opcodes.GETSTATIC || !"net/minecraft/init/SoundEvents".equals(field.owner)
+                    || !("BLOCK_CHEST_OPEN".equals(field.name) || "BLOCK_CHEST_CLOSE".equals(field.name)
+                    || "field_187657_V".equals(field.name) || "field_187651_T".equals(field.name))) continue;
+            tick.instructions.insert(field, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, hooks, "hingeSound",
+                            "(Lnet/minecraft/util/SoundEvent;Lnet/minecraft/tileentity/TileEntityChest;)Lnet/minecraft/util/SoundEvent;", false)));
+        }
+        return write(node);
+    }
+
+    public static byte[] transformItemMap(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode update = findMethod(node, "updateMapData", "func_77872_a",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/entity/Entity;"
@@ -8942,19 +9868,27 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     || !"(II)I".equals(call.desc)) {
                 continue;
             }
-            update.instructions.insertBefore(call,
-                    list(new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 3)));
-            update.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
-                    "xy177/farmersfuturedelight/common/item/FFDMapBanners", "sampleHeight",
-                    "(Lnet/minecraft/world/chunk/Chunk;IILnet/minecraft/world/World;"
-                            + "Lnet/minecraft/world/storage/MapData;)I", false));
+            int chunk = update.maxLocals++;
+            int x = update.maxLocals++;
+            int z = update.maxLocals++;
+            update.instructions.insertBefore(call, list(new VarInsnNode(Opcodes.ISTORE, z),
+                    new VarInsnNode(Opcodes.ISTORE, x),
+                    new InsnNode(Opcodes.DUP), new VarInsnNode(Opcodes.ASTORE, chunk),
+                    new VarInsnNode(Opcodes.ALOAD, chunk),
+                    new VarInsnNode(Opcodes.ILOAD, x), new VarInsnNode(Opcodes.ILOAD, z),
+                    new VarInsnNode(Opcodes.ALOAD, 1), new VarInsnNode(Opcodes.ALOAD, 3),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/common/item/FFDMapBanners", "checkSampledColumn",
+                            "(Lnet/minecraft/world/chunk/Chunk;IILnet/minecraft/world/World;"
+                                    + "Lnet/minecraft/world/storage/MapData;)V", false),
+                    new VarInsnNode(Opcodes.ILOAD, x), new VarInsnNode(Opcodes.ILOAD, z)));
             samples++;
         }
         require(samples == 1, "Expected one map terrain sampling hook, patched " + samples);
         return write(node);
     }
 
-    private static byte[] transformItemFood(byte[] basicClass) {
+    public static byte[] transformItemFood(byte[] basicClass) {
         ClassNode node = new ClassNode(Opcodes.ASM5);
         new ClassReader(basicClass).accept(node, ClassReader.EXPAND_FRAMES);
         MethodNode finish = findMethod(node, "onItemUseFinish", "func_77654_b",
@@ -8995,7 +9929,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformItemSoup(byte[] basicClass) {
+    public static byte[] transformItemSoup(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode finish = findMethod(node, "onItemUseFinish", "func_77654_b",
                 "(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;"
@@ -9019,12 +9953,27 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformEntityPlayerSP(byte[] basicClass) {
+    public static byte[] transformEntityPlayerSP(byte[] basicClass) {
         ClassNode node = read(basicClass);
+        MethodNode headspace = findMethodOptional(node, "isHeadspaceFree", "isHeadspaceFree",
+                "(Lnet/minecraft/util/math/BlockPos;I)Z");
+        if (headspace != null) {
+            LabelNode legacy = new LabelNode();
+            headspace.instructions.insert(list(
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
+                            "isSwimmingSystemEnabled", "()Z", false),
+                    new JumpInsnNode(Opcodes.IFEQ, legacy),
+                    new VarInsnNode(Opcodes.ALOAD, 0),
+                    new VarInsnNode(Opcodes.ALOAD, 1),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_SWIMMING_HOOKS, "isHeadspaceFree",
+                            "(Lnet/minecraft/client/entity/EntityPlayerSP;Lnet/minecraft/util/math/BlockPos;)Z", false),
+                    new InsnNode(Opcodes.IRETURN), legacy, new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
+        }
         patchMountJumpControl(findMethod(node, "isRidingHorse", "func_110317_t", "()Z"),
                 list(new VarInsnNode(Opcodes.ALOAD, 0)));
         MethodNode method = findMethod(node, "onLivingUpdate", "func_70636_d", "()V");
         require(patchToggleKeys(method) > 0, "Missing local player key checks");
+        patchLocalItemUseMovement(method, node.name);
         int patched = insertBeforeReturns(method, list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_SWIMMING_HOOKS,
@@ -9035,14 +9984,48 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchMountJumpControl(MethodNode method, InsnList rider) {
+    public static void patchLocalItemUseMovement(MethodNode method, String playerClass) {
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (playerClass.equals(call.owner) && "()Z".equals(call.desc)
+                    && ("isHandActive".equals(call.name) || "func_184587_cr".equals(call.name))) {
+                method.instructions.insert(call, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC,
+                                "xy177/farmersfuturedelight/client/SpearClientEffects", "isSlowedByItemUse",
+                                "(ZLnet/minecraft/client/entity/EntityPlayerSP;)Z", false)));
+            }
+        }
+    }
+
+    public static byte[] transformQuarkHorseWhistle(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode update = findMethodOptional(node, "onEntityTick", "onEntityTick",
+                "(Lnet/minecraftforge/event/entity/living/LivingEvent$LivingUpdateEvent;)V");
+        if (update == null) return basicClass;
+        for (AbstractInsnNode instruction : update.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.INSTANCEOF
+                    && "net/minecraft/entity/passive/AbstractHorse".equals(((TypeInsnNode) instruction).desc)) {
+                update.instructions.set(instruction, new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
+                        "canAttachQuarkHorseWhistleGoal", "(Lnet/minecraft/entity/Entity;)Z", false));
+                LOGGER.info("Patched Quark Horse Whistle navigator compatibility");
+                return write(node);
+            }
+        }
+        return basicClass;
+    }
+
+    public static void patchMountJumpControl(MethodNode method, InsnList rider) {
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (instruction instanceof MethodInsnNode) {
                 MethodInsnNode call = (MethodInsnNode) instruction;
                 if ("net/minecraft/entity/IJumpingMount".equals(call.owner) && "()Z".equals(call.desc)) {
-                    method.instructions.insertBefore(call, rider);
-                    method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
-                            "canControlMountJump", "(Lnet/minecraft/entity/IJumpingMount;Lnet/minecraft/entity/player/EntityPlayer;)Z", false));
+                    method.instructions.insertBefore(call, new InsnNode(Opcodes.DUP));
+                    InsnList result = list(new InsnNode(Opcodes.SWAP));
+                    result.add(rider);
+                    result.add(new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS, "checkMountJumpRider",
+                            "(ZLnet/minecraft/entity/IJumpingMount;Lnet/minecraft/entity/player/EntityPlayer;)Z", false));
+                    method.instructions.insert(call, result);
                     return;
                 }
             }
@@ -9050,7 +10033,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         LOGGER.warn("Mount jump control call absent in {}", method.name);
     }
 
-    private static int patchToggleKeys(MethodNode method) {
+    public static int patchToggleKeys(MethodNode method) {
         int patched = 0;
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (!(instruction instanceof MethodInsnNode)) {
@@ -9060,18 +10043,17 @@ public final class FFDHeightTransformer implements IClassTransformer {
             if ("net/minecraft/client/settings/KeyBinding".equals(call.owner)
                     && ("isKeyDown".equals(call.name) || "func_151470_d".equals(call.name))
                     && "()Z".equals(call.desc)) {
-                call.setOpcode(Opcodes.INVOKESTATIC);
-                call.owner = CLIENT_OPTIONS;
-                call.name = "effectiveKeyState";
-                call.desc = "(Lnet/minecraft/client/settings/KeyBinding;)Z";
-                call.itf = false;
+                method.instructions.insertBefore(call, new InsnNode(Opcodes.DUP));
+                method.instructions.insert(call, list(new InsnNode(Opcodes.SWAP),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_OPTIONS, "effectiveKeyState",
+                                "(ZLnet/minecraft/client/settings/KeyBinding;)Z", false)));
                 patched++;
             }
         }
         return patched;
     }
 
-    private static byte[] transformChatTextBackground(byte[] basicClass) {
+    public static byte[] transformChatTextBackground(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode draw = findMethod(node, "drawChat", "func_146230_a", "(I)V");
         int backgroundAlpha = draw.maxLocals++;
@@ -9113,7 +10095,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return writeWithFrames(node);
     }
 
-    private static byte[] transformHudTextBackground(byte[] basicClass) {
+    public static byte[] transformHudTextBackground(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode scoreboard = findMethod(node, "renderScoreboard", "func_180475_a",
                 "(Lnet/minecraft/scoreboard/ScoreObjective;Lnet/minecraft/client/gui/ScaledResolution;)V");
@@ -9131,10 +10113,43 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
         }
         require(backgrounds > 0, "Missing scoreboard text backgrounds");
+        MethodNode vignette = findMethod(node, "renderVignette", "func_180480_a",
+                "(FLnet/minecraft/client/gui/ScaledResolution;)V");
+        for (AbstractInsnNode instruction : vignette.instructions.toArray()) {
+            if (instruction.getOpcode() != Opcodes.PUTFIELD) continue;
+            FieldInsnNode field = (FieldInsnNode) instruction;
+            if (!"prevVignetteBrightness".equals(field.name) && !"field_73843_a".equals(field.name)) continue;
+            vignette.instructions.set(field, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                    "xy177/farmersfuturedelight/client/ModernFogRendering", "updateFrameVignette",
+                    "(Lnet/minecraft/client/gui/GuiIngame;F)V", false));
+            break;
+        }
         return write(node);
     }
 
-    private static byte[] transformEntityRendererSwimmingCamera(byte[] basicClass) {
+    public static byte[] transformBeaconRenderDistance(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode render = findMethodOptional(node, "render", "func_180546_a",
+                "(Lnet/minecraft/tileentity/TileEntity;FI)V");
+        if (render == null) return basicClass;
+        for (AbstractInsnNode instruction : render.instructions.toArray()) {
+            if (instruction.getOpcode() != Opcodes.DCMPG) continue;
+            AbstractInsnNode branch = nextReal(instruction);
+            if (branch == null || branch.getOpcode() != Opcodes.IFGE) continue;
+            InsnList distanceCheck = new InsnList();
+            distanceCheck.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            distanceCheck.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            distanceCheck.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                    "xy177/farmersfuturedelight/client/render/RenderModernBeacon", "compareRenderDistance",
+                    "(ILnet/minecraft/tileentity/TileEntity;Lnet/minecraft/client/renderer/tileentity/TileEntityRendererDispatcher;)I",
+                    false));
+            render.instructions.insert(instruction, distanceCheck);
+            return write(node);
+        }
+        return basicClass;
+    }
+
+    public static byte[] transformEntityRendererSwimmingCamera(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "orientCamera", "func_78467_g", "(F)V");
         int patched = 0;
@@ -9201,6 +10216,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         require(outlineChecks == 1 || (outlineChecks == 0 && hasExternalBlockOutline(worldPass)),
                 "Expected one underwater block-outline check, patched " + outlineChecks);
+        boolean actiniumRenderEvents = FFDCoreCompat.hasActiniumRenderEvents();
+        patchModernFog(node, worldPass, actiniumRenderEvents);
+        patchTransparencyBatches(findMethodOptional(node, "renderRainSnow", "func_78474_d", "(F)V"));
+        patchTransparencyClouds(node, worldPass);
         MethodNode fov = findMethod(node, "getFOVModifier", "func_78481_a", "(FZ)F");
         int fovReturns = 0;
         for (AbstractInsnNode instruction = fov.instructions.getFirst();
@@ -9217,16 +10236,130 @@ public final class FFDHeightTransformer implements IClassTransformer {
         MethodNode lightmap = findMethodOptional(node, "updateLightmap", "func_78472_g", "(F)V");
         if (lightmap != null) {
             patchConduitLightmap(node, lightmap);
-            patchDarknessLightmap(node, lightmap);
+            if (!actiniumRenderEvents) patchDarknessLightmap(node, lightmap);
         } else {
-            LOGGER.warn("Skipped conduit-power and darkness lightmap patches: EntityRenderer.updateLightmap(F)V is absent");
+            LOGGER.warn("Skipped lightmap ASM patches: EntityRenderer.updateLightmap(F)V is absent");
         }
         patchLiveSpyglassOverlay(node);
         LOGGER.info("Patched first-person swimming camera transition");
         return writeWithFrames(node);
     }
 
-    private static void patchLiveSpyglassOverlay(ClassNode node) {
+    public static boolean patchTransparencyBatches(MethodNode method) {
+        if (method == null) return false;
+        boolean patched = false;
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if ("net/minecraft/client/renderer/Tessellator".equals(call.owner)
+                    && ("draw".equals(call.name) || "func_78381_a".equals(call.name))
+                    && "()V".equals(call.desc)) {
+                method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/client/ModernTransparencyRendering", "drawEffectBatch",
+                        "(Lnet/minecraft/client/renderer/Tessellator;)V", false));
+                patched = true;
+            }
+        }
+        return patched;
+    }
+
+    public static void patchTransparencyClouds(ClassNode node, MethodNode worldPass) {
+        MethodNode clouds = findMethodOptional(node, "renderCloudsCheck", "func_180437_a",
+                "(Lnet/minecraft/client/renderer/RenderGlobal;FIDDD)V");
+        if (clouds == null) return;
+        String rendering = "xy177/farmersfuturedelight/client/ModernTransparencyRendering";
+        for (AbstractInsnNode instruction : worldPass.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!call.name.equals(clouds.name) || !call.desc.equals(clouds.desc)) continue;
+            for (AbstractInsnNode previous = previousReal(call); previous != null; previous = previousReal(previous)) {
+                if (previous.getOpcode() == Opcodes.IFGE
+                        && previousReal(previous).getOpcode() == Opcodes.DCMPG) {
+                    worldPass.instructions.insertBefore(previous, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            rendering, "cloudRenderOrder", "(I)I", false));
+                    break;
+                }
+                if (previous.getOpcode() == Opcodes.INVOKESPECIAL) return;
+            }
+            break;
+        }
+        for (AbstractInsnNode instruction : clouds.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if ("net/minecraft/client/renderer/RenderGlobal".equals(call.owner)
+                    && ("renderClouds".equals(call.name) || "func_180447_b".equals(call.name))
+                    && "(FIDDD)V".equals(call.desc)) {
+                clouds.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, rendering, "renderClouds",
+                        "(Lnet/minecraft/client/renderer/RenderGlobal;FIDDD)V", false));
+            }
+        }
+    }
+
+    public static void patchModernFog(ClassNode node, MethodNode worldPass, boolean actiniumRenderEvents) {
+        String fog = "xy177/farmersfuturedelight/client/ModernFogRendering";
+        MethodNode setupFog = findMethodOptional(node, "setupFog", "func_78468_a", "(IF)V");
+        FieldNode far = rendererField(node, "farPlaneDistance", "field_78530_s", "F");
+        if (!actiniumRenderEvents && setupFog != null && far != null) {
+            for (AbstractInsnNode instruction : setupFog.instructions.toArray()) {
+                if (instruction.getOpcode() != Opcodes.RETURN) continue;
+                setupFog.instructions.insertBefore(instruction, list(
+                        new VarInsnNode(Opcodes.ILOAD, 1),
+                        new VarInsnNode(Opcodes.FLOAD, 2),
+                        new VarInsnNode(Opcodes.ALOAD, 0),
+                        new FieldInsnNode(Opcodes.GETFIELD, node.name, far.name, far.desc),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, fog, "setupDarknessFog", "(IFF)V", false)));
+            }
+        }
+        worldPass.instructions.insert(new MethodInsnNode(Opcodes.INVOKESTATIC, fog, "beginWorldPass", "()V", false));
+        boolean actiniumIris = FFDCoreCompat.hasActiniumIrisMixins();
+        boolean capturedSky = false;
+        for (AbstractInsnNode instruction : worldPass.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!capturedSky && ("setupFog".equals(call.name) || "func_78468_a".equals(call.name))
+                    && "(IF)V".equals(call.desc)) {
+                AbstractInsnNode mode = previousReal(previousReal(call));
+                if (mode != null && mode.getOpcode() == Opcodes.ICONST_0) {
+                    worldPass.instructions.insertBefore(mode, list(
+                            new VarInsnNode(Opcodes.FLOAD, 2),
+                            new MethodInsnNode(Opcodes.INVOKESTATIC, fog, "captureSky", "(F)V", false)));
+                    capturedSky = true;
+                }
+            }
+            if (actiniumIris || !"net/minecraft/client/renderer/RenderGlobal".equals(call.owner)) continue;
+            if (("renderSky".equals(call.name) || "func_174976_a".equals(call.name)) && "(FI)V".equals(call.desc)) {
+                worldPass.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/client/DarknessClientEffects", "renderSky",
+                        "(Lnet/minecraft/client/renderer/RenderGlobal;FI)V", false));
+            } else if (("renderBlockLayer".equals(call.name) || "func_174977_a".equals(call.name))
+                    && "(Lnet/minecraft/util/BlockRenderLayer;DILnet/minecraft/entity/Entity;)I".equals(call.desc)) {
+                call.setOpcode(Opcodes.INVOKESTATIC);
+                call.owner = fog;
+                call.name = "renderLayer";
+                call.desc = "(Lnet/minecraft/client/renderer/RenderGlobal;"
+                        + "Lnet/minecraft/util/BlockRenderLayer;DILnet/minecraft/entity/Entity;)I";
+                call.itf = false;
+            }
+        }
+        if (actiniumIris) return;
+        MethodNode renderHand = findMethodOptional(node, "renderHand", "func_78476_b", "(FI)V");
+        if (renderHand == null) return;
+        for (AbstractInsnNode instruction : renderHand.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if ("net/minecraft/client/renderer/ItemRenderer".equals(call.owner)
+                    && ("renderItemInFirstPerson".equals(call.name) || "func_78440_a".equals(call.name))
+                    && "(F)V".equals(call.desc)) {
+                call.setOpcode(Opcodes.INVOKESTATIC);
+                call.owner = fog;
+                call.name = "renderHand";
+                call.desc = "(Lnet/minecraft/client/renderer/ItemRenderer;F)V";
+                call.itf = false;
+            }
+        }
+    }
+
+    public static void patchLiveSpyglassOverlay(ClassNode node) {
         if (!FFDCoreCompat.isGnetumPresent()) return;
         MethodNode render = findMethod(node, "updateCameraAndRender", "func_181560_a", "(FJ)V");
         for (AbstractInsnNode instruction : render.instructions.toArray()) {
@@ -9247,7 +10380,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         LOGGER.warn("Skipped live spyglass overlay: EntityRenderer has no HUD render call");
     }
 
-    private static void patchConduitLightmap(ClassNode node, MethodNode lightmap) {
+    public static void patchConduitLightmap(ClassNode node, MethodNode lightmap) {
         MethodNode brightness = findMethodOptional(node, "getNightVisionBrightness", "func_180438_a",
                 "(Lnet/minecraft/entity/EntityLivingBase;F)F");
         if (brightness == null || (brightness.access & Opcodes.ACC_STATIC) != 0) {
@@ -9319,15 +10452,12 @@ public final class FFDHeightTransformer implements IClassTransformer {
         LOGGER.info("Patched conduit-power lightmap vision");
     }
 
-    private static void patchDarknessLightmap(ClassNode node, MethodNode lightmap) {
-        FieldNode colors = null;
-        for (FieldNode field : node.fields) {
-            if ("[I".equals(field.desc) && ("lightmapColors".equals(field.name) || "field_78504_Q".equals(field.name))) {
-                colors = field;
-                break;
-            }
-        }
-        if (colors == null) return;
+    public static void patchDarknessLightmap(ClassNode node, MethodNode lightmap) {
+        FieldNode colors = rendererField(node, "lightmapColors", "field_78504_Q", "[I");
+        FieldNode flicker = rendererField(node, "torchFlickerX", "field_78514_e", "F");
+        FieldNode bossPrevious = rendererField(node, "bossColorModifierPrev", "field_82832_V", "F");
+        FieldNode bossCurrent = rendererField(node, "bossColorModifier", "field_82831_U", "F");
+        if (colors == null || flicker == null || bossPrevious == null || bossCurrent == null) return;
         for (AbstractInsnNode instruction = lightmap.instructions.getFirst(); instruction != null; instruction = instruction.getNext()) {
             if (!(instruction instanceof MethodInsnNode)) continue;
             MethodInsnNode call = (MethodInsnNode) instruction;
@@ -9337,13 +10467,26 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     new VarInsnNode(Opcodes.ALOAD, 0),
                     new FieldInsnNode(Opcodes.GETFIELD, node.name, colors.name, colors.desc),
                     new VarInsnNode(Opcodes.FLOAD, 1),
+                    new VarInsnNode(Opcodes.ALOAD, 0),
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, flicker.name, flicker.desc),
+                    new VarInsnNode(Opcodes.ALOAD, 0),
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, bossPrevious.name, bossPrevious.desc),
+                    new VarInsnNode(Opcodes.ALOAD, 0),
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, bossCurrent.name, bossCurrent.desc),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/client/DarknessClientEffects",
-                            "dimLightmap", "([IF)V", false)));
+                            "updateLightmap", "([IFFFF)V", false)));
             LOGGER.info("Patched darkness lightmap intensity");
         }
     }
 
-    private static byte[] transformMoBendsItemActions(byte[] basicClass) {
+    public static FieldNode rendererField(ClassNode node, String name, String srg, String descriptor) {
+        for (FieldNode field : node.fields) {
+            if (descriptor.equals(field.desc) && (name.equals(field.name) || srg.equals(field.name))) return field;
+        }
+        return null;
+    }
+
+    public static byte[] transformMoBendsItemActions(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode action = findMethod(node, "getAction", "getAction",
                 "(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;)"
@@ -9375,7 +10518,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return writeWithFrames(node);
     }
 
-    private static byte[] transformMoBendsBowChecks(byte[] basicClass) {
+    public static byte[] transformMoBendsBowChecks(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "isDrawingBow", "isDrawingBow", "()Z");
         replaceMoBendsItemUseActions(method);
@@ -9383,7 +10526,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void replaceMoBendsItemUseActions(MethodNode method) {
+    public static void replaceMoBendsItemUseActions(MethodNode method) {
         int patched = 0;
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (!(instruction instanceof MethodInsnNode)) continue;
@@ -9402,11 +10545,12 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched > 0, "Missing Mo' Bends item use action in " + method.name);
     }
 
-    private static byte[] transformMoBendsAnimations(byte[] basicClass) {
+    public static byte[] transformMoBendsAnimations(byte[] basicClass) {
         ClassNode node = read(basicClass);
-        MethodNode method = findMethod(node, "performAnimations", "performAnimations",
+        MethodNode method = findMethodOptional(node, "performAnimations", "performAnimations",
                 "(Lgoblinbob/mobends/core/data/LivingEntityData;Ljava/lang/String;"
                         + "Lnet/minecraft/client/renderer/entity/RenderLivingBase;F)V");
+        if (method == null) return basicClass;
         int patched = insertBeforeReturns(method, list(new VarInsnNode(Opcodes.ALOAD, 1),
                 new VarInsnNode(Opcodes.ALOAD, 1),
                 new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "goblinbob/mobends/core/data/LivingEntityData",
@@ -9419,7 +10563,24 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformMoBendsSwimming(byte[] basicClass) {
+    public static byte[] transformMoBendsEntityRendering(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        for (String name : new String[] {"beforeLivingRender", "afterLivingRender"}) {
+            String event = "beforeLivingRender".equals(name) ? "Pre" : "Post";
+            String eventType = "net/minecraftforge/client/event/RenderLivingEvent$" + event;
+            MethodNode method = findMethod(node, name, name, "(L" + eventType + ";)V");
+            prependConditionBranch(method, list(new VarInsnNode(Opcodes.ALOAD, 1),
+                    new MethodInsnNode(Opcodes.INVOKEVIRTUAL, eventType, "getEntity",
+                            "()Lnet/minecraft/entity/EntityLivingBase;", false),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, MO_BENDS_COMPAT, "isRenderingModern",
+                            "(Lnet/minecraft/entity/EntityLivingBase;)Z", false)),
+                    list(new InsnNode(Opcodes.RETURN)));
+        }
+        LOGGER.info("Patched Mo' Bends modern entity render handoff");
+        return write(node);
+    }
+
+    public static byte[] transformMoBendsSwimming(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "perform", "perform",
                 "(Lgoblinbob/mobends/standard/data/PlayerData;)Ljava/util/Collection;");
@@ -9442,7 +10603,23 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformModelBiped(byte[] basicClass) {
+    public static byte[] transformItemRenderer(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode method = findMethod(node, "updateEquippedItem", "func_78441_a", "()V");
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!"(F)F".equals(call.desc)
+                    || !("getCooledAttackStrength".equals(call.name) || "func_184825_o".equals(call.name))) continue;
+            method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                    "xy177/farmersfuturedelight/client/SpearClientEffects", "equipStrength",
+                    "(Lnet/minecraft/entity/player/EntityPlayer;F)F", false));
+            return write(node);
+        }
+        throw new IllegalStateException("Missing first-person equipped item cooldown");
+    }
+
+    public static byte[] transformModelBiped(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "setRotationAngles", "func_78087_a",
                 "(FFFFFFLnet/minecraft/entity/Entity;)V");
@@ -9471,6 +10648,17 @@ public final class FFDHeightTransformer implements IClassTransformer {
         } else {
             method.instructions.insertBefore(insertionPoint, savedArguments);
         }
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof FieldInsnNode) || instruction.getOpcode() != Opcodes.GETFIELD) continue;
+            FieldInsnNode field = (FieldInsnNode) instruction;
+            if (!"F".equals(field.desc)
+                    || !("swingProgress".equals(field.name) || "field_78095_p".equals(field.name))) continue;
+            method.instructions.insert(field, list(new VarInsnNode(Opcodes.ALOAD, entityLocal),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/client/SpearClientEffects", "legacySwingProgress",
+                            "(FLnet/minecraft/entity/Entity;)F", false)));
+            break;
+        }
         int patched = insertBeforeReturns(method, list(
                  new VarInsnNode(Opcodes.ALOAD, 0),
                  new VarInsnNode(Opcodes.FLOAD, limbSwingLocal),
@@ -9479,14 +10667,39 @@ public final class FFDHeightTransformer implements IClassTransformer {
                  new VarInsnNode(Opcodes.ALOAD, entityLocal),
                  new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_SWIMMING_HOOKS,
                          "applyModelPose",
-                         "(Lnet/minecraft/client/model/ModelBiped;FFFLnet/minecraft/entity/Entity;)V",
-                         false)));
+                         "(Lnet/minecraft/client/model/ModelBiped;FFFLnet/minecraft/entity/Entity;)V", false),
+                 new VarInsnNode(Opcodes.ALOAD, 0),
+                 new VarInsnNode(Opcodes.FLOAD, ageInTicksLocal),
+                 new VarInsnNode(Opcodes.ALOAD, entityLocal),
+                 new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/client/SpearClientEffects",
+                         "poseArms", "(Lnet/minecraft/client/model/ModelBiped;FLnet/minecraft/entity/Entity;)V", false)));
         require(patched > 0, "Missing ModelBiped setRotationAngles return");
         LOGGER.info("Patched player swimming model animation");
         return writeWithFrames(node);
     }
 
-    private static byte[] transformRenderPlayerSwimming(byte[] basicClass) {
+    public static byte[] transformModelZombie(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode method = findMethod(node, "setRotationAngles", "func_78087_a",
+                "(FFFFFFLnet/minecraft/entity/Entity;)V");
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode) || instruction.getOpcode() != Opcodes.INVOKESPECIAL) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!"net/minecraft/client/model/ModelBiped".equals(call.owner) || !method.desc.equals(call.desc)) continue;
+            LabelNode defaultPose = new LabelNode();
+            method.instructions.insert(call, list(
+                    new VarInsnNode(Opcodes.ALOAD, 0),
+                    new VarInsnNode(Opcodes.FLOAD, 3),
+                    new VarInsnNode(Opcodes.ALOAD, 7),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, "xy177/farmersfuturedelight/client/SpearClientEffects",
+                            "poseZombieArms", "(Lnet/minecraft/client/model/ModelBiped;FLnet/minecraft/entity/Entity;)Z", false),
+                    new JumpInsnNode(Opcodes.IFEQ, defaultPose), new InsnNode(Opcodes.RETURN), defaultPose));
+            return writeWithFrames(node);
+        }
+        throw new IllegalStateException("Missing ModelZombie biped pose call");
+    }
+
+    public static byte[] transformRenderPlayerSwimming(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode visibility = findMethod(node, "setModelVisibilities", "func_177137_d",
                 "(Lnet/minecraft/client/entity/AbstractClientPlayer;)V");
@@ -9514,11 +10727,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
             MethodInsnNode call = (MethodInsnNode) instruction;
             if (("isElytraFlying".equals(call.name) || "func_184613_cA".equals(call.name))
                     && "()Z".equals(call.desc)) {
-                call.setOpcode(Opcodes.INVOKESTATIC);
-                call.owner = GAMEPLAY_HOOKS;
-                call.name = "shouldUseElytraPose";
-                call.desc = "(Lnet/minecraft/entity/EntityLivingBase;)Z";
-                call.itf = false;
+                rotations.instructions.insert(call, list(new VarInsnNode(Opcodes.ALOAD, 1),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS, "shouldUseElytraPose",
+                                "(ZLnet/minecraft/entity/EntityLivingBase;)Z", false)));
                 elytraChecksPatched++;
             }
         }
@@ -9552,7 +10763,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformHeldSpyglass(byte[] basicClass) {
+    public static byte[] transformHeldSpyglass(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "renderHeldItem", "func_188358_a",
                 "(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;"
@@ -9581,11 +10792,38 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new JumpInsnNode(Opcodes.IFEQ, vanilla),
                 new InsnNode(Opcodes.RETURN),
                 vanilla));
+
+        String itemRenderDescriptor = "(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;"
+                + "Lnet/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;Z)V";
+        int spearTransforms = 0;
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!itemRenderDescriptor.equals(call.desc)
+                    || !"net/minecraft/client/renderer/ItemRenderer".equals(
+                            FMLDeobfuscatingRemapper.INSTANCE.map(call.owner))) continue;
+            method.instructions.insertBefore(call, list(
+                    new VarInsnNode(Opcodes.ALOAD, 1),
+                    new VarInsnNode(Opcodes.ALOAD, 2),
+                    new VarInsnNode(Opcodes.ALOAD, 3),
+                    new VarInsnNode(Opcodes.ALOAD, 4),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/client/SpearClientEffects", "applyThirdPersonItemPose",
+                            "(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;"
+                                    + "Lnet/minecraft/client/renderer/block/model/ItemCameraTransforms$TransformType;"
+                                    + "Lnet/minecraft/util/EnumHandSide;)V", false)));
+            spearTransforms++;
+        }
+        boolean vanillaLayer = LAYER_HELD_ITEM_CLASS.contains(
+                FMLDeobfuscatingRemapper.INSTANCE.map(node.name).replace('/', '.'));
+        require(spearTransforms == 1 || !vanillaLayer,
+                "Expected one held item render call for third-person spear poses, found " + spearTransforms);
         LOGGER.info("Patched third-person spyglass held-to-eye rendering");
+        if (spearTransforms > 0) LOGGER.info("Patched third-person spear item poses");
         return writeWithFrames(node);
     }
 
-    private static boolean hasExternalBlockOutline(MethodNode method) {
+    public static boolean hasExternalBlockOutline(MethodNode method) {
         boolean fluidloggedRenderer = FFDCoreCompat.isFluidloggedEntityRendererPluginPresent();
         if (!FFDCoreCompat.isFutureMcBlockOutlinePresent() && !fluidloggedRenderer) {
             return false;
@@ -9637,7 +10875,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return false;
     }
 
-    private static byte[] transformEntityBat(byte[] basicClass) {
+    public static byte[] transformEntityBat(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "updateAITasks", "func_70619_bc", "()V");
         int patched = 0;
@@ -9680,7 +10918,33 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchPowderSnowJump(ClassNode node) {
+    public static byte[] transformEntitySlime(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode spawn = findMethod(node, "getCanSpawnHere", "func_70601_bi", "()Z");
+        int patched = 0;
+        for (AbstractInsnNode instruction : spawn.instructions.toArray()) {
+            if (!(instruction instanceof FieldInsnNode) || instruction.getOpcode() != Opcodes.GETSTATIC) {
+                continue;
+            }
+            FieldInsnNode field = (FieldInsnNode) instruction;
+            AbstractInsnNode branch = nextReal(field);
+            if (!"net/minecraft/init/Biomes".equals(field.owner)
+                    || !"Lnet/minecraft/world/biome/Biome;".equals(field.desc)
+                    || !("SWAMPLAND".equals(field.name) || "field_76780_h".equals(field.name))
+                    || !(branch instanceof JumpInsnNode) || branch.getOpcode() != Opcodes.IF_ACMPNE) {
+                continue;
+            }
+            spawn.instructions.set(field, new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
+                    "isSurfaceSlimeBiome", "(Lnet/minecraft/world/biome/Biome;)Z", false));
+            ((JumpInsnNode) branch).setOpcode(Opcodes.IFEQ);
+            patched++;
+        }
+        require(patched == 1, "Expected one surface slime biome check, patched " + patched);
+        LOGGER.info("Patched surface slime biome check");
+        return write(node);
+    }
+
+    public static void patchPowderSnowJump(ClassNode node) {
         MethodNode method = findMethod(node, "onLivingUpdate", "func_70636_d", "()V");
         AbstractInsnNode jumpSection = null;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
@@ -9723,9 +10987,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         "(Lnet/minecraft/entity/EntityLivingBase;)V", false)));
     }
 
-    private static byte[] transformEntityArrow(byte[] basicClass) {
+    public static byte[] transformEntityArrow(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onUpdate", "func_70071_h_", "()V");
+        require(patchProjectileFire(method) == 1, "Expected one arrow fire-path hook");
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
              instruction = instruction.getNext()) {
@@ -9781,6 +11046,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
             if (("getEntitiesInAABBexcluding".equals(call.name) || "func_175674_a".equals(call.name))
                     && call.desc.endsWith("Ljava/util/List;")) {
                 find.instructions.insert(call, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC,
+                                "xy177/farmersfuturedelight/common/entity/EntityParched", "filterMountedArrowTargets",
+                                "(Ljava/util/List;Lnet/minecraft/entity/projectile/EntityArrow;)Ljava/util/List;", false),
+                        new VarInsnNode(Opcodes.ALOAD, 0),
                         new MethodInsnNode(Opcodes.INVOKESTATIC, CROSSBOW_ARROW_HOOKS, "filterTargets",
                                 "(Ljava/util/List;Lnet/minecraft/entity/projectile/EntityArrow;)Ljava/util/List;", false)));
                 targetLists++;
@@ -9796,13 +11065,29 @@ public final class FFDHeightTransformer implements IClassTransformer {
             MethodInsnNode call = (MethodInsnNode) instruction;
             if (("setDead".equals(call.name) || "func_70106_y".equals(call.name))
                     && "()V".equals(call.desc) && discards++ == 0) {
-                hit.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, CROSSBOW_ARROW_HOOKS,
-                        "discardAfterHit", "(Lnet/minecraft/entity/projectile/EntityArrow;)V", false));
+                AbstractInsnNode receiver = previousReal(call);
+                AbstractInsnNode end = nextReal(call);
+                if (receiver instanceof VarInsnNode && receiver.getOpcode() == Opcodes.ALOAD
+                        && ((VarInsnNode) receiver).var == 0 && end instanceof JumpInsnNode
+                        && end.getOpcode() == Opcodes.GOTO) {
+                    hit.instructions.insertBefore(receiver, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                            new MethodInsnNode(Opcodes.INVOKESTATIC, CROSSBOW_ARROW_HOOKS,
+                                    "keepAfterHit", "(Lnet/minecraft/entity/projectile/EntityArrow;)Z", false),
+                            new JumpInsnNode(Opcodes.IFNE, ((JumpInsnNode) end).label)));
+                } else {
+                    hit.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, CROSSBOW_ARROW_HOOKS,
+                            "discardAfterHit", "(Lnet/minecraft/entity/projectile/EntityArrow;)V", false));
+                }
             } else if (("playSound".equals(call.name) || "func_184185_a".equals(call.name))
                     && "(Lnet/minecraft/util/SoundEvent;FF)V".equals(call.desc)) {
-                hit.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, CROSSBOW_ARROW_HOOKS,
-                        "playHitSound", "(Lnet/minecraft/entity/projectile/EntityArrow;"
-                                + "Lnet/minecraft/util/SoundEvent;FF)V", false));
+                int volume = hit.maxLocals++;
+                int pitch = hit.maxLocals++;
+                hit.instructions.insertBefore(call, list(new VarInsnNode(Opcodes.FSTORE, pitch),
+                        new VarInsnNode(Opcodes.FSTORE, volume), new VarInsnNode(Opcodes.ALOAD, 0),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, CROSSBOW_ARROW_HOOKS, "hitSound",
+                                "(Lnet/minecraft/util/SoundEvent;Lnet/minecraft/entity/projectile/EntityArrow;)"
+                                        + "Lnet/minecraft/util/SoundEvent;", false),
+                        new VarInsnNode(Opcodes.FLOAD, volume), new VarInsnNode(Opcodes.FLOAD, pitch)));
                 sounds++;
             }
         }
@@ -9825,7 +11110,39 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformEntitySpectralArrow(byte[] basicClass) {
+    public static int patchProjectileFire(MethodNode update) {
+        int patched = 0;
+        for (AbstractInsnNode instruction : update.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!"net/minecraftforge/event/ForgeEventFactory".equals(call.owner)
+                    || !"onProjectileImpact".equals(call.name)
+                    || !call.desc.endsWith("Lnet/minecraft/util/math/RayTraceResult;)Z")) continue;
+            AbstractInsnNode hit = previousReal(call);
+            if (!(hit instanceof VarInsnNode) || hit.getOpcode() != Opcodes.ALOAD) break;
+            int slot = ((VarInsnNode) hit).var;
+            for (AbstractInsnNode cursor = previousReal(hit); cursor != null; cursor = previousReal(cursor)) {
+                if (!(cursor instanceof JumpInsnNode) || cursor.getOpcode() != Opcodes.IFNULL) continue;
+                JumpInsnNode guard = (JumpInsnNode) cursor;
+                AbstractInsnNode load = previousReal(guard);
+                if (load instanceof VarInsnNode && load.getOpcode() == Opcodes.ALOAD
+                        && ((VarInsnNode) load).var == slot
+                        && update.instructions.indexOf(guard.label) > update.instructions.indexOf(call)) {
+                    update.instructions.insertBefore(load, list(
+                            new VarInsnNode(Opcodes.ALOAD, 0),
+                            new VarInsnNode(Opcodes.ALOAD, slot),
+                            new MethodInsnNode(Opcodes.INVOKESTATIC, Type.getInternalName(FFDProjectileFire.class),
+                                    "checkPath", "(Lnet/minecraft/entity/Entity;"
+                                            + "Lnet/minecraft/util/math/RayTraceResult;)V", false)));
+                    patched++;
+                    break;
+                }
+            }
+        }
+        return patched;
+    }
+
+    public static byte[] transformEntitySpectralArrow(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onUpdate", "func_70071_h_", "()V");
         int patched = 0;
@@ -9847,7 +11164,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformItemArrow(byte[] basicClass) {
+    public static byte[] transformItemArrow(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "createArrow", "func_185052_a",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;"
@@ -9873,7 +11190,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformItemArrowSubtype(byte[] basicClass, String transformedName) {
+    public static byte[] transformItemArrowSubtype(byte[] basicClass, String transformedName) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "createArrow", "func_185052_a",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;"
@@ -9900,7 +11217,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformItemFirework(byte[] basicClass) {
+    public static byte[] transformItemFirework(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onItemUse", "func_180614_a",
                 "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;"
@@ -9931,7 +11248,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformShulker(byte[] basicClass) {
+    public static byte[] transformShulker(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "attackEntityFrom", "func_70097_a",
                 "(Lnet/minecraft/util/DamageSource;F)Z");
@@ -9968,7 +11285,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static int patchEntityLowerBounds(MethodNode method) {
+    public static int patchEntityLowerBounds(MethodNode method) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode next = instruction.getNext();
@@ -9995,7 +11312,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static byte[] transformExperienceOrb(byte[] basicClass) {
+    public static byte[] transformExperienceOrb(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode update = findMethod(node, "onUpdate", "func_70071_h_", "()V");
         int updatePatched = 0;
@@ -10028,9 +11345,24 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 MethodInsnNode call = (MethodInsnNode) instruction;
                 if ("()V".equals(call.desc)
                         && ("setDead".equals(call.name) || "func_70106_y".equals(call.name))) {
-                    pickup.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
-                            GAMEPLAY_HOOKS, "finishExperienceOrbPickup",
-                            "(Lnet/minecraft/entity/item/EntityXPOrb;)V", false));
+                    AbstractInsnNode receiver = previousReal(call);
+                    AbstractInsnNode end = nextReal(call);
+                    LabelNode exit = null;
+                    for (AbstractInsnNode marker = call.getNext(); marker != end; marker = marker.getNext()) {
+                        if (marker instanceof LabelNode) exit = (LabelNode) marker;
+                    }
+                    if (receiver instanceof VarInsnNode && receiver.getOpcode() == Opcodes.ALOAD
+                            && ((VarInsnNode) receiver).var == 0 && end != null
+                            && end.getOpcode() == Opcodes.RETURN && exit != null) {
+                        pickup.instructions.insertBefore(receiver, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                                new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS, "retainExperienceOrb",
+                                        "(Lnet/minecraft/entity/item/EntityXPOrb;)Z", false),
+                                new JumpInsnNode(Opcodes.IFNE, exit)));
+                    } else {
+                        pickup.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                                GAMEPLAY_HOOKS, "finishExperienceOrbPickup",
+                                "(Lnet/minecraft/entity/item/EntityXPOrb;)V", false));
+                    }
                     pickupPatched++;
                 }
             }
@@ -10044,7 +11376,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformHeightBoundedCommand(byte[] basicClass, int expectedBounds) {
+    public static byte[] transformHeightBoundedCommand(byte[] basicClass, int expectedBounds) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "execute", "func_184881_a",
                 "(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/command/ICommandSender;[Ljava/lang/String;)V");
@@ -10087,7 +11419,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static boolean isCommandHeightValue(AbstractInsnNode instruction, boolean minimum) {
+    public static boolean isCommandHeightValue(AbstractInsnNode instruction, boolean minimum) {
         if (instruction instanceof MethodInsnNode) {
             MethodInsnNode method = (MethodInsnNode) instruction;
             return "net/minecraft/util/math/BlockPos".equals(method.owner)
@@ -10106,7 +11438,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return false;
     }
 
-    private static void patchModernRawLightNeighbors(MethodNode method) {
+    public static void patchModernRawLightNeighbors(MethodNode method) {
         MethodInsnNode retain = null;
         int emission = -1;
         int opacity = -1;
@@ -10168,8 +11500,56 @@ public final class FFDHeightTransformer implements IClassTransformer {
         LOGGER.info("Patched scoped World raw-light neighbor access");
     }
 
-    private static byte[] transformWorld(byte[] basicClass) {
+    public static void patchHappyGhastCollision(ClassNode node) {
+        String entity = "Lnet/minecraft/entity/Entity;";
+        String box = "Lnet/minecraft/util/math/AxisAlignedBB;";
+        MethodNode collisions = findMethod(node, "getCollisionBoxes", "func_184144_a",
+                "(" + entity + box + ")Ljava/util/List;");
+        int patched = 0;
+        for (AbstractInsnNode instruction : collisions.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!"net/minecraft/entity/Entity".equals(call.owner)) continue;
+            boolean target = ("getCollisionBoundingBox".equals(call.name) || "func_70046_E".equals(call.name))
+                    && ("()" + box).equals(call.desc);
+            boolean mover = ("getCollisionBox".equals(call.name) || "func_70114_g".equals(call.name))
+                    && ("(" + entity + ")" + box).equals(call.desc);
+            if (!target && !mover) continue;
+            if (target) collisions.instructions.insertBefore(call, new VarInsnNode(Opcodes.ALOAD, 1));
+            call.setOpcode(Opcodes.INVOKESTATIC);
+            call.owner = "xy177/farmersfuturedelight/common/entity/EntityHappyGhast";
+            call.name = target ? "collisionBounds" : "moverCollisionBounds";
+            call.desc = "(" + entity + entity + ")" + box;
+            call.itf = false;
+            patched++;
+        }
+        require(patched == 2, "Expected two world entity collision paths, patched " + patched);
+    }
+
+    public static byte[] transformWorld(byte[] basicClass) {
         ClassNode node = read(basicClass);
+        MethodNode getBiome = findMethod(node, "getBiome", "func_180494_b",
+                "(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/world/biome/Biome;");
+        for (AbstractInsnNode instruction : getBiome.instructions.toArray()) {
+            if (instruction.getOpcode() != Opcodes.ARETURN) continue;
+            getBiome.instructions.insertBefore(instruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new VarInsnNode(Opcodes.ALOAD, 1), new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/common/world/biome/FFDVerticalBiomeManager", "applyBiomeOverride",
+                            "(Lnet/minecraft/world/biome/Biome;Lnet/minecraft/world/World;"
+                                    + "Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/world/biome/Biome;", false)));
+        }
+        patchHappyGhastCollision(node);
+        MethodNode packedLight = findMethodOptional(node, "getCombinedLight", "func_175626_b",
+                "(Lnet/minecraft/util/math/BlockPos;I)I");
+        if (packedLight != null) {
+            for (AbstractInsnNode instruction : packedLight.instructions.toArray()) {
+                if (instruction.getOpcode() != Opcodes.IRETURN) continue;
+                packedLight.instructions.insertBefore(instruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                        new VarInsnNode(Opcodes.ALOAD, 1), new MethodInsnNode(Opcodes.INVOKESTATIC,
+                                HOOKS, "endFlashPackedLight",
+                                "(ILnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)I", false)));
+            }
+        }
         MethodNode mayPlace = findMethod(node, "mayPlace", "func_190527_a",
                 "(Lnet/minecraft/block/Block;Lnet/minecraft/util/math/BlockPos;Z"
                         + "Lnet/minecraft/util/EnumFacing;Lnet/minecraft/entity/Entity;)Z");
@@ -10367,7 +11747,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new InsnNode(Opcodes.IRETURN)));
         replace(findMethod(node, "getActualHeight", "func_72940_L", "()I"), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "maxYExclusive",
+                new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "worldActualHeight",
                         "(Lnet/minecraft/world/World;)I", false),
                 new InsnNode(Opcodes.IRETURN)));
         MethodNode materialAcceleration = findMethod(node, "handleMaterialAcceleration",
@@ -10510,7 +11890,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformDynamicLights(byte[] basicClass) {
+    public static byte[] transformDynamicLights(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethodOptional(node, "getLightValue", "getLightValue",
                 "(Lnet/minecraft/block/Block;"
@@ -10547,7 +11927,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformChunkCache(byte[] basicClass) {
+    public static byte[] transformChunkCache(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode constructor = findMethod(node, "<init>", "<init>",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;I)V");
@@ -10634,7 +12014,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformPlayerChunkMapEntry(byte[] basicClass) {
+    public static byte[] transformPlayerChunkMapEntry(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String changedBlocks = findField(node, "[S");
         String chunkField = findField(node, "Lnet/minecraft/world/chunk/Chunk;");
@@ -10700,7 +12080,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformModernPlayerChunkMap(byte[] basicClass) {
+    public static byte[] transformModernPlayerChunkMap(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String worldField = findField(node, "Lnet/minecraft/world/WorldServer;");
         MethodNode tick = findMethod(node, "tick", "func_72693_b", "()V");
@@ -10728,7 +12108,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformMinecraftServer(byte[] basicClass) {
+    public static byte[] transformMinecraftServer(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode stop = findMethod(node, "stopServer", "func_71260_j", "()V");
         stop.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 0),
@@ -10748,7 +12128,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformModernStrongholdPreparation(byte[] basicClass) {
+    public static byte[] transformModernStrongholdPreparation(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode spawn = findMethod(node, "canSpawnStructureAtCoords", "func_75047_a", "(II)Z");
         MethodNode positions = findMethod(node, "generatePositions", "func_189104_c", "()V");
@@ -10821,7 +12201,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformNetherProvider(byte[] basicClass) {
+    public static byte[] transformNetherProvider(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "createChunkGenerator", "func_186060_c", "()Lnet/minecraft/world/gen/IChunkGenerator;");
         int replaced = 0;
@@ -10846,7 +12226,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformWorldProvider(byte[] basicClass) {
+    public static byte[] transformWorldProvider(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String worldField = findField(node, "Lnet/minecraft/world/World;");
         patchProviderHeightReturn(findMethod(node, "getHeight", "getHeight", "()I"), node.name,
@@ -10861,7 +12241,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformWorldProviderCloudOnly(byte[] basicClass) {
+    public static byte[] transformWorldProviderCloudOnly(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String worldField = findField(node, "Lnet/minecraft/world/World;");
         MethodNode cloudHeight = findMethodOptional(node, "getCloudHeight", "func_76571_f", "()F");
@@ -10872,7 +12252,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchProviderHeightReturn(MethodNode method, String owner, String worldField) {
+    public static void patchProviderHeightReturn(MethodNode method, String owner, String worldField) {
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
             if (instruction.getOpcode() != Opcodes.IRETURN) {
@@ -10887,7 +12267,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static void patchProviderCloudHeightReturn(MethodNode method, String owner,
+    public static void patchProviderCloudHeightReturn(MethodNode method, String owner,
             String worldField) {
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -10903,7 +12283,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static byte[] transformWorldServer(byte[] basicClass) {
+    public static byte[] transformWorldServer(byte[] basicClass) {
         ClassNode node = read(basicClass);
         replace(findMethod(node, "getPendingBlockUpdates", "func_72920_a",
                 "(Lnet/minecraft/world/chunk/Chunk;Z)Ljava/util/List;"), list(
@@ -10918,14 +12298,29 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformWorldServerGameplayOnly(byte[] basicClass) {
+    public static byte[] transformWorldServerGameplayOnly(byte[] basicClass) {
         ClassNode node = read(basicClass);
         patchWorldServerGameplay(node);
         LOGGER.info("Delegated WorldServer height handling to CaveBiomesAPI and retained gameplay rules");
         return write(node);
     }
 
-    private static void patchWorldServerGameplay(ClassNode node) {
+    public static void patchWorldServerGameplay(ClassNode node) {
+        MethodNode constructor = findMethod(node, "<init>", "<init>",
+                "(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/world/storage/ISaveHandler;"
+                        + "Lnet/minecraft/world/storage/WorldInfo;ILnet/minecraft/profiler/Profiler;)V");
+        int pendingTickSets = 0;
+        for (AbstractInsnNode instruction : constructor.instructions.toArray()) {
+            if (instruction.getOpcode() != Opcodes.PUTFIELD) continue;
+            FieldInsnNode field = (FieldInsnNode) instruction;
+            if (!node.name.equals(field.owner) || !"Ljava/util/Set;".equals(field.desc)
+                    || !("pendingTickListEntriesHashSet".equals(field.name) || "field_73064_N".equals(field.name))) continue;
+            constructor.instructions.insertBefore(field, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "selectPendingTickSet",
+                            "(Ljava/util/Set;Lnet/minecraft/world/World;)Ljava/util/Set;", false)));
+            pendingTickSets++;
+        }
+        require(pendingTickSets == 1, "Expected one WorldServer pending tick set, patched " + pendingTickSets);
         replace(findMethod(node, "areAllPlayersAsleep", "func_73056_e", "()Z"), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
@@ -10971,7 +12366,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 "Expected two WorldServer waterlogged tick calls, patched " + waterloggedTicks);
     }
 
-    private static void patchLightningRodSkeletonTrap(MethodNode method) {
+    public static void patchLightningRodSkeletonTrap(MethodNode method) {
         int strikePosLocal = -1;
         AbstractInsnNode skeletonHorseNew = null;
         org.objectweb.asm.tree.LabelNode normalLightningLabel = null;
@@ -11021,7 +12416,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, normalLightningLabel)));
     }
 
-    private static byte[] transformBiomeCreatureTypeSwitch(byte[] basicClass) {
+    public static byte[] transformBiomeCreatureTypeSwitch(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getSpawnableList", "func_76747_a",
                 "(Lnet/minecraft/entity/EnumCreatureType;)Ljava/util/List;");
@@ -11055,15 +12450,139 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformWorldEntitySpawner(byte[] basicClass) {
+    public static byte[] transformWorldEntitySpawner(byte[] basicClass) {
         ClassNode node = read(basicClass);
         int spawnInitializers = 0;
+        int worldgenSelections = 0;
+        int worldgenChances = 0;
+        String springAnimals = "xy177/farmersfuturedelight/common/entity/FFDSpringAnimals";
+        String wolfVariants = "xy177/farmersfuturedelight/common/entity/FFDWolfVariants";
         for (MethodNode method : node.methods) {
+            boolean worldgen = "(Lnet/minecraft/world/World;Lnet/minecraft/world/biome/Biome;IIIILjava/util/Random;)V"
+                    .equals(method.desc) && ("performWorldGenSpawning".equals(method.name) || "func_77191_a".equals(method.name));
+            String limits = "xy177/farmersfuturedelight/common/entity/WaterSpawnLimits";
+            boolean natural = "(Lnet/minecraft/world/WorldServer;ZZZ)I".equals(method.desc);
+            int limitsLocal = -1;
+            if (natural) {
+                limitsLocal = method.maxLocals++;
+                method.instructions.insert(list(
+                        new TypeInsnNode(Opcodes.NEW, limits),
+                        new InsnNode(Opcodes.DUP),
+                        new MethodInsnNode(Opcodes.INVOKESPECIAL, limits, "<init>", "()V", false),
+                        new VarInsnNode(Opcodes.ASTORE, limitsLocal)));
+            }
+            int groupAttempts = -1;
             for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (natural && instruction.getOpcode() == Opcodes.CHECKCAST
+                        && "net/minecraft/util/math/ChunkPos".equals(((TypeInsnNode) instruction).desc)) {
+                    method.instructions.insert(instruction, list(
+                            new InsnNode(Opcodes.DUP),
+                            new VarInsnNode(Opcodes.ALOAD, limitsLocal),
+                            new InsnNode(Opcodes.SWAP),
+                            new MethodInsnNode(Opcodes.INVOKEVIRTUAL, limits, "beginChunk",
+                                    "(Lnet/minecraft/util/math/ChunkPos;)V", false)));
+                }
                 if (!(instruction instanceof MethodInsnNode)) {
                     continue;
                 }
                 MethodInsnNode call = (MethodInsnNode) instruction;
+                if (natural) {
+                    if ("net/minecraft/util/math/MathHelper".equals(call.owner) && "(D)I".equals(call.desc)
+                            && ("ceil".equals(call.name) || "func_76143_f".equals(call.name))
+                            && nextReal(call).getOpcode() == Opcodes.ISTORE) {
+                        groupAttempts = ((VarInsnNode) nextReal(call)).var;
+                    }
+                    if ("net/minecraft/world/WorldServer".equals(call.owner)
+                            && ("spawnEntity".equals(call.name) || "func_72838_d".equals(call.name))
+                            && "(Lnet/minecraft/entity/Entity;)Z".equals(call.desc)) {
+                        method.instructions.insertBefore(call, new VarInsnNode(Opcodes.ALOAD, limitsLocal));
+                        method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, limits, "spawn",
+                                "(Lnet/minecraft/world/WorldServer;Lnet/minecraft/entity/Entity;L" + limits + ";)Z", false));
+                        continue;
+                    }
+                    if ("net/minecraft/world/WorldServer".equals(call.owner)
+                            && ("getSpawnListEntryForTypeAt".equals(call.name) || "func_175734_a".equals(call.name))) {
+                        method.instructions.insertBefore(call, new VarInsnNode(Opcodes.ALOAD, limitsLocal));
+                        MethodInsnNode selection = new MethodInsnNode(Opcodes.INVOKESTATIC, limits, "select",
+                                "(Lnet/minecraft/world/WorldServer;Lnet/minecraft/entity/EnumCreatureType;"
+                                        + "Lnet/minecraft/util/math/BlockPos;L" + limits
+                                        + ";)Lnet/minecraft/world/biome/Biome$SpawnListEntry;", false);
+                        method.instructions.set(call, selection);
+                        if (groupAttempts >= 0) {
+                            method.instructions.insert(selection, list(
+                                    new InsnNode(Opcodes.DUP),
+                                    new VarInsnNode(Opcodes.ILOAD, groupAttempts),
+                                    new VarInsnNode(Opcodes.ALOAD, 1),
+                                    new MethodInsnNode(Opcodes.INVOKESTATIC, limits, "attempts",
+                                            "(Lnet/minecraft/world/biome/Biome$SpawnListEntry;ILnet/minecraft/world/WorldServer;)I", false),
+                                    new VarInsnNode(Opcodes.ISTORE, groupAttempts)));
+                        }
+                        continue;
+                    }
+                }
+                if (worldgen && "net/minecraft/world/biome/Biome".equals(call.owner)
+                        && "(Lnet/minecraft/entity/EnumCreatureType;)Ljava/util/List;".equals(call.desc)
+                        && ("getSpawnableList".equals(call.name) || "func_76747_a".equals(call.name))) {
+                    method.instructions.insertBefore(call, list(
+                            new VarInsnNode(Opcodes.ALOAD, 0),
+                            new VarInsnNode(Opcodes.ILOAD, 2),
+                            new VarInsnNode(Opcodes.ILOAD, 3),
+                            new VarInsnNode(Opcodes.ILOAD, 4),
+                            new VarInsnNode(Opcodes.ILOAD, 5)));
+                    method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            wolfVariants, "worldgenSpawns",
+                            "(Lnet/minecraft/world/biome/Biome;Lnet/minecraft/entity/EnumCreatureType;"
+                                    + "Lnet/minecraft/world/World;IIII)Ljava/util/List;", false));
+                    continue;
+                }
+                if (worldgen && "net/minecraft/world/biome/Biome".equals(call.owner)
+                        && "()F".equals(call.desc)
+                        && ("getSpawningChance".equals(call.name) || "func_76741_f".equals(call.name))) {
+                    method.instructions.insertBefore(call, list(
+                            new VarInsnNode(Opcodes.ALOAD, 0),
+                            new VarInsnNode(Opcodes.ILOAD, 2),
+                            new VarInsnNode(Opcodes.ILOAD, 3),
+                            new VarInsnNode(Opcodes.ILOAD, 4),
+                            new VarInsnNode(Opcodes.ILOAD, 5)));
+                    method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            wolfVariants, "worldgenSpawnChance",
+                            "(Lnet/minecraft/world/biome/Biome;Lnet/minecraft/world/World;IIII)F", false));
+                    worldgenChances++;
+                    continue;
+                }
+                if (worldgen && "net/minecraft/util/WeightedRandom".equals(call.owner)
+                        && "(Ljava/util/Random;Ljava/util/List;)Lnet/minecraft/util/WeightedRandom$Item;".equals(call.desc)) {
+                    method.instructions.insertBefore(call, new VarInsnNode(Opcodes.ALOAD, 6));
+                    method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            wolfVariants, "selectWorldgenSpawn",
+                            "(Ljava/util/Random;Ljava/util/List;Ljava/util/Random;)"
+                                    + "Lnet/minecraft/world/biome/Biome$SpawnListEntry;", false));
+                    worldgenSelections++;
+                    continue;
+                }
+                if (worldgen && "net/minecraft/world/WorldEntitySpawner".equals(call.owner)
+                        && ("canCreatureTypeSpawnAtLocation".equals(call.name) || "func_180267_a".equals(call.name))) {
+                    AbstractInsnNode position = call.getPrevious();
+                    if (position instanceof VarInsnNode && position.getOpcode() == Opcodes.ALOAD) {
+                        method.instructions.insert(call, list(
+                                new VarInsnNode(Opcodes.ALOAD, 8),
+                                new VarInsnNode(Opcodes.ALOAD, 0),
+                                new VarInsnNode(Opcodes.ALOAD, ((VarInsnNode) position).var),
+                                new MethodInsnNode(Opcodes.INVOKESTATIC,
+                                        "xy177/farmersfuturedelight/common/entity/FFDWolfRules", "worldgenPlacement",
+                                        "(ZLnet/minecraft/world/biome/Biome$SpawnListEntry;Lnet/minecraft/world/World;"
+                                                + "Lnet/minecraft/util/math/BlockPos;)Z", false)));
+                    }
+                    continue;
+                }
+                if (worldgen && call.getOpcode() == Opcodes.INVOKEVIRTUAL
+                        && "net/minecraft/world/World".equals(call.owner)
+                        && ("spawnEntity".equals(call.name) || "func_72838_d".equals(call.name))
+                        && "(Lnet/minecraft/entity/Entity;)Z".equals(call.desc)) {
+                    method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, springAnimals,
+                            "spawnBeforeInitialization", "(Lnet/minecraft/world/World;Lnet/minecraft/entity/Entity;)Z", false));
+                    continue;
+                }
                 if (call.getOpcode() != Opcodes.INVOKEVIRTUAL
                         || !"net/minecraft/entity/EntityLiving".equals(call.owner)
                         || !("onInitialSpawn".equals(call.name)
@@ -11090,7 +12609,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         new VarInsnNode(Opcodes.ALOAD, entityLocal),
                         new VarInsnNode(Opcodes.ALOAD, difficultyLocal),
                         new VarInsnNode(Opcodes.ALOAD, dataLocal)));
-                method.instructions.insert(call, list(
+                InsnList finish = list(
                         new VarInsnNode(Opcodes.ALOAD, entityLocal),
                         new InsnNode(Opcodes.SWAP),
                         new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
@@ -11098,12 +12617,23 @@ public final class FFDHeightTransformer implements IClassTransformer {
                                 "(Lnet/minecraft/entity/EntityLiving;"
                                         + "Lnet/minecraft/entity/IEntityLivingData;)"
                                         + "Lnet/minecraft/entity/IEntityLivingData;",
-                                false)));
+                                false));
+                if (worldgen) {
+                    finish.add(new VarInsnNode(Opcodes.ALOAD, entityLocal));
+                    finish.add(new InsnNode(Opcodes.SWAP));
+                    finish.add(new MethodInsnNode(Opcodes.INVOKESTATIC, springAnimals, "spawnAfterInitialization",
+                            "(Lnet/minecraft/entity/EntityLiving;Lnet/minecraft/entity/IEntityLivingData;)"
+                                    + "Lnet/minecraft/entity/IEntityLivingData;", false));
+                }
+                method.instructions.insert(call, finish);
                 spawnInitializers++;
             }
         }
         require(spawnInitializers == 2,
                 "Expected two natural-spawn group initializers, patched " + spawnInitializers);
+        require(worldgenChances == 1 && worldgenSelections == 1,
+                "Expected one worldgen spawn chance and selection hook, patched "
+                        + worldgenChances + " chances and " + worldgenSelections + " selections");
         replace(findMethod(node, "getRandomChunkPosition", "func_180621_a",
                 "(Lnet/minecraft/world/World;II)Lnet/minecraft/util/math/BlockPos;"), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
@@ -11140,10 +12670,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         LOGGER.info("Patched natural-spawn group ages and vertical range{}",
                 optifineRandomPosition == null ? "" : " and OptiFine sampler");
-        return write(node);
+        return writeWithFrames(node);
     }
 
-    private static byte[] transformEmptyChunk(byte[] basicClass) {
+    public static byte[] transformEmptyChunk(byte[] basicClass) {
         ClassNode node = read(basicClass);
         replace(findMethod(node, "getHeightValue", "func_76611_b", "(II)I"), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
@@ -11154,9 +12684,54 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformEntity(byte[] basicClass) {
+    private static final String VANILLA_SPAWN_EGGS =
+            "xy177/farmersfuturedelight/common/registry/FFDVanillaSpawnEggs";
+
+    public static byte[] transformLegacySpawnEggStack(byte[] basicClass) {
         ClassNode node = read(basicClass);
+        MethodNode constructor = findMethod(node, "<init>", "<init>", "(Lnet/minecraft/nbt/NBTTagCompound;)V");
+        constructor.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 1),
+                new MethodInsnNode(Opcodes.INVOKESTATIC, VANILLA_SPAWN_EGGS, "migrateStack",
+                        "(Lnet/minecraft/nbt/NBTTagCompound;)Lnet/minecraft/nbt/NBTTagCompound;", false),
+                new VarInsnNode(Opcodes.ASTORE, 1)));
+        return write(node);
+    }
+
+    public static byte[] transformSpawnEggItem(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode creative = findMethod(node, "getSubItems", "func_150895_a",
+                "(Lnet/minecraft/creativetab/CreativeTabs;Lnet/minecraft/util/NonNullList;)V");
+        int listings = 0;
+        for (AbstractInsnNode instruction : creative.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if ("net/minecraft/util/NonNullList".equals(call.owner) && "add".equals(call.name)
+                    && "(Ljava/lang/Object;)Z".equals(call.desc)) {
+                creative.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        VANILLA_SPAWN_EGGS, "addCreativeEgg",
+                        "(Lnet/minecraft/util/NonNullList;Lnet/minecraft/item/ItemStack;)Z", false));
+                listings++;
+            }
+        }
+        require(listings == 1, "Expected one vanilla spawn egg creative listing");
+        MethodNode name = findMethod(node, "getItemStackDisplayName", "func_77653_i",
+                "(Lnet/minecraft/item/ItemStack;)Ljava/lang/String;");
+        for (AbstractInsnNode instruction : name.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.ARETURN) {
+                name.instructions.insertBefore(instruction, list(new VarInsnNode(Opcodes.ALOAD, 1),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, VANILLA_SPAWN_EGGS, "displayName",
+                                "(Ljava/lang/String;Lnet/minecraft/item/ItemStack;)Ljava/lang/String;", false)));
+            }
+        }
+        return write(node);
+    }
+
+    public static byte[] transformEntity(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        patchTrialEffectRemoval(node);
+        patchEntityPickResult(node);
         patchPowderSnowMovement(node);
+        patchGhastlingCollisionOrder(node);
         patchLavaCurrent(node);
         patchEntityDoubleConstant(findMethod(node, "onEntityUpdate", "func_70030_z", "()V"),
                 -64.0D, "outOfWorldThreshold");
@@ -11172,15 +12747,124 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformEntityGameplayOnly(byte[] basicClass) {
+    public static byte[] transformEntityGameplayOnly(byte[] basicClass) {
         ClassNode node = read(basicClass);
+        patchTrialEffectRemoval(node);
+        patchEntityPickResult(node);
         patchPowderSnowMovement(node);
+        patchGhastlingCollisionOrder(node);
         patchLavaCurrent(node);
         LOGGER.info("Patched Entity powder-snow movement while external height core owns bounds");
         return write(node);
     }
 
-    private static void patchLavaCurrent(ClassNode node) {
+    public static void patchGhastlingCollisionOrder(ClassNode node) {
+        MethodNode move = findMethod(node, "move", "func_70091_d", "(Lnet/minecraft/entity/MoverType;DDD)V");
+        VarInsnNode collisions = null;
+        JumpInsnNode gateX = null;
+        JumpInsnNode gateZ = null;
+        MethodInsnNode clipX = null;
+        MethodInsnNode clipZ = null;
+        boolean clippedY = false;
+        String box = "net/minecraft/util/math/AxisAlignedBB";
+        for (AbstractInsnNode instruction : move.instructions.toArray()) {
+            if (instruction instanceof MethodInsnNode) {
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                if (!clippedY && "net/minecraft/world/World".equals(call.owner)
+                        && ("(Lnet/minecraft/entity/Entity;L" + box + ";)Ljava/util/List;").equals(call.desc)
+                        && ("getCollisionBoxes".equals(call.name) || "func_184144_a".equals(call.name))) {
+                    AbstractInsnNode store = nextReal(call);
+                    if (store instanceof VarInsnNode && store.getOpcode() == Opcodes.ASTORE) {
+                        collisions = (VarInsnNode) store;
+                    }
+                } else if (box.equals(call.owner) && ("(L" + box + ";D)D").equals(call.desc)) {
+                    if ("calculateYOffset".equals(call.name) || "func_72323_b".equals(call.name)) {
+                        clippedY = true;
+                    } else if ("calculateXOffset".equals(call.name) || "func_72316_a".equals(call.name)) {
+                        clipX = call;
+                    } else if ("calculateZOffset".equals(call.name) || "func_72322_c".equals(call.name)) {
+                        clipZ = call;
+                        break;
+                    }
+                }
+            } else if (clippedY && instruction.getOpcode() == Opcodes.IFEQ) {
+                int axis = zeroMotionLocal(instruction);
+                if (axis == 2 && clipX == null) {
+                    gateX = (JumpInsnNode) instruction;
+                } else if (axis == 6 && clipX != null) {
+                    gateZ = (JumpInsnNode) instruction;
+                }
+            }
+        }
+        if (collisions == null || gateX == null || gateZ == null || clipZ == null
+                || move.instructions.indexOf(gateX.label) <= move.instructions.indexOf(clipX)
+                || move.instructions.indexOf(gateX.label) > move.instructions.indexOf(gateZ)
+                || move.instructions.indexOf(gateZ.label) <= move.instructions.indexOf(clipZ)) {
+            LOGGER.warn("Entity.move uses an unsupported collision layout. Ghastlings will use the installed movement logic.");
+            return;
+        }
+        AbstractInsnNode startX = previousReal(previousReal(previousReal(gateX)));
+        int result = move.maxLocals++;
+        LabelNode legacy = new LabelNode();
+        move.instructions.insertBefore(startX, list(
+                new VarInsnNode(Opcodes.ALOAD, 0), new VarInsnNode(Opcodes.ALOAD, collisions.var),
+                new VarInsnNode(Opcodes.DLOAD, 2), new VarInsnNode(Opcodes.DLOAD, 6),
+                new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/common/entity/EntityHappyGhast", "clipGhastlingHorizontalMovement",
+                        "(Lnet/minecraft/entity/Entity;Ljava/util/List;DD)[D", false),
+                new VarInsnNode(Opcodes.ASTORE, result), new VarInsnNode(Opcodes.ALOAD, result),
+                new JumpInsnNode(Opcodes.IFNULL, legacy),
+                new VarInsnNode(Opcodes.ALOAD, result), new InsnNode(Opcodes.ICONST_0),
+                new InsnNode(Opcodes.DALOAD), new VarInsnNode(Opcodes.DSTORE, 2),
+                new VarInsnNode(Opcodes.ALOAD, result), new InsnNode(Opcodes.ICONST_1),
+                new InsnNode(Opcodes.DALOAD), new VarInsnNode(Opcodes.DSTORE, 6),
+                new JumpInsnNode(Opcodes.GOTO, gateZ.label),
+                legacy, new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
+    }
+
+    public static int zeroMotionLocal(AbstractInsnNode jump) {
+        AbstractInsnNode compare = previousReal(jump);
+        AbstractInsnNode zero = previousReal(compare);
+        AbstractInsnNode load = previousReal(zero);
+        if (compare != null && (compare.getOpcode() == Opcodes.DCMPL || compare.getOpcode() == Opcodes.DCMPG)
+                && zero != null && zero.getOpcode() == Opcodes.DCONST_0
+                && load instanceof VarInsnNode && load.getOpcode() == Opcodes.DLOAD) {
+            return ((VarInsnNode) load).var;
+        }
+        return -1;
+    }
+
+    public static void patchTrialEffectRemoval(ClassNode node) {
+        MethodNode dead = findMethod(node, "setDead", "func_70106_y", "()V");
+        dead.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 0),
+                new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/common/potion/FFDTrialEffects", "onRemoval",
+                        "(Lnet/minecraft/entity/Entity;)V", false)));
+    }
+
+    public static void patchEntityPickResult(ClassNode node) {
+        MethodNode method = findMethod(node, "getPickedResult", "getPickedResult",
+                "(Lnet/minecraft/util/math/RayTraceResult;)Lnet/minecraft/item/ItemStack;");
+        AbstractInsnNode result = method.instructions.getLast();
+        while (result.getOpcode() < 0) {
+            result = result.getPrevious();
+        }
+        AbstractInsnNode empty = previousReal(result);
+        require(result.getOpcode() == Opcodes.ARETURN && empty instanceof FieldInsnNode
+                && empty.getOpcode() == Opcodes.GETSTATIC, "Missing entity pick result fallback");
+        FieldInsnNode field = (FieldInsnNode) empty;
+        require("net/minecraft/item/ItemStack".equals(field.owner)
+                && ("EMPTY".equals(field.name) || "field_190927_a".equals(field.name)),
+                "Expected an empty entity pick result");
+        method.instructions.insertBefore(empty, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                new VarInsnNode(Opcodes.ALOAD, 1), new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        VANILLA_SPAWN_EGGS, "pickDragonPart",
+                        "(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/RayTraceResult;)"
+                                + "Lnet/minecraft/item/ItemStack;", false)));
+        method.instructions.remove(empty);
+    }
+
+    public static void patchLavaCurrent(ClassNode node) {
         MethodNode method = findMethod(node, "onEntityUpdate", "func_70030_z", "()V");
         int patched = 0;
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
@@ -11197,7 +12881,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 1, "Expected one entity lava-current hook, patched " + patched);
     }
 
-    private static void patchPowderSnowMovement(ClassNode node) {
+    public static void patchPowderSnowMovement(ClassNode node) {
         MethodNode move = findMethod(node, "move", "func_70091_d",
                 "(Lnet/minecraft/entity/MoverType;DDD)V");
         int climbingSteps = 0;
@@ -11315,6 +12999,20 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     || !("isInWeb".equals(field.name) || "field_70134_J".equals(field.name))) {
                 continue;
             }
+            AbstractInsnNode webBranch = nextReal(field);
+            if (webBranch instanceof JumpInsnNode) {
+                LabelNode webEnd = ((JumpInsnNode) webBranch).label;
+                for (AbstractInsnNode webInstruction = webBranch.getNext(); webInstruction != webEnd; webInstruction = webInstruction.getNext()) {
+                    if (!(webInstruction instanceof LdcInsnNode)) continue;
+                    Object value = ((LdcInsnNode) webInstruction).cst;
+                    if (Double.valueOf(0.25D).equals(value) || Double.valueOf(0.05000000074505806D).equals(value)) {
+                        move.instructions.insert(webInstruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                                new MethodInsnNode(Opcodes.INVOKESTATIC,
+                                        "xy177/farmersfuturedelight/common/potion/FFDTrialEffects", "webMultiplier",
+                                        "(DLnet/minecraft/entity/Entity;)D", false)));
+                    }
+                }
+            }
             move.instructions.insertBefore(previousReal(field), list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
                     new VarInsnNode(Opcodes.ALOAD, 1),
@@ -11371,7 +13069,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         "(Lnet/minecraft/entity/Entity;D)V", false)));
     }
 
-    private static byte[] transformMinecart(byte[] basicClass) {
+    public static byte[] transformMinecart(byte[] basicClass) {
         ClassNode node = read(basicClass);
         patchEntityDoubleConstant(findMethod(node, "onUpdate", "func_70071_h_", "()V"),
                 -64.0D, "outOfWorldThreshold");
@@ -11379,7 +13077,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformRealisticPhysicsChunk(byte[] basicClass) {
+    public static byte[] transformRealisticPhysicsChunk(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String chunkField = findField(node, "Lnet/minecraft/world/chunk/Chunk;");
         MethodNode getSection = findMethod(node, "getSection", "getSection",
@@ -11433,7 +13131,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformRealisticPhysicsLevel(byte[] basicClass) {
+    public static byte[] transformRealisticPhysicsLevel(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String worldField = findField(node, "Lnet/minecraft/world/World;");
         replace(findMethod(node, "getMinSection", "getMinSection", "()I"), list(
@@ -11510,7 +13208,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformRealisticPhysicsQueue(byte[] basicClass) {
+    public static byte[] transformRealisticPhysicsQueue(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "poll", "poll",
                 "(Lnet/minecraft/entity/player/EntityPlayer;Z)Ljava/lang/Object;");
@@ -11542,7 +13240,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformRealisticPhysicsTask(byte[] basicClass) {
+    public static byte[] transformRealisticPhysicsTask(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "chunkSection", "chunkSection", "()I");
         String levelOwner = "xbigellx/rbp/internal/physics/task/PhysicsTaskBase";
@@ -11568,7 +13266,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformRealisticPhysicsScheduler(byte[] basicClass) {
+    public static byte[] transformRealisticPhysicsScheduler(byte[] basicClass) {
         ClassNode node = read(basicClass);
         int patched = 0;
         for (MethodNode method : node.methods) {
@@ -11683,7 +13381,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformFallingBlock(byte[] basicClass) {
+    public static byte[] transformFallingBlock(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "onUpdate", "func_70071_h_", "()V");
         int patchedMin = 0;
@@ -11722,7 +13420,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformPlayerMP(byte[] basicClass) {
+    public static byte[] transformPlayerMP(byte[] basicClass) {
         ClassNode node = read(basicClass);
         int patched = 0;
         for (MethodNode method : node.methods) {
@@ -11735,7 +13433,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformPlayerList(byte[] basicClass) {
+    public static byte[] transformPlayerList(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode recreate = findMethod(node, "recreatePlayerEntity", "func_72368_a",
                 "(Lnet/minecraft/entity/player/EntityPlayerMP;IZ)Lnet/minecraft/entity/player/EntityPlayerMP;");
@@ -11754,7 +13452,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchAnchorRespawn(MethodNode method) {
+    public static void patchAnchorRespawn(MethodNode method) {
         String bedHooks = Type.getInternalName(FFDBedHooks.class);
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (!(instruction instanceof MethodInsnNode)) continue;
@@ -11789,7 +13487,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static byte[] transformCompassBaseItem(byte[] basicClass) {
+    public static byte[] transformCompassBaseItem(byte[] basicClass) {
         ClassNode node = read(basicClass);
         FFDNetherUpdateTransformer.item(node);
         MethodNode lookup = findMethod(node, "getByNameOrId", "func_111206_d",
@@ -11798,6 +13496,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
         normalizeId.add(new VarInsnNode(Opcodes.ALOAD, 0));
         normalizeId.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
                 "xy177/farmersfuturedelight/common/registry/FFDLegacySmoothStoneSlabMigration",
+                "normalizeItemId", "(Ljava/lang/String;)Ljava/lang/String;", false));
+        normalizeId.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                "xy177/farmersfuturedelight/common/registry/FFDLegacyRoseGoldMigration",
                 "normalizeItemId", "(Ljava/lang/String;)Ljava/lang/String;", false));
         normalizeId.add(new VarInsnNode(Opcodes.ASTORE, 0));
         lookup.instructions.insert(normalizeId);
@@ -11832,7 +13533,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformTeleporter(byte[] basicClass) {
+    public static byte[] transformTeleporter(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String worldField = findField(node, "Lnet/minecraft/world/WorldServer;");
         MethodNode placeExisting = findMethodOptional(node, "findPortal", "findPortal",
@@ -11858,7 +13559,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static int patchPortalSearchHeight(MethodNode method) {
+    public static int patchPortalSearchHeight(MethodNode method) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode next = instruction.getNext();
@@ -11876,7 +13577,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static void patchEntityDoubleConstant(MethodNode method, double value, String hookName) {
+    public static void patchEntityDoubleConstant(MethodNode method, double value, String hookName) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode next = instruction.getNext();
@@ -11893,7 +13594,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 1, "Expected one " + hookName + " constant, patched " + patched);
     }
 
-    private static int patchLoadedEntityDoubleConstant(MethodNode method, double value, String hookName) {
+    public static int patchLoadedEntityDoubleConstant(MethodNode method, double value, String hookName) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode next = instruction.getNext();
@@ -11917,7 +13618,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static byte[] transformMultiBlockPacket(byte[] basicClass) {
+    public static byte[] transformMultiBlockPacket(byte[] basicClass) {
         ClassNode node = read(basicClass);
         replaceFrameType(node, "[S", "[I");
         MethodNode constructor = findMethod(node, "<init>", "<init>",
@@ -12001,7 +13702,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformMultiBlockData(byte[] basicClass) {
+    public static byte[] transformMultiBlockData(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String offsetField = findField(node, "S");
         for (FieldNode field : node.fields) {
@@ -12063,33 +13764,34 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchChangedSectionFilter(MethodNode method, String owner, String chunkField) {
+    public static void patchChangedSectionFilter(MethodNode method, String owner, String chunkField) {
         int patched = 0;
-        for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
-            AbstractInsnNode shift = instruction.getNext();
-            AbstractInsnNode after = shift == null ? null : shift.getNext();
-            if (instruction.getOpcode() == Opcodes.ICONST_4 && shift != null
-                    && shift.getOpcode() == Opcodes.ISHR && after != null
-                    && after.getOpcode() == Opcodes.ISHL) {
-                InsnList replacement = list(
-                        new VarInsnNode(Opcodes.ALOAD, 0),
-                        new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, chunkField,
-                                "Lnet/minecraft/world/chunk/Chunk;"),
-                        new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "storageIndexForChunk",
-                                "(ILnet/minecraft/world/chunk/Chunk;)I", false));
-                method.instructions.insertBefore(instruction, replacement);
-                method.instructions.remove(shift);
-                method.instructions.remove(instruction);
-                patched++;
-                instruction = after;
-                continue;
-            }
-            instruction = instruction.getNext();
+        for (AbstractInsnNode shift : method.instructions.toArray()) {
+            if (shift.getOpcode() != Opcodes.ISHR) continue;
+            AbstractInsnNode amount = previousReal(shift);
+            AbstractInsnNode y = amount == null ? null : previousReal(amount);
+            AbstractInsnNode bit = y == null ? null : previousReal(y);
+            AbstractInsnNode mask = nextReal(shift);
+            AbstractInsnNode union = mask == null ? null : nextReal(mask);
+            AbstractInsnNode write = union == null ? null : nextReal(union);
+            if (!isIntConstant(amount, 4) || !(y instanceof VarInsnNode)
+                    || y.getOpcode() != Opcodes.ILOAD || ((VarInsnNode) y).var != 2
+                    || !isIntConstant(bit, 1) || mask == null || mask.getOpcode() != Opcodes.ISHL
+                    || union == null || union.getOpcode() != Opcodes.IOR
+                    || !(write instanceof FieldInsnNode) || write.getOpcode() != Opcodes.PUTFIELD) continue;
+            FieldInsnNode filter = (FieldInsnNode) write;
+            if (!owner.equals(filter.owner) || !"I".equals(filter.desc)) continue;
+            method.instructions.insert(shift, list(
+                    new VarInsnNode(Opcodes.ALOAD, 0),
+                    new FieldInsnNode(Opcodes.GETFIELD, owner, chunkField, "Lnet/minecraft/world/chunk/Chunk;"),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "storageIndexForChunkSection",
+                            "(ILnet/minecraft/world/chunk/Chunk;)I", false)));
+            patched++;
         }
-        require(patched == 1, "Expected one changed-section mapping, patched " + patched);
+        require(patched > 0, "Missing changed-section mapping");
     }
 
-    private static void patchPackedBlockChange(MethodNode method) {
+    public static void patchPackedBlockChange(MethodNode method) {
         AbstractInsnNode end = null;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -12125,7 +13827,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static void patchPackedYReads(MethodNode method) {
+    public static void patchPackedYReads(MethodNode method) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode mask = nextReal(instruction);
@@ -12148,7 +13850,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 "Expected two or three PlayerChunkMapEntry Y decodes, patched " + patched);
     }
 
-    private static byte[] transformChunk(byte[] basicClass) {
+    public static byte[] transformChunk(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode setState = findMethod(node, "setBlockState", "func_177436_a",
                 "(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;)"
@@ -12157,6 +13859,13 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 instruction = instruction.getNext()) {
             if (instruction.getOpcode() == Opcodes.ARETURN) {
                 setState.instructions.insertBefore(instruction, list(
+                        new InsnNode(Opcodes.DUP),
+                        new VarInsnNode(Opcodes.ALOAD, 0),
+                        new VarInsnNode(Opcodes.ALOAD, 1),
+                        new VarInsnNode(Opcodes.ALOAD, 2),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, TRAPDOOR_POWER, "onBlockChanged",
+                                "(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/chunk/Chunk;"
+                                        + "Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;)V", false),
                         new VarInsnNode(Opcodes.ALOAD, 0),
                         new VarInsnNode(Opcodes.ALOAD, 1),
                         new VarInsnNode(Opcodes.ALOAD, 2),
@@ -12165,7 +13874,13 @@ public final class FFDHeightTransformer implements IClassTransformer {
                                 "changed", "(Lnet/minecraft/block/state/IBlockState;"
                                         + "Lnet/minecraft/world/chunk/Chunk;Lnet/minecraft/util/math/BlockPos;"
                                         + "Lnet/minecraft/block/state/IBlockState;)"
-                                        + "Lnet/minecraft/block/state/IBlockState;", false)));
+                                        + "Lnet/minecraft/block/state/IBlockState;", false),
+                        new InsnNode(Opcodes.DUP),
+                        new VarInsnNode(Opcodes.ALOAD, 0),
+                        new VarInsnNode(Opcodes.ALOAD, 1),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
+                                "onLightningRodColumnChanged", "(Lnet/minecraft/block/state/IBlockState;"
+                                        + "Lnet/minecraft/world/chunk/Chunk;Lnet/minecraft/util/math/BlockPos;)V", false)));
             }
         }
         patchChunkConstructor(node);
@@ -12295,14 +14010,14 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformChunkLegacyWorldgenOnly(byte[] basicClass) {
+    public static byte[] transformChunkLegacyWorldgenOnly(byte[] basicClass) {
         ClassNode node = read(basicClass);
         patchLegacyWorldGeneratorHeight(node);
         LOGGER.info("Delegating chunk height storage to Depths Update while retaining the 0..255 Forge worldgen bridge");
         return write(node);
     }
 
-    private static void patchLegacyWorldGeneratorHeight(ClassNode node) {
+    public static void patchLegacyWorldGeneratorHeight(ClassNode node) {
         String descriptor = "(IILnet/minecraft/world/World;Lnet/minecraft/world/gen/IChunkGenerator;"
                 + "Lnet/minecraft/world/chunk/IChunkProvider;)V";
         boolean preserveForgeCall = FFDCoreCompat.hasBetterEndLakePopulationMixin();
@@ -12359,7 +14074,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static void scopeLegacyWorldGeneratorCall(MethodNode method, MethodInsnNode call) {
+    public static void scopeLegacyWorldGeneratorCall(MethodNode method, MethodInsnNode call) {
         String scopeType = Type.getInternalName(FFDHeightHooks.WorldgenHeightScope.class);
         int scopeLocal = method.maxLocals++;
         LabelNode start = new LabelNode();
@@ -12388,7 +14103,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         method.tryCatchBlocks.add(new TryCatchBlockNode(start, end, handler, null));
     }
 
-    private static byte[] transformViewFrustum(byte[] basicClass) {
+    public static byte[] transformViewFrustum(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String worldField = findField(node, "Lnet/minecraft/world/World;");
         patchViewFrustumCount(node, worldField);
@@ -12399,7 +14114,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void addViewFrustumAccessBridge(ClassNode node) {
+    public static void addViewFrustumAccessBridge(ClassNode node) {
         if (!node.interfaces.contains(VIEW_FRUSTUM_ACCESS)) {
             node.interfaces.add(VIEW_FRUSTUM_ACCESS);
         }
@@ -12417,12 +14132,25 @@ public final class FFDHeightTransformer implements IClassTransformer {
         node.methods.add(bridge);
     }
 
-    private static byte[] transformRenderGlobal(byte[] basicClass) {
+    public static byte[] transformRenderGlobal(byte[] basicClass) {
         ClassNode node = read(basicClass);
         addRenderGlobalAccessBridge(node);
         MethodNode renderEntities = findMethod(node, "renderEntities", "func_180446_a",
                 "(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/renderer/culling/ICamera;F)V");
         patchRenderGlobalEntitySection(renderEntities);
+
+        MethodNode notifyBlock = findMethod(node, "notifyBlockUpdate", "func_184376_a",
+                "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
+                        + "Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/block/state/IBlockState;I)V");
+        notifyBlock.instructions.insert(list(
+                new VarInsnNode(Opcodes.ALOAD, 1),
+                new VarInsnNode(Opcodes.ALOAD, 2),
+                new VarInsnNode(Opcodes.ALOAD, 3),
+                new VarInsnNode(Opcodes.ALOAD, 4),
+                new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/core/EndFlashLighting", "blockChanged",
+                        "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
+                                + "Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/block/state/IBlockState;)V", false)));
 
         MethodNode getOffset = findMethodOptional(node, "getRenderChunkOffset", "func_181562_a",
                 "(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/client/renderer/chunk/RenderChunk;Lnet/minecraft/util/EnumFacing;)Lnet/minecraft/client/renderer/chunk/RenderChunk;");
@@ -12480,6 +14208,22 @@ public final class FFDHeightTransformer implements IClassTransformer {
         MethodNode playEvent = findMethod(node, "playEvent", "func_180439_a",
                 "(Lnet/minecraft/entity/player/EntityPlayer;I"
                         + "Lnet/minecraft/util/math/BlockPos;I)V");
+        FFDMaceTransformer.patchClientEvent(playEvent);
+        LabelNode ordinaryCopperEvent = new LabelNode();
+        playEvent.instructions.insert(list(new VarInsnNode(Opcodes.ILOAD, 2), new VarInsnNode(Opcodes.ALOAD, 3),
+                new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/client/particle/ParticleCopperInteraction", "handleWorldEvent",
+                        "(ILnet/minecraft/util/math/BlockPos;)Z", false),
+                new JumpInsnNode(Opcodes.IFEQ, ordinaryCopperEvent), new InsnNode(Opcodes.RETURN),
+                ordinaryCopperEvent, new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
+        LabelNode ordinaryTrialEvent = new LabelNode();
+        playEvent.instructions.insert(list(new VarInsnNode(Opcodes.ILOAD, 2), new VarInsnNode(Opcodes.ALOAD, 3),
+                new VarInsnNode(Opcodes.ILOAD, 4),
+                new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/client/particle/ParticleTrialEffect", "handleWorldEvent",
+                        "(ILnet/minecraft/util/math/BlockPos;I)Z", false),
+                new JumpInsnNode(Opcodes.IFEQ, ordinaryTrialEvent), new InsnNode(Opcodes.RETURN),
+                ordinaryTrialEvent, new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
         LabelNode vanillaPlayEvent = new LabelNode();
         playEvent.instructions.insert(list(
                 new VarInsnNode(Opcodes.ALOAD, 1),
@@ -12541,7 +14285,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchSkyOcclusion(ClassNode node) {
+    public static void patchSkyOcclusion(ClassNode node) {
         MethodNode renderSky = findMethodOptional(node, "renderSky", "func_174976_a", "(FI)V");
         if (renderSky == null) {
             return;
@@ -12605,7 +14349,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         LOGGER.warn("Skipped underwater sky patch: no compatible RenderGlobal horizon branch");
     }
 
-    private static void patchOptiFineRenderGlobalMaxChunkY(ClassNode node, String worldField) {
+    public static void patchOptiFineRenderGlobalMaxChunkY(ClassNode node, String worldField) {
         MethodNode setupTerrain = findMethod(node, "setupTerrain", "func_174970_a",
                 "(Lnet/minecraft/entity/Entity;DLnet/minecraft/client/renderer/culling/ICamera;IZ)V");
         MethodInsnNode dynamic = null;
@@ -12659,7 +14403,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         "(ILnet/minecraft/world/World;)I", false)));
     }
 
-    private static void addRenderGlobalAccessBridge(ClassNode node) {
+    public static void addRenderGlobalAccessBridge(ClassNode node) {
         if (!node.interfaces.contains(RENDER_GLOBAL_ACCESS)) {
             node.interfaces.add(RENDER_GLOBAL_ACCESS);
         }
@@ -12681,10 +14425,45 @@ public final class FFDHeightTransformer implements IClassTransformer {
         node.methods.add(bridge);
     }
 
-    private static byte[] transformMinecraftClient(byte[] basicClass) {
+    public static byte[] transformMusicTicker(byte[] basicClass) {
         ClassNode node = read(basicClass);
-        MethodNode use = findMethod(node, "rightClickMouse", "func_147121_ag", "()V");
+        MethodNode update = findMethod(node, "update", "func_73660_a", "()V");
+        for (AbstractInsnNode instruction : update.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!"equals".equals(call.name) || !"(Ljava/lang/Object;)Z".equals(call.desc)
+                    || !"net/minecraft/util/ResourceLocation".equals(
+                            FMLDeobfuscatingRemapper.INSTANCE.map(call.owner))) continue;
+            int next = update.maxLocals++;
+            int current = update.maxLocals++;
+            update.instructions.insertBefore(call, list(new InsnNode(Opcodes.DUP2),
+                    new VarInsnNode(Opcodes.ASTORE, current), new VarInsnNode(Opcodes.ASTORE, next)));
+            update.instructions.insert(call, list(new VarInsnNode(Opcodes.ALOAD, next),
+                    new VarInsnNode(Opcodes.ALOAD, current), new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/client/OverworldBiomeMusic", "keepPlaying",
+                            "(ZLnet/minecraft/util/ResourceLocation;Ljava/lang/Object;)Z", false)));
+            break;
+        }
+        return writeWithFrames(node);
+    }
+
+    public static byte[] transformMinecraftClient(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        String musicType = "Lnet/minecraft/client/audio/MusicTicker$MusicType;";
+        MethodNode ambientMusic = findMethod(node, "getAmbientMusicType", "func_147109_W", "()" + musicType);
+        for (AbstractInsnNode instruction : ambientMusic.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.ARETURN) {
+                ambientMusic.instructions.insertBefore(instruction, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "xy177/farmersfuturedelight/client/OverworldBiomeMusic", "select", "(" + musicType + ")" + musicType, false));
+            }
+        }
         String itemUse = "xy177/farmersfuturedelight/client/ClientEventHandler";
+        MethodNode attack = findMethod(node, "clickMouse", "func_147116_af", "()V");
+        LabelNode ordinaryAttack = new LabelNode();
+        attack.instructions.insert(list(new MethodInsnNode(Opcodes.INVOKESTATIC, itemUse,
+                        "spearJab", "()Z", false), new JumpInsnNode(Opcodes.IFEQ, ordinaryAttack),
+                new InsnNode(Opcodes.RETURN), ordinaryAttack, new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
+        MethodNode use = findMethod(node, "rightClickMouse", "func_147121_ag", "()V");
         for (AbstractInsnNode instruction : use.instructions.toArray()) {
             if (!(instruction instanceof MethodInsnNode)) continue;
             MethodInsnNode call = (MethodInsnNode) instruction;
@@ -12805,7 +14584,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformBlockRendererDispatcher(byte[] basicClass) {
+    public static byte[] transformBlockRendererDispatcher(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode render = findMethod(node, "renderBlock", "func_175018_a",
                 "(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/math/BlockPos;"
@@ -12851,9 +14630,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 render.instructions.insertBefore(call, list(
                         new InsnNode(Opcodes.SWAP),
                         new VarInsnNode(Opcodes.ALOAD, 1),
+                        new VarInsnNode(Opcodes.ALOAD, 2),
                         new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS,
                                 "modeledLiquidRenderAccess", "(Lnet/minecraft/world/IBlockAccess;"
-                                        + "Lnet/minecraft/block/state/IBlockState;)"
+                                        + "Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/math/BlockPos;)"
                                         + "Lnet/minecraft/world/IBlockAccess;", false),
                         new InsnNode(Opcodes.SWAP)));
                 render.instructions.insert(call, list(
@@ -12872,7 +14652,26 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformBlockFluidRenderer(byte[] basicClass) {
+    public static byte[] transformSavedFluidStack(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode load = findMethod(node, "loadFluidStackFromNBT", "loadFluidStackFromNBT",
+                "(Lnet/minecraft/nbt/NBTTagCompound;)Lnet/minecraftforge/fluids/FluidStack;");
+        for (AbstractInsnNode instruction : load.instructions.toArray()) {
+            if (instruction instanceof MethodInsnNode) {
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                if ("net/minecraft/nbt/NBTTagCompound".equals(call.owner)
+                        && "(Ljava/lang/String;)Ljava/lang/String;".equals(call.desc)) {
+                    load.instructions.insert(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/common/registry/FFDLegacyRoseGoldMigration", "normalizeFluidName",
+                            "(Ljava/lang/String;)Ljava/lang/String;", false));
+                    return write(node);
+                }
+            }
+        }
+        return basicClass;
+    }
+
+    public static byte[] transformBlockFluidRenderer(byte[] basicClass) {
         ClassNode node = read(basicClass);
         String waterRenderer = "xy177/farmersfuturedelight/client/ModernWaterRendering";
         MethodNode sprites = findMethod(node, "initAtlasSprites", "func_178268_a", "()V");
@@ -13028,7 +14827,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchWaterTopFaceOcclusion(ClassNode node, MethodNode renderFluid) {
+    public static void patchWaterTopFaceOcclusion(ClassNode node, MethodNode renderFluid) {
         int topFaceLocal = -1;
         int[] cornerHeights = new int[4];
         int cornerCount = 0;
@@ -13073,7 +14872,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         LOGGER.warn("Could not locate the water top-face branch in the active fluid renderer");
     }
 
-    private static InsnList fluidBottomColorHook(int colorLocal, int shift) {
+    public static InsnList fluidBottomColorHook(int colorLocal, int shift) {
         return list(
                 new VarInsnNode(Opcodes.ILOAD, colorLocal),
                 new IntInsnNode(Opcodes.BIPUSH, shift),
@@ -13083,7 +14882,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         "(FIILnet/minecraft/block/state/IBlockState;)F", false));
     }
 
-    private static byte[] transformOptiFineClearWater(byte[] basicClass) {
+    public static byte[] transformOptiFineClearWater(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode update = findMethod(node, "updateWaterOpacity", "updateWaterOpacity",
                 "(Lnet/minecraft/client/settings/GameSettings;Lnet/minecraft/world/World;)V");
@@ -13103,7 +14902,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformOptiFineRenderChunkUtils(byte[] basicClass) {
+    public static byte[] transformOptiFineRenderChunkUtils(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode countBlocks = null;
         for (MethodNode method : node.methods) {
@@ -13140,7 +14939,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformOptiFineShaderVertexBuilder(byte[] basicClass) {
+    public static byte[] transformOptiFineShaderVertexBuilder(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode pushEntity = null;
         for (MethodNode method : node.methods) {
@@ -13186,7 +14985,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static boolean isOptiFineShaderEntityPushDescriptor(String desc) {
+    public static boolean isOptiFineShaderEntityPushDescriptor(String desc) {
         return "(Lawt;Let;Lamy;Lbuk;)V".equals(desc)
                 || ("(Lnet/minecraft/block/state/IBlockState;"
                         + "Lnet/minecraft/util/math/BlockPos;"
@@ -13194,7 +14993,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         + "Lnet/minecraft/client/renderer/BufferBuilder;)V").equals(desc);
     }
 
-    private static byte[] transformHwylaBlockHud(byte[] basicClass) {
+    public static byte[] transformHwylaBlockHud(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("mcp/mobius/waila/addons/core/HUDHandlerBlocks".equals(node.name),
                 "Unexpected HWYLA block HUD class");
@@ -13232,7 +15031,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchHwylaLiquidCheck(MethodNode method) {
+    public static void patchHwylaLiquidCheck(MethodNode method) {
         MethodInsnNode isLiquid = null;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -13259,8 +15058,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         "(ZLnet/minecraft/block/state/IBlockState;)Z", false)));
     }
 
-    private static byte[] transformRenderChunk(byte[] basicClass) {
+    public static byte[] transformRenderChunk(byte[] basicClass) {
         ClassNode node = read(basicClass);
+        patchChunkFade(node);
         for (MethodNode method : node.methods) {
             for (AbstractInsnNode instruction = method.instructions.getFirst();
                     instruction != null; instruction = instruction.getNext()) {
@@ -13320,7 +15120,42 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static boolean callsOptiFineRenderRegions(MethodNode method) {
+    public static void patchChunkFade(ClassNode node) {
+        String fade = "xy177/farmersfuturedelight/client/ModernChunkFade";
+        String field = "ffd$uploadTime";
+        node.interfaces.add(fade + "$UploadTime");
+        node.fields.add(new FieldNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_VOLATILE, field, "J", null, null));
+
+        MethodNode getter = new MethodNode(Opcodes.ACC_PUBLIC, "ffd$getUploadTime", "()J", null, null);
+        getter.instructions.add(list(new VarInsnNode(Opcodes.ALOAD, 0),
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, field, "J"), new InsnNode(Opcodes.LRETURN)));
+        node.methods.add(getter);
+
+        MethodNode upload = findMethod(node, "setCompiledChunk", "func_178580_a",
+                "(Lnet/minecraft/client/renderer/chunk/CompiledChunk;)V");
+        for (AbstractInsnNode instruction : upload.instructions.toArray()) {
+            if (instruction.getOpcode() == Opcodes.RETURN) {
+                upload.instructions.insertBefore(instruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                        new InsnNode(Opcodes.DUP),
+                        new FieldInsnNode(Opcodes.GETFIELD, node.name, field, "J"),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, fade, "firstUpload", "(J)J", false),
+                        new FieldInsnNode(Opcodes.PUTFIELD, node.name, field, "J")));
+            }
+        }
+        MethodNode move = findMethod(node, "setPosition", "func_189562_a", "(III)V");
+        MethodNode stop = findMethod(node, "stopCompileTask", "func_178585_h", "()V");
+        for (AbstractInsnNode instruction : move.instructions.toArray()) {
+            if (instruction instanceof MethodInsnNode && stop.name.equals(((MethodInsnNode) instruction).name)
+                    && stop.desc.equals(((MethodInsnNode) instruction).desc)) {
+                move.instructions.insert(instruction, list(new VarInsnNode(Opcodes.ALOAD, 0),
+                        new InsnNode(Opcodes.LCONST_0), new FieldInsnNode(Opcodes.PUTFIELD, node.name, field, "J")));
+                return;
+            }
+        }
+        require(false, "Missing RenderChunk compile reset on position change");
+    }
+
+    public static boolean callsOptiFineRenderRegions(MethodNode method) {
         int calls = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -13337,7 +15172,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return calls == 1;
     }
 
-    private static void patchRenderGlobalEntityHeightBounds(MethodNode method, String owner,
+    public static void patchRenderGlobalEntityHeightBounds(MethodNode method, String owner,
             String worldField) {
         int minPatched = 0;
         int maxPatched = 0;
@@ -13364,7 +15199,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         + minPatched + "/" + maxPatched);
     }
 
-    private static boolean isEntityPosYField(AbstractInsnNode instruction) {
+    public static boolean isEntityPosYField(AbstractInsnNode instruction) {
         if (!(instruction instanceof org.objectweb.asm.tree.FieldInsnNode)) {
             return false;
         }
@@ -13374,7 +15209,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 && ("posY".equals(field.name) || "field_70163_u".equals(field.name));
     }
 
-    private static InsnList loadClientWorldAndCall(String owner, String worldField, String hookOwner,
+    public static InsnList loadClientWorldAndCall(String owner, String worldField, String hookOwner,
             String hookName, String hookDesc, int conversionOpcode) {
         return list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
@@ -13384,7 +15219,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new InsnNode(conversionOpcode));
     }
 
-    private static void patchRenderGlobalFallbackLayers(ClassNode node, String worldField) {
+    public static void patchRenderGlobalFallbackLayers(ClassNode node, String worldField) {
         MethodNode setupTerrain = findMethod(node, "setupTerrain", "func_174970_a",
                 "(Lnet/minecraft/entity/Entity;DLnet/minecraft/client/renderer/culling/ICamera;IZ)V");
         AbstractInsnNode top = null;
@@ -13410,7 +15245,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         setupTerrain.instructions.remove(bottom);
     }
 
-    private static void patchWorldBorderHeight(ClassNode node, String worldField) {
+    public static void patchWorldBorderHeight(ClassNode node, String worldField) {
         MethodNode method = findMethod(node, "renderWorldBorder", "func_180449_a",
                 "(Lnet/minecraft/entity/Entity;F)V");
         int topPatched = 0;
@@ -13443,7 +15278,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         + bottomPatched + ", texture=" + texturePatched);
     }
 
-    private static InsnList clientWorldHook(String owner, String worldField, String hookName,
+    public static InsnList clientWorldHook(String owner, String worldField, String hookName,
             String hookDesc) {
         return list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
@@ -13452,7 +15287,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS, hookName, hookDesc, false));
     }
 
-    private static void patchBlockPosLowerBound(MethodNode method, String owner, String worldField) {
+    public static void patchBlockPosLowerBound(MethodNode method, String owner, String worldField) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -13482,7 +15317,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 1, "Expected one portal BlockPos lower bound, patched " + patched);
     }
 
-    private static void patchPortalVerticalSearch(MethodNode method, String owner, String worldField) {
+    public static void patchPortalVerticalSearch(MethodNode method, String owner, String worldField) {
         java.util.Set<Integer> heightLocals = new HashSet<>();
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -13533,7 +15368,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 4, "Expected four portal lower-bound checks, patched " + patched);
     }
 
-    private static void patchRenderGlobalEntitySection(MethodNode method) {
+    public static void patchRenderGlobalEntitySection(MethodNode method) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -13571,7 +15406,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 1, "Expected one RenderGlobal entity-section lookup, patched " + patched);
     }
 
-    private static byte[] transformAnvilChunkLoader(byte[] basicClass) {
+    public static byte[] transformAnvilChunkLoader(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "readChunkFromNBT", "func_75823_a",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/nbt/NBTTagCompound;)Lnet/minecraft/world/chunk/Chunk;");
@@ -13613,7 +15448,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformChunkPacket(byte[] basicClass) {
+    public static byte[] transformChunkPacket(byte[] basicClass) {
         ClassNode node = read(basicClass);
         MethodNode constructor = findMethod(node, "<init>", "<init>",
                 "(Lnet/minecraft/world/chunk/Chunk;I)V");
@@ -13697,7 +15532,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static void patchChunkPacketRead(ClassNode node) {
+    public static void patchChunkPacketRead(ClassNode node) {
         MethodNode method = findMethodOptional(node, "read", "func_186033_a",
                 "(Lnet/minecraft/network/PacketBuffer;IZ)V");
         if (method == null) {
@@ -13726,7 +15561,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 1, "Expected one Chunk packet section base, patched " + patched);
     }
 
-    private static void patchChunkEntitySections(ClassNode node) {
+    public static void patchChunkEntitySections(ClassNode node) {
         MethodNode addEntity = findMethod(node, "addEntity", "func_76612_a",
                 "(Lnet/minecraft/entity/Entity;)V");
         int floorCalls = 0;
@@ -13762,21 +15597,68 @@ public final class FFDHeightTransformer implements IClassTransformer {
                                 "(Lnet/minecraft/world/chunk/Chunk;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/AxisAlignedBB;Ljava/util/List;Lcom/google/common/base/Predicate;)V",
                                 false),
                         new InsnNode(Opcodes.RETURN)));
-        replace(findMethod(node, "getEntitiesOfTypeWithinAABB", "func_177430_a",
+        patchEntityQuerySections(findMethod(node, "getEntitiesOfTypeWithinAABB", "func_177430_a",
                 "(Ljava/lang/Class;Lnet/minecraft/util/math/AxisAlignedBB;Ljava/util/List;Lcom/google/common/base/Predicate;)V"),
-                list(
-                        new VarInsnNode(Opcodes.ALOAD, 0),
-                        new VarInsnNode(Opcodes.ALOAD, 1),
-                        new VarInsnNode(Opcodes.ALOAD, 2),
-                        new VarInsnNode(Opcodes.ALOAD, 3),
-                        new VarInsnNode(Opcodes.ALOAD, 4),
-                        new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "getEntitiesOfTypeWithinAABB",
-                                "(Lnet/minecraft/world/chunk/Chunk;Ljava/lang/Class;Lnet/minecraft/util/math/AxisAlignedBB;Ljava/util/List;Lcom/google/common/base/Predicate;)V",
-                                false),
-                        new InsnNode(Opcodes.RETURN)));
+                -1, 1);
     }
 
-    private static void patchViewFrustumCount(ClassNode node, String worldField) {
+    public static byte[] transformUniversalTweaksEntityQuery(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        MethodNode method = findMethod(node, "getEntitiesWithinAABBForEntity", "getEntitiesWithinAABBForEntity",
+                "(Lnet/minecraft/world/chunk/Chunk;Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/AxisAlignedBB;Ljava/util/List;Lcom/google/common/base/Predicate;D)V");
+        for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
+                instruction = instruction.getNext()) {
+            if (instruction instanceof MethodInsnNode
+                    && "()[Lnet/minecraft/util/ClassInheritanceMultiMap;".equals(((MethodInsnNode) instruction).desc)) {
+                AbstractInsnNode store = nextReal(instruction);
+                require(store instanceof VarInsnNode && store.getOpcode() == Opcodes.ASTORE,
+                        "Expected Universal Tweaks entity-section array local");
+                patchEntityQuerySections(method, ((VarInsnNode) store).var, 2);
+                return write(node);
+            }
+        }
+        throw new IllegalStateException("Missing Universal Tweaks entity-section array");
+    }
+
+    public static void patchEntityQuerySections(MethodNode method, int arrayLocal, int expectedArrayReads) {
+        int clamps = 0;
+        int arrayReads = 0;
+        for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
+            AbstractInsnNode next = instruction.getNext();
+            if (instruction instanceof MethodInsnNode) {
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                if (call.getOpcode() == Opcodes.INVOKESTATIC && "(III)I".equals(call.desc)
+                        && "net/minecraft/util/math/MathHelper".equals(call.owner)
+                        && ("clamp".equals(call.name) || "func_76125_a".equals(call.name))) {
+                    method.instructions.insertBefore(call, new VarInsnNode(Opcodes.ALOAD, 0));
+                    method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS,
+                            "clampEntityQuerySection", "(IIILnet/minecraft/world/chunk/Chunk;)I", false));
+                    clamps++;
+                }
+            } else if (instruction.getOpcode() == Opcodes.AALOAD) {
+                AbstractInsnNode index = previousReal(instruction);
+                AbstractInsnNode array = previousReal(index);
+                boolean entityArray = arrayLocal < 0
+                        ? array instanceof FieldInsnNode && array.getOpcode() == Opcodes.GETFIELD
+                                && "[Lnet/minecraft/util/ClassInheritanceMultiMap;".equals(((FieldInsnNode) array).desc)
+                        : array instanceof VarInsnNode && array.getOpcode() == Opcodes.ALOAD
+                                && ((VarInsnNode) array).var == arrayLocal;
+                if (entityArray && index instanceof VarInsnNode && index.getOpcode() == Opcodes.ILOAD) {
+                    method.instructions.insertBefore(instruction, list(
+                            new VarInsnNode(Opcodes.ALOAD, 0),
+                            new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "entitySectionIndexForChunk",
+                                    "(ILnet/minecraft/world/chunk/Chunk;)I", false)));
+                    arrayReads++;
+                }
+            }
+            instruction = next;
+        }
+        require(clamps == 2 && arrayReads == expectedArrayReads,
+                "Expected two entity query clamps and " + expectedArrayReads + " section reads in "
+                        + method.name + ", found " + clamps + " and " + arrayReads);
+    }
+
+    public static void patchViewFrustumCount(ClassNode node, String worldField) {
         MethodNode method = findMethod(node, "setCountChunksXYZ", "func_178159_a", "(I)V");
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
@@ -13801,7 +15683,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 1, "Expected one ViewFrustum Y count, patched " + patched);
     }
 
-    private static void patchViewFrustumYPositions(ClassNode node, String worldField) {
+    public static void patchViewFrustumYPositions(ClassNode node, String worldField) {
         MethodNode create = findMethod(node, "createRenderChunks", "func_178158_a",
                 "(Lnet/minecraft/client/renderer/chunk/IRenderChunkFactory;)V");
         patchNthMultiplyBy16(create, node.name, worldField, 2);
@@ -13810,7 +15692,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         patchNthMultiplyBy16(update, node.name, worldField, 2);
     }
 
-    private static void patchNthMultiplyBy16(MethodNode method, String owner, String worldField, int ordinal) {
+    public static void patchNthMultiplyBy16(MethodNode method, String owner, String worldField, int ordinal) {
         int found = 0;
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
@@ -13840,7 +15722,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 1, "Expected one ViewFrustum Y position in " + method.name + ", patched " + patched);
     }
 
-    private static void patchViewFrustumSectionLookup(ClassNode node, String worldField) {
+    public static void patchViewFrustumSectionLookup(ClassNode node, String worldField) {
         MethodNode getRenderChunk = findMethod(node, "getRenderChunk", "func_178161_a",
                 "(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/client/renderer/chunk/RenderChunk;");
         patchNthFloorDiv(getRenderChunk, node.name, worldField, 2);
@@ -13876,7 +15758,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 1, "Expected one ViewFrustum update Y lookup, patched " + patched);
     }
 
-    private static void patchNthFloorDiv(MethodNode method, String owner, String worldField, int ordinal) {
+    public static void patchNthFloorDiv(MethodNode method, String owner, String worldField, int ordinal) {
         int found = 0;
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
@@ -13903,7 +15785,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 1, "Expected one ViewFrustum floor section lookup, patched " + patched);
     }
 
-    private static int patchNthInlinedFloorDiv(MethodNode method, String owner, String worldField, int ordinal) {
+    public static int patchNthInlinedFloorDiv(MethodNode method, String owner, String worldField, int ordinal) {
         int found = 0;
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
@@ -13931,11 +15813,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static boolean isPushFour(AbstractInsnNode instruction) {
+    public static boolean isPushFour(AbstractInsnNode instruction) {
         return instruction != null && instruction.getOpcode() == Opcodes.ICONST_4;
     }
 
-    private static boolean isIntConstant(AbstractInsnNode instruction, int value) {
+    public static boolean isIntConstant(AbstractInsnNode instruction, int value) {
         if (instruction == null) {
             return false;
         }
@@ -13950,7 +15832,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 && Integer.valueOf(value).equals(((LdcInsnNode) instruction).cst);
     }
 
-    private static boolean isBlockPosCoordinateGetter(AbstractInsnNode instruction) {
+    public static boolean isBlockPosCoordinateGetter(AbstractInsnNode instruction) {
         if (!(instruction instanceof MethodInsnNode)) {
             return false;
         }
@@ -13971,7 +15853,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 || "r".equals(call.name));
     }
 
-    private static boolean isFloorDivCall(MethodInsnNode call) {
+    public static boolean isFloorDivCall(MethodInsnNode call) {
         if (call.getOpcode() != Opcodes.INVOKESTATIC || !"(II)I".equals(call.desc)) {
             return false;
         }
@@ -13980,7 +15862,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 || call.owner.endsWith("/MathHelper");
     }
 
-    private static AbstractInsnNode previousReal(AbstractInsnNode node) {
+    public static AbstractInsnNode previousReal(AbstractInsnNode node) {
         AbstractInsnNode cursor = node == null ? null : node.getPrevious();
         while (cursor != null && cursor.getOpcode() < 0) {
             cursor = cursor.getPrevious();
@@ -13988,7 +15870,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return cursor;
     }
 
-    private static AbstractInsnNode nextReal(AbstractInsnNode node) {
+    public static AbstractInsnNode nextReal(AbstractInsnNode node) {
         AbstractInsnNode cursor = node == null ? null : node.getNext();
         while (cursor != null && cursor.getOpcode() < 0) {
             cursor = cursor.getNext();
@@ -13996,7 +15878,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return cursor;
     }
 
-    private static int findNextIntStore(AbstractInsnNode node, int maximumInstructions) {
+    public static int findNextIntStore(AbstractInsnNode node, int maximumInstructions) {
         AbstractInsnNode cursor = node;
         for (int i = 0; i < maximumInstructions; i++) {
             cursor = nextReal(cursor);
@@ -14010,7 +15892,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return -1;
     }
 
-    private static String findField(ClassNode node, String desc) {
+    public static String findField(ClassNode node, String desc) {
         String result = null;
         for (FieldNode field : node.fields) {
             if (desc.equals(field.desc)) {
@@ -14022,7 +15904,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static java.util.List<String> findFields(ClassNode node, String desc) {
+    public static java.util.List<String> findFields(ClassNode node, String desc) {
         java.util.List<String> result = new java.util.ArrayList<>();
         for (FieldNode field : node.fields) {
             if (desc.equals(field.desc)) {
@@ -14032,7 +15914,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static InsnList loadChunkCacheFields(String owner, String worldField,
+    public static InsnList loadChunkCacheFields(String owner, String worldField,
             String chunkXField, String chunkZField, String chunkArrayField) {
         return list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
@@ -14047,7 +15929,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         "[[Lnet/minecraft/world/chunk/Chunk;"));
     }
 
-    private static String findReferencedField(MethodNode method, String owner, String desc) {
+    public static String findReferencedField(MethodNode method, String owner, String desc) {
         String result = null;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -14069,7 +15951,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static org.objectweb.asm.tree.FieldInsnNode findReferencedFieldInstruction(
+    public static org.objectweb.asm.tree.FieldInsnNode findReferencedFieldInstruction(
             MethodNode method, String desc) {
         org.objectweb.asm.tree.FieldInsnNode result = null;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
@@ -14095,7 +15977,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static void replaceFrameType(ClassNode node, String from, String to) {
+    public static void replaceFrameType(ClassNode node, String from, String to) {
         for (MethodNode method : node.methods) {
             for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                     instruction = instruction.getNext()) {
@@ -14109,7 +15991,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static void replaceFrameEntries(java.util.List<Object> entries, String from, String to) {
+    public static void replaceFrameEntries(java.util.List<Object> entries, String from, String to) {
         if (entries == null) {
             return;
         }
@@ -14120,7 +16002,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static void patchChunkConstructor(ClassNode node) {
+    public static void patchChunkConstructor(ClassNode node) {
         MethodNode constructor = findMethod(node, "<init>", "<init>",
                 "(Lnet/minecraft/world/World;II)V");
         int patched = 0;
@@ -14154,7 +16036,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 2, "Expected two Chunk section-array allocations, patched " + patched);
     }
 
-    private static void patchInitialRelightCheckCount(ClassNode node, String queuedLightChecksField) {
+    public static void patchInitialRelightCheckCount(ClassNode node, String queuedLightChecksField) {
         MethodNode constructor = findMethod(node, "<init>", "<init>",
                 "(Lnet/minecraft/world/World;II)V");
         int patched = 0;
@@ -14181,7 +16063,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 1, "Expected one initial relight-check count, patched " + patched);
     }
 
-    private static void patchStorageCoordinateIndices(ClassNode node) {
+    public static void patchStorageCoordinateIndices(ClassNode node) {
         int patched = 0;
         for (MethodNode method : node.methods) {
             if ("read".equals(method.name) || "func_186033_a".equals(method.name)) {
@@ -14209,7 +16091,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(patched == 2, "Expected two Chunk coordinate-to-section accesses, patched " + patched);
     }
 
-    private static boolean isStorageArrayIndex(AbstractInsnNode shift) {
+    public static boolean isStorageArrayIndex(AbstractInsnNode shift) {
         for (AbstractInsnNode cursor = shift.getNext(), end = advance(shift, 6);
                 cursor != null && cursor != end; cursor = cursor.getNext()) {
             int opcode = cursor.getOpcode();
@@ -14223,7 +16105,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return false;
     }
 
-    private static boolean isFloatConstant(AbstractInsnNode instruction, float value) {
+    public static boolean isFloatConstant(AbstractInsnNode instruction, float value) {
         if (instruction == null) {
             return false;
         }
@@ -14244,7 +16126,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static AbstractInsnNode advance(AbstractInsnNode node, int count) {
+    public static AbstractInsnNode advance(AbstractInsnNode node, int count) {
         AbstractInsnNode cursor = node;
         while (cursor != null && count-- > 0) {
             cursor = cursor.getNext();
@@ -14252,21 +16134,21 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return cursor;
     }
 
-    private static InsnList loadMixinSelfAsWorld() {
+    public static InsnList loadMixinSelfAsWorld() {
         return list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST,
                         "net/minecraft/world/World"));
     }
 
-    private static void prependExtendedWorldBranch(MethodNode method, InsnList worldLoad,
+    public static void prependExtendedWorldBranch(MethodNode method, InsnList worldLoad,
             InsnList extendedBody) {
         worldLoad.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isExtended",
                 "(Lnet/minecraft/world/World;)Z", false));
         prependConditionBranch(method, worldLoad, extendedBody);
     }
 
-    private static void prependConditionBranch(MethodNode method, InsnList condition,
+    public static void prependConditionBranch(MethodNode method, InsnList condition,
             InsnList trueBody) {
         LabelNode original = new LabelNode();
         InsnList prefix = new InsnList();
@@ -14283,7 +16165,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
-    private static InsnList copy(InsnList source) {
+    public static InsnList copy(InsnList source) {
         Map<LabelNode, LabelNode> labels = new java.util.IdentityHashMap<>();
         for (AbstractInsnNode instruction = source.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -14299,7 +16181,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static int insertBeforeReturns(MethodNode method, InsnList instructions) {
+    public static int insertBeforeReturns(MethodNode method, InsnList instructions) {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode next = instruction.getNext();
@@ -14312,7 +16194,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return patched;
     }
 
-    private static void setMixinAnnotationInt(MethodNode method, String desc, String key,
+    public static void setMixinAnnotationInt(MethodNode method, String desc, String key,
             int value) {
         AnnotationNode annotation = findAnnotation(method.visibleAnnotations, desc);
         if (annotation == null) {
@@ -14332,7 +16214,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         annotation.values.add(Integer.valueOf(value));
     }
 
-    private static AnnotationNode findAnnotation(List<AnnotationNode> annotations, String desc) {
+    public static AnnotationNode findAnnotation(List<AnnotationNode> annotations, String desc) {
         if (annotations == null) {
             return null;
         }
@@ -14344,7 +16226,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return null;
     }
 
-    private static void addPublicBridgeCopy(ClassNode node, MethodNode source, String name) {
+    public static void addPublicBridgeCopy(ClassNode node, MethodNode source, String name) {
         require(findMethodOptional(node, name, name, source.desc) == null,
                 "Duplicate bridge " + node.name + "." + name + source.desc);
         int access = source.access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED
@@ -14357,26 +16239,60 @@ public final class FFDHeightTransformer implements IClassTransformer {
         node.methods.add(bridge);
     }
 
-    private static ClassNode read(byte[] bytes) {
+    public static byte[] transformTrialPaintingTexture(byte[] bytes) {
+        ClassNode node = read(bytes);
+        MethodNode texture = findMethod(node, "getEntityTexture", "func_110775_a",
+                "(Lnet/minecraft/entity/item/EntityPainting;)Lnet/minecraft/util/ResourceLocation;");
+        for (AbstractInsnNode instruction : texture.instructions.toArray()) {
+            if (instruction.getOpcode() != Opcodes.ARETURN) continue;
+            InsnList hook = new InsnList();
+            hook.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                    "xy177/farmersfuturedelight/common/registry/FFDPaintings", "texture",
+                    "(Lnet/minecraft/util/ResourceLocation;Lnet/minecraft/entity/item/EntityPainting;)"
+                            + "Lnet/minecraft/util/ResourceLocation;", false));
+            texture.instructions.insertBefore(instruction, hook);
+        }
+        return write(node);
+    }
+
+    public static byte[] transformShelfComparator(byte[] bytes) {
+        ClassNode node = read(bytes);
+        MethodNode calculate = findMethod(node, "calculateInputStrength", "func_176397_f",
+                "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;)I");
+        for (AbstractInsnNode instruction : calculate.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!"net/minecraft/block/state/IBlockState".equals(call.owner)
+                    || !"(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)I".equals(call.desc)) continue;
+            calculate.instructions.insertBefore(call, new VarInsnNode(Opcodes.ALOAD, 3));
+            calculate.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                    "xy177/farmersfuturedelight/common/block/BlockDisplayShelf", "readComparatorInput",
+                    "(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;)I", false));
+        }
+        return write(node);
+    }
+
+    public static ClassNode read(byte[] bytes) {
         ClassNode node = new ClassNode(Opcodes.ASM5);
         new ClassReader(bytes).accept(node, 0);
         return node;
     }
 
-    private static byte[] write(ClassNode node) {
+    public static byte[] write(ClassNode node) {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         node.accept(writer);
         return writer.toByteArray();
     }
 
-    private static byte[] writeWithFrames(ClassNode node) {
+    public static byte[] writeWithFrames(ClassNode node) {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES
                 | ClassWriter.COMPUTE_MAXS);
         node.accept(writer);
         return writer.toByteArray();
     }
 
-    private static MethodNode findMethod(ClassNode node, String mcpName, String srgName, String desc) {
+    public static MethodNode findMethod(ClassNode node, String mcpName, String srgName, String desc) {
         MethodNode method = findMethodOptional(node, mcpName, srgName, desc);
         if (method != null) {
             return method;
@@ -14384,7 +16300,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         throw new IllegalStateException("Missing method " + node.name + "." + mcpName + desc);
     }
 
-    private static MethodNode findMethodByName(ClassNode node, String name) {
+    public static MethodNode findMethodByName(ClassNode node, String name) {
         MethodNode result = null;
         for (MethodNode method : node.methods) {
             if (!name.equals(method.name)) {
@@ -14397,7 +16313,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    private static MethodNode findMethodOptional(ClassNode node, String mcpName, String srgName, String desc) {
+    public static MethodNode findMethodOptional(ClassNode node, String mcpName, String srgName, String desc) {
         for (MethodNode method : node.methods) {
             if (desc.equals(method.desc) && (mcpName.equals(method.name) || srgName.equals(method.name))) {
                 return method;
@@ -14417,14 +16333,14 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return null;
     }
 
-    private static void replace(MethodNode method, InsnList instructions) {
+    public static void replace(MethodNode method, InsnList instructions) {
         method.instructions.clear();
         method.tryCatchBlocks.clear();
         method.localVariables = null;
         method.instructions.add(instructions);
     }
 
-    private static InsnList list(AbstractInsnNode... nodes) {
+    public static InsnList list(AbstractInsnNode... nodes) {
         InsnList list = new InsnList();
         for (AbstractInsnNode node : nodes) {
             list.add(node);
@@ -14432,7 +16348,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return list;
     }
 
-    private static InsnList list(InsnList prefix, AbstractInsnNode... nodes) {
+    public static InsnList list(InsnList prefix, AbstractInsnNode... nodes) {
         InsnList list = new InsnList();
         list.add(prefix);
         for (AbstractInsnNode node : nodes) {
@@ -14441,7 +16357,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return list;
     }
 
-    private static void require(boolean condition, String message) {
+    public static void require(boolean condition, String message) {
         if (!condition) {
             throw new IllegalStateException(message);
         }

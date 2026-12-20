@@ -4,8 +4,10 @@ import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.util.ResourceLocation;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.FrogVariants;
 import xy177.farmersfuturedelight.client.model.ModelFrog;
 import xy177.farmersfuturedelight.common.entity.EntityFrog;
+import xy177.farmersfuturedelight.common.entity.FFDFrogVariants;
 
 public final class RenderFrog extends RenderLiving<EntityFrog> {
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[EntityFrog.Variant.values().length];
@@ -23,6 +25,7 @@ public final class RenderFrog extends RenderLiving<EntityFrog> {
 
     @Override
     protected ResourceLocation getEntityTexture(EntityFrog frog) {
-        return TEXTURES[frog.getVariant().ordinal()];
+        ResourceLocation texture = FFDFrogVariants.getTexture(FrogVariants.getId(frog));
+        return texture == null ? TEXTURES[frog.getVariant().ordinal()] : texture;
     }
 }

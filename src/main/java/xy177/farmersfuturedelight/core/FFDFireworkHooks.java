@@ -98,7 +98,7 @@ public final class FFDFireworkHooks {
         return true;
     }
 
-    private static int findFlightHit(EntityFireworkRocket rocket) {
+    public static int findFlightHit(EntityFireworkRocket rocket) {
         if (rocket.noClip) {
             return 0;
         }
@@ -150,14 +150,14 @@ public final class FFDFireworkHooks {
         return hasExplosion(rocket) ? 2 : 1;
     }
 
-    private static void storeHit(EntityFireworkRocket rocket, Vec3d hit) {
+    public static void storeHit(EntityFireworkRocket rocket, Vec3d hit) {
         NBTTagCompound data = rocket.getEntityData();
         data.setDouble("ffdFireworkHitX", hit.x);
         data.setDouble("ffdFireworkHitY", hit.y);
         data.setDouble("ffdFireworkHitZ", hit.z);
     }
 
-    private static boolean hasLeftOwner(EntityFireworkRocket rocket, Entity shooter,
+    public static boolean hasLeftOwner(EntityFireworkRocket rocket, Entity shooter,
             AxisAlignedBB search) {
         NBTTagCompound data = rocket.getEntityData();
         if (data.getBoolean(LEFT_OWNER) || shooter == null) {
@@ -173,18 +173,18 @@ public final class FFDFireworkHooks {
         return true;
     }
 
-    private static boolean sharesVehicle(Entity first, Entity second) {
+    public static boolean sharesVehicle(Entity first, Entity second) {
         return rootVehicle(first) == rootVehicle(second);
     }
 
-    private static Entity rootVehicle(Entity entity) {
+    public static Entity rootVehicle(Entity entity) {
         while (entity.isRiding() && entity.getRidingEntity() != null) {
             entity = entity.getRidingEntity();
         }
         return entity;
     }
 
-    private static boolean hasExplosion(EntityFireworkRocket rocket) {
+    public static boolean hasExplosion(EntityFireworkRocket rocket) {
         List<EntityDataManager.DataEntry<?>> entries = rocket.getDataManager().getAll();
         if (entries == null) {
             return false;
@@ -202,7 +202,7 @@ public final class FFDFireworkHooks {
         return false;
     }
 
-    private static void invokeExplosionDamage(EntityFireworkRocket rocket) {
+    public static void invokeExplosionDamage(EntityFireworkRocket rocket) {
         try {
             if (explosionDamageMethod == null) {
                 for (Method method : EntityFireworkRocket.class.getDeclaredMethods()) {

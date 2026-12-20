@@ -89,7 +89,7 @@ public final class SculkVibrationQueue {
             return source == null ? null : world.getEntityFromUuid(source);
         }
 
-        private NBTTagCompound write() {
+        public NBTTagCompound write() {
             NBTTagCompound tag = new NBTTagCompound();
             tag.setString("Event", event.name());
             tag.setInteger("Frequency", frequency);
@@ -103,7 +103,7 @@ public final class SculkVibrationQueue {
         }
 
         @Nullable
-        private static Signal read(NBTTagCompound tag) {
+        public static Signal read(NBTTagCompound tag) {
             if (!tag.hasKey("Event", 8)) return null;
             Event event;
             try {

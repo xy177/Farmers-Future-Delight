@@ -12,7 +12,7 @@ public final class ParticleSoul extends Particle {
         motionX=-entity.motionX*.2D;motionY=.1D;motionZ=-entity.motionZ*.2D;
         particleScale*=1.5F;particleMaxAge=20+rand.nextInt(13);setFrame();
     }
-    private void setFrame() {
+    public void setFrame() {
         int frame=Math.min(10,particleAge*11/particleMaxAge);
         setParticleTexture(Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite("farmers_future_delight:particle/soul_"+frame));
     }

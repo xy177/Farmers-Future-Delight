@@ -253,11 +253,11 @@ public final class FFDOceanStructures implements FFDOceanStructureLocator.Locato
         }
     }
 
-    private static ResourceLocation loot(String path) {
+    public static ResourceLocation loot(String path) {
         return LootTableList.register(new ResourceLocation(FarmerFutureDelight.MODID, path));
     }
 
-    private static synchronized Generators generators(World world) {
+    public static synchronized Generators generators(World world) {
         Generators generators = GENERATORS.get(world);
         if (generators == null) {
             generators = new Generators();
@@ -267,7 +267,7 @@ public final class FFDOceanStructures implements FFDOceanStructureLocator.Locato
     }
 
     @Nullable
-    private static BlockPos withOceanFloor(World world, @Nullable BlockPos pos) {
+    public static BlockPos withOceanFloor(World world, @Nullable BlockPos pos) {
         return pos == null ? null : new BlockPos(pos.getX(), oceanFloorY(world, pos.getX(), pos.getZ()),
                 pos.getZ());
     }
@@ -277,7 +277,7 @@ public final class FFDOceanStructures implements FFDOceanStructureLocator.Locato
         private final MapGenFFDOceanRuin ruin = new MapGenFFDOceanRuin();
         private final MapGenFFDBuriedTreasure buriedTreasure = new MapGenFFDBuriedTreasure();
 
-        private void prepare(World world, int chunkX, int chunkZ) {
+        public void prepare(World world, int chunkX, int chunkZ) {
             if (FFDCompat.shouldGenerateShipwreck()) {
                 shipwreck.generate(world, chunkX, chunkZ, null);
             }
@@ -285,7 +285,7 @@ public final class FFDOceanStructures implements FFDOceanStructureLocator.Locato
             buriedTreasure.generate(world, chunkX, chunkZ, null);
         }
 
-        private void generate(World world, int chunkX, int chunkZ) {
+        public void generate(World world, int chunkX, int chunkZ) {
             ChunkPos chunk = new ChunkPos(chunkX, chunkZ);
             if (FFDCompat.shouldGenerateShipwreck()) {
                 shipwreck.generateStructure(world,
@@ -296,7 +296,7 @@ public final class FFDOceanStructures implements FFDOceanStructureLocator.Locato
                     random(world, chunkX, chunkZ, 10387320L), chunk);
         }
 
-        private static Random random(World world, int chunkX, int chunkZ, long salt) {
+        public static Random random(World world, int chunkX, int chunkZ, long salt) {
             return new Random(world.getSeed() ^ (long) chunkX * 341873128712L
                     ^ (long) chunkZ * 132897987541L ^ salt);
         }

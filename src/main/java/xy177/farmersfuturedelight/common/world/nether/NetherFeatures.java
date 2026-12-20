@@ -68,7 +68,7 @@ final class NetherFeatures {
         }
     }
 
-    private static Feature pillar(JsonObject definition, NetherFeaturePlacement compiler) {
+    public static Feature pillar(JsonObject definition, NetherFeaturePlacement compiler) {
         StateProvider block = compiler.provider(definition.get("block"));
         Predicate replace = compiler.predicate(definition.getAsJsonObject("can_replace"));
         EnumFacing direction = EnumFacing.byName(definition.get("direction").getAsString());
@@ -84,7 +84,7 @@ final class NetherFeatures {
         };
     }
 
-    private static Feature projectedSquare(JsonObject definition, NetherFeaturePlacement compiler) {
+    public static Feature projectedSquare(JsonObject definition, NetherFeaturePlacement compiler) {
         StateProvider block = compiler.provider(definition.get("block"));
         Predicate through = compiler.predicate(definition.getAsJsonObject("project_through"));
         IntProvider size = NetherFeaturePlacement.integer(definition.get("size"));
@@ -104,7 +104,7 @@ final class NetherFeatures {
         };
     }
 
-    private static Feature neighborSpread(JsonObject definition, NetherFeaturePlacement compiler) {
+    public static Feature neighborSpread(JsonObject definition, NetherFeaturePlacement compiler) {
         StateProvider block = compiler.provider(definition.get("block"));
         Set<Block> accepted = NetherFeaturePlacement.blocks(definition.get("accepted_neighbors"));
         Predicate replace = compiler.predicate(definition.getAsJsonObject("can_replace"));
@@ -127,7 +127,7 @@ final class NetherFeatures {
         };
     }
 
-    private static Feature blockColumn(JsonObject definition, NetherFeaturePlacement compiler) {
+    public static Feature blockColumn(JsonObject definition, NetherFeaturePlacement compiler) {
         JsonArray layers = definition.getAsJsonArray("layers");
         List<IntProvider> heights = new ArrayList<>();
         List<StateProvider> blocks = new ArrayList<>();
@@ -164,7 +164,7 @@ final class NetherFeatures {
         };
     }
 
-    private static Feature columns(JsonObject definition, NetherFeaturePlacement compiler) {
+    public static Feature columns(JsonObject definition, NetherFeaturePlacement compiler) {
         StateProvider block = compiler.provider(definition.get("block"));
         Predicate replace = compiler.predicate(definition.getAsJsonObject("can_replace"));
         Predicate through = compiler.predicate(definition.getAsJsonObject("continue_through"));
@@ -199,12 +199,12 @@ final class NetherFeatures {
         };
     }
 
-    private static boolean canPlaceColumn(Context context, BlockPos pos, Predicate replace, Set<Block> forbidden) {
+    public static boolean canPlaceColumn(Context context, BlockPos pos, Predicate replace, Set<Block> forbidden) {
         IBlockState below = context.get(pos.down());
         return replace.test(context, pos) && below.getMaterial() != Material.AIR && !forbidden.contains(below.getBlock());
     }
 
-    private static BlockPos columnSurface(Context context, BlockPos pos, int limit, Predicate replace, Set<Block> forbidden) {
+    public static BlockPos columnSurface(Context context, BlockPos pos, int limit, Predicate replace, Set<Block> forbidden) {
         boolean descend = replace.test(context, pos);
         BlockPos cursor = pos;
         while (context.available(cursor) && cursor.getY() > 1 && limit-- > 0) {
@@ -221,7 +221,7 @@ final class NetherFeatures {
         return null;
     }
 
-    private static Feature delta(JsonObject definition) {
+    public static Feature delta(JsonObject definition) {
         IBlockState contents = NetherFeaturePlacement.state(definition.get("contents"));
         IBlockState rim = NetherFeaturePlacement.state(definition.get("rim"));
         IntProvider size = NetherFeaturePlacement.integer(definition.get("size"));
@@ -247,7 +247,7 @@ final class NetherFeatures {
         };
     }
 
-    private static boolean clearDelta(Context context, BlockPos pos, IBlockState contents) {
+    public static boolean clearDelta(Context context, BlockPos pos, IBlockState contents) {
         Block block = context.get(pos).getBlock();
         if (contents == null || block == contents.getBlock() || block == Blocks.BEDROCK || block == Blocks.NETHER_BRICK
                 || block == Blocks.NETHER_BRICK_FENCE || block == Blocks.NETHER_BRICK_STAIRS || block == Blocks.NETHER_WART
@@ -256,7 +256,7 @@ final class NetherFeatures {
         return true;
     }
 
-    private static Feature blobs(JsonObject definition) {
+    public static Feature blobs(JsonObject definition) {
         IBlockState target = NetherFeaturePlacement.state(definition.get("target"));
         IBlockState replacement = NetherFeaturePlacement.state(definition.get("state"));
         IntProvider radius = NetherFeaturePlacement.integer(definition.get("radius"));
@@ -277,7 +277,7 @@ final class NetherFeatures {
         };
     }
 
-    private static Feature spring(JsonObject definition) {
+    public static Feature spring(JsonObject definition) {
         Set<Block> valid = NetherFeaturePlacement.blocks(definition.get("valid_blocks"));
         boolean below = !definition.has("requires_block_below") || definition.get("requires_block_below").getAsBoolean();
         int rocks = definition.has("rock_count") ? definition.get("rock_count").getAsInt() : 4;
@@ -301,7 +301,7 @@ final class NetherFeatures {
         };
     }
 
-    private static int distance(BlockPos first, BlockPos second) {
+    public static int distance(BlockPos first, BlockPos second) {
         return Math.abs(first.getX() - second.getX()) + Math.abs(first.getY() - second.getY()) + Math.abs(first.getZ() - second.getZ());
     }
 }

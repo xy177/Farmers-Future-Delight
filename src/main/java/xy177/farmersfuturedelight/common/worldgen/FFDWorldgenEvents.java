@@ -12,6 +12,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.WorldType;
 import net.minecraft.world.gen.layer.GenLayer;
+import net.minecraft.world.gen.layer.GenLayerRiverMix;
+import net.minecraft.world.gen.layer.GenLayerVoronoiZoom;
 import net.minecraft.world.gen.layer.IntCache;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.event.terraingen.DecorateBiomeEvent;
@@ -29,11 +31,14 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerModernOcean;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerCherryGrove;
+import xy177.farmersfuturedelight.common.world.biome.GenLayerPaleGarden;
+import xy177.farmersfuturedelight.common.world.biome.GenLayerDappledForest;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerMangroveSwamp;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.world.FFDWorldTypes;
@@ -61,7 +66,7 @@ public final class FFDWorldgenEvents {
         WorldType type = event.getWorldType();
         if (type == FFDWorldTypes.EXTENDED || type != WorldType.DEFAULT
                 && type != WorldType.DEFAULT_1_1 && type != WorldType.LARGE_BIOMES
-                && type != WorldType.AMPLIFIED && type != WorldType.CUSTOMIZED) {
+                && type != WorldType.AMPLIFIED && type != WorldType.CUSTOMIZED || isBetweenlands(event)) {
             return;
         }
         GenLayer[] layers = event.getNewBiomeGens();
@@ -84,19 +89,52 @@ public final class FFDWorldgenEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void addOptionalSurfaceBiomes(WorldTypeEvent.InitBiomeGens event) {
-        if (!hasOptionalSurfaceBiomes() || event.getWorldType() == FFDWorldTypes.EXTENDED) {
+        if (event.getWorldType() == FFDWorldTypes.EXTENDED
+                || isBetweenlands(event)) {
             return;
         }
         GenLayer[] layers = event.getNewBiomeGens();
         if (layers == null || layers.length < 2 || isGeographicraftLayer(layers[0])) {
             return;
         }
+        GenLayer[] original = event.getOriginalBiomeGens();
+        GenLayer land = null;
+        GenLayer blockLand = null;
+        if (FFDConfig.legacyMangroveSwampGeneration && original[0].getClass() == GenLayerRiverMix.class) {
+            land = ObfuscationReflectionHelper.getPrivateValue(GenLayerRiverMix.class,
+                    (GenLayerRiverMix) original[0], "field_75910_b");
+            blockLand = new GenLayerVoronoiZoom(10L, land);
+            blockLand.initWorldGenSeed(event.getSeed());
+        }
         for (int index = 0; index < Math.min(3, layers.length); index++) {
             if (layers[index] != null) {
-                layers[index] = withOptionalSurfaceBiomes(layers[index], event.getSeed(), index == 1 ? 1 : 4, true);
+                GenLayer originalLayer = index < original.length ? original[index] : null;
+                boolean usesVanillaLayer = layers[index] == originalLayer || layers[index] instanceof GenLayerModernOcean
+                        && ((GenLayerModernOcean) layers[index]).wraps(originalLayer);
+                GenLayer landBeforeRivers = usesVanillaLayer ? index == 1 ? blockLand : land : null;
+                layers[index] = withOptionalSurfaceBiomes(layers[index], event.getSeed(),
+                        index == 1 ? 1 : 4, true, landBeforeRivers);
+                if (event.getWorldType() == WorldType.DEFAULT || event.getWorldType() == WorldType.LARGE_BIOMES
+                        || event.getWorldType() == WorldType.AMPLIFIED) {
+                    int scale = index == 1 ? 1 : 4;
+                    if (FFDBiomes.paleGardenForGeneration() == FFDBiomes.PALE_GARDEN) {
+                        GenLayer paleGarden = new GenLayerPaleGarden(event.getSeed(), layers[index], scale);
+                        paleGarden.initWorldGenSeed(event.getSeed());
+                        layers[index] = paleGarden;
+                    }
+                    GenLayer dappledForest = new GenLayerDappledForest(event.getSeed(), layers[index], scale);
+                    dappledForest.initWorldGenSeed(event.getSeed());
+                    layers[index] = dappledForest;
+                }
             }
         }
         event.setNewBiomeGens(layers);
+    }
+
+    public static boolean isBetweenlands(WorldTypeEvent.InitBiomeGens event) {
+        GenLayer[] layers = event.getOriginalBiomeGens();
+        return layers != null && layers.length > 0 && layers[0] != null
+                && "thebetweenlands.common.world.gen.layer.GenLayerResetCache".equals(layers[0].getClass().getName());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
@@ -109,7 +147,7 @@ public final class FFDWorldgenEvents {
         addGeographicraftSurfaceBiomes(event.getWorld());
     }
 
-    private static void addGeographicraftSurfaceBiomes(World world) {
+    public static void addGeographicraftSurfaceBiomes(World world) {
         if (!hasOptionalSurfaceBiomes() || !Loader.isModLoaded("geographicraft")
                 || !(world instanceof WorldServer) || world.provider.getDimension() != 0
                 || world.getWorldInfo().getTerrainType() == FFDWorldTypes.EXTENDED
@@ -128,26 +166,27 @@ public final class FFDWorldgenEvents {
         IntCache.resetIntCache();
         long seed = world.getSeed();
         ObfuscationReflectionHelper.setPrivateValue(BiomeProvider.class, provider,
-                withOptionalSurfaceBiomes(generation, seed, 4, false), GENERATION_BIOME_LAYER);
+                withOptionalSurfaceBiomes(generation, seed, 4, false, null), GENERATION_BIOME_LAYER);
         ObfuscationReflectionHelper.setPrivateValue(BiomeProvider.class, provider,
-                withOptionalSurfaceBiomes(index, seed, 1, false), INDEX_BIOME_LAYER);
+                withOptionalSurfaceBiomes(index, seed, 1, false, null), INDEX_BIOME_LAYER);
     }
 
-    private static boolean isGeographicraftLayer(GenLayer layer) {
+    public static boolean isGeographicraftLayer(GenLayer layer) {
         return layer != null && GEOGRAPHICRAFT_LAYER.equals(layer.getClass().getName());
     }
 
-    private static boolean hasOptionalSurfaceBiomes() {
+    public static boolean hasOptionalSurfaceBiomes() {
         return FFDConfig.legacyCherryGroveGeneration || FFDConfig.legacyMangroveSwampGeneration;
     }
 
-    private static GenLayer withOptionalSurfaceBiomes(GenLayer layer, long seed, int scale, boolean seedChain) {
+    public static GenLayer withOptionalSurfaceBiomes(GenLayer layer, long seed, int scale, boolean seedChain,
+            GenLayer landBeforeRivers) {
         if (FFDConfig.legacyCherryGroveGeneration) {
             layer = new GenLayerCherryGrove(seed, layer, scale);
             if (seedChain) layer.initWorldGenSeed(seed);
         }
         if (FFDConfig.legacyMangroveSwampGeneration) {
-            layer = new GenLayerMangroveSwamp(seed, layer, scale);
+            layer = new GenLayerMangroveSwamp(seed, layer, scale, landBeforeRivers);
             if (seedChain) layer.initWorldGenSeed(seed);
         }
         return layer;
@@ -175,7 +214,7 @@ public final class FFDWorldgenEvents {
         event.setResult(Event.Result.DENY);
     }
 
-    private static boolean isVanillaOverworldOre(OreGenEvent.GenerateMinable event) {
+    public static boolean isVanillaOverworldOre(OreGenEvent.GenerateMinable event) {
         WorldGenerator generator = event.getGenerator();
         if (generator == null) {
             return false;
@@ -296,13 +335,13 @@ public final class FFDWorldgenEvents {
         }
     }
 
-    private static boolean isModernFrozenOcean(FFDModernBiomeResolver resolver, int x, int z) {
+    public static boolean isModernFrozenOcean(FFDModernBiomeResolver resolver, int x, int z) {
         FFDModernBiomeResolver.ModernBiome biome = resolver.sampleFuzzy(x, z).biome;
         return biome == FFDModernBiomeResolver.ModernBiome.FROZEN_OCEAN
                 || biome == FFDModernBiomeResolver.ModernBiome.DEEP_FROZEN_OCEAN;
     }
 
-    private static boolean isColdModernFrozenOcean(FFDModernBiomeResolver resolver,
+    public static boolean isColdModernFrozenOcean(FFDModernBiomeResolver resolver,
                                                     BlockPos pos, int seaLevel) {
         FFDModernBiomeResolver.ModernBiome biome = resolver.sampleFuzzy(
                 pos.getX(), pos.getZ()).biome;
@@ -326,7 +365,7 @@ public final class FFDWorldgenEvents {
         return temperature < 0.15D;
     }
 
-    private static boolean isLegacySurfaceDecoration(DecorateBiomeEvent.Decorate.EventType type) {
+    public static boolean isLegacySurfaceDecoration(DecorateBiomeEvent.Decorate.EventType type) {
         switch (type) {
             case BIG_SHROOM:
             case CACTUS:

@@ -1,0 +1,166 @@
+{
+  "pools": [
+    {
+      "name": "pool_0",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:arrow",
+          "entryName": "entry_0",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 2,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:tipped_arrow",
+          "entryName": "entry_1",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 2,
+                "max": 8
+              }
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"minecraft:poison\"}"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:emerald",
+          "entryName": "entry_2",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 2,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_3",
+          "weight": 6,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:wind_charge" },
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:wind_charge" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:iron_ingot",
+          "entryName": "entry_4",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_5",
+          "weight": 6,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:honey_bottle" },
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:honey_bottle" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_6_0",
+          "weight": 2,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:ominous_bottle" },
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{OminousBottleAmplifier:0}"
+            }
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:ominous_bottle" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_6_1",
+          "weight": 2,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:ominous_bottle" },
+            {
+              "function": "set_count",
+              "count": 1
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{OminousBottleAmplifier:1}"
+            }
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:ominous_bottle" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_7",
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:wind_charge" },
+            {
+              "function": "set_count",
+              "count": {
+                "min": 4,
+                "max": 12
+              }
+            }
+          ],
+          "weight": 2, "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:wind_charge" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond",
+          "entryName": "entry_8",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ],
+          "weight": 2
+        }
+      ]
+    }
+  ]
+}

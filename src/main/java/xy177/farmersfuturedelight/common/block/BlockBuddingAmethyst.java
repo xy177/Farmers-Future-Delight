@@ -58,7 +58,7 @@ public class BlockBuddingAmethyst extends BlockAmethyst {
         return state.getBlock() == Blocks.AIR || isSourceWater(state);
     }
 
-    private static boolean isSourceWater(IBlockState state) {
+    public static boolean isSourceWater(IBlockState state) {
         Block block = state.getBlock();
         return (block == Blocks.WATER || block == Blocks.FLOWING_WATER)
                 && state.getPropertyKeys().contains(BlockLiquid.LEVEL)

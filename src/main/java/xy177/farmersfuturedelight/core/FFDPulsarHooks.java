@@ -53,7 +53,7 @@ public final class FFDPulsarHooks {
         }
     }
 
-    private static Object invokeDelegate(World world) {
+    public static Object invokeDelegate(World world) {
         try {
             return delegateContext.invoke(null, world);
         } catch (ReflectiveOperationException exception) {
@@ -61,7 +61,7 @@ public final class FFDPulsarHooks {
         }
     }
 
-    private static void ensureResolved() {
+    public static void ensureResolved() {
         if (resolved) {
             return;
         }

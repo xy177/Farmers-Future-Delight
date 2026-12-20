@@ -7,6 +7,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
+import xy177.farmersfuturedelight.common.world.FFDGeneratedBlockEntities;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernAquifer;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
@@ -21,9 +22,12 @@ public final class ModernProtoChunk {
     public final ModernNoiseChunk noise;
     private final ExtendedBlockStorage[] sections;
     private final int[] surfaceHeights;
+    private final FFDGeneratedBlockEntities.Pending blockEntities = new FFDGeneratedBlockEntities.Pending();
     private int[] fluidUpdates;
     private FFDVerticalBiomeData verticalBiomes;
     private boolean committed;
+    ModernTerrainPipeline.DecorationTerrain decorationTerrain;
+    StructureDecorationStage.Selection decorationSelection;
 
     private ModernProtoChunk(ModernNoiseChunk noise, ExtendedBlockStorage[] sections,
                              int[] surfaceHeights, int[] fluidUpdates) {
@@ -92,6 +96,14 @@ public final class ModernProtoChunk {
         return sections;
     }
 
+    ModernTerrainBuffer terrainBuffer(ModernGenerationInput input, boolean skylight) {
+        return new ModernTerrainBuffer(sections(), input, skylight, blockEntities);
+    }
+
+    public void rememberBlockEntities(Chunk chunk, int yOffset) {
+        blockEntities.remember(chunk, yOffset);
+    }
+
     void completeTerrain(FFDVerticalBiomeData biomes, java.util.List<Integer> updates) {
         if (committed || verticalBiomes != null) throw new IllegalStateException("Modern terrain was already completed");
         verticalBiomes = java.util.Objects.requireNonNull(biomes);
@@ -101,6 +113,17 @@ public final class ModernProtoChunk {
 
     public boolean hasTerrain() {
         return verticalBiomes != null;
+    }
+
+    public void decorateStructureTerrain(Chunk chunk,
+            xy177.farmersfuturedelight.common.worldgen.WorldGenVerticalCaveBiomes.Access access) {
+        if (decorationSelection != null) {
+            decorationSelection.decorate(chunk, access, FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT);
+        }
+    }
+
+    public StructureDecorationStage.Selection getDecorationSelection() {
+        return decorationSelection;
     }
 
     public FFDVerticalBiomeData verticalBiomes() {
@@ -146,7 +169,7 @@ public final class ModernProtoChunk {
         }
     }
 
-    private static boolean isFluid(IBlockState state) {
+    public static boolean isFluid(IBlockState state) {
         net.minecraft.block.material.Material material = state.getMaterial();
         return material == net.minecraft.block.material.Material.WATER || material == net.minecraft.block.material.Material.LAVA;
     }

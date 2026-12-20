@@ -16,6 +16,7 @@ public class ModelFox extends ModelBase {
     private final boolean baby;
     private float partialTicks;
     private float babyLegStretch = 1.0F;
+    private float legMotionPosition;
 
     public ModelFox() {
         this(false);
@@ -156,13 +157,19 @@ public class ModelFox extends ModelBase {
             body.rotationPointY -= crouch / 2.0F;
             head.rotationPointY -= crouch / 2.0F;
         }
-        if (!fox.isSleeping() && !fox.isCrouching()) {
+        if (!fox.isSleeping() && !fox.isCrouching() && !fox.isFaceplanted()) {
             head.rotateAngleY = netHeadYaw * 0.017453292F;
             head.rotateAngleX = headPitch * 0.017453292F;
         }
         if (fox.isSleeping()) {
             head.rotateAngleY = -2.0943952F;
             head.rotateAngleZ = MathHelper.cos(ageInTicks * 0.027F) / 22.0F;
+        }
+        if (fox.isFaceplanted()) {
+            legMotionPosition += 0.67F;
+            float phase = legMotionPosition * 0.4662F;
+            legs[0].rotateAngleX = legs[3].rotateAngleX = MathHelper.cos(phase) * 0.1F;
+            legs[1].rotateAngleX = legs[2].rotateAngleX = MathHelper.cos(phase + (float) Math.PI) * 0.1F;
         }
     }
 
@@ -172,7 +179,7 @@ public class ModelFox extends ModelBase {
         partialTicks = partialTickTime;
     }
 
-    private void animateBabyWalk(float limbSwing, float limbSwingAmount) {
+    public void animateBabyWalk(float limbSwing, float limbSwingAmount) {
         float weight = Math.min(limbSwingAmount * 2.5F, 1.0F);
         float elapsed = (long) (limbSwing * 50.0F) / 1000.0F % 0.5F;
         float segment = elapsed <= 0.25F ? elapsed / 0.25F : (elapsed - 0.25F) / 0.25F;
@@ -194,7 +201,7 @@ public class ModelFox extends ModelBase {
         tail.rotationPointY += 0.05F * weight;
     }
 
-    private void resetPose() {
+    public void resetPose() {
         babyLegStretch = 1.0F;
         head.setRotationPoint(baby ? 0.0F : -1.0F, baby ? 18.125F : 16.5F,
                 baby ? 0.125F : -3.0F);

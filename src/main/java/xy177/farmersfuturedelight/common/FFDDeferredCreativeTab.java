@@ -44,7 +44,7 @@ public abstract class FFDDeferredCreativeTab extends CreativeTabs {
         return result;
     }
 
-    private static void setIndex(CreativeTabs tab, int index) {
+    public static void setIndex(CreativeTabs tab, int index) {
         try {
             TAB_INDEX.setInt(tab, index);
         } catch (IllegalAccessException exception) {

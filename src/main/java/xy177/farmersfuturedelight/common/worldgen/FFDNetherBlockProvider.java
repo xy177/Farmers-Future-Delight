@@ -125,7 +125,7 @@ public final class FFDNetherBlockProvider {
     }
 
     @Nullable
-    private static IBlockState resolve(FFDConfig.FeatureMode mode, FFDCompat.Feature feature,
+    public static IBlockState resolve(FFDConfig.FeatureMode mode, FFDCompat.Feature feature,
                                        Block local, String path) {
         if (mode == FFDConfig.FeatureMode.DISABLED) {
             return null;
@@ -136,12 +136,12 @@ public final class FFDNetherBlockProvider {
         return FFDCompat.getExternalBlockState(feature, path);
     }
 
-    private static boolean isRegistered(Block block) {
+    public static boolean isRegistered(Block block) {
         return block.getRegistryName() != null
                 && ForgeRegistries.BLOCKS.getValue(block.getRegistryName()) == block;
     }
 
-    private static boolean matches(IBlockState state, @Nullable IBlockState target) {
+    public static boolean matches(IBlockState state, @Nullable IBlockState target) {
         return target != null && state.getBlock() == target.getBlock();
     }
 

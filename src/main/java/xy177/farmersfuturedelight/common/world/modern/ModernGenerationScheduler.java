@@ -11,8 +11,12 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiPredicate;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
+import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
+import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage;
 import xy177.farmersfuturedelight.common.worldgen.FFDModernStoneProvider;
 import xy177.farmersfuturedelight.common.worldgen.FFDStructureBeard;
 
@@ -21,6 +25,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     private final java.util.function.BiFunction<Integer, Integer, ModernGenerationInput> inputs;
     private final long seed;
     private final boolean skylight;
+    private final boolean deepCaves;
     private final Thread owner = Thread.currentThread();
     private final ModernGenerationCache cache = new ModernGenerationCache();
     private final ModernNoiseContext synchronousContext;
@@ -53,6 +58,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     private int focusZ;
     private long playerDeadline = Long.MAX_VALUE;
     private int explicitGenerationDepth;
+    private World structureDecorationWorld;
 
     public ModernGenerationScheduler(long seed, boolean skylight, FFDModernStoneProvider stones,
                                      ModernGenerationSettings settings) {
@@ -67,9 +73,14 @@ public final class ModernGenerationScheduler implements AutoCloseable {
 
     public static ModernGenerationScheduler deepCaves(long seed, FFDModernStoneProvider stones,
             java.util.function.BiFunction<Integer, Integer, FFDStructureBeard> terrain) {
+        return deepCaves(seed, stones, terrain, true);
+    }
+
+    public static ModernGenerationScheduler deepCaves(long seed, FFDModernStoneProvider stones,
+            java.util.function.BiFunction<Integer, Integer, FFDStructureBeard> terrain, boolean mapFeaturesEnabled) {
         return new ModernGenerationScheduler(seed, false, stones, ModernGenerationSettings.deepCavesDefaults(),
                 (chunkX, chunkZ) -> new ModernGenerationInput(chunkX, chunkZ, net.minecraft.init.Biomes.PLAINS,
-                        terrain.apply(chunkX, chunkZ)), true);
+                        terrain.apply(chunkX, chunkZ), mapFeaturesEnabled), true);
     }
 
     private ModernGenerationScheduler(long seed, boolean skylight, FFDModernStoneProvider stones,
@@ -79,6 +90,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         this.seed = seed;
         this.inputs = inputs;
         this.skylight = skylight;
+        this.deepCaves = deepCaves;
         this.settings = settings;
         synchronousContext = settings.workers == 0 ? new ModernNoiseContext(seed, stones, cache, deepCaves) : null;
         contexts = ThreadLocal.withInitial(() -> new ModernNoiseContext(seed, stones, cache, deepCaves));
@@ -138,9 +150,58 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         }
     }
 
+    public void enableStructureDecoration(World world) {
+        structureDecorationWorld = world;
+    }
+
+    public void finishStructureDecoration(ModernProtoChunk prepared, Chunk target) {
+        if (prepared.decorationTerrain == null) return;
+        checkOwner();
+        ModernNoiseContext context = executor == null ? synchronousContext : contexts.get();
+        context.finishStructureDecoration(prepared, target, skylight, loadingProgress);
+    }
+
+    public DecorationTerrainSnapshots.Terrain prepareDecorationPreview(StructureDecorationStage.Selection source,
+                                                                         Stage beforeStage) {
+        checkOwner();
+        int x = source.getChunkX();
+        int z = source.getChunkZ();
+        ModernGenerationInput input = deepCaves
+                ? new ModernGenerationInput(x, z, net.minecraft.init.Biomes.PLAINS, FFDStructureBeard.EMPTY,
+                        source.isMapFeaturesEnabled())
+                : inputs.apply(x, z);
+        if (beforeStage == Stage.LOCAL_MODIFICATIONS && tasks.containsKey(key(x, z))) {
+            for (Task task : tasks.values()) {
+                if (task.chunkX == x && task.chunkZ == z) {
+                    DecorationTerrainSnapshots.Terrain local = task.localPreview;
+                    if (local != null && task.input.matchesPreview(input)) return local;
+                    break;
+                }
+            }
+        }
+        ModernNoiseContext context = executor == null ? synchronousContext : contexts.get();
+        ModernProtoChunk buffer = ModernProtoChunk.generate(context, x, z, skylight, input.structureTerrain);
+        buffer.decorationSelection = source;
+        return context.prepareDecorationPreview(buffer, input, skylight, beforeStage);
+    }
+
     public void beginPlayerTick() {
         checkOwner();
         playerDeadline = System.nanoTime() + 15000000L;
+    }
+
+    void discardUntrackedRequests(BiPredicate<Integer, Integer> needed) {
+        checkOwner();
+        if (executor == null || explicitGenerationDepth != 0) return;
+        Iterator<Task> iterator = tasks.values().iterator();
+        while (iterator.hasNext()) {
+            Task task = iterator.next();
+            if (task.priority == 0 && !needed.test(task.chunkX, task.chunkZ)
+                    && (task.isDone() || executor.remove(task))) {
+                task.cancel(false);
+                iterator.remove();
+            }
+        }
     }
 
     public boolean canPreparePlayerChunk() {
@@ -219,7 +280,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         }
     }
 
-    private boolean offer(int chunkX, int chunkZ) {
+    public boolean offer(int chunkX, int chunkZ) {
         long key = key(chunkX, chunkZ);
         if (tasks.containsKey(key) || consumed.containsKey(key)) return false;
         if (tasks.size() >= settings.capacity) {
@@ -248,11 +309,11 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         return true;
     }
 
-    private long distance(int chunkX, int chunkZ) {
+    public long distance(int chunkX, int chunkZ) {
         return Math.abs((long) chunkX - focusX) + Math.abs((long) chunkZ - focusZ);
     }
 
-    private void makeRoom() {
+    public void makeRoom() {
         if (tasks.size() < settings.capacity) return;
         Iterator<Task> iterator = tasks.values().iterator();
         while (iterator.hasNext()) {
@@ -302,12 +363,12 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         contexts.remove();
     }
 
-    private void checkOwner() {
+    public void checkOwner() {
         if (closed) throw new IllegalStateException("Modern generation scheduler is closed");
         if (Thread.currentThread() != owner) throw new IllegalStateException("Modern generation requests require the world thread");
     }
 
-    private static long key(int chunkX, int chunkZ) {
+    public static long key(int chunkX, int chunkZ) {
         return (long) chunkX << 32 ^ chunkZ & 0xffffffffL;
     }
 
@@ -319,12 +380,15 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         return loadingProgress;
     }
 
-    private Task createTask(int chunkX, int chunkZ, int priority) {
+    public Task createTask(int chunkX, int chunkZ, int priority) {
         FFDChunkLoadProgress progress = loadingProgress;
         int progressIndex = progress == null ? -1 : progress.index(chunkX, chunkZ);
         if (progressIndex >= 0) progress.advance(progressIndex, FFDChunkLoadProgress.QUEUED);
         long inputStart = System.nanoTime();
         ModernGenerationInput input = inputs == null ? null : inputs.apply(chunkX, chunkZ);
+        StructureDecorationStage.Selection decoration = input == null ? null
+                : StructureDecorationStage.select(structureDecorationWorld, chunkX, chunkZ);
+        if (decoration != null) decoration.enableTerrainPreview(this::prepareDecorationPreview);
         inputNanos += System.nanoTime() - inputStart;
         return new Task(() -> {
             long start = System.nanoTime();
@@ -334,28 +398,40 @@ public final class ModernGenerationScheduler implements AutoCloseable {
             FFDStructureBeard terrain = input == null ? FFDStructureBeard.EMPTY : input.structureTerrain;
             ModernProtoChunk result = ModernProtoChunk.generate(context, chunkX, chunkZ, skylight, terrain);
             baseNanos.addAndGet(System.nanoTime() - start);
-            if (input != null) context.finish(result, input, skylight, progress, progressIndex);
+            result.decorationSelection = decoration;
+            if (input != null) context.finish(result, input, skylight, progress, progressIndex, decoration != null);
             calculationNanos.addAndGet(System.nanoTime() - start);
             if (cpuStart >= 0L) calculationCpuNanos.addAndGet(threadMetrics.getCurrentThreadCpuTime() - cpuStart);
             completed.incrementAndGet();
             return result;
-        }, priority, sequence++, chunkX, chunkZ);
+        }, priority, sequence++, chunkX, chunkZ, input);
     }
 
     private static final class Task extends FutureTask<ModernProtoChunk> implements Comparable<Task> {
         private final long order;
         private final int chunkX;
         private final int chunkZ;
+        private final ModernGenerationInput input;
         private int priority;
         private volatile boolean started;
+        private volatile DecorationTerrainSnapshots.Terrain localPreview;
 
         private Task(java.util.concurrent.Callable<ModernProtoChunk> action, int priority, long order,
-                     int chunkX, int chunkZ) {
+                     int chunkX, int chunkZ, ModernGenerationInput input) {
             super(action);
             this.priority = priority;
             this.order = order;
             this.chunkX = chunkX;
             this.chunkZ = chunkZ;
+            this.input = input;
+        }
+
+        @Override
+        protected void set(ModernProtoChunk result) {
+            DecorationTerrainSnapshots.Terrain local = result.decorationTerrain == null
+                    ? null : result.decorationTerrain.localPreview;
+            super.set(result);
+            if (!isCancelled()) localPreview = local;
         }
 
         @Override

@@ -98,7 +98,7 @@ public final class CommandLoot extends FFDServerCommand {
         return Collections.emptyList();
     }
 
-    private static int getSourceIndex(String[] args) {
+    public static int getSourceIndex(String[] args) {
         if (args.length >= 5 && "spawn".equals(args[0])) {
             return 4;
         }
@@ -117,7 +117,7 @@ public final class CommandLoot extends FFDServerCommand {
         return -1;
     }
 
-    private static Target parseTarget(MinecraftServer server, ICommandSender sender, String[] args)
+    public static Target parseTarget(MinecraftServer server, ICommandSender sender, String[] args)
             throws CommandException {
         String type = args[0];
         if ("spawn".equals(type)) {
@@ -157,7 +157,7 @@ public final class CommandLoot extends FFDServerCommand {
         throw new WrongUsageException("commands.farmers_future_delight.loot.usage");
     }
 
-    private static int parseOptionalCount(String[] args, int sourceIndex, Target target)
+    public static int parseOptionalCount(String[] args, int sourceIndex, Target target)
             throws CommandException {
         if (sourceIndex < args.length && isInteger(args[sourceIndex])) {
             target.count = parseInt(args[sourceIndex], 0);
@@ -166,7 +166,7 @@ public final class CommandLoot extends FFDServerCommand {
         return sourceIndex;
     }
 
-    private static List<ItemStack> generateLoot(MinecraftServer server, ICommandSender sender,
+    public static List<ItemStack> generateLoot(MinecraftServer server, ICommandSender sender,
                                                  String[] args, int index) throws CommandException {
         if (index >= args.length) {
             throw new WrongUsageException("commands.farmers_future_delight.loot.usage");
@@ -216,13 +216,13 @@ public final class CommandLoot extends FFDServerCommand {
         throw new WrongUsageException("commands.farmers_future_delight.loot.usage");
     }
 
-    private static List<ItemStack> generateTable(MinecraftServer server, ICommandSender sender,
+    public static List<ItemStack> generateTable(MinecraftServer server, ICommandSender sender,
                                                   ResourceLocation tableId)
             throws CommandException {
         return generateTable(server, sender, tableId, sender.getCommandSenderEntity(), null);
     }
 
-    private static List<ItemStack> generateTable(MinecraftServer server, ICommandSender sender,
+    public static List<ItemStack> generateTable(MinecraftServer server, ICommandSender sender,
                                                   ResourceLocation tableId,
                                                   @Nullable Entity lootedEntity,
                                                   @Nullable DamageSource damageSource)
@@ -250,10 +250,14 @@ public final class CommandLoot extends FFDServerCommand {
         if (damageSource != null) {
             contextBuilder.withDamageSource(damageSource);
         }
-        return table.generateLootForPools(world.rand, contextBuilder.build());
+        LootContext context = contextBuilder.build();
+        return table instanceof xy177.farmersfuturedelight.common.worldgen.FFDModernLootTable
+                ? ((xy177.farmersfuturedelight.common.worldgen.FFDModernLootTable) table)
+                        .generateLootForPools(world.rand, context, sender.getPosition())
+                : table.generateLootForPools(world.rand, context);
     }
 
-    private static List<ItemStack> generateBlockDrops(MinecraftServer server,
+    public static List<ItemStack> generateBlockDrops(MinecraftServer server,
                                                        ICommandSender sender,
                                                        BlockPos pos,
                                                        ItemStack tool)
@@ -282,7 +286,7 @@ public final class CommandLoot extends FFDServerCommand {
         return block.getDrops(world, pos, state, fortune);
     }
 
-    private static ItemStack getSilkTouchDrop(Block block,
+    public static ItemStack getSilkTouchDrop(Block block,
                                                net.minecraft.block.state.IBlockState state) {
         try {
             Method method = ObfuscationReflectionHelper.findMethod(Block.class,
@@ -294,7 +298,7 @@ public final class CommandLoot extends FFDServerCommand {
         }
     }
 
-    private static int deliver(MinecraftServer server, ICommandSender sender,
+    public static int deliver(MinecraftServer server, ICommandSender sender,
                                Target target, List<ItemStack> loot) throws CommandException {
         if (target.type == TargetType.SPAWN) {
             WorldServer world = getWorld(server, sender);
@@ -366,14 +370,14 @@ public final class CommandLoot extends FFDServerCommand {
         return delivered;
     }
 
-    private static boolean replaceEntitySlot(Entity entity, String slotName, int offset,
+    public static boolean replaceEntitySlot(Entity entity, String slotName, int offset,
                                              ItemStack stack)
             throws CommandException {
         int slotId = parseEntitySlotId(slotName) + offset;
         return entity.replaceItemInInventory(slotId, stack);
     }
 
-    private static int parseEntitySlotId(String slotName) throws CommandException {
+    public static int parseEntitySlotId(String slotName) throws CommandException {
         if ("weapon.mainhand".equals(slotName)) {
             return 98;
         }
@@ -395,7 +399,7 @@ public final class CommandLoot extends FFDServerCommand {
         throw new CommandException("commands.farmers_future_delight.loot.invalid_slot", slotName);
     }
 
-    private static IInventory getInventory(MinecraftServer server, ICommandSender sender,
+    public static IInventory getInventory(MinecraftServer server, ICommandSender sender,
                                            BlockPos pos) throws CommandException {
         WorldServer world = getWorld(server, sender);
         if (!world.isBlockLoaded(pos)) {
@@ -408,7 +412,7 @@ public final class CommandLoot extends FFDServerCommand {
         return (IInventory) tile;
     }
 
-    private static boolean insert(IInventory inventory, ItemStack stack) {
+    public static boolean insert(IInventory inventory, ItemStack stack) {
         boolean changed = false;
         for (int slot = 0; slot < inventory.getSizeInventory() && !stack.isEmpty(); slot++) {
             if (!inventory.isItemValidForSlot(slot, stack)) {
@@ -437,7 +441,7 @@ public final class CommandLoot extends FFDServerCommand {
         return changed;
     }
 
-    private static int parseContainerSlot(String slotName) throws CommandException {
+    public static int parseContainerSlot(String slotName) throws CommandException {
         if (!slotName.startsWith("container.")) {
             throw new CommandException("commands.farmers_future_delight.loot.invalid_slot",
                     slotName);
@@ -450,14 +454,14 @@ public final class CommandLoot extends FFDServerCommand {
         }
     }
 
-    private static void checkSlot(int slot, int size) throws CommandException {
+    public static void checkSlot(int slot, int size) throws CommandException {
         if (slot < 0 || slot >= size) {
             throw new CommandException("commands.farmers_future_delight.loot.invalid_slot",
                     "container." + slot);
         }
     }
 
-    private static ItemStack parseTool(ICommandSender sender, String value) throws CommandException {
+    public static ItemStack parseTool(ICommandSender sender, String value) throws CommandException {
         Entity entity = sender.getCommandSenderEntity();
         if (("mainhand".equals(value) || "offhand".equals(value))
                 && entity instanceof EntityLivingBase) {
@@ -468,12 +472,12 @@ public final class CommandLoot extends FFDServerCommand {
         return new ItemStack(getItemByText(sender, value));
     }
 
-    private static Vec3d parsePosition(ICommandSender sender, String[] args, int start)
+    public static Vec3d parsePosition(ICommandSender sender, String[] args, int start)
             throws CommandException {
         return FFDCommandCoordinates.parse(sender, args, start, false);
     }
 
-    private static ResourceLocation parseTableId(String value) throws CommandException {
+    public static ResourceLocation parseTableId(String value) throws CommandException {
         try {
             return new ResourceLocation(value);
         } catch (RuntimeException exception) {
@@ -481,7 +485,7 @@ public final class CommandLoot extends FFDServerCommand {
         }
     }
 
-    private static ResourceLocation getEntityLootTable(Entity entity) {
+    public static ResourceLocation getEntityLootTable(Entity entity) {
         if (!(entity instanceof EntityLiving)) {
             return null;
         }
@@ -501,24 +505,24 @@ public final class CommandLoot extends FFDServerCommand {
         return null;
     }
 
-    private static WorldServer getWorld(MinecraftServer server, ICommandSender sender) {
+    public static WorldServer getWorld(MinecraftServer server, ICommandSender sender) {
         return server.getWorld(sender.getEntityWorld().provider.getDimension());
     }
 
-    private static void require(String[] args, int length) throws WrongUsageException {
+    public static void require(String[] args, int length) throws WrongUsageException {
         if (args.length < length) {
             throw new WrongUsageException("commands.farmers_future_delight.loot.usage");
         }
     }
 
-    private static void requireExact(String[] args, int start, int minLength, int maxLength)
+    public static void requireExact(String[] args, int start, int minLength, int maxLength)
             throws WrongUsageException {
         if (args.length < start + minLength || args.length > start + maxLength) {
             throw new WrongUsageException("commands.farmers_future_delight.loot.usage");
         }
     }
 
-    private static boolean isInteger(String value) {
+    public static boolean isInteger(String value) {
         try {
             Integer.parseInt(value);
             return true;

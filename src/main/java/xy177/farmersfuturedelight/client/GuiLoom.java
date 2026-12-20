@@ -104,7 +104,7 @@ public class GuiLoom extends GuiContainer {
         }
     }
 
-    private void drawPatternSelector(int mouseX, int mouseY) {
+    public void drawPatternSelector(int mouseX, int mouseY) {
         List<BannerPattern> patterns = container.getSelectablePatterns();
         int scrollRows = Math.max(0, (patterns.size() + 3) / 4 - 4);
         patternOffset = Math.min(patternOffset, scrollRows * 4);
@@ -132,19 +132,19 @@ public class GuiLoom extends GuiContainer {
                 0, 0, 12, 15, 12, 15);
     }
 
-    private boolean hasMaxPatterns() {
+    public boolean hasMaxPatterns() {
         NBTTagCompound data = container.getBanner().getSubCompound("BlockEntityTag");
         return net.minecraft.tileentity.TileEntityBanner.getPatterns(container.getBanner())
                 >= container.getLayerLimit();
     }
 
-    private boolean displaysPatterns() {
+    public boolean displaysPatterns() {
         return !container.getBanner().isEmpty() && !container.getDye().isEmpty()
                 && container.getSlot(1).isItemValid(container.getDye()) && !hasMaxPatterns()
                 && !container.getSelectablePatterns().isEmpty();
     }
 
-    private void drawPattern(BannerPattern pattern, int x, int y) {
+    public void drawPattern(BannerPattern pattern, int x, int y) {
         ResourceLocation texture = PATTERN_TEXTURES.get(pattern);
         if (texture == null) {
             texture = BannerTextures.BANNER_DESIGNS.getResourceLocation(
@@ -162,7 +162,7 @@ public class GuiLoom extends GuiContainer {
         }
     }
 
-    private void drawBanner(ItemStack stack, int x, int y, int width, int height) {
+    public void drawBanner(ItemStack stack, int x, int y, int width, int height) {
         NBTTagCompound blockTag = stack.getSubCompound("BlockEntityTag");
         int baseColor = blockTag != null && blockTag.hasKey("Base", 3)
                 ? blockTag.getInteger("Base") : stack.getMetadata();

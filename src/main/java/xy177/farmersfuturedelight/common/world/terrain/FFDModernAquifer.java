@@ -163,7 +163,7 @@ public final class FFDModernAquifer {
         return shouldScheduleFluidUpdate;
     }
 
-    private void ensureLocation(int index, int gridX, int gridY, int gridZ) {
+    public void ensureLocation(int index, int gridX, int gridY, int gridZ) {
         if (locationInitialized[index]) {
             return;
         }
@@ -174,7 +174,7 @@ public final class FFDModernAquifer {
         locationInitialized[index] = true;
     }
 
-    private static void insertClosest(int index, int distance, int[] closest, int[] distances) {
+    public static void insertClosest(int index, int distance, int[] closest, int[] distances) {
         for (int i = 0; i < distances.length; i++) {
             if (distances[i] < distance) {
                 continue;
@@ -189,7 +189,7 @@ public final class FFDModernAquifer {
         }
     }
 
-    private FluidStatus status(int index) {
+    public FluidStatus status(int index) {
         FluidStatus cached = statusCache[index];
         if (cached == null) {
             cached = computeFluid(locationX[index], locationY[index], locationZ[index]);
@@ -198,7 +198,7 @@ public final class FFDModernAquifer {
         return cached;
     }
 
-    private FluidStatus computeFluid(int x, int y, int z) {
+    public FluidStatus computeFluid(int x, int y, int z) {
         FluidStatus global = globalFluid(y);
         int lowestSurface = Integer.MAX_VALUE;
         int topOfCell = y + 12;
@@ -228,7 +228,7 @@ public final class FFDModernAquifer {
         return new FluidStatus(level, computeFluidType(x, y, z, global, level));
     }
 
-    private int computeSurfaceLevel(int x, int y, int z, FluidStatus global, int lowestSurface,
+    public int computeSurfaceLevel(int x, int y, int z, FluidStatus global, int lowestSurface,
                                     boolean centerUnderGlobalFluid) {
         double partiallyFlooded;
         double fullyFlooded;
@@ -250,7 +250,7 @@ public final class FFDModernAquifer {
         return partiallyFlooded > 0.0D ? randomizedSurfaceLevel(x, y, z, lowestSurface) : WAY_BELOW_MIN_Y;
     }
 
-    private int randomizedSurfaceLevel(int x, int y, int z, int lowestSurface) {
+    public int randomizedSurfaceLevel(int x, int y, int z, int lowestSurface) {
         int cellX = Math.floorDiv(x, 16);
         int cellY = Math.floorDiv(y, 40);
         int cellZ = Math.floorDiv(z, 16);
@@ -260,7 +260,7 @@ public final class FFDModernAquifer {
         return Math.min(lowestSurface, middleY + quantized);
     }
 
-    private IBlockState computeFluidType(int x, int y, int z, FluidStatus global, int level) {
+    public IBlockState computeFluidType(int x, int y, int z, FluidStatus global, int level) {
         IBlockState type = global.type;
         if (level <= -10 && level != WAY_BELOW_MIN_Y && type.getBlock() != Blocks.LAVA) {
             double lava = router.lava.sample(Math.floorDiv(x, 64), Math.floorDiv(y, 40), Math.floorDiv(z, 64));
@@ -271,7 +271,7 @@ public final class FFDModernAquifer {
         return type;
     }
 
-    private double pressure(int x, int y, int z, double[] barrierNoise, FluidStatus first, FluidStatus second) {
+    public double pressure(int x, int y, int z, double[] barrierNoise, FluidStatus first, FluidStatus second) {
         IBlockState firstType = first.at(y);
         IBlockState secondType = second.at(y);
         if (firstType.getBlock() == Blocks.LAVA && secondType.getBlock() == Blocks.WATER
@@ -306,7 +306,7 @@ public final class FFDModernAquifer {
         return 2.0D * (noise + gradient);
     }
 
-    private int preliminarySurfaceLevel(int x, int z) {
+    public int preliminarySurfaceLevel(int x, int z) {
         int quantizedX = Math.floorDiv(x, 4) * 4;
         int quantizedZ = Math.floorDiv(z, 4) * 4;
         long key = ((long) quantizedX << 32) ^ (quantizedZ & 0xFFFFFFFFL);
@@ -318,55 +318,55 @@ public final class FFDModernAquifer {
         return cached;
     }
 
-    private int index(int gridX, int gridY, int gridZ) {
+    public int index(int gridX, int gridY, int gridZ) {
         int x = gridX - minGridX;
         int y = gridY - minGridY;
         int z = gridZ - minGridZ;
         return (y * gridSizeZ + z) * gridSizeX + x;
     }
 
-    private static FluidStatus globalFluid(int y) {
+    public static FluidStatus globalFluid(int y) {
         return y < -54 ? FluidStatus.LAVA : FluidStatus.WATER;
     }
 
-    private static double similarity(int firstDistance, int secondDistance) {
+    public static double similarity(int firstDistance, int secondDistance) {
         return 1.0D - (secondDistance - firstDistance) / 25.0D;
     }
 
-    private static int gridX(int block) {
+    public static int gridX(int block) {
         return block >> 4;
     }
 
-    private static int gridY(int block) {
+    public static int gridY(int block) {
         return Math.floorDiv(block, 12);
     }
 
-    private static int gridZ(int block) {
+    public static int gridZ(int block) {
         return block >> 4;
     }
 
-    private static int fromGridX(int grid, int offset) {
+    public static int fromGridX(int grid, int offset) {
         return (grid << 4) + offset;
     }
 
-    private static int fromGridY(int grid, int offset) {
+    public static int fromGridY(int grid, int offset) {
         return grid * 12 + offset;
     }
 
-    private static int fromGridZ(int grid, int offset) {
+    public static int fromGridZ(int grid, int offset) {
         return (grid << 4) + offset;
     }
 
-    private static double clamp(double value, double min, double max) {
+    public static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }
 
-    private static double clampedMap(double value, double fromMin, double fromMax, double toMin, double toMax) {
+    public static double clampedMap(double value, double fromMin, double fromMax, double toMin, double toMax) {
         return map(clamp(value, Math.min(fromMin, fromMax), Math.max(fromMin, fromMax)),
                 fromMin, fromMax, toMin, toMax);
     }
 
-    private static double map(double value, double fromMin, double fromMax, double toMin, double toMax) {
+    public static double map(double value, double fromMin, double fromMax, double toMin, double toMax) {
         return toMin + (value - fromMin) / (fromMax - fromMin) * (toMax - toMin);
     }
 

@@ -100,7 +100,7 @@ public class BlockTallSeagrass extends BlockUnderwaterPlant {
         }
     }
 
-    private void restoreBothWater(World world, BlockPos pos, IBlockState state) {
+    public void restoreBothWater(World world, BlockPos pos, IBlockState state) {
         BlockPos lower = state.getValue(HALF) == BlockDoublePlant.EnumBlockHalf.UPPER ? pos.down() : pos;
         BlockPos upper = lower.up();
         if (world.getBlockState(lower).getBlock() == this) {

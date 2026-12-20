@@ -36,13 +36,13 @@ public final class ScriptRaidBuilder {
         this.existing = existing;
     }
 
-    private ScriptRaidBuilder edit(Consumer<NBTTagCompound> operation) {
+    public ScriptRaidBuilder edit(Consumer<NBTTagCompound> operation) {
         if (registered) throw new IllegalStateException("Raid builder has already been registered");
         edits.add(operation);
         return this;
     }
 
-    private static NBTTagCompound wave(NBTTagCompound data, int number) {
+    public static NBTTagCompound wave(NBTTagCompound data, int number) {
         if (number <= 0) throw new IllegalArgumentException("Wave number must be positive");
         NBTTagList waves = data.getTagList("Waves", 10);
         for (int index = 0; index < waves.tagCount(); index++) {
@@ -207,7 +207,7 @@ public final class ScriptRaidBuilder {
         });
     }
 
-    private ScriptRaidBuilder target(String list, String selector) {
+    public ScriptRaidBuilder target(String list, String selector) {
         if (!selector.startsWith("uuid:")) RaidEventDefinition.identifier(selector);
         return edit(data -> {
             NBTTagList targets = data.getTagList(list, 8);
@@ -262,7 +262,7 @@ public final class ScriptRaidBuilder {
         });
     }
 
-    private void publish(List<Consumer<NBTTagCompound>> operations) {
+    public void publish(List<Consumer<NBTTagCompound>> operations) {
         RaidEventDefinition previous = RaidEventRegistry.get(id);
         if (existing && previous == null) throw new IllegalArgumentException("Unknown raid event " + id);
         if (!existing && previous != null) throw new IllegalArgumentException("Raid event already exists; use Raids.get: " + id);

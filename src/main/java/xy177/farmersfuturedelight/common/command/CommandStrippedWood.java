@@ -87,7 +87,7 @@ public final class CommandStrippedWood extends CommandBase {
         return Collections.emptyList();
     }
 
-    private static List<Candidate> scanCandidates(boolean all) {
+    public static List<Candidate> scanCandidates(boolean all) {
         Map<String, Candidate> candidates = new LinkedHashMap<>();
         for (Block block : ForgeRegistries.BLOCKS) {
             ResourceLocation name = block.getRegistryName();
@@ -124,7 +124,7 @@ public final class CommandStrippedWood extends CommandBase {
         return result;
     }
 
-    private static Family family(Block block, boolean all) {
+    public static Family family(Block block, boolean all) {
         ResourceLocation name = block.getRegistryName();
         String path = name.getResourcePath().toLowerCase(Locale.ROOT);
         boolean recognized = block instanceof BlockLog;
@@ -147,7 +147,7 @@ public final class CommandStrippedWood extends CommandBase {
         return new Family(normalize(family), wood);
     }
 
-    private static String normalize(String value) {
+    public static String normalize(String value) {
         StringBuilder result = new StringBuilder();
         boolean underscore = false;
         for (int index = 0; index < value.length(); index++) {
@@ -167,7 +167,7 @@ public final class CommandStrippedWood extends CommandBase {
         return result.length() == 0 ? "wood" : result.toString();
     }
 
-    private static void sendScanSummary(ICommandSender sender, List<Candidate> candidates,
+    public static void sendScanSummary(ICommandSender sender, List<Candidate> candidates,
                                         boolean all) {
         sender.sendMessage(new TextComponentTranslation(
                 "commands.farmers_future_delight.strippedwood.scan_summary",
@@ -183,7 +183,7 @@ public final class CommandStrippedWood extends CommandBase {
         }
     }
 
-    private static void generate(ICommandSender sender, List<Candidate> candidates) {
+    public static void generate(ICommandSender sender, List<Candidate> candidates) {
         File directory = FFDCustomStrippedWoods.definitionDirectory();
         if (directory == null || (!directory.exists() && !directory.mkdirs())) {
             sender.sendMessage(new TextComponentTranslation(
@@ -226,7 +226,7 @@ public final class CommandStrippedWood extends CommandBase {
         }
     }
 
-    private static void writeReport(List<Candidate> candidates, List<String> generated,
+    public static void writeReport(List<Candidate> candidates, List<String> generated,
                                    List<String> skipped) {
         File directory = FFDCustomStrippedWoods.generationDirectory();
         if (directory == null || (!directory.exists() && !directory.mkdirs())) {
@@ -282,19 +282,19 @@ public final class CommandStrippedWood extends CommandBase {
             this.family = normalize(family);
         }
 
-        private void add(Set<String> selectors, String selector) {
+        public void add(Set<String> selectors, String selector) {
             selectors.add(selector);
         }
 
-        private void finish() {
+        public void finish() {
             material = materialName(modid, family);
         }
 
-        private String material() {
+        public String material() {
             return material;
         }
 
-        private JsonObject json() {
+        public JsonObject json() {
             JsonObject root = new JsonObject();
             root.addProperty("material", material);
             if (!logs.isEmpty()) {
@@ -311,7 +311,7 @@ public final class CommandStrippedWood extends CommandBase {
             return root;
         }
 
-        private JsonArray array(Set<String> values) {
+        public JsonArray array(Set<String> values) {
             JsonArray result = new JsonArray();
             for (String value : values) {
                 result.add(value);
@@ -319,7 +319,7 @@ public final class CommandStrippedWood extends CommandBase {
             return result;
         }
 
-        private static String materialName(String modid, String family) {
+        public static String materialName(String modid, String family) {
             String value = normalize(modid + "_" + family);
             if (value.length() <= 48) {
                 return value;

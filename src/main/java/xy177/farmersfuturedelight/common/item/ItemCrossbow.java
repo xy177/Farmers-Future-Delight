@@ -23,6 +23,7 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.core.FFDCrossbowArrowHooks;
 import xy177.farmersfuturedelight.common.registry.FFDEnchantments;
@@ -88,7 +89,7 @@ public class ItemCrossbow extends Item {
         }
     }
 
-    private static void addProjectileTooltip(List<String> tooltip, ItemStack projectile, int count) {
+    public static void addProjectileTooltip(List<String> tooltip, ItemStack projectile, int count) {
         if (count == 1) {
             tooltip.add(TextFormatting.GRAY + net.minecraft.util.text.translation.I18n.translateToLocalFormatted(
                     "item.farmers_future_delight.crossbow.projectile.single",
@@ -121,7 +122,8 @@ public class ItemCrossbow extends Item {
 
     @Override
     public boolean canContinueUsing(ItemStack oldStack, ItemStack newStack) {
-        return oldStack.getItem() == newStack.getItem()
+        return oldStack == newStack || FMLCommonHandler.instance().getEffectiveSide().isClient()
+                && oldStack.getItem() == newStack.getItem()
                 && oldStack.getMetadata() == newStack.getMetadata();
     }
 
@@ -135,6 +137,9 @@ public class ItemCrossbow extends Item {
     public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player,
                                                     EnumHand hand) {
         ItemStack stack = player.getHeldItem(hand);
+        if (player.isHandActive() && player.getActiveItemStack().getItem() instanceof ItemCrossbow) {
+            return new ActionResult<>(EnumActionResult.FAIL, stack);
+        }
         if (isCharged(stack)) {
             if (!world.isRemote) {
                 shoot(world, player, stack);
@@ -180,19 +185,20 @@ public class ItemCrossbow extends Item {
     public void onPlayerStoppedUsing(ItemStack stack, World world, EntityLivingBase user, int timeLeft) {
         int elapsed = getMaxItemUseDuration(stack) - timeLeft;
         if (FFDConfig.crossbowLoadOnRelease && !world.isRemote && !isCharged(stack)
+                && user.getHeldItem(user.getActiveHand()) == stack
                 && elapsed >= getChargeDuration(stack)) {
             completeLoading(stack, user);
         }
     }
 
-    private void completeLoading(ItemStack stack, EntityLivingBase user) {
+    public void completeLoading(ItemStack stack, EntityLivingBase user) {
         if (loadProjectiles(stack, user)) {
             playSound(user, FFDSounds.CROSSBOW_LOADING_END, 1.0F,
                     1.0F / (user.world.rand.nextFloat() * 0.5F + 1.0F) + 0.2F);
         }
     }
 
-    private boolean loadProjectiles(ItemStack crossbow, EntityLivingBase user) {
+    public boolean loadProjectiles(ItemStack crossbow, EntityLivingBase user) {
         ItemStack ammo = findAmmo(user);
         if (ammo.isEmpty()) {
             return false;
@@ -244,11 +250,11 @@ public class ItemCrossbow extends Item {
         shoot(world, shooter, crossbow, arrowPower);
     }
 
-    private void shoot(World world, EntityLivingBase shooter, ItemStack crossbow) {
+    public void shoot(World world, EntityLivingBase shooter, ItemStack crossbow) {
         shoot(world, shooter, crossbow, 3.15F);
     }
 
-    private void shoot(World world, EntityLivingBase shooter, ItemStack crossbow,
+    public void shoot(World world, EntityLivingBase shooter, ItemStack crossbow,
                        float arrowPower) {
         NBTTagList charged = getChargedProjectiles(crossbow);
         if (charged.tagCount() == 0) {
@@ -300,7 +306,7 @@ public class ItemCrossbow extends Item {
         }
     }
 
-    private void shootArrow(World world, EntityLivingBase shooter, ItemStack projectile,
+    public void shootArrow(World world, EntityLivingBase shooter, ItemStack projectile,
                             ItemStack crossbow, float power, Vec3d direction,
                             boolean multishotSideArrow, boolean intangible) {
         EntityArrow arrow = ((ItemArrow) projectile.getItem()).createArrow(world, projectile, shooter);
@@ -325,7 +331,7 @@ public class ItemCrossbow extends Item {
         world.spawnEntity(arrow);
     }
 
-    private void shootFirework(World world, EntityLivingBase shooter, ItemStack projectile,
+    public void shootFirework(World world, EntityLivingBase shooter, ItemStack projectile,
                                float power, Vec3d direction) {
         EntityFireworkRocket rocket = new EntityFireworkRocket(world, shooter.posX,
                 shooter.posY + shooter.getEyeHeight() - 0.15D, shooter.posZ, projectile);
@@ -337,7 +343,7 @@ public class ItemCrossbow extends Item {
         world.spawnEntity(rocket);
     }
 
-    private static Vec3d getShotDirection(EntityLivingBase shooter, float angleDegrees) {
+    public static Vec3d getShotDirection(EntityLivingBase shooter, float angleDegrees) {
         double yaw = Math.toRadians(shooter.rotationYaw);
         double pitch = Math.toRadians(shooter.rotationPitch);
         double cosPitch = Math.cos(pitch);
@@ -366,7 +372,7 @@ public class ItemCrossbow extends Item {
                 directionZ * cosAngle + crossZ * sinAngle);
     }
 
-    private static Vec3d getPillagerShotDirection(
+    public static Vec3d getPillagerShotDirection(
             net.minecraft.entity.EntityLiving shooter,
             float angleDegrees, boolean firework) {
         EntityLivingBase target = shooter.getAttackTarget();
@@ -394,7 +400,7 @@ public class ItemCrossbow extends Item {
                 .add(axis.scale(axis.dotProduct(direction) * (1.0D - cosine)));
     }
 
-    private static float getShotPitch(World world, int index) {
+    public static float getShotPitch(World world, int index) {
         if (index == 0) {
             return 1.0F;
         }
@@ -402,7 +408,7 @@ public class ItemCrossbow extends Item {
         return 1.0F / (world.rand.nextFloat() * 0.5F + 1.8F) + pitchOffset;
     }
 
-    private ItemStack findAmmo(EntityLivingBase user) {
+    public ItemStack findAmmo(EntityLivingBase user) {
         ItemStack offhand = user.getHeldItem(EnumHand.OFF_HAND);
         if (isProjectile(offhand)) {
             return offhand;
@@ -428,18 +434,18 @@ public class ItemCrossbow extends Item {
         return ItemStack.EMPTY;
     }
 
-    private boolean isProjectile(ItemStack stack) {
+    public boolean isProjectile(ItemStack stack) {
         return !stack.isEmpty() && (stack.getItem() instanceof ItemArrow
                 || stack.getItem() == Items.FIREWORKS);
     }
 
-    private static NBTTagList getChargedProjectiles(ItemStack stack) {
+    public static NBTTagList getChargedProjectiles(ItemStack stack) {
         NBTTagCompound tag = stack.getTagCompound();
         return tag != null && tag.hasKey(CHARGED_PROJECTILES, 9)
                 ? tag.getTagList(CHARGED_PROJECTILES, 10) : new NBTTagList();
     }
 
-    private static boolean isIntangibleProjectile(ItemStack stack) {
+    public static boolean isIntangibleProjectile(ItemStack stack) {
         NBTTagCompound tag = stack.getTagCompound();
         return tag != null && tag.getBoolean(INTANGIBLE_PROJECTILE);
     }
@@ -448,7 +454,7 @@ public class ItemCrossbow extends Item {
         return getChargedProjectiles(stack).tagCount() > 0;
     }
 
-    private static boolean hasFirework(NBTTagList projectiles) {
+    public static boolean hasFirework(NBTTagList projectiles) {
         for (int index = 0; index < projectiles.tagCount(); index++) {
             if (new ItemStack(projectiles.getCompoundTagAt(index)).getItem() == Items.FIREWORKS) {
                 return true;
@@ -457,7 +463,7 @@ public class ItemCrossbow extends Item {
         return false;
     }
 
-    private static boolean hasChargedFirework(ItemStack stack) {
+    public static boolean hasChargedFirework(ItemStack stack) {
         return hasFirework(getChargedProjectiles(stack));
     }
 
@@ -465,14 +471,14 @@ public class ItemCrossbow extends Item {
         return Math.max(1, 25 - 5 * FFDEnchantments.getQuickCharge(stack));
     }
 
-    private static NBTTagCompound getOrCreateTag(ItemStack stack) {
+    public static NBTTagCompound getOrCreateTag(ItemStack stack) {
         if (!stack.hasTagCompound()) {
             stack.setTagCompound(new NBTTagCompound());
         }
         return stack.getTagCompound();
     }
 
-    private static void playSound(EntityLivingBase entity,
+    public static void playSound(EntityLivingBase entity,
                                   net.minecraft.util.SoundEvent sound,
                                   float volume, float pitch) {
         entity.world.playSound(null, entity.posX, entity.posY, entity.posZ, sound,

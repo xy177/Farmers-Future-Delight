@@ -30,7 +30,9 @@ import net.minecraftforge.fml.relauncher.Side;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.client.model.ModelModernDonkey;
 import xy177.farmersfuturedelight.client.model.ModelModernHorse;
+import xy177.farmersfuturedelight.common.entity.FFDZombieHorseBehavior;
 import xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor;
+import xy177.farmersfuturedelight.common.registry.FFDCopperEquipment;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
@@ -83,21 +85,22 @@ public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
         }
     }
 
-    private static ItemStack armor(EntityHorse horse) {
+    public static ItemStack armor(EntityHorse horse) {
         return horse.getDataManager().get(ARMOR_STACK);
     }
 
-    private static String armorName(ItemStack stack) {
+    public static String armorName(ItemStack stack) {
         if (stack.isEmpty()) return "";
         if (stack.getItem() == Items.IRON_HORSE_ARMOR) return "iron";
         if (stack.getItem() == Items.GOLDEN_HORSE_ARMOR) return "gold";
         if (stack.getItem() == Items.DIAMOND_HORSE_ARMOR) return "diamond";
+        if (stack.getItem() == FFDCopperEquipment.HORSE_ARMOR) return "copper";
         if (stack.getItem() == FFDItems.LEATHER_HORSE_ARMOR) return "leather";
         if (stack.getItem() == FFDItems.NETHERITE_HORSE_ARMOR) return "netherite";
         return null;
     }
 
-    private static ResourceLocation texture(String path) {
+    public static ResourceLocation texture(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/entity/horse/" + path + ".png");
     }
 
@@ -134,9 +137,9 @@ public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
             GlStateManager.alphaFunc(516, 0.1F);
             GlStateManager.enableBlend();
             GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-            if (horse instanceof EntityHorse) {
-                EntityHorse normalHorse = (EntityHorse) horse;
-                ItemStack stack = armor(normalHorse);
+            if (horse instanceof EntityHorse || horse instanceof EntityZombieHorse) {
+                ItemStack stack = horse instanceof EntityHorse ? armor((EntityHorse) horse)
+                        : FFDZombieHorseBehavior.armor((EntityZombieHorse) horse);
                 String name = armorName(stack);
                 if (name != null && !name.isEmpty()) {
                     armorModel.setModelAttributes(mainModel);
@@ -155,7 +158,7 @@ public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
             if (horse.isHorseSaddled()) {
                 saddleModel.setModelAttributes(mainModel);
                 saddleModel.setLivingAnimations(horse, swing, amount, partial);
-                bindTexture(saddleTexture);
+                bindTexture(horse instanceof EntityZombieHorse ? texture("equipment/zombie_horse_saddle") : saddleTexture);
                 saddleModel.render(horse, swing, amount, age, yaw, pitch, scale);
             }
             GlStateManager.disableBlend();

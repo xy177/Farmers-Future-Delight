@@ -227,7 +227,7 @@ public final class FFDFluidloggedData {
         world.markBlockRangeForRenderUpdate(pos, pos);
     }
 
-    private static void putChunk(World world, int chunkX, int chunkZ, Map<Long, String> data) {
+    public static void putChunk(World world, int chunkX, int chunkZ, Map<Long, String> data) {
         synchronized (LOCK) {
             Map<Long, Map<Long, String>> worldData = dataFor(world, !data.isEmpty());
             if (worldData == null) {
@@ -242,7 +242,7 @@ public final class FFDFluidloggedData {
         }
     }
 
-    private static void removeLocal(World world, BlockPos pos) {
+    public static void removeLocal(World world, BlockPos pos) {
         synchronized (LOCK) {
             Map<Long, Map<Long, String>> worldData = dataFor(world, false);
             if (worldData == null) {
@@ -269,7 +269,7 @@ public final class FFDFluidloggedData {
     }
 
     @Nullable
-    private static Map<Long, Map<Long, String>> dataFor(World world, boolean create) {
+    public static Map<Long, Map<Long, String>> dataFor(World world, boolean create) {
         Map<Long, Map<Long, String>> data = WORLD_DATA.get(world);
         if (data == null && create) {
             data = new HashMap<>();
@@ -278,7 +278,7 @@ public final class FFDFluidloggedData {
         return data;
     }
 
-    private static long chunkKey(int chunkX, int chunkZ) {
+    public static long chunkKey(int chunkX, int chunkZ) {
         return chunkX & 0xFFFFFFFFL | (long) chunkZ << 32;
     }
 }

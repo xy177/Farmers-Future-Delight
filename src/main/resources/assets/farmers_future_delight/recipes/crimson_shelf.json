@@ -1,0 +1,22 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:crimson_shelf" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:stripped_crimson_stem" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "group": "shelf",
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:stripped_crimson_stem"
+    }
+  },
+  "pattern": [
+    "###",
+    "   ",
+    "###"
+  ],
+  "result": {
+    "item": "farmers_future_delight:crimson_shelf",
+    "count": 6
+  }
+}

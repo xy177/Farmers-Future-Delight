@@ -1,0 +1,53 @@
+{
+  "pools": [
+    {
+      "name": "pool_0",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "loot_table",
+          "name": "farmers_future_delight:chests/trial_chambers/reward_ominous_rare",
+          "entryName": "entry_0",
+          "weight": 8
+        },
+        {
+          "type": "loot_table",
+          "name": "farmers_future_delight:chests/trial_chambers/reward_ominous_common",
+          "entryName": "entry_1",
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "name": "pool_1",
+      "rolls": {
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "type": "loot_table",
+          "name": "farmers_future_delight:chests/trial_chambers/reward_ominous_common",
+          "entryName": "entry_0"
+        }
+      ]
+    },
+    {
+      "name": "pool_2",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "loot_table",
+          "name": "farmers_future_delight:chests/trial_chambers/reward_ominous_unique",
+          "entryName": "entry_0"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "random_chance",
+          "chance": 0.75
+        }
+      ]
+    }
+  ]
+}

@@ -74,7 +74,7 @@ public class TileEntityGrindstone extends TileEntity implements IInventory {
         return removeNonCurses(result);
     }
 
-    private static void mergeEnchantments(ItemStack target, ItemStack source) {
+    public static void mergeEnchantments(ItemStack target, ItemStack source) {
         Map<Enchantment, Integer> merged = new HashMap<>(EnchantmentHelper.getEnchantments(target));
         for (Map.Entry<Enchantment, Integer> entry : EnchantmentHelper.getEnchantments(source).entrySet()) {
             Enchantment enchantment = entry.getKey();
@@ -92,7 +92,7 @@ public class TileEntityGrindstone extends TileEntity implements IInventory {
         EnchantmentHelper.setEnchantments(merged, target);
     }
 
-    private static ItemStack removeNonCurses(ItemStack stack) {
+    public static ItemStack removeNonCurses(ItemStack stack) {
         Map<Enchantment, Integer> enchantments = new HashMap<>(
                 EnchantmentHelper.getEnchantments(stack));
         enchantments.entrySet().removeIf(entry -> !entry.getKey().isCurse());
@@ -115,7 +115,7 @@ public class TileEntityGrindstone extends TileEntity implements IInventory {
         return stack;
     }
 
-    private int getExperienceAmount() {
+    public int getExperienceAmount() {
         WorkstationRecipes.Recipe customRecipe = getCustomRecipe();
         if (customRecipe != null) {
             float configured = customRecipe.getExperience();
@@ -133,7 +133,7 @@ public class TileEntityGrindstone extends TileEntity implements IInventory {
         return half + world.rand.nextInt(half);
     }
 
-    private static int getExperienceFrom(ItemStack stack) {
+    public static int getExperienceFrom(ItemStack stack) {
         int total = 0;
         for (Map.Entry<Enchantment, Integer> entry : EnchantmentHelper.getEnchantments(stack).entrySet()) {
             if (!entry.getKey().isCurse()) {
@@ -143,7 +143,7 @@ public class TileEntityGrindstone extends TileEntity implements IInventory {
         return total;
     }
 
-    private WorkstationRecipes.Recipe getCustomRecipe() {
+    public WorkstationRecipes.Recipe getCustomRecipe() {
         ItemStack first = items.get(0);
         ItemStack second = items.get(1);
         if (first.isEmpty() && second.isEmpty()) {
@@ -158,7 +158,7 @@ public class TileEntityGrindstone extends TileEntity implements IInventory {
                 Arrays.asList(first, second));
     }
 
-    private java.util.List<ItemStack> customInputs() {
+    public java.util.List<ItemStack> customInputs() {
         if (items.get(0).isEmpty() || items.get(1).isEmpty()) {
             return java.util.Collections.singletonList(
                     items.get(0).isEmpty() ? items.get(1) : items.get(0));

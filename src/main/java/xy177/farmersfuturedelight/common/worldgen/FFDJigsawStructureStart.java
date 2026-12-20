@@ -67,6 +67,13 @@ public final class FFDJigsawStructureStart extends StructureStart {
         updateBoundingBox();
     }
 
+    FFDJigsawStructureStart(int chunkX, int chunkZ, String storage, FFDJigsawPlacement.Plan plan, Random random) {
+        super(chunkX, chunkZ);
+        this.storage = storage;
+        components.addAll(plan.components(random));
+        updateBoundingBox();
+    }
+
     @Override
     public void generateStructure(World world, Random random, StructureBoundingBox bounds) {
         try (FFDHeightHooks.WorldgenHeightScope ignored = FFDHeightHooks.enterExtendedWorldgenHeight()) {
@@ -112,6 +119,15 @@ public final class FFDJigsawStructureStart extends StructureStart {
         for (StructureComponent component : components) {
             if (component instanceof FFDJigsawPlacement.SavedPiece
                     && ((FFDJigsawPlacement.SavedPiece) component).hasPending()) return true;
+        }
+        return false;
+    }
+
+    boolean hasUnplacedSlice(int minX, int minZ, int maxX, int maxZ) {
+        if (!getBoundingBox().intersectsWith(minX, minZ, maxX, maxZ)) return false;
+        for (StructureComponent component : components) {
+            if (component instanceof FFDJigsawPlacement.SavedPiece
+                    && ((FFDJigsawPlacement.SavedPiece) component).hasUnplacedSlice(minX, minZ, maxX, maxZ)) return true;
         }
         return false;
     }

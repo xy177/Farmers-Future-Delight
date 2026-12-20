@@ -119,11 +119,11 @@ public class ParticleGlowSquid extends Particle {
         return block | sky << 16;
     }
 
-    private void setTexture(ResourceLocation texture) {
+    public void setTexture(ResourceLocation texture) {
         setParticleTexture(Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(texture.toString()));
     }
 
-    private static ResourceLocation id(String path) {
+    public static ResourceLocation id(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID, path);
     }
 }

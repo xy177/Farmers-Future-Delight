@@ -50,7 +50,7 @@ final class ModernNodeCache {
         }
     }
 
-    private Segment segment(long key) {
+    public Segment segment(long key) {
         return segments[(int) (HashCommon.mix(key) >>> 60)];
     }
 

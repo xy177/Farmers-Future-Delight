@@ -206,7 +206,7 @@ public final class FFDFluidMigration {
         chunk.markDirty();
     }
 
-    private static void pruneOffers() {
+    public static void pruneOffers() {
         OFFERS.values().removeIf(offer -> {
             for (Map.Entry<Chunk, NBTTagCompound> item : PENDING.entrySet()) {
                 if (item.getKey().getWorld() != offer.world) continue;
@@ -222,7 +222,7 @@ public final class FFDFluidMigration {
         NOTIFIED.values().removeIf(token -> !OFFERS.containsKey(token));
     }
 
-    private static boolean hostMatches(Chunk chunk, NBTTagCompound entry) {
+    public static boolean hostMatches(Chunk chunk, NBTTagCompound entry) {
         IBlockState host = chunk.getBlockState(BlockPos.fromLong(entry.getLong("Pos")));
         return host.getBlock() != net.minecraft.init.Blocks.AIR
                 && WaterloggedBlockApi.getFluidForBlock(host.getBlock()) == null
@@ -230,7 +230,7 @@ public final class FFDFluidMigration {
                         String.valueOf(host.getBlock().getRegistryName()));
     }
 
-    private static void refreshOffer(Offer offer) {
+    public static void refreshOffer(Offer offer) {
         offer.convertible = false;
         for (Map.Entry<Chunk, NBTTagCompound> item : PENDING.entrySet()) {
             Chunk chunk = item.getKey();
@@ -259,7 +259,7 @@ public final class FFDFluidMigration {
         }
     }
 
-    private static void migrate(Chunk chunk, BlockPos pos, IBlockState host, IBlockState fluid) {
+    public static void migrate(Chunk chunk, BlockPos pos, IBlockState host, IBlockState fluid) {
         IBlockState wet = WaterloggedBlockApi.withWaterlogged(host, true);
         if (wet != null && wet != host) {
             int index = FFDHeightHooks.storageIndexForSectionY(pos.getY() >> 4, chunk.getWorld());
@@ -327,7 +327,7 @@ public final class FFDFluidMigration {
         return convert ? "ffd.migration.converted" : "ffd.migration.discarded";
     }
 
-    private static synchronized void notifyPlayers(WorldServer world) {
+    public static synchronized void notifyPlayers(WorldServer world) {
         pruneOffers();
         for (Offer offer : OFFERS.values()) {
             if (offer.world != world) continue;
@@ -380,7 +380,7 @@ public final class FFDFluidMigration {
         NOTIFIED.clear();
     }
 
-    private static Decisions decisions(World world) {
+    public static Decisions decisions(World world) {
         Decisions result = (Decisions) world.getMapStorage().getOrLoadData(Decisions.class, "ffd_fluid_migration");
         if (result == null) {
             result = new Decisions("ffd_fluid_migration");

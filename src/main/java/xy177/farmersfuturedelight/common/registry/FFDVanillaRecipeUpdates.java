@@ -102,7 +102,7 @@ public final class FFDVanillaRecipeUpdates {
     }
 
 
-    private static void replaceShulkerBoxColoringRecipes(IForgeRegistry<IRecipe> registry) {
+    public static void replaceShulkerBoxColoringRecipes(IForgeRegistry<IRecipe> registry) {
         ResourceLocation originalId = new ResourceLocation("minecraft", "shulkerboxcoloring");
         IRecipe original = registry.getValue(originalId);
         if (original == null || original.getClass() != ShulkerBoxRecipes.ShulkerBoxColoring.class) return;
@@ -116,7 +116,7 @@ public final class FFDVanillaRecipeUpdates {
         }
     }
 
-    private static void replaceLegacyDyeRecipe(IForgeRegistry<IRecipe> registry, String path,
+    public static void replaceLegacyDyeRecipe(IForgeRegistry<IRecipe> registry, String path,
                                                Class<? extends IRecipe> expectedClass) {
         ResourceLocation id = new ResourceLocation("minecraft", path);
         IRecipe recipe = registry.getValue(id);
@@ -125,7 +125,7 @@ public final class FFDVanillaRecipeUpdates {
         }
     }
 
-    private static void updateStoneDecorRecipes(IForgeRegistry<IRecipe> registry) {
+    public static void updateStoneDecorRecipes(IForgeRegistry<IRecipe> registry) {
         if (FFDConfig.stoneDecorMode == FFDConfig.FeatureMode.DISABLED) {
             return;
         }
@@ -146,7 +146,7 @@ public final class FFDVanillaRecipeUpdates {
                 new ItemStack(Blocks.STONE_BRICK_STAIRS, 4), true, 0);
     }
 
-    private static void updateSignRecipe(IForgeRegistry<IRecipe> registry) {
+    public static void updateSignRecipe(IForgeRegistry<IRecipe> registry) {
         if (!FFDItems.isStrippedWoodEnabled()) {
             return;
         }
@@ -180,7 +180,7 @@ public final class FFDVanillaRecipeUpdates {
                 original.getRecipeOutput()).setRegistryName(id));
     }
 
-    private static void preferWoodVariants(IForgeRegistry<IRecipe> registry, String name, String suffix,
+    public static void preferWoodVariants(IForgeRegistry<IRecipe> registry, String name, String suffix,
                                            ItemStack output, int width, int height) {
         ResourceLocation id = new ResourceLocation("minecraft", name);
         IRecipe recipe = registry.getValue(id);
@@ -204,7 +204,7 @@ public final class FFDVanillaRecipeUpdates {
         }
         List<String> woods = new ArrayList<>(Arrays.asList(FFDBlocks.OVERWORLD_WOOD_NAMES));
         woods.remove("oak");
-        Collections.addAll(woods, "cherry", "mangrove", "bamboo", "crimson", "warped");
+        Collections.addAll(woods, "cherry", "mangrove", "bamboo", "crimson", "warped", "pale_oak", "poplar");
         List<ResourceLocation> variants = new ArrayList<>();
         for (String wood : woods) {
             ResourceLocation variant = new ResourceLocation(FarmerFutureDelight.MODID, wood + "_" + suffix);
@@ -232,7 +232,7 @@ public final class FFDVanillaRecipeUpdates {
         }.setRegistryName(id));
     }
 
-    private static boolean isOrePlankIngredient(Ingredient ingredient) {
+    public static boolean isOrePlankIngredient(Ingredient ingredient) {
         if (ingredient.getClass() != OreIngredient.class) {
             return false;
         }
@@ -251,7 +251,7 @@ public final class FFDVanillaRecipeUpdates {
         return accepted.length != 0;
     }
 
-    private static boolean isPlankIngredient(Ingredient ingredient) {
+    public static boolean isPlankIngredient(Ingredient ingredient) {
         ItemStack[] stacks = ingredient.getMatchingStacks();
         if (stacks.length == 0) return false;
         Item plankItem = Item.getItemFromBlock(Blocks.PLANKS);
@@ -265,12 +265,12 @@ public final class FFDVanillaRecipeUpdates {
         return true;
     }
 
-    private static boolean isSingleItemIngredient(Ingredient ingredient, Item item) {
+    public static boolean isSingleItemIngredient(Ingredient ingredient, Item item) {
         ItemStack[] stacks = ingredient.getMatchingStacks();
         return stacks.length == 1 && stacks[0].getItem() == item && stacks[0].getMetadata() == 0;
     }
 
-    private static void narrowStoneRecipe(IForgeRegistry<IRecipe> registry, String path,
+    public static void narrowStoneRecipe(IForgeRegistry<IRecipe> registry, String path,
                                            net.minecraft.block.Block material, int originalVariants,
                                            ItemStack output, boolean stairs, int... variants) {
         ItemStack[] originalStacks = new ItemStack[originalVariants];
@@ -296,7 +296,7 @@ public final class FFDVanillaRecipeUpdates {
                 new ShapedRecipes("", 3, stairs ? 3 : 1, replacement, output));
     }
 
-    private static void updateSeparatedDyeRecipes(IForgeRegistry<IRecipe> registry) {
+    public static void updateSeparatedDyeRecipes(IForgeRegistry<IRecipe> registry) {
         updateDyeColorRecipes(registry, "black", EnumDyeColor.BLACK, FFDItems.BLACK_DYE);
         updateDyeColorRecipes(registry, "blue", EnumDyeColor.BLUE, FFDItems.BLUE_DYE);
         updateDyeColorRecipes(registry, "brown", EnumDyeColor.BROWN, FFDItems.BROWN_DYE);
@@ -327,7 +327,7 @@ public final class FFDVanillaRecipeUpdates {
                 0, 1, 2, 3, 4, 5, 6, 7, 8);
     }
 
-    private static void updateMinecartRecipes(IForgeRegistry<IRecipe> registry) {
+    public static void updateMinecartRecipes(IForgeRegistry<IRecipe> registry) {
         ItemStack minecart = new ItemStack(Items.MINECART);
         updateChestMinecartRecipe(registry, minecart);
         updateMinecartRecipe(registry, "furnace_minecart", new ItemStack(Blocks.FURNACE), minecart, Items.FURNACE_MINECART);
@@ -335,7 +335,7 @@ public final class FFDVanillaRecipeUpdates {
         updateMinecartRecipe(registry, "tnt_minecart", new ItemStack(Blocks.TNT), minecart, Items.TNT_MINECART);
     }
 
-    private static void updateChestMinecartRecipe(IForgeRegistry<IRecipe> registry, ItemStack cart) {
+    public static void updateChestMinecartRecipe(IForgeRegistry<IRecipe> registry, ItemStack cart) {
         ResourceLocation id = new ResourceLocation("minecraft", "chest_minecart");
         IRecipe existing = registry.getValue(id);
         ItemStack result = new ItemStack(Items.CHEST_MINECART);
@@ -358,7 +358,7 @@ public final class FFDVanillaRecipeUpdates {
         }
     }
 
-    private static boolean sameMatchingStacks(Ingredient first, Ingredient second) {
+    public static boolean sameMatchingStacks(Ingredient first, Ingredient second) {
         ItemStack[] a = first.getMatchingStacks();
         ItemStack[] b = second.getMatchingStacks();
         if (a.length != b.length) return false;
@@ -368,13 +368,13 @@ public final class FFDVanillaRecipeUpdates {
         return true;
     }
 
-    private static void updateMinecartRecipe(IForgeRegistry<IRecipe> registry, String id,
+    public static void updateMinecartRecipe(IForgeRegistry<IRecipe> registry, String id,
                                              ItemStack block, ItemStack cart, Item output) {
         ItemStack result = new ItemStack(output);
         replaceUnchanged(registry, id, shaped(1, 2, result, block, cart), shapeless("", result, block, cart));
     }
 
-    private static void updateRecoloringRecipes(IForgeRegistry<IRecipe> registry, EnumDyeColor color) {
+    public static void updateRecoloringRecipes(IForgeRegistry<IRecipe> registry, EnumDyeColor color) {
         ItemStack legacy = legacyDye(color);
         ItemStack separated = separatedDyeForLegacy(legacy);
         Ingredient dye = separated.isEmpty() ? Ingredient.fromStacks(legacy)
@@ -397,7 +397,7 @@ public final class FFDVanillaRecipeUpdates {
                 .setRegistryName(new ResourceLocation(FarmerFutureDelight.MODID, "carpet_dye_" + color.getName())));
     }
 
-    private static IRecipe recoloringRecipe(String group, Item item, EnumDyeColor target, Ingredient dye) {
+    public static IRecipe recoloringRecipe(String group, Item item, EnumDyeColor target, Ingredient dye) {
         List<ItemStack> colors = new ArrayList<>(15);
         for (EnumDyeColor source : EnumDyeColor.values()) {
             if (source != target) colors.add(new ItemStack(item, 1, source.getMetadata()));
@@ -408,7 +408,7 @@ public final class FFDVanillaRecipeUpdates {
         return new ShapelessRecipes(group, new ItemStack(item, 1, target.getMetadata()), inputs);
     }
 
-    private static void updateDarkPrismarineRecipe(IForgeRegistry<IRecipe> registry) {
+    public static void updateDarkPrismarineRecipe(IForgeRegistry<IRecipe> registry) {
         ItemStack[] inputs = repeated(9, new ItemStack(Items.PRISMARINE_SHARD));
         inputs[4] = legacyDye(EnumDyeColor.BLACK);
         ShapedRecipes expected = shaped("", 3, 3,
@@ -418,7 +418,7 @@ public final class FFDVanillaRecipeUpdates {
                         separatedDyeIngredient(EnumDyeColor.BLACK, FFDItems.BLACK_DYE)));
     }
 
-    private static void updateDyeColorRecipes(IForgeRegistry<IRecipe> registry, String color,
+    public static void updateDyeColorRecipes(IForgeRegistry<IRecipe> registry, String color,
                                                EnumDyeColor dyeColor, Item dyeItem) {
         Ingredient dye = separatedDyeIngredient(dyeColor, dyeItem);
         ItemStack stainedGlass = new ItemStack(Blocks.STAINED_GLASS, 8, dyeColor.getMetadata());
@@ -446,7 +446,7 @@ public final class FFDVanillaRecipeUpdates {
                 replaceIngredient((ShapelessRecipes) expectedConcrete, 0, dye));
     }
 
-    private static void updateDyeMixRecipes(IForgeRegistry<IRecipe> registry) {
+    public static void updateDyeMixRecipes(IForgeRegistry<IRecipe> registry) {
         replaceDyeMix(registry, "gray_dye", 8, 2,
                 new ItemStack(Items.DYE, 1, 0), new ItemStack(Items.DYE, 1, 15));
         replaceDyeMix(registry, "purple_dye", 5, 2,
@@ -472,7 +472,7 @@ public final class FFDVanillaRecipeUpdates {
                 new ItemStack(Items.DYE, 1, 1), new ItemStack(Items.DYE, 1, 15));
     }
 
-    private static void replaceDyeMix(IForgeRegistry<IRecipe> registry, String path,
+    public static void replaceDyeMix(IForgeRegistry<IRecipe> registry, String path,
                                       int outputColor, int outputCount, ItemStack... inputs) {
         int separator = path.indexOf("_from");
         String group = separator < 0 ? "" : path.substring(0, separator);
@@ -487,7 +487,7 @@ public final class FFDVanillaRecipeUpdates {
         replaceDyeRecipe(registry, path, expected, replacement);
     }
 
-    private static void restoreDyeMaterialRecipe(IForgeRegistry<IRecipe> registry, String path,
+    public static void restoreDyeMaterialRecipe(IForgeRegistry<IRecipe> registry, String path,
                                                   IRecipe expected, int... dyeSlots) {
         NonNullList<Ingredient> updated = NonNullList.create();
         updated.addAll(expected.getIngredients());
@@ -506,7 +506,7 @@ public final class FFDVanillaRecipeUpdates {
         replaceDyeRecipe(registry, path, expected, replacement);
     }
 
-    private static void replaceDyeRecipe(IForgeRegistry<IRecipe> registry, String path,
+    public static void replaceDyeRecipe(IForgeRegistry<IRecipe> registry, String path,
                                          IRecipe expected, IRecipe replacement) {
         ResourceLocation id = new ResourceLocation("minecraft", path);
         IRecipe existing = registry.getValue(id);
@@ -516,7 +516,7 @@ public final class FFDVanillaRecipeUpdates {
         registry.register(replacement.setRegistryName(id));
     }
 
-    private static boolean sameRecipe(IRecipe existing, IRecipe expected) {
+    public static boolean sameRecipe(IRecipe existing, IRecipe expected) {
         if (existing == null || existing.getClass() != expected.getClass()
                 || !ItemStack.areItemStacksEqual(existing.getRecipeOutput(), expected.getRecipeOutput())
                 || !existing.getGroup().equals(expected.getGroup())
@@ -562,7 +562,7 @@ public final class FFDVanillaRecipeUpdates {
         return true;
     }
 
-    private static IRecipe replaceIngredient(ShapedRecipes original, int slot, Ingredient ingredient) {
+    public static IRecipe replaceIngredient(ShapedRecipes original, int slot, Ingredient ingredient) {
         NonNullList<Ingredient> inputs = NonNullList.create();
         inputs.addAll(original.recipeItems);
         inputs.set(slot, ingredient);
@@ -570,7 +570,7 @@ public final class FFDVanillaRecipeUpdates {
                 inputs, original.getRecipeOutput());
     }
 
-    private static IRecipe replaceIngredient(ShapelessRecipes original, int slot,
+    public static IRecipe replaceIngredient(ShapelessRecipes original, int slot,
                                              Ingredient ingredient) {
         NonNullList<Ingredient> inputs = NonNullList.create();
         inputs.addAll(original.getIngredients());
@@ -578,20 +578,20 @@ public final class FFDVanillaRecipeUpdates {
         return new ShapelessRecipes(original.getGroup(), original.getRecipeOutput(), inputs);
     }
 
-    private static IRecipe shapeless(String group, ItemStack output, ItemStack... inputs) {
+    public static IRecipe shapeless(String group, ItemStack output, ItemStack... inputs) {
         return new ShapelessRecipes(group, output, ingredients(inputs));
     }
 
-    private static ShapedRecipes shaped(String group, int width, int height, ItemStack output,
+    public static ShapedRecipes shaped(String group, int width, int height, ItemStack output,
                                         ItemStack... inputs) {
         return new ShapedRecipes(group, width, height, ingredients(inputs), output);
     }
 
-    private static Ingredient separatedDyeIngredient(EnumDyeColor color, Item dyeItem) {
+    public static Ingredient separatedDyeIngredient(EnumDyeColor color, Item dyeItem) {
         return separatedDyeIngredient(color.getDyeDamage(), dyeItem);
     }
 
-    private static Ingredient separatedDyeIngredient(int legacyMetadata, Item dyeItem) {
+    public static Ingredient separatedDyeIngredient(int legacyMetadata, Item dyeItem) {
         if (FFDConfig.legacyDyeCompatibility) {
             return Ingredient.fromStacks(new ItemStack(dyeItem),
                     new ItemStack(Items.DYE, 1, legacyMetadata));
@@ -599,17 +599,17 @@ public final class FFDVanillaRecipeUpdates {
         return Ingredient.fromStacks(new ItemStack(dyeItem));
     }
 
-    private static ItemStack legacyDye(EnumDyeColor color) {
+    public static ItemStack legacyDye(EnumDyeColor color) {
         return new ItemStack(Items.DYE, 1, color.getDyeDamage());
     }
 
-    private static ItemStack[] repeated(int count, ItemStack stack) {
+    public static ItemStack[] repeated(int count, ItemStack stack) {
         ItemStack[] result = new ItemStack[count];
         for (int index = 0; index < count; index++) result[index] = stack.copy();
         return result;
     }
 
-    private static ItemStack separatedDyeForLegacy(ItemStack legacy) {
+    public static ItemStack separatedDyeForLegacy(ItemStack legacy) {
         if (legacy.getItem() != Items.DYE) return ItemStack.EMPTY;
         int metadata = legacy.getMetadata();
         if (metadata == EnumDyeColor.BLACK.getDyeDamage()) return new ItemStack(FFDItems.BLACK_DYE);
@@ -619,11 +619,11 @@ public final class FFDVanillaRecipeUpdates {
         return ItemStack.EMPTY;
     }
 
-    private static ShapedRecipes shaped(int width, int height, ItemStack output, ItemStack... inputs) {
+    public static ShapedRecipes shaped(int width, int height, ItemStack output, ItemStack... inputs) {
         return new ShapedRecipes("", width, height, ingredients(inputs), output);
     }
 
-    private static NonNullList<Ingredient> ingredients(ItemStack... inputs) {
+    public static NonNullList<Ingredient> ingredients(ItemStack... inputs) {
         NonNullList<Ingredient> ingredients = NonNullList.create();
         for (ItemStack input : inputs) {
             ingredients.add(input.isEmpty() ? Ingredient.EMPTY : Ingredient.fromStacks(input));
@@ -631,7 +631,7 @@ public final class FFDVanillaRecipeUpdates {
         return ingredients;
     }
 
-    private static void replaceUnchanged(IForgeRegistry<IRecipe> registry, String path,
+    public static void replaceUnchanged(IForgeRegistry<IRecipe> registry, String path,
                                          ShapedRecipes original, IRecipe replacement) {
         ResourceLocation id = new ResourceLocation("minecraft", path);
         IRecipe existing = registry.getValue(id);

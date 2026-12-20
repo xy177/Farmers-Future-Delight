@@ -119,12 +119,12 @@ public class EntityAITrampleTurtleEgg extends EntityAIBase {
         }
     }
 
-    private void moveToEgg() {
+    public void moveToEgg() {
         creature.getNavigator().tryMoveToXYZ(destinationBlock.getX() + 0.5D,
                 destinationBlock.getY() + 1, destinationBlock.getZ() + 0.5D, 1.0D);
     }
 
-    private BlockPos findEgg(World world) {
+    public BlockPos findEgg(World world) {
         BlockPos origin = new BlockPos(creature);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int vertical = 0; vertical <= VERTICAL_SEARCH_RANGE; vertical = nextSearchOffset(vertical)) {
@@ -144,19 +144,19 @@ public class EntityAITrampleTurtleEgg extends EntityAIBase {
         return null;
     }
 
-    private static int nextSearchOffset(int offset) {
+    public static int nextSearchOffset(int offset) {
         return offset > 0 ? -offset : 1 - offset;
     }
 
-    private boolean isValidTarget(World world, BlockPos pos) {
+    public boolean isValidTarget(World world, BlockPos pos) {
         return isEgg(world, pos) && world.isAirBlock(pos.up()) && world.isAirBlock(pos.up(2));
     }
 
-    private boolean isEgg(World world, BlockPos pos) {
+    public boolean isEgg(World world, BlockPos pos) {
         return world.isBlockLoaded(pos) && world.getBlockState(pos).getBlock() == turtleEgg;
     }
 
-    private BlockPos findEggAtFeet(World world) {
+    public BlockPos findEggAtFeet(World world) {
         BlockPos feet = new BlockPos(creature);
         if (isEgg(world, feet)) {
             return feet;
@@ -171,7 +171,7 @@ public class EntityAITrampleTurtleEgg extends EntityAIBase {
         return isEgg(world, below) ? below : null;
     }
 
-    private void destroyEgg(World world, BlockPos pos) {
+    public void destroyEgg(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         if (state.getBlock() != turtleEgg || !turtleEgg.canEntityDestroy(state, world, pos, creature)
                 || !ForgeEventFactory.onEntityDestroyBlock(creature, pos, state)

@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.entity;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -113,6 +114,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     public static boolean tryEmerge(WorldServer world, BlockPos origin) {
+        if (FFDConfig.wardenMode == FFDConfig.FeatureMode.DISABLED) return false;
         if (hasNearbyWarden(world, origin)) return false;
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int attempt = 0; attempt < 20; attempt++) {
@@ -158,7 +160,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         return false;
     }
 
-    private boolean canTarget(@Nullable Entity entity) {
+    public boolean canTarget(@Nullable Entity entity) {
         if (!(entity instanceof EntityLivingBase) || entity.world != world || !entity.isEntityAlive()
                 || entity instanceof EntityWarden || entity instanceof EntityArmorStand
                 || entity.isEntityInvulnerable(DamageSource.GENERIC) || isOnSameTeam(entity)
@@ -217,7 +219,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         fight(target, now);
     }
 
-    private void fight(EntityLivingBase target, long now) {
+    public void fight(EntityLivingBase target, long now) {
         face(target);
         double reach = width * 2.0F;
         if (getDistanceSq(target) <= reach * reach + target.width && getEntitySenses().canSee(target)) {
@@ -258,7 +260,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         return (EntityLivingBase) resolved;
     }
 
-    private void investigate(long now) {
+    public void investigate(long now) {
         if (!hasCustomName() && now >= digReady) {
             if (!getNavigator().noPath() || !(onGround || isInWater() || isInLava())) return;
             if (isInWater() || isInLava()) {
@@ -294,7 +296,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         }
     }
 
-    private void finishSniff(long now) {
+    public void finishSniff(long now) {
         sniffReady = now + 100 + rand.nextInt(101);
         EntityLivingBase nearby = nearestLiving(6.0D, 20.0D);
         if (nearby != null) {
@@ -304,7 +306,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     @Nullable
-    private EntityLivingBase nearestLiving(double horizontal, double vertical) {
+    public EntityLivingBase nearestLiving(double horizontal, double vertical) {
         AxisAlignedBB search = getEntityBoundingBox().grow(horizontal, vertical, horizontal);
         List<EntityLivingBase> entities = world.getEntitiesWithinAABB(EntityLivingBase.class, search, this::canTarget);
         EntityLivingBase nearest = null;
@@ -319,7 +321,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         return nearest;
     }
 
-    private void face(@Nullable EntityLivingBase target) {
+    public void face(@Nullable EntityLivingBase target) {
         if (target != null) getLookHelper().setLookPositionWithEntity(target, 30.0F, 30.0F);
     }
 
@@ -341,14 +343,14 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         return attacked;
     }
 
-    private boolean inSonicRange(EntityLivingBase target) {
+    public boolean inSonicRange(EntityLivingBase target) {
         double deltaX = target.posX - posX;
         double deltaZ = target.posZ - posZ;
         return deltaX * deltaX + deltaZ * deltaZ <= SONIC_HORIZONTAL_RANGE * SONIC_HORIZONTAL_RANGE
                 && Math.abs(target.posY - posY) <= SONIC_VERTICAL_RANGE;
     }
 
-    private void sonicStrike(@Nullable EntityLivingBase target) {
+    public void sonicStrike(@Nullable EntityLivingBase target) {
         if (!canTarget(target) || !inSonicRange(target)) return;
         Vec3d start = getPositionVector().addVector(0.0D, 1.6D, 0.0D);
         Vec3d direction = target.getPositionEyes(1.0F).subtract(start);
@@ -389,7 +391,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         }
     }
 
-    private void addAnger(@Nullable Entity entity, int amount) {
+    public void addAnger(@Nullable Entity entity, int amount) {
         if (!canTarget(entity)) return;
         UUID id = entity.getUniqueID();
         anger.put(id, Math.min(MAX_ANGER, anger.getOrDefault(id, 0) + amount));
@@ -397,7 +399,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         syncAnger();
     }
 
-    private void decayAnger(WorldServer world) {
+    public void decayAnger(WorldServer world) {
         Iterator<Map.Entry<UUID, Integer>> entries = anger.entrySet().iterator();
         while (entries.hasNext()) {
             Map.Entry<UUID, Integer> entry = entries.next();
@@ -409,19 +411,19 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         syncAnger();
     }
 
-    private void syncAnger() {
+    public void syncAnger() {
         int maximum = 0;
         for (int value : anger.values()) maximum = Math.max(maximum, value);
         dataManager.set(ANGER, maximum);
     }
 
-    private boolean validAttackTarget(@Nullable EntityLivingBase target) {
+    public boolean validAttackTarget(@Nullable EntityLivingBase target) {
         return canTarget(target) && anger.getOrDefault(target.getUniqueID(), 0) >= ANGRY
                 && getDistanceSq(target) <= 40.0D * 40.0D;
     }
 
     @Nullable
-    private EntityLivingBase angryTarget(WorldServer world) {
+    public EntityLivingBase angryTarget(WorldServer world) {
         EntityLivingBase best = null;
         int highest = ANGRY - 1;
         for (Map.Entry<UUID, Integer> entry : anger.entrySet()) {
@@ -438,7 +440,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         return best;
     }
 
-    private void hear(WorldServer world, SculkVibrationQueue.Signal signal, long now) {
+    public void hear(WorldServer world, SculkVibrationQueue.Signal signal, long now) {
         vibrationReady = now + 40;
         world.setEntityState(this, (byte) 61);
         playSound(FFDSounds.WARDEN_TENDRIL_CLICKS, 5.0F, getSoundPitch());
@@ -457,7 +459,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         if (getAttackTarget() == null && getAngerLevel() < ANGRY) remember(suspicious, now);
     }
 
-    private void remember(BlockPos pos, long now) {
+    public void remember(BlockPos pos, long now) {
         if (!world.getWorldBorder().contains(pos)) return;
         disturbance = pos.toImmutable();
         disturbanceEnds = now + 100;
@@ -492,7 +494,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         vibrations.offer(event, frequency, origin, source, distance, tick);
     }
 
-    private void trackReceiver() {
+    public void trackReceiver() {
         BlockPos pos = vibrationPosition();
         if (receiverPosition != null && receiverPosition.getX() >> 4 == pos.getX() >> 4
                 && receiverPosition.getZ() >> 4 == pos.getZ() >> 4) return;
@@ -501,7 +503,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         receiverPosition = pos;
     }
 
-    private void untrackReceiver() {
+    public void untrackReceiver() {
         if (receiverPosition != null) {
             FFDVibrations.untrack(world, this, receiverPosition);
             receiverPosition = null;
@@ -545,7 +547,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         if (isBurrowing() && getActionAge(0.0F) < 90.0F) spawnBurrowingParticles();
     }
 
-    private void spawnBurrowingParticles() {
+    public void spawnBurrowingParticles() {
         IBlockState floor = world.getBlockState(new BlockPos(posX, posY - 0.2D, posZ));
         if (floor.getRenderType() == EnumBlockRenderType.INVISIBLE) return;
         int stateId = Block.getStateId(floor);
@@ -583,12 +585,12 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         return Math.max(0.0F, elapsed + partialTicks);
     }
 
-    private boolean isBurrowing() {
+    public boolean isBurrowing() {
         Action action = getAction();
         return action == Action.EMERGING || action == Action.DIGGING;
     }
 
-    private void begin(Action action, long now) {
+    public void begin(Action action, long now) {
         dataManager.set(ACTION, (byte) action.ordinal());
         dataManager.set(ACTION_START, (int) now);
         actionEnds = action == Action.IDLE ? 0 : now + action.duration;
@@ -603,7 +605,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         if (ACTION.equals(parameter)) updateBodySize();
     }
 
-    private void updateBodySize() {
+    public void updateBodySize() {
         setSize(BODY_WIDTH, isBurrowing() ? 1.0F : BODY_HEIGHT);
     }
 
@@ -715,7 +717,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
             this.duration = duration;
         }
 
-        private static Action read(String name) {
+        public static Action read(String name) {
             for (Action action : VALUES) if (action.name().equals(name)) return action;
             return IDLE;
         }

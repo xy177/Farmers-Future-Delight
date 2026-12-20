@@ -1,4 +1,7 @@
 {
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:sculk_catalyst" }
+  ],
   "parent": "minecraft:adventure/kill_a_mob",
   "display": {
     "description": {

@@ -108,7 +108,7 @@ public final class FFDLightningEvents {
         TRACKED_STRIKES.values().removeIf(strike -> strike.world == world);
     }
 
-    private static boolean hasFreshInitialFire(WorldServer world, BlockPos center) {
+    public static boolean hasFreshInitialFire(WorldServer world, BlockPos center) {
         if (!world.getGameRules().getBoolean("doFireTick")
                 || world.getDifficulty() != EnumDifficulty.NORMAL
                 && world.getDifficulty() != EnumDifficulty.HARD
@@ -124,12 +124,12 @@ public final class FFDLightningEvents {
         return false;
     }
 
-    private static boolean isFreshFire(WorldServer world, BlockPos pos) {
+    public static boolean isFreshFire(WorldServer world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         return state.getBlock() == Blocks.FIRE && state.getValue(BlockFire.AGE) == 0;
     }
 
-    private static void grantSurgeProtector(TrackedStrike strike) {
+    public static void grantSurgeProtector(TrackedStrike strike) {
         if (strike.blocksSetOnFire) {
             return;
         }
@@ -158,7 +158,7 @@ public final class FFDLightningEvents {
         }
     }
 
-    private static void cleanCopperOnLightningStrike(WorldServer world, BlockPos strikePos) {
+    public static void cleanCopperOnLightningStrike(WorldServer world, BlockPos strikePos) {
         IBlockState struckState = world.getBlockState(strikePos);
         boolean waxed = CopperWeathering.isWaxed(struckState.getBlock());
         boolean weathering = struckState.getBlock() instanceof IWeatheringCopper
@@ -169,7 +169,7 @@ public final class FFDLightningEvents {
         if (weathering) {
             IBlockState first = CopperWeathering.getFirst(struckState);
             if (first != null) {
-                world.setBlockState(strikePos, first, 3);
+                CopperWeathering.changeState(world, strikePos, first, 3);
             }
         }
 
@@ -188,7 +188,7 @@ public final class FFDLightningEvents {
         }
     }
 
-    private static BlockPos randomCleaningStep(WorldServer world, BlockPos origin, Random random) {
+    public static BlockPos randomCleaningStep(WorldServer world, BlockPos origin, Random random) {
         for (int attempt = 0; attempt < 10; attempt++) {
             BlockPos candidate = origin.add(random.nextInt(3) - 1, random.nextInt(3) - 1,
                     random.nextInt(3) - 1);
@@ -199,7 +199,7 @@ public final class FFDLightningEvents {
             }
             IBlockState previous = CopperWeathering.getPrevious(state);
             if (previous != null) {
-                world.setBlockState(candidate, previous, 3);
+                CopperWeathering.changeState(world, candidate, previous, 3);
             }
             CopperWeathering.spawnLightningCleanParticles(world, candidate);
             return candidate;

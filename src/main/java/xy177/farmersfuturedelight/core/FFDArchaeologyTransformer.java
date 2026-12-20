@@ -35,7 +35,7 @@ final class FFDArchaeologyTransformer {
         return writer.toByteArray();
     }
 
-    private static boolean patchPyramid(ClassNode node) {
+    public static boolean patchPyramid(ClassNode node) {
         if (node.methods.stream().anyMatch(method -> PLACE_PYRAMID.equals(method.name))) return false;
         for (MethodNode method : node.methods) {
             if (!("addComponentParts".equals(method.name) || "func_74875_a".equals(method.name))
@@ -63,7 +63,7 @@ final class FFDArchaeologyTransformer {
         return false;
     }
 
-    private static boolean patchWells(ClassNode node) {
+    public static boolean patchWells(ClassNode node) {
         boolean changed = false;
         for (MethodNode method : node.methods) {
             for (AbstractInsnNode instruction : method.instructions.toArray()) {

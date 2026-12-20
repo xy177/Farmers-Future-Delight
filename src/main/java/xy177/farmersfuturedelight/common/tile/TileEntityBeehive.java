@@ -267,7 +267,7 @@ public class TileEntityBeehive extends TileEntity implements ITickable {
         return false;
     }
 
-    private boolean blocksSmoke(IBlockState state, BlockPos smokePos) {
+    public boolean blocksSmoke(IBlockState state, BlockPos smokePos) {
         AxisAlignedBB column = new AxisAlignedBB(0.375D, 0, 0.375D, 0.625D, 1, 0.625D)
                 .offset(smokePos);
         List<AxisAlignedBB> collisions = new ArrayList<>();
@@ -275,7 +275,7 @@ public class TileEntityBeehive extends TileEntity implements ITickable {
         return !collisions.isEmpty();
     }
 
-    private boolean isLitSmokeSource(IBlockState state, BlockPos smokePos) {
+    public boolean isLitSmokeSource(IBlockState state, BlockPos smokePos) {
         if (xy177.farmersfuturedelight.api.WaterloggedBlockApi.isWaterlogged(world, smokePos)
                 || xy177.farmersfuturedelight.common.fluid.FFDFluidloggedApiAccess
                         .getFluid(world, smokePos) != null) {
@@ -429,12 +429,12 @@ public class TileEntityBeehive extends TileEntity implements ITickable {
         }
     }
 
-    private boolean releaseBee(BeeOccupant occupant, ReleaseStatus status,
+    public boolean releaseBee(BeeOccupant occupant, ReleaseStatus status,
                                @Nullable EntityPlayer angryAt) {
         return releaseBee(occupant, status, angryAt, null);
     }
 
-    private boolean releaseBee(BeeOccupant occupant, ReleaseStatus status,
+    public boolean releaseBee(BeeOccupant occupant, ReleaseStatus status,
                                @Nullable EntityPlayer angryAt, @Nullable List<EntityBee> released) {
         if (world == null || (!world.isDaytime() || world.isRaining())
                 && status != ReleaseStatus.EMERGENCY) {
@@ -483,7 +483,7 @@ public class TileEntityBeehive extends TileEntity implements ITickable {
         return true;
     }
 
-    private static void cleanStoredBeeData(NBTTagCompound data) {
+    public static void cleanStoredBeeData(NBTTagCompound data) {
         String[] ignored = {
                 "Air", "ArmorDropChances", "ArmorItems", "CanPickUpLoot", "DeathTime",
                 "Dimension", "FallDistance", "FallFlying", "Fire", "HandDropChances",
@@ -497,7 +497,7 @@ public class TileEntityBeehive extends TileEntity implements ITickable {
         }
     }
 
-    private static void advanceBeeTimers(NBTTagCompound entityData, int ticksInHive) {
+    public static void advanceBeeTimers(NBTTagCompound entityData, int ticksInHive) {
         int age = entityData.getInteger("Age");
         if (age < 0) {
             entityData.setInteger("Age", Math.min(0, age + ticksInHive));
@@ -510,7 +510,7 @@ public class TileEntityBeehive extends TileEntity implements ITickable {
         }
     }
 
-    private void syncHoneyState() {
+    public void syncHoneyState() {
         if (world == null || world.isRemote) {
             return;
         }
@@ -521,7 +521,7 @@ public class TileEntityBeehive extends TileEntity implements ITickable {
         }
     }
 
-    private static void writePos(NBTTagCompound compound, String key, @Nullable BlockPos pos) {
+    public static void writePos(NBTTagCompound compound, String key, @Nullable BlockPos pos) {
         if (pos == null) {
             return;
         }
@@ -533,7 +533,7 @@ public class TileEntityBeehive extends TileEntity implements ITickable {
     }
 
     @Nullable
-    private static BlockPos readPos(NBTTagCompound compound, String key) {
+    public static BlockPos readPos(NBTTagCompound compound, String key) {
         if (!compound.hasKey(key, 10)) {
             return null;
         }
@@ -552,7 +552,7 @@ public class TileEntityBeehive extends TileEntity implements ITickable {
             this.minOccupationTicks = minOccupationTicks;
         }
 
-        private boolean hasNectar() {
+        public boolean hasNectar() {
             return entityData.getBoolean("HasNectar");
         }
     }

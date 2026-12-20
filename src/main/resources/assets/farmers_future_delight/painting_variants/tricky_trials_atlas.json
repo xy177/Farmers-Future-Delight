@@ -1,0 +1,102 @@
+[
+  {
+    "variant": "orb",
+    "x": 0,
+    "y": 0
+  },
+  {
+    "variant": "unpacked",
+    "x": 64,
+    "y": 0
+  },
+  {
+    "variant": "backyard",
+    "x": 128,
+    "y": 0
+  },
+  {
+    "variant": "pond",
+    "x": 208,
+    "y": 0
+  },
+  {
+    "variant": "bouquet",
+    "x": 0,
+    "y": 64
+  },
+  {
+    "variant": "cavebird",
+    "x": 48,
+    "y": 64
+  },
+  {
+    "variant": "cotan",
+    "x": 96,
+    "y": 64
+  },
+  {
+    "variant": "endboss",
+    "x": 144,
+    "y": 64
+  },
+  {
+    "variant": "fern",
+    "x": 192,
+    "y": 64
+  },
+  {
+    "variant": "owlemons",
+    "x": 0,
+    "y": 112
+  },
+  {
+    "variant": "sunflowers",
+    "x": 48,
+    "y": 112
+  },
+  {
+    "variant": "tides",
+    "x": 96,
+    "y": 112
+  },
+  {
+    "variant": "changing",
+    "x": 144,
+    "y": 112
+  },
+  {
+    "variant": "finding",
+    "x": 144,
+    "y": 144
+  },
+  {
+    "variant": "lowmist",
+    "x": 0,
+    "y": 160
+  },
+  {
+    "variant": "passage",
+    "x": 64,
+    "y": 160
+  },
+  {
+    "variant": "baroque",
+    "x": 176,
+    "y": 16
+  },
+  {
+    "variant": "humble",
+    "x": 208,
+    "y": 112
+  },
+  {
+    "variant": "prairie_ride",
+    "x": 240,
+    "y": 64
+  },
+  {
+    "variant": "meditative",
+    "x": 176,
+    "y": 0
+  }
+]

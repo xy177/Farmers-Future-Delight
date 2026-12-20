@@ -1,0 +1,20 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:armadillo_scute" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:wolf_armor" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "X": {
+      "item": "farmers_future_delight:armadillo_scute"
+    }
+  },
+  "pattern": [
+    "X  ",
+    "XXX",
+    "X X"
+  ],
+  "result": {
+    "item": "farmers_future_delight:wolf_armor"
+  }
+}

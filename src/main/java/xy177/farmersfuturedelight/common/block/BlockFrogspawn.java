@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.block;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import java.util.Random;
 
 import net.minecraft.block.Block;
@@ -35,7 +36,7 @@ public final class BlockFrogspawn extends Block {
         setSoundType(FFDSounds.FROGSPAWN);
     }
 
-    private boolean canStay(World world, BlockPos pos) {
+    public boolean canStay(World world, BlockPos pos) {
         return WaterloggedBlockApi.isWaterSource(world, pos.down());
     }
 
@@ -60,6 +61,7 @@ public final class BlockFrogspawn extends Block {
 
     @Override
     public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
+        if (FFDConfig.tadpoleMode == FFDConfig.FeatureMode.DISABLED) return;
         boolean hatch = canStay(world, pos);
         world.destroyBlock(pos, false);
         if (!hatch) {

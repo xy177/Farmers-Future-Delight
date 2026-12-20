@@ -173,7 +173,7 @@ public class BlockSculkSensor extends BlockSculk {
         return strength(state, world, pos, true);
     }
 
-    private static int strength(IBlockState state, IBlockAccess world, BlockPos pos, boolean comparator) {
+    public static int strength(IBlockState state, IBlockAccess world, BlockPos pos, boolean comparator) {
         if (state.getValue(PHASE) != Phase.ACTIVE) return 0;
         TileEntity tile = world.getTileEntity(pos);
         return tile instanceof TileEntitySculkSensor ? ((TileEntitySculkSensor) tile).strength(comparator) : 0;
@@ -229,7 +229,7 @@ public class BlockSculkSensor extends BlockSculk {
             return name().toLowerCase(Locale.ROOT);
         }
 
-        private static Phase read(int metadata) {
+        public static Phase read(int metadata) {
             return metadata == 1 ? ACTIVE : metadata == 2 ? COOLDOWN : INACTIVE;
         }
     }

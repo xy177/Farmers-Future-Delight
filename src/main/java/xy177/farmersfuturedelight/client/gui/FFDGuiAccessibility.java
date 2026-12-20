@@ -30,6 +30,7 @@ public class FFDGuiAccessibility extends GuiScreen {
     private static final int SNEAK_BUTTON_ID = 3;
     private static final int SPRINT_BUTTON_ID = 4;
     private static final int DONE_BUTTON_ID = 5;
+    private static final int HIDE_SKY_FLASHES_BUTTON_ID = 7;
     private final GuiScreen parent;
     private int focusedButton;
 
@@ -49,7 +50,7 @@ public class FFDGuiAccessibility extends GuiScreen {
         }
     }
 
-    private static int[] findOptionsPosition(GuiScreen screen, java.util.List<GuiButton> buttons) {
+    public static int[] findOptionsPosition(GuiScreen screen, java.util.List<GuiButton> buttons) {
         int centerX = screen.width / 2;
         int[] columns = {centerX - 155, centerX + 5};
         int minimumY = screen.height / 6 + 12;
@@ -72,7 +73,7 @@ public class FFDGuiAccessibility extends GuiScreen {
         return null;
     }
 
-    private static boolean isFreePosition(java.util.List<GuiButton> buttons,
+    public static boolean isFreePosition(java.util.List<GuiButton> buttons,
                                           int x, int y, int width, int height) {
         for (GuiButton button : buttons) {
             if (x < button.x + button.width && x + width > button.x
@@ -106,7 +107,9 @@ public class FFDGuiAccessibility extends GuiScreen {
                 false, true, slider -> FFDClientOptions.setTextBackgroundOpacity(
                         (float) slider.getValue() / 100.0F)));
         buttonList.add(new GuiButton(BACKGROUND_SCOPE_BUTTON_ID, centerX - 155, firstY + 52,
-                310, 20, backgroundScopeLabel()));
+                150, 20, backgroundScopeLabel()));
+        buttonList.add(new GuiButton(HIDE_SKY_FLASHES_BUTTON_ID, centerX + 5, firstY + 52,
+                150, 20, skyFlashesLabel()));
         buttonList.add(new GuiButton(SNEAK_BUTTON_ID, centerX - 155, firstY + 78,
                 150, 20, inputLabel("key.sneak", FFDClientOptions.toggleSneak())));
         buttonList.add(new GuiButton(SPRINT_BUTTON_ID, centerX + 5, firstY + 78,
@@ -138,6 +141,9 @@ public class FFDGuiAccessibility extends GuiScreen {
         } else if (button.id == SPRINT_BUTTON_ID) {
             FFDClientOptions.setToggleSprint(!FFDClientOptions.toggleSprint());
             button.displayString = inputLabel("key.sprint", FFDClientOptions.toggleSprint());
+        } else if (button.id == HIDE_SKY_FLASHES_BUTTON_ID) {
+            FFDClientOptions.setHideSkyFlashes(!FFDClientOptions.hideSkyFlashes());
+            button.displayString = skyFlashesLabel();
         } else if (button.id == DONE_BUTTON_ID) {
             mc.displayGuiScreen(parent);
         }
@@ -211,14 +217,14 @@ public class FFDGuiAccessibility extends GuiScreen {
         }
     }
 
-    private void narrateFocusedButton() {
+    public void narrateFocusedButton() {
         if (focusedButton < buttonList.size()) {
             NarratorChatListener.INSTANCE.say(ChatType.SYSTEM,
                     new TextComponentString(buttonList.get(focusedButton).displayString));
         }
     }
 
-    private void moveFocus(int direction) {
+    public void moveFocus(int direction) {
         for (int attempt = 0; attempt < buttonList.size(); attempt++) {
             focusedButton = (focusedButton + direction + buttonList.size()) % buttonList.size();
             GuiButton button = buttonList.get(focusedButton);
@@ -229,15 +235,20 @@ public class FFDGuiAccessibility extends GuiScreen {
         }
     }
 
-    private String backgroundScopeLabel() {
+    public String backgroundScopeLabel() {
         return I18n.translateToLocal("ffd.options.text_background") + ": "
                 + I18n.translateToLocal(FFDClientOptions.backgroundForChatOnly()
                         ? "ffd.options.text_background.chat" : "ffd.options.text_background.everywhere");
     }
 
-    private String inputLabel(String key, boolean toggle) {
+    public String inputLabel(String key, boolean toggle) {
         return I18n.translateToLocal(key) + ": " + I18n.translateToLocal(toggle
                 ? "ffd.options.key.toggle" : "ffd.options.key.hold");
+    }
+
+    public String skyFlashesLabel() {
+        return I18n.translateToLocal("ffd.options.hide_sky_flashes") + ": "
+                + I18n.translateToLocal(FFDClientOptions.hideSkyFlashes() ? "options.on" : "options.off");
     }
 
     @Override

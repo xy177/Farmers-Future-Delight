@@ -65,13 +65,13 @@ public final class ModelHoglin extends ModelBase {
         head.addChild(leftEar);
     }
 
-    private ModelRenderer part(int textureX, int textureY, float posX, float posY, float posZ) {
+    public ModelRenderer part(int textureX, int textureY, float posX, float posY, float posZ) {
         ModelRenderer part = new ModelRenderer(this, textureX, textureY);
         part.setRotationPoint(posX, posY, posZ);
         return part;
     }
 
-    private ModelRenderer leg(int textureX, int textureY, float posX, float posY, float posZ,
+    public ModelRenderer leg(int textureX, int textureY, float posX, float posY, float posZ,
                               int width, int height) {
         ModelRenderer leg = part(textureX, textureY, posX, posY, posZ);
         leg.addBox(-width / 2.0F, 0.0F, -width / 2.0F, width, height, width);

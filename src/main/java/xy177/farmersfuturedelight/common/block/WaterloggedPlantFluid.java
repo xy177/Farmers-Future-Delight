@@ -112,7 +112,7 @@ public final class WaterloggedPlantFluid {
         return new WorldgenScope();
     }
 
-    private static boolean isWorldgen() {
+    public static boolean isWorldgen() {
         Integer depth = WORLDGEN_DEPTH.get();
         return depth != null && depth > 0;
     }
@@ -263,17 +263,17 @@ public final class WaterloggedPlantFluid {
                 .withProperty(CONTAINED_FLUID, fluid.getName());
     }
 
-    private static <T extends Comparable<T>> IBlockState copyListedProperty(
+    public static <T extends Comparable<T>> IBlockState copyListedProperty(
             IBlockState target, IBlockState source, IProperty<T> property) {
         return target.withProperty(property, source.getValue(property));
     }
 
-    private static <T> IBlockState copyUnlistedProperty(IExtendedBlockState target,
+    public static <T> IBlockState copyUnlistedProperty(IExtendedBlockState target,
             IExtendedBlockState source, IUnlistedProperty<T> property) {
         return target.withProperty(property, source.getValue(property));
     }
 
-    private static boolean isFluidFaceVisible(IBlockState state, IBlockAccess world,
+    public static boolean isFluidFaceVisible(IBlockState state, IBlockAccess world,
             BlockPos pos, EnumFacing face) {
         IBlockState neighbor = world.getBlockState(pos.offset(face));
         Fluid fluid = WaterloggedBlockApi.getContainedFluid(world, pos);
@@ -298,7 +298,7 @@ public final class WaterloggedPlantFluid {
         return Blocks.AIR.getDefaultState();
     }
 
-    private static float getFluidHeight(IBlockAccess world, BlockPos pos, Fluid fluid) {
+    public static float getFluidHeight(IBlockAccess world, BlockPos pos, Fluid fluid) {
         int count = 0;
         float total = 0.0F;
         for (int index = 0; index < 4; index++) {
@@ -331,7 +331,7 @@ public final class WaterloggedPlantFluid {
         return count == 0 ? 0.0F : total / count;
     }
 
-    private static boolean isWaterState(IBlockState state) {
+    public static boolean isWaterState(IBlockState state) {
         return state != null
                 && (state.getMaterial() == Material.WATER || isSourceWater(state));
     }
@@ -343,11 +343,11 @@ public final class WaterloggedPlantFluid {
         return fluidLevel(state) == 0;
     }
 
-    private static boolean containsFluid(IBlockAccess world, BlockPos pos, Fluid fluid) {
+    public static boolean containsFluid(IBlockAccess world, BlockPos pos, Fluid fluid) {
         return fluid != null && WaterloggedBlockApi.getContainedFluid(world, pos) == fluid;
     }
 
-    private static int fluidLevel(IBlockState state) {
+    public static int fluidLevel(IBlockState state) {
         if (state == null || isWaterloggedBlock(state)) {
             return 0;
         }
@@ -360,7 +360,7 @@ public final class WaterloggedPlantFluid {
         return state.getBlock().getMetaFromState(state) & 15;
     }
 
-    private static float fluidHeight(IBlockAccess world, BlockPos pos, IBlockState state,
+    public static float fluidHeight(IBlockAccess world, BlockPos pos, IBlockState state,
                                      int level) {
         if (isWaterloggedBlock(state)) {
             return 1.0F - BlockLiquid.getLiquidHeightPercent(0);
@@ -424,7 +424,7 @@ public final class WaterloggedPlantFluid {
         flowContainedFluid(world, pos, contained);
     }
 
-    private static boolean updateImportedFlow(World world, BlockPos pos, IBlockState host, Fluid fluid) {
+    public static boolean updateImportedFlow(World world, BlockPos pos, IBlockState host, Fluid fluid) {
         IBlockState stored = xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates.get(world, pos);
         if (stored == null || fluid == null || fluidLevel(stored) == 0) return true;
         int current = fluidLevel(stored);
@@ -472,7 +472,7 @@ public final class WaterloggedPlantFluid {
         return true;
     }
 
-    private static boolean tryMixContainedFluidNeighbors(World world, BlockPos sourcePos,
+    public static boolean tryMixContainedFluidNeighbors(World world, BlockPos sourcePos,
             IBlockState sourceState, Fluid source) {
         if (source == null || !WaterloggedBlockApi.isWaterlogged(world, sourcePos)) {
             return false;
@@ -492,16 +492,23 @@ public final class WaterloggedPlantFluid {
         return tryMixFluidNeighbors(world, sourcePos, sourceState, source);
     }
 
-    private static boolean tryMixFluidNeighbors(World world, BlockPos sourcePos,
+    public static boolean tryMixFluidNeighbors(World world, BlockPos sourcePos,
             IBlockState sourceState, Fluid source) {
         boolean mixed = false;
         for (EnumFacing side : EnumFacing.VALUES) {
             BlockPos targetPos = sourcePos.offset(side);
+            if (!world.isBlockLoaded(targetPos)) {
+                continue;
+            }
             IBlockState targetState = world.getBlockState(targetPos);
             Fluid target = WaterloggedBlockApi.getContainedFluid(world, targetPos);
+            boolean waterloggedVanillaMix = isVanillaMix(source, target)
+                    && (WaterloggedBlockApi.isWaterlogged(world, sourcePos)
+                            || WaterloggedBlockApi.isWaterlogged(world, targetPos));
             if (target == null || target == source
-                    || !canFluidsMeet(world, sourcePos, sourceState, targetPos, targetState,
-                            side)) {
+                    || isFreeLavaOverWater(side, source, target)
+                    || !waterloggedVanillaMix && !canFluidsMeet(world, sourcePos, sourceState,
+                            targetPos, targetState, side)) {
                 continue;
             }
             mixed |= mixFluids(world, sourcePos, targetPos, side, sourceState,
@@ -510,7 +517,14 @@ public final class WaterloggedPlantFluid {
         return mixed;
     }
 
-    private static void flowContainedFluid(World world, BlockPos pos, Fluid fluid) {
+    public static boolean isFreeLavaOverWater(EnumFacing side, Fluid source, Fluid target) {
+        return (side == EnumFacing.DOWN && source == FluidRegistry.LAVA
+                && target == FluidRegistry.WATER)
+                || (side == EnumFacing.UP && source == FluidRegistry.WATER
+                        && target == FluidRegistry.LAVA);
+    }
+
+    public static void flowContainedFluid(World world, BlockPos pos, Fluid fluid) {
         if (fluid == null || fluid.getBlock() == null) {
             return;
         }
@@ -565,7 +579,7 @@ public final class WaterloggedPlantFluid {
         return null;
     }
 
-    private static boolean adapterIsWaterlogged(IBlockState state) {
+    public static boolean adapterIsWaterlogged(IBlockState state) {
         WaterloggedBlockApi.Adapter[] adapters = adapterSnapshot;
         if (adapters.length == 0 || Boolean.TRUE.equals(IN_ADAPTER_CALLBACK.get())) {
             return false;
@@ -583,18 +597,18 @@ public final class WaterloggedPlantFluid {
         return false;
     }
 
-    private static Set<EnumFacing> getPossibleFlowDirections(World world, BlockPos pos,
+    public static Set<EnumFacing> getPossibleFlowDirections(World world, BlockPos pos,
             EnumFacing vertical, Fluid fluid, int maximumDistance) {
         int shortestSlope = Integer.MAX_VALUE;
         Set<EnumFacing> directions = EnumSet.noneOf(EnumFacing.class);
         for (EnumFacing direction : EnumFacing.Plane.HORIZONTAL) {
             BlockPos target = pos.offset(direction);
-            if (!canFlowInto(world, target, fluid)
+            if (!canUseSlopeCell(world, target, fluid, false)
                     || !canPassThrough(world, pos, target, direction)) {
                 continue;
             }
             BlockPos verticalTarget = target.offset(vertical);
-            int slope = !canFlowInto(world, verticalTarget, fluid)
+            int slope = !canUseSlopeCell(world, verticalTarget, fluid, true)
                     || !canPassThrough(world, target, verticalTarget, vertical)
                     ? getSlopeDistance(world, target, 1, direction.getOpposite(), vertical,
                             fluid, maximumDistance) : 0;
@@ -609,7 +623,7 @@ public final class WaterloggedPlantFluid {
         return directions;
     }
 
-    private static int getSlopeDistance(World world, BlockPos pos, int distance,
+    public static int getSlopeDistance(World world, BlockPos pos, int distance,
             EnumFacing excludedDirection, EnumFacing vertical, Fluid fluid,
             int maximumDistance) {
         int shortest = 1000;
@@ -618,12 +632,12 @@ public final class WaterloggedPlantFluid {
                 continue;
             }
             BlockPos target = pos.offset(direction);
-            if (!canFlowInto(world, target, fluid)
+            if (!canUseSlopeCell(world, target, fluid, false)
                     || !canPassThrough(world, pos, target, direction)) {
                 continue;
             }
             BlockPos verticalTarget = target.offset(vertical);
-            if (canFlowInto(world, verticalTarget, fluid)
+            if (canUseSlopeCell(world, verticalTarget, fluid, true)
                     && canPassThrough(world, target, verticalTarget, vertical)) {
                 return distance;
             }
@@ -636,7 +650,17 @@ public final class WaterloggedPlantFluid {
         return shortest;
     }
 
-    private static boolean canFlowInto(World world, BlockPos pos, Fluid fluid) {
+    private static boolean canUseSlopeCell(World world, BlockPos pos, Fluid fluid,
+            boolean verticalExit) {
+        IBlockState state = world.getBlockState(pos);
+        if (fluid != null && WaterloggedBlockApi.getFluidForBlock(state.getBlock()) == fluid
+                && !WaterloggedBlockApi.isWaterlogged(world, pos)) {
+            return verticalExit || fluidLevel(state) != 0;
+        }
+        return canFlowInto(world, pos, fluid);
+    }
+
+    public static boolean canFlowInto(World world, BlockPos pos, Fluid fluid) {
         IBlockState state = world.getBlockState(pos);
         Fluid contained = WaterloggedBlockApi.getContainedFluid(world, pos);
         if (contained == fluid) {
@@ -660,7 +684,7 @@ public final class WaterloggedPlantFluid {
                 && !isFlowBlocked(world, pos);
     }
 
-    private static boolean isFlowBlocked(World world, BlockPos pos) {
+    public static boolean isFlowBlocked(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
         Material material = state.getMaterial();
@@ -672,7 +696,7 @@ public final class WaterloggedPlantFluid {
                 || material.blocksMovement();
     }
 
-    private static boolean placeFlow(World world, BlockPos sourcePos, BlockPos pos,
+    public static boolean placeFlow(World world, BlockPos sourcePos, BlockPos pos,
             EnumFacing direction, int level, Fluid fluid) {
         IBlockState oldState = world.getBlockState(pos);
         if (fluid == FluidRegistry.WATER && tryFormWaterSource(world, pos, oldState)) {
@@ -721,7 +745,7 @@ public final class WaterloggedPlantFluid {
         return false;
     }
 
-    private static boolean canFluidsMeet(World world, BlockPos sourcePos,
+    public static boolean canFluidsMeet(World world, BlockPos sourcePos,
             IBlockState sourceState, BlockPos targetPos, IBlockState targetState,
             EnumFacing direction) {
         return canPassThrough(world, sourcePos, targetPos, direction)
@@ -729,7 +753,7 @@ public final class WaterloggedPlantFluid {
                 || targetState.getBlock() instanceof BlockLeaves && isWaterloggedBlock(targetState);
     }
 
-    private static boolean mixFluids(World world, BlockPos sourcePos, BlockPos pos,
+    public static boolean mixFluids(World world, BlockPos sourcePos, BlockPos pos,
             EnumFacing direction, IBlockState sourceState, IBlockState targetState,
             Fluid source, Fluid target) {
         if (source == null || target == null || source == target) {
@@ -756,7 +780,7 @@ public final class WaterloggedPlantFluid {
         return true;
     }
 
-    private static IBlockState getMixResult(World world, BlockPos targetPos, BlockPos sourcePos,
+    public static IBlockState getMixResult(World world, BlockPos targetPos, BlockPos sourcePos,
             EnumFacing side, IBlockState sourceState, IBlockState targetState,
             Fluid source, Fluid target) {
         IBlockState result = vanillaMixResult(world, targetPos, sourcePos, side,
@@ -780,7 +804,7 @@ public final class WaterloggedPlantFluid {
         return null;
     }
 
-    private static IBlockState vanillaMixResult(World world, BlockPos targetPos,
+    public static IBlockState vanillaMixResult(World world, BlockPos targetPos,
             BlockPos sourcePos, EnumFacing side, IBlockState sourceState,
             IBlockState targetState, Fluid source, Fluid target) {
         if (!isVanillaMix(source, target)) {
@@ -808,11 +832,11 @@ public final class WaterloggedPlantFluid {
                 : Blocks.COBBLESTONE.getDefaultState();
     }
 
-    private static boolean isFlowingFluidState(IBlockState state) {
+    public static boolean isFlowingFluidState(IBlockState state) {
         return isWaterloggedBlock(state) || fluidLevel(state) > 0;
     }
 
-    private static boolean isVanillaMix(Fluid first, Fluid second) {
+    public static boolean isVanillaMix(Fluid first, Fluid second) {
         if (first == null || second == null || first == second) {
             return false;
         }
@@ -822,7 +846,7 @@ public final class WaterloggedPlantFluid {
                 || firstMaterial == Material.LAVA && secondMaterial == Material.WATER;
     }
 
-    private static void playMixEffects(World world, BlockPos pos) {
+    public static void playMixEffects(World world, BlockPos pos) {
         world.playSound(null, pos, SoundEvents.BLOCK_LAVA_EXTINGUISH, SoundCategory.BLOCKS,
                 0.5F, 2.6F + (world.rand.nextFloat() - world.rand.nextFloat()) * 0.8F);
         for (int index = 0; index < 8; index++) {
@@ -832,7 +856,7 @@ public final class WaterloggedPlantFluid {
         }
     }
 
-    private static int horizontalFlowLevel(World world, Fluid fluid) {
+    public static int horizontalFlowLevel(World world, Fluid fluid) {
         if (fluid.getBlock() instanceof BlockFluidBase) {
             return 1;
         }
@@ -840,7 +864,7 @@ public final class WaterloggedPlantFluid {
         return material == Material.LAVA && !world.provider.doesWaterVaporize() ? 2 : 1;
     }
 
-    private static int slopeDistance(World world, Fluid fluid) {
+    public static int slopeDistance(World world, Fluid fluid) {
         Material material = WaterloggedBlockApi.sourceState(fluid).getMaterial();
         if (!(fluid.getBlock() instanceof BlockFluidBase)) {
             return material == Material.LAVA && !world.provider.doesWaterVaporize() ? 2 : 4;
@@ -848,7 +872,7 @@ public final class WaterloggedPlantFluid {
         return Math.max(1, fluidQuanta(fluid) / 2);
     }
 
-    private static int fluidQuanta(Fluid fluid) {
+    public static int fluidQuanta(Fluid fluid) {
         int quanta = 8;
         try {
             Field field = quantaPerBlockField();
@@ -860,7 +884,7 @@ public final class WaterloggedPlantFluid {
         return Math.max(1, quanta);
     }
 
-    private static Field quantaPerBlockField() {
+    public static Field quantaPerBlockField() {
         if (!quantaPerBlockFieldResolved) {
             quantaPerBlockFieldResolved = true;
             try {
@@ -873,7 +897,7 @@ public final class WaterloggedPlantFluid {
         return quantaPerBlockField;
     }
 
-    private static IBlockState flowState(Fluid fluid, int level) {
+    public static IBlockState flowState(Fluid fluid, int level) {
         if (fluid == null || fluid.getBlock() == null) {
             return Blocks.AIR.getDefaultState();
         }
@@ -906,7 +930,7 @@ public final class WaterloggedPlantFluid {
         return false;
     }
 
-    private static boolean canFormWaterSource(World world, BlockPos pos, IBlockState state) {
+    public static boolean canFormWaterSource(World world, BlockPos pos, IBlockState state) {
         if (WaterloggedBlockApi.isWaterlogged(world, pos) || withWaterlogged(state, true) == null
                 || !world.isAreaLoaded(pos, 1, false)) {
             return false;
@@ -968,7 +992,7 @@ public final class WaterloggedPlantFluid {
         return false;
     }
 
-    private static void collectFaceRectangles(World world, BlockPos pos, EnumFacing side,
+    public static void collectFaceRectangles(World world, BlockPos pos, EnumFacing side,
             List<double[]> rectangles) {
         IBlockState state = world.getBlockState(pos);
         List<AxisAlignedBB> boxes = new ArrayList<>();

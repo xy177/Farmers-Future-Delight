@@ -7,17 +7,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import javax.annotation.Nullable;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemArmor.ArmorMaterial;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.ISpecialArmor;
 import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import xy177.farmersfuturedelight.common.FFDConfig;
 
 public final class ArmorTrims {
     private static final String TAG = "Trim";
     private static final Map<Item, Armor> ARMOR = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, Pattern> PATTERNS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Material> MATERIALS = new LinkedHashMap<>();
 
     private ArmorTrims() {
@@ -48,7 +55,25 @@ public final class ArmorTrims {
 
     @Nullable
     public static Armor getArmor(@Nullable ItemStack stack) {
-        return stack == null || stack.isEmpty() ? null : ARMOR.get(stack.getItem());
+        if (stack == null || stack.isEmpty()) return null;
+        Item item = stack.getItem();
+        Armor registered = ARMOR.get(item);
+        if (registered != null || !FFDConfig.moddedArmorTrims
+                || !(item instanceof ItemArmor || item instanceof ISpecialArmor)) return registered;
+        EntityEquipmentSlot slot = EntityLiving.getSlotForItemStack(stack);
+        if (slot.getSlotType() != EntityEquipmentSlot.Type.ARMOR) return null;
+        ResourceLocation material = null;
+        if (item instanceof ItemArmor) {
+            ArmorMaterial armorMaterial = ((ItemArmor) item).getArmorMaterial();
+            if (armorMaterial == ArmorMaterial.IRON) {
+                material = new ResourceLocation("minecraft", "iron");
+            } else if (armorMaterial == ArmorMaterial.GOLD) {
+                material = new ResourceLocation("minecraft", "gold");
+            } else if (armorMaterial == ArmorMaterial.DIAMOND) {
+                material = new ResourceLocation("minecraft", "diamond");
+            }
+        }
+        return new Armor(slot, material);
     }
 
     @Nullable
@@ -74,6 +99,46 @@ public final class ArmorTrims {
         return Collections.unmodifiableList(new ArrayList<>(ARMOR.keySet()));
     }
 
+    public static List<ItemStack> getArmorStacks() {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (Item item : ForgeRegistries.ITEMS) {
+            if (ARMOR.containsKey(item)) {
+                stacks.add(new ItemStack(item));
+            } else if (FFDConfig.moddedArmorTrims && (item instanceof ItemArmor || item instanceof ISpecialArmor)) {
+                net.minecraft.util.NonNullList<ItemStack> variants = net.minecraft.util.NonNullList.create();
+                item.getSubItems(net.minecraft.creativetab.CreativeTabs.SEARCH, variants);
+                if (variants.isEmpty()) variants.add(new ItemStack(item));
+                for (ItemStack stack : variants) {
+                    if (getArmor(stack) != null) stacks.add(stack);
+                }
+            }
+        }
+        return stacks;
+    }
+
+    public static boolean canApplyTrim(ItemStack stack) {
+        return getArmor(stack) != null && !FFDConfig.armorTrimBlacklist.contains(
+                String.valueOf(stack.getItem().getRegistryName()));
+    }
+
+    public static List<ItemStack> getTrimmableArmorStacks() {
+        List<ItemStack> stacks = getArmorStacks();
+        stacks.removeIf(stack -> !canApplyTrim(stack));
+        return stacks;
+    }
+
+    public static void registerPattern(ResourceLocation id, String translationKey,
+                                       ResourceLocation humanoid, ResourceLocation leggings) {
+        if (PATTERNS.putIfAbsent(id, new Pattern(translationKey, humanoid, leggings)) != null) {
+            throw new IllegalArgumentException("Duplicate trim pattern " + id);
+        }
+    }
+
+    @Nullable
+    public static Pattern getPattern(ResourceLocation id) {
+        return PATTERNS.get(id);
+    }
+
     @Nullable
     public static Trim getTrim(ItemStack stack) {
         NBTTagCompound tag = stack.getSubCompound(TAG);
@@ -86,7 +151,7 @@ public final class ArmorTrims {
     }
 
     public static ItemStack apply(ItemStack stack, ResourceLocation pattern, ResourceLocation material) {
-        if (getArmor(stack) == null || getMaterial(material) == null) return ItemStack.EMPTY;
+        if (!canApplyTrim(stack) || getMaterial(material) == null) return ItemStack.EMPTY;
         Objects.requireNonNull(pattern, "pattern");
         Trim previous = getTrim(stack);
         if (previous != null && previous.pattern.equals(pattern) && previous.material.equals(material)) {
@@ -99,6 +164,18 @@ public final class ArmorTrims {
         trim.setString("material", material.toString());
         result.setTagInfo(TAG, trim);
         return result;
+    }
+
+    public static final class Pattern {
+        public final String translationKey;
+        public final ResourceLocation humanoid;
+        public final ResourceLocation leggings;
+
+        private Pattern(String translationKey, ResourceLocation humanoid, ResourceLocation leggings) {
+            this.translationKey = Objects.requireNonNull(translationKey, "translationKey");
+            this.humanoid = Objects.requireNonNull(humanoid, "humanoid");
+            this.leggings = Objects.requireNonNull(leggings, "leggings");
+        }
     }
 
     public static final class Armor {

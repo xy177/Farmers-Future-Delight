@@ -184,7 +184,7 @@ public class EntityAxolotl extends EntityAnimal {
         updateFinishedTarget();
     }
 
-    private void updateClientAnimationStates() {
+    public void updateClientAnimationStates() {
         previousPlayingDeadAnimationTicks = playingDeadAnimationTicks;
         previousInWaterAnimationTicks = inWaterAnimationTicks;
         previousOnGroundAnimationTicks = onGroundAnimationTicks;
@@ -210,7 +210,7 @@ public class EntityAxolotl extends EntityAnimal {
         movingAnimationTicks = updateAnimationTicks(movingAnimationTicks, moving);
     }
 
-    private void updateBabyAnimationState(boolean playingDead, boolean inWater,
+    public void updateBabyAnimationState(boolean playingDead, boolean inWater,
                                           boolean grounded, boolean moving) {
         int next;
         if (playingDead) {
@@ -236,11 +236,11 @@ public class EntityAxolotl extends EntityAnimal {
         }
     }
 
-    private static int updateAnimationTicks(int ticks, boolean active) {
+    public static int updateAnimationTicks(int ticks, boolean active) {
         return active ? Math.min(10, ticks + 1) : Math.max(0, ticks - 1);
     }
 
-    private static float getAnimationFactor(int previousTicks, int currentTicks,
+    public static float getAnimationFactor(int previousTicks, int currentTicks,
                                             float partialTicks) {
         float linear = MathHelper.clamp((previousTicks
                 + (currentTicks - previousTicks) * partialTicks) / 10.0F, 0.0F, 1.0F);
@@ -280,7 +280,7 @@ public class EntityAxolotl extends EntityAnimal {
         return 1;
     }
 
-    private void updateNavigation() {
+    public void updateNavigation() {
         if (world.isRemote) {
             return;
         }
@@ -293,7 +293,7 @@ public class EntityAxolotl extends EntityAnimal {
         usingWaterNavigator = inWater;
     }
 
-    private void updateAirSupply() {
+    public void updateAirSupply() {
         if (isEntityAlive() && !isWet()) {
             setAir(getAir() - 1);
             if (getAir() <= -20) {
@@ -309,7 +309,7 @@ public class EntityAxolotl extends EntityAnimal {
         setAir(Math.min(MAX_AIR, getAir() + 1800));
     }
 
-    private void updateFinishedTarget() {
+    public void updateFinishedTarget() {
         EntityLivingBase current = getAttackTarget();
         if (observedAttackTarget != null && observedAttackTarget != current
                 && !observedAttackTarget.isEntityAlive()) {
@@ -321,7 +321,7 @@ public class EntityAxolotl extends EntityAnimal {
         observedAttackTarget = current;
     }
 
-    private void applySupportingEffects(EntityLivingBase defeatedTarget) {
+    public void applySupportingEffects(EntityLivingBase defeatedTarget) {
         DamageSource lastDamage = defeatedTarget.getLastDamageSource();
         Entity source = lastDamage == null ? null : lastDamage.getTrueSource();
         if (!(source instanceof EntityPlayer) || getDistanceSq(source) > 400.0D) {
@@ -359,7 +359,7 @@ public class EntityAxolotl extends EntityAnimal {
         return hurt;
     }
 
-    private void clearAttackersWhilePlayingDead() {
+    public void clearAttackersWhilePlayingDead() {
         for (EntityLiving attacker : world.getEntitiesWithinAABB(EntityLiving.class,
                 getEntityBoundingBox().grow(64.0D))) {
             if (attacker.getAttackTarget() == this) {
@@ -491,7 +491,7 @@ public class EntityAxolotl extends EntityAnimal {
         return interacted;
     }
 
-    private static boolean isTropicalFishBucket(ItemStack stack) {
+    public static boolean isTropicalFishBucket(ItemStack stack) {
         if (stack.isEmpty() || stack.getItem().getRegistryName() == null) {
             return false;
         }
@@ -508,7 +508,7 @@ public class EntityAxolotl extends EntityAnimal {
         return "tropical_fish_bucket".equals(path) || "bucket_tropical_fish".equals(path);
     }
 
-    private void captureInBucket(EntityPlayer player, EnumHand hand) {
+    public void captureInBucket(EntityPlayer player, EnumHand hand) {
         ItemStack bucket = FFDItems.effectiveStack(FFDItems.AXOLOTL_BUCKET);
         if (bucket.isEmpty()) {
             return;
@@ -593,7 +593,7 @@ public class EntityAxolotl extends EntityAnimal {
         return dataManager.get(PLAYING_DEAD);
     }
 
-    private void setPlayingDead(boolean playingDead) {
+    public void setPlayingDead(boolean playingDead) {
         if (dataManager.get(PLAYING_DEAD) != playingDead) {
             dataManager.set(PLAYING_DEAD, playingDead);
         }
@@ -614,7 +614,7 @@ public class EntityAxolotl extends EntityAnimal {
         return huntingCooldown;
     }
 
-    private boolean isValidAxolotlTarget(@Nullable EntityLivingBase target) {
+    public boolean isValidAxolotlTarget(@Nullable EntityLivingBase target) {
         if (target == null || target == this || target instanceof EntityAxolotl
                 || target instanceof EntityPlayer || !target.isEntityAlive()
                 || !target.isInWater() || getDistanceSq(target) > 64.0D || isPlayingDead()
@@ -624,7 +624,7 @@ public class EntityAxolotl extends EntityAnimal {
         return isAlwaysHostile(target) || huntingCooldown <= 0 && isHuntTarget(target);
     }
 
-    private static boolean isAlwaysHostile(EntityLivingBase target) {
+    public static boolean isAlwaysHostile(EntityLivingBase target) {
         if (target instanceof EntityGuardian || target instanceof EntityDrowned) {
             return true;
         }
@@ -634,7 +634,7 @@ public class EntityAxolotl extends EntityAnimal {
                         || "oe".equals(id.getResourceDomain()));
     }
 
-    private static boolean isHuntTarget(EntityLivingBase target) {
+    public static boolean isHuntTarget(EntityLivingBase target) {
         if (target instanceof EntityAbstractFish || target instanceof EntitySquid
                 || target instanceof EntityGlowSquid) {
             return true;
@@ -650,7 +650,7 @@ public class EntityAxolotl extends EntityAnimal {
     }
 
     @Nullable
-    private static ResourceLocation entityId(Entity entity) {
+    public static ResourceLocation entityId(Entity entity) {
         ResourceLocation id = net.minecraft.entity.EntityList.getKey(entity);
         return id == null ? null : new ResourceLocation(
                 id.getResourceDomain().toLowerCase(Locale.ROOT),
@@ -719,7 +719,7 @@ public class EntityAxolotl extends EntityAnimal {
             return LUCY;
         }
 
-        private static Variant randomCommon(java.util.Random random) {
+        public static Variant randomCommon(java.util.Random random) {
             Variant[] commonVariants = {LUCY, WILD, GOLD, CYAN};
             return commonVariants[random.nextInt(commonVariants.length)];
         }
@@ -733,7 +733,7 @@ public class EntityAxolotl extends EntityAnimal {
             this.variants = variants;
         }
 
-        private Variant randomVariant(java.util.Random random) {
+        public Variant randomVariant(java.util.Random random) {
             return variants[random.nextInt(variants.length)];
         }
     }
@@ -917,7 +917,7 @@ public class EntityAxolotl extends EntityAnimal {
             target = null;
         }
 
-        private void moveToWater() {
+        public void moveToWater() {
             if (target != null) {
                 axolotl.navigator.tryMoveToXYZ(target.getX() + 0.5D, target.getY() + 0.5D,
                         target.getZ() + 0.5D, 0.15D);
@@ -925,7 +925,7 @@ public class EntityAxolotl extends EntityAnimal {
         }
 
         @Nullable
-        private static BlockPos findReachableWater(EntityAxolotl axolotl, int radius) {
+        public static BlockPos findReachableWater(EntityAxolotl axolotl, int radius) {
             BlockPos origin = axolotl.getPosition();
             BlockPos nearest = null;
             double nearestDistance = Double.MAX_VALUE;

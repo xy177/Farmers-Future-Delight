@@ -60,7 +60,7 @@ public final class FFDRecipeLegacyDyeGate extends IForgeRegistryEntry.Impl<IReci
         return delegate.getGroup();
     }
 
-    private static boolean allowsLegacyDyes(InventoryCrafting inventory) {
+    public static boolean allowsLegacyDyes(InventoryCrafting inventory) {
         for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
             if (!allowsDye(inventory.getStackInSlot(slot))) return false;
         }
@@ -72,12 +72,12 @@ public final class FFDRecipeLegacyDyeGate extends IForgeRegistryEntry.Impl<IReci
                 || !isSeparatedColor(stack.getMetadata());
     }
 
-    private boolean isEnabled() {
+    public boolean isEnabled() {
         return !(delegate instanceof net.minecraft.item.crafting.RecipesBanners.RecipeAddPattern)
                 || !FFDItems.isItemRegistered(FFDItems.LOOM);
     }
 
-    private static boolean isSeparatedColor(int metadata) {
+    public static boolean isSeparatedColor(int metadata) {
         return metadata == EnumDyeColor.WHITE.getDyeDamage()
                 || metadata == EnumDyeColor.BLACK.getDyeDamage()
                 || metadata == EnumDyeColor.BLUE.getDyeDamage()

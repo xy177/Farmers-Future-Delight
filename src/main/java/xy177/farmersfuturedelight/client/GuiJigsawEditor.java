@@ -72,11 +72,11 @@ public final class GuiJigsawEditor extends GuiScreen {
         validateFields();
     }
 
-    private String jointText() {
+    public String jointText() {
         return I18n.format("gui.farmers_future_delight.jigsaw." + (aligned ? "aligned" : "rollable"));
     }
 
-    private String keepText() {
+    public String keepText() {
         return I18n.format("gui.farmers_future_delight.jigsaw.keep") + ": "
                 + I18n.format(keepJigsaws ? "options.on" : "options.off");
     }
@@ -86,7 +86,7 @@ public final class GuiJigsawEditor extends GuiScreen {
         for (GuiTextField field : fields) field.updateCursorCounter();
     }
 
-    private NBTTagCompound definition() {
+    public NBTTagCompound definition() {
         NBTTagCompound data = new NBTTagCompound();
         for (int index = 0; index < 4; index++) data.setString(KEYS[index], fields[index].getText());
         data.setInteger("selection_priority", Integer.parseInt(fields[4].getText()));
@@ -95,7 +95,7 @@ public final class GuiJigsawEditor extends GuiScreen {
         return data;
     }
 
-    private void validateFields() {
+    public void validateFields() {
         boolean valid = true;
         try {
             for (int index = 0; index < 3; index++) {

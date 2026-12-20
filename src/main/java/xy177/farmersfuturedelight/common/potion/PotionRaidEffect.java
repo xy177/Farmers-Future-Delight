@@ -14,7 +14,11 @@ public final class PotionRaidEffect extends Potion {
     private final ResourceLocation icon;
 
     public PotionRaidEffect(String name, int color, boolean beneficial) {
-        super(false, color);
+        this(name, color, beneficial, false);
+    }
+
+    public PotionRaidEffect(String name, int color, boolean beneficial, boolean harmful) {
+        super(harmful, color);
         setRegistryName(FarmerFutureDelight.MODID, name);
         setPotionName("effect." + FarmerFutureDelight.MODID + "." + name);
         if (beneficial) setBeneficial();
@@ -34,7 +38,7 @@ public final class PotionRaidEffect extends Potion {
     }
 
     @SideOnly(Side.CLIENT)
-    private void drawIcon(int x, int y, float alpha) {
+    public void drawIcon(int x, int y, float alpha) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(icon);
         GlStateManager.color(1.0F, 1.0F, 1.0F, alpha);
         Gui.drawModalRectWithCustomSizedTexture(x, y, 0, 0, 18, 18, 18, 18);

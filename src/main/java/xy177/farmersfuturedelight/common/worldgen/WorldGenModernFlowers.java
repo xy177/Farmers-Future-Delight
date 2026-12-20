@@ -33,7 +33,7 @@ public final class WorldGenModernFlowers {
         }
     }
 
-    private static void generateCornflowers(Random random, int chunkX, int chunkZ, World world,
+    public static void generateCornflowers(Random random, int chunkX, int chunkZ, World world,
                                            Biome biome, Block flower) {
         String biomePath = biome.getRegistryName() == null ? "" : biome.getRegistryName().getResourcePath();
         if (isPlains(biome, biomePath)) {
@@ -49,7 +49,7 @@ public final class WorldGenModernFlowers {
         }
     }
 
-    private static void generateFlowerForest(Random random, int chunkX, int chunkZ, World world,
+    public static void generateFlowerForest(Random random, int chunkX, int chunkZ, World world,
                                             Block cornflower, Block lily) {
         if (cornflower == null && lily == null) {
             return;
@@ -67,7 +67,7 @@ public final class WorldGenModernFlowers {
         }
     }
 
-    private static void generateLilies(Random random, int chunkX, int chunkZ, World world,
+    public static void generateLilies(Random random, int chunkX, int chunkZ, World world,
                                        Biome biome, Block flower) {
         String biomePath = biome.getRegistryName() == null ? "" : biome.getRegistryName().getResourcePath();
         if (!isModernForest(biome, biomePath)) {
@@ -80,7 +80,7 @@ public final class WorldGenModernFlowers {
         }
     }
 
-    private static void generateForestLilySelectors(Random random, BlockPos origin, int chunkX, int chunkZ, World world,
+    public static void generateForestLilySelectors(Random random, BlockPos origin, int chunkX, int chunkZ, World world,
                                                     int placements, Block flower) {
         for (int placement = 0; placement < placements; placement++) {
             if (random.nextInt(4) == 3) {
@@ -95,13 +95,13 @@ public final class WorldGenModernFlowers {
         }
     }
 
-    private static BlockPos chunkOrigin(Random random, int chunkX, int chunkZ, World world) {
+    public static BlockPos chunkOrigin(Random random, int chunkX, int chunkZ, World world) {
         int x = chunkX * 16 + random.nextInt(16);
         int z = chunkZ * 16 + random.nextInt(16);
         return new BlockPos(x, world.getHeight(x, z), z);
     }
 
-    private static void generatePatch(Random random, BlockPos origin, int chunkX, int chunkZ, World world,
+    public static void generatePatch(Random random, BlockPos origin, int chunkX, int chunkZ, World world,
                                       Block flower, int attempts, int horizontalRadius, int verticalRadius,
                                       Selection selection) {
         for (int attempt = 0; attempt < attempts; attempt++) {
@@ -128,7 +128,7 @@ public final class WorldGenModernFlowers {
         }
     }
 
-    private static boolean isSelectedFlower(Random random, BlockPos pos, Selection selection) {
+    public static boolean isSelectedFlower(Random random, BlockPos pos, Selection selection) {
         if (selection == Selection.ALWAYS) {
             return true;
         }
@@ -141,7 +141,7 @@ public final class WorldGenModernFlowers {
         return random.nextFloat() < 1.0F / 3.0F && random.nextInt(4) == 3;
     }
 
-    private static void generateFlowerForestPatch(Random random, BlockPos origin, int chunkX, int chunkZ,
+    public static void generateFlowerForestPatch(Random random, BlockPos origin, int chunkX, int chunkZ,
                                                  World world, Block cornflower, Block lily) {
         for (int attempt = 0; attempt < 96; attempt++) {
             int x = origin.getX() + triangleOffset(random, 6);
@@ -167,16 +167,16 @@ public final class WorldGenModernFlowers {
         }
     }
 
-    private static int triangleOffset(Random random, int radius) {
+    public static int triangleOffset(Random random, int radius) {
         return random.nextInt(radius + 1) - random.nextInt(radius + 1);
     }
 
-    private static boolean isPlains(Biome biome, String path) {
+    public static boolean isPlains(Biome biome, String path) {
         return biome.getRegistryName() != null && "minecraft".equals(biome.getRegistryName().getResourceDomain())
                 && ("plains".equals(path) || "mutated_plains".equals(path));
     }
 
-    private static boolean isModernForest(Biome biome, String path) {
+    public static boolean isModernForest(Biome biome, String path) {
         return biome.getRegistryName() != null && "minecraft".equals(biome.getRegistryName().getResourceDomain())
                 && ("forest".equals(path) || "forest_hills".equals(path)
                 || "birch_forest".equals(path) || "birch_forest_hills".equals(path)
@@ -184,7 +184,7 @@ public final class WorldGenModernFlowers {
                 || "mutated_birch_forest_hills".equals(path) || "mutated_roofed_forest".equals(path));
     }
 
-    private static boolean isFlowerForest(Biome biome) {
+    public static boolean isFlowerForest(Biome biome) {
         return biome.getRegistryName() != null && "minecraft".equals(biome.getRegistryName().getResourceDomain())
                 && "mutated_forest".equals(biome.getRegistryName().getResourcePath());
     }

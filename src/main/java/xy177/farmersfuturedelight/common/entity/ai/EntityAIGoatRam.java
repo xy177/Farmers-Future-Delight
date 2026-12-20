@@ -79,7 +79,7 @@ public class EntityAIGoatRam extends EntityAIBase {
         return phase == Phase.RAM ? phaseTicks < RAM_TIMEOUT : phaseTicks < APPROACH_TIMEOUT;
     }
 
-    private boolean isTemptedByNearbyPlayer() {
+    public boolean isTemptedByNearbyPlayer() {
         AxisAlignedBB search = goat.getEntityBoundingBox().grow(TEMPT_RANGE);
         for (EntityPlayer player : goat.world.playerEntities) {
             if (!player.isSpectator() && search.intersects(player.getEntityBoundingBox())
@@ -130,7 +130,7 @@ public class EntityAIGoatRam extends EntityAIBase {
         }
     }
 
-    private void updateApproach() {
+    public void updateApproach() {
         if (phaseTicks % PATH_REFRESH_INTERVAL == 0 && goat.getNavigator().noPath()) {
             moveToStart();
         }
@@ -146,7 +146,7 @@ public class EntityAIGoatRam extends EntityAIBase {
         phaseTicks = 0;
     }
 
-    private void updatePreparation() {
+    public void updatePreparation() {
         goat.getNavigator().clearPath();
         if (phaseTicks < FFDConfig.goatRamPrepareTicks) {
             return;
@@ -168,7 +168,7 @@ public class EntityAIGoatRam extends EntityAIBase {
                 FFDConfig.goatRamSpeedMultiplier);
     }
 
-    private void updateRam() {
+    public void updateRam() {
         if (phaseTicks % PATH_REFRESH_INTERVAL == 0 && goat.getNavigator().noPath()) {
             goat.getNavigator().tryMoveToXYZ(ramTarget.x, ramTarget.y, ramTarget.z,
                     FFDConfig.goatRamSpeedMultiplier);
@@ -197,7 +197,7 @@ public class EntityAIGoatRam extends EntityAIBase {
         }
     }
 
-    private void ramEntity(EntityLivingBase hit) {
+    public void ramEntity(EntityLivingBase hit) {
         float damage = (float) goat.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE)
                 .getAttributeValue();
         hit.attackEntityFrom(DamageSource.causeMobDamage(goat), damage);
@@ -217,12 +217,12 @@ public class EntityAIGoatRam extends EntityAIBase {
                 goat.getRamImpactSound(), SoundCategory.NEUTRAL, 1.0F, 1.0F);
     }
 
-    private static int potionLevel(@Nullable PotionEffect effect) {
+    public static int potionLevel(@Nullable PotionEffect effect) {
         return effect == null ? 0 : effect.getAmplifier() + 1;
     }
 
     @Nullable
-    private EntityLivingBase findCollidedTarget() {
+    public EntityLivingBase findCollidedTarget() {
         AxisAlignedBB search = goat.getEntityBoundingBox().grow(0.2D);
         List<EntityLivingBase> nearby = goat.world.getEntitiesWithinAABB(
                 EntityLivingBase.class, search);
@@ -234,7 +234,7 @@ public class EntityAIGoatRam extends EntityAIBase {
         return null;
     }
 
-    private boolean hasHitHornBreakingBlock() {
+    public boolean hasHitHornBreakingBlock() {
         Vec3d direction = new Vec3d(goat.motionX, 0.0D, goat.motionZ);
         if (direction.lengthSquared() < 1.0E-5D) {
             direction = ramDirection;
@@ -248,7 +248,7 @@ public class EntityAIGoatRam extends EntityAIBase {
         return goat.canSnapHornOn(lower) || goat.canSnapHornOn(upper);
     }
 
-    private void finishRam() {
+    public void finishRam() {
         finished = true;
         goat.getNavigator().clearPath();
     }
@@ -269,19 +269,19 @@ public class EntityAIGoatRam extends EntityAIBase {
         ramStarted = false;
     }
 
-    private void moveToStart() {
+    public void moveToStart() {
         goat.getNavigator().tryMoveToXYZ(startPosition.getX() + 0.5D,
                 startPosition.getY(), startPosition.getZ() + 0.5D, 1.25D);
     }
 
-    private boolean chooseNewStartPosition() {
+    public boolean chooseNewStartPosition() {
         targetPosition = target.getPosition();
         startPosition = findStartPosition(target);
         return startPosition != null;
     }
 
     @Nullable
-    private RamCandidate findCandidate() {
+    public RamCandidate findCandidate() {
         List<EntityLivingBase> nearby = goat.world.getEntitiesWithinAABB(
                 EntityLivingBase.class,
                 goat.getEntityBoundingBox().grow(TARGET_SEARCH_RANGE, 4.0D,
@@ -303,7 +303,7 @@ public class EntityAIGoatRam extends EntityAIBase {
         return start == null ? null : new RamCandidate(nearest, start);
     }
 
-    private boolean isValidTarget(EntityLivingBase candidate) {
+    public boolean isValidTarget(EntityLivingBase candidate) {
         if (candidate == goat || candidate instanceof EntityGoat || !candidate.isEntityAlive()
                 || goat.isOnSameTeam(candidate) || !goat.canEntityBeSeen(candidate)) {
             return false;
@@ -322,7 +322,7 @@ public class EntityAIGoatRam extends EntityAIBase {
     }
 
     @Nullable
-    private BlockPos findStartPosition(EntityLivingBase ramTargetEntity) {
+    public BlockPos findStartPosition(EntityLivingBase ramTargetEntity) {
         BlockPos targetPos = ramTargetEntity.getPosition();
         List<BlockPos> possibilities = new java.util.ArrayList<>();
         for (EnumFacing direction : EnumFacing.HORIZONTALS) {
@@ -347,7 +347,7 @@ public class EntityAIGoatRam extends EntityAIBase {
         return null;
     }
 
-    private boolean isWalkable(BlockPos pos) {
+    public boolean isWalkable(BlockPos pos) {
         if (!goat.world.isBlockLoaded(pos)
                 || !goat.world.getBlockState(pos.down()).isSideSolid(
                         goat.world, pos.down(), EnumFacing.UP)) {
@@ -363,7 +363,7 @@ public class EntityAIGoatRam extends EntityAIBase {
         return goat.world.getCollisionBoxes(goat, box).isEmpty();
     }
 
-    private boolean isReachable(BlockPos pos) {
+    public boolean isReachable(BlockPos pos) {
         Path path = goat.getNavigator().getPathToPos(pos);
         if (path == null) {
             return false;

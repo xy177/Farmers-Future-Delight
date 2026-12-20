@@ -89,7 +89,7 @@ public final class FFDSignText {
         return getDyeColor(sign, back) == null ? text : recolor(text, null);
     }
 
-    private static EnumDyeColor getDyeColor(TileEntitySign sign, boolean back) {
+    public static EnumDyeColor getDyeColor(TileEntitySign sign, boolean back) {
         String key = back ? BACK_COLOR_KEY : COLOR_KEY;
         if (sign.getTileData().hasKey(key, 99)) {
             return EnumDyeColor.byMetadata(sign.getTileData().getInteger(key));
@@ -176,7 +176,7 @@ public final class FFDSignText {
         return dx * frontX + dz * frontZ < 0.0D;
     }
 
-    private static ITextComponent recolor(ITextComponent component, TextFormatting formatting) {
+    public static ITextComponent recolor(ITextComponent component, TextFormatting formatting) {
         ITextComponent copy = component.createCopy();
         copy.getStyle().setColor(formatting);
         for (ITextComponent sibling : copy.getSiblings()) {
@@ -185,14 +185,14 @@ public final class FFDSignText {
         return copy;
     }
 
-    private static void recolorInPlace(ITextComponent component, TextFormatting formatting) {
+    public static void recolorInPlace(ITextComponent component, TextFormatting formatting) {
         component.getStyle().setColor(formatting);
         for (ITextComponent sibling : component.getSiblings()) {
             recolorInPlace(sibling, formatting);
         }
     }
 
-    private static TextFormatting textFormatting(EnumDyeColor dye) {
+    public static TextFormatting textFormatting(EnumDyeColor dye) {
         switch (dye) {
             case WHITE: return TextFormatting.WHITE;
             case ORANGE: return TextFormatting.GOLD;

@@ -12,6 +12,17 @@ public class FFDModernMerchantRecipe extends MerchantRecipe {
     private float priceMultiplier = 0.05F;
     private int villagerExperience = 1;
 
+    public FFDModernMerchantRecipe(ItemStack firstCost, ItemStack secondCost, ItemStack result,
+                                   int maxUses, int villagerExperience, float priceMultiplier) {
+        super(firstCost.copy(), secondCost.copy(), result.copy(), 0, maxUses);
+        if (firstCost.isEmpty() || result.isEmpty() || maxUses < 1 || villagerExperience < 0
+                || !Float.isFinite(priceMultiplier) || priceMultiplier < 0.0F) {
+            throw new IllegalArgumentException("Invalid merchant offer");
+        }
+        this.villagerExperience = villagerExperience;
+        this.priceMultiplier = priceMultiplier;
+    }
+
     public FFDModernMerchantRecipe(NBTTagCompound compound) {
         super(compound);
         if (compound.hasKey(DATA_TAG, 10)) {

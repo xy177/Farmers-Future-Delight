@@ -101,6 +101,11 @@ public final class FFDRaidManager extends WorldSavedData {
     @Nullable
     public static UUID trigger(WorldServer world, ResourceLocation eventId, ResourceLocation triggerType,
                                BlockPos center, @Nullable UUID triggerPlayer, int omenLevel) {
+        return trigger(world, eventId, triggerType, center, triggerPlayer, omenLevel, null);
+    }
+
+    static UUID trigger(WorldServer world, ResourceLocation eventId, ResourceLocation triggerType,
+                        BlockPos center, @Nullable UUID triggerPlayer, int omenLevel, @Nullable BlockPos spawnPosition) {
         requireThread(world);
         RaidEventDefinition.identifier(eventId);
         RaidEventDefinition.identifier(triggerType);
@@ -109,6 +114,10 @@ public final class FFDRaidManager extends WorldSavedData {
                 || !world.getWorldBorder().contains(center) || omenLevel < 0 || omenLevel > 255) return null;
         RaidEventDefinition definition = RaidEventRegistry.get(eventId);
         if (definition == null) return null;
+        if (spawnPosition != null && RaidDefaults.ID.equals(eventId)) {
+            LOGGER.warn("Raid {} does not accept a scripted spawn position {}", eventId, spawnPosition);
+            return null;
+        }
         xy177.farmersfuturedelight.api.raid.RaidScriptRules rules = definition.getScriptRules();
         if (rules != null && rules.hasFixedCenter()) {
             if (rules.hasDimension() && rules.dimension() != world.provider.getDimension()) return null;
@@ -128,7 +137,7 @@ public final class FFDRaidManager extends WorldSavedData {
         if (manager.nearby(center, eventId, RaidDefaults.ID.equals(eventId)) != null) return null;
         RaidInstance instance;
         try {
-            instance = new RaidInstance(manager, id, definition, triggerType, center, triggerPlayer, omenLevel);
+            instance = new RaidInstance(manager, id, definition, triggerType, center, triggerPlayer, omenLevel, spawnPosition);
         } catch (RuntimeException exception) {
             LOGGER.error("Rejected non-persistable raid definition {} / {}", eventId, id, exception);
             return null;
@@ -267,7 +276,7 @@ public final class FFDRaidManager extends WorldSavedData {
     }
 
     @Nullable
-    private static FFDRaidManager getIfPresent(WorldServer world) {
+    public static FFDRaidManager getIfPresent(WorldServer world) {
         requireThread(world);
         Boolean known = MANAGER_CACHE.get(world);
         if (Boolean.FALSE.equals(known)) return null;
@@ -338,14 +347,14 @@ public final class FFDRaidManager extends WorldSavedData {
         return chunk.isLoaded() && chunk.wasTicked() && !chunk.unloadQueued;
     }
 
-    private static RaidEventContext context(WorldServer world, UUID id, RaidEventDefinition definition,
+    public static RaidEventContext context(WorldServer world, UUID id, RaidEventDefinition definition,
                                             ResourceLocation trigger, BlockPos center, @Nullable UUID player, int level) {
         return new RaidEventContext(world, id, definition.getId(), trigger, center,
                 Objects.requireNonNull(world.getBiome(center).getRegistryName()), player, level, 0, 0L, 0,
                 RaidVillages.isVillage(world, center), Collections.emptySet());
     }
 
-    private void attach(WorldServer target) {
+    public void attach(WorldServer target) {
         world = target;
         for (int index = 0; index < pending.tagCount(); index++) {
             try {
@@ -415,8 +424,10 @@ public final class FFDRaidManager extends WorldSavedData {
     public static void onEntityJoin(EntityJoinWorldEvent event) {
         if (!(event.getWorld() instanceof WorldServer) || !(event.getEntity() instanceof EntityLiving)
                 || !RaidEventConfiguration.isLoaded()) return;
+        WorldServer world = (WorldServer) event.getWorld();
+        if (world.getMinecraftServer().isServerStopped()) return;
         EntityLiving entity = (EntityLiving) event.getEntity();
-        FFDRaidManager manager = getIfPresent((WorldServer) event.getWorld());
+        FFDRaidManager manager = getIfPresent(world);
         if (manager != null && manager.discarded.remove(entity.getUniqueID())) {
             entity.setDead();
             event.setCanceled(true);

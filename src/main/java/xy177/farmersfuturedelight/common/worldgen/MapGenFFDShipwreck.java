@@ -121,7 +121,7 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
                 SALT, false, radius, findUnexplored);
     }
 
-    private boolean isCandidate(int chunkX, int chunkZ) {
+    public boolean isCandidate(int chunkX, int chunkZ) {
         int sourceX = chunkX < 0 ? chunkX - SPACING + 1 : chunkX;
         int sourceZ = chunkZ < 0 ? chunkZ - SPACING + 1 : chunkZ;
         int regionX = sourceX / SPACING;
@@ -187,7 +187,7 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
             loadTemplate(manager);
         }
 
-        private void loadTemplate(TemplateManager manager) {
+        public void loadTemplate(TemplateManager manager) {
             ResourceLocation id = new ResourceLocation(FarmerFutureDelight.MODID,
                     "shipwreck/" + templateName + "_p" + palette);
             Template template = FFDJigsawPlacement.readTemplate(manager, id);
@@ -255,7 +255,7 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
             return place(world, random, bounds);
         }
 
-        private boolean canPlace(World world, StructureBoundingBox bounds) {
+        public boolean canPlace(World world, StructureBoundingBox bounds) {
             return world.isAreaLoaded(
                     new BlockPos(Math.max(bounds.minX, boundingBox.minX) - 1, 0,
                             Math.max(bounds.minZ, boundingBox.minZ) - 1),
@@ -263,7 +263,7 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
                             Math.min(bounds.maxZ, boundingBox.maxZ) + 1), false);
         }
 
-        private boolean placePending(World world) {
+        public boolean placePending(World world) {
             if (pending.isEmpty()) {
                 return false;
             }
@@ -287,7 +287,7 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
             return changed;
         }
 
-        private boolean place(World world, Random random, StructureBoundingBox bounds) {
+        public boolean place(World world, Random random, StructureBoundingBox bounds) {
             List<BlockPos> replacedWater = new ArrayList<>();
             if (beached && boundingBox.intersectsWith(bounds)) {
                 for (BlockPos pos : BlockPos.getAllInBox(
@@ -343,7 +343,7 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
             }
         }
 
-        private void resolveHeight(World world) {
+        public void resolveHeight(World world) {
             BlockPos origin = templatePosition.subtract(FFDOceanStructures.pivotOffset(rotation));
             int sizeX = template.getSize().getX();
             int sizeZ = template.getSize().getZ();
@@ -370,7 +370,7 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
             heightResolved = true;
         }
 
-        private int columnHeight(World world, int x, int z) {
+        public int columnHeight(World world, int x, int z) {
             for (int y = FFDOceanStructures.maxY(world); y >= FFDOceanStructures.minY(world); y--) {
                 BlockPos pos = new BlockPos(x, y, z);
                 IBlockState state = world.getBlockState(pos);

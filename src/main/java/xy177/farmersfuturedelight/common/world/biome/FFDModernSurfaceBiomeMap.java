@@ -149,7 +149,7 @@ final class FFDModernSurfaceBiomeMap {
         return INDEX.nearest(temperature, humidity, continentalness, erosion, weirdness, stableTies);
     }
 
-    private static List<Entry> buildEntries() {
+    public static List<Entry> buildEntries() {
         List<Entry> entries = new ArrayList<>();
         addMidSlice(entries, WEIRDNESS[0]);
         addHighSlice(entries, WEIRDNESS[1]);
@@ -167,7 +167,7 @@ final class FFDModernSurfaceBiomeMap {
         return entries;
     }
 
-    private static void addPeaks(List<Entry> entries, Range weirdness) {
+    public static void addPeaks(List<Entry> entries, Range weirdness) {
         for (int temperature = 0; temperature < TEMPERATURES.length; temperature++) {
             for (int humidity = 0; humidity < HUMIDITIES.length; humidity++) {
                 ModernBiome middle = pickMiddle(temperature, humidity, weirdness);
@@ -199,7 +199,7 @@ final class FFDModernSurfaceBiomeMap {
         }
     }
 
-    private static void addHighSlice(List<Entry> entries, Range weirdness) {
+    public static void addHighSlice(List<Entry> entries, Range weirdness) {
         for (int temperature = 0; temperature < TEMPERATURES.length; temperature++) {
             for (int humidity = 0; humidity < HUMIDITIES.length; humidity++) {
                 ModernBiome middle = pickMiddle(temperature, humidity, weirdness);
@@ -234,7 +234,7 @@ final class FFDModernSurfaceBiomeMap {
         }
     }
 
-    private static void addMidSlice(List<Entry> entries, Range weirdness) {
+    public static void addMidSlice(List<Entry> entries, Range weirdness) {
         add(entries, FULL, FULL, COAST, span(EROSIONS[0], EROSIONS[2]), weirdness,
                 ModernBiome.STONY_SHORE);
         add(entries, span(TEMPERATURES[1], TEMPERATURES[2]), FULL,
@@ -289,7 +289,7 @@ final class FFDModernSurfaceBiomeMap {
         }
     }
 
-    private static void addLowSlice(List<Entry> entries, Range weirdness) {
+    public static void addLowSlice(List<Entry> entries, Range weirdness) {
         add(entries, FULL, FULL, COAST, span(EROSIONS[0], EROSIONS[2]), weirdness,
                 ModernBiome.STONY_SHORE);
         add(entries, span(TEMPERATURES[1], TEMPERATURES[2]), FULL,
@@ -331,7 +331,7 @@ final class FFDModernSurfaceBiomeMap {
         }
     }
 
-    private static void addValleys(List<Entry> entries, Range weirdness) {
+    public static void addValleys(List<Entry> entries, Range weirdness) {
         add(entries, FROZEN, FULL, COAST, span(EROSIONS[0], EROSIONS[1]), weirdness,
                 weirdness.negative() ? ModernBiome.STONY_SHORE : ModernBiome.FROZEN_RIVER);
         add(entries, UNFROZEN, FULL, COAST, span(EROSIONS[0], EROSIONS[1]), weirdness,
@@ -361,7 +361,7 @@ final class FFDModernSurfaceBiomeMap {
         }
     }
 
-    private static ModernBiome pickMiddle(int temperature, int humidity, Range weirdness) {
+    public static ModernBiome pickMiddle(int temperature, int humidity, Range weirdness) {
         if (weirdness.negative()) {
             return MIDDLE_BIOMES[temperature][humidity];
         }
@@ -369,82 +369,82 @@ final class FFDModernSurfaceBiomeMap {
         return variant == null ? MIDDLE_BIOMES[temperature][humidity] : variant;
     }
 
-    private static ModernBiome pickMiddleOrBadlands(int temperature, int humidity, Range weirdness) {
+    public static ModernBiome pickMiddleOrBadlands(int temperature, int humidity, Range weirdness) {
         return temperature == 4 ? pickBadlands(humidity, weirdness)
                 : pickMiddle(temperature, humidity, weirdness);
     }
 
-    private static ModernBiome pickMiddleBadlandsOrSlope(int temperature, int humidity,
+    public static ModernBiome pickMiddleBadlandsOrSlope(int temperature, int humidity,
                                                           Range weirdness) {
         return temperature == 0 ? pickSlope(temperature, humidity, weirdness)
                 : pickMiddleOrBadlands(temperature, humidity, weirdness);
     }
 
-    private static ModernBiome maybeWindsweptSavanna(int temperature, int humidity,
+    public static ModernBiome maybeWindsweptSavanna(int temperature, int humidity,
                                                       Range weirdness, ModernBiome fallback) {
         return temperature > 1 && humidity < 4 && !weirdness.negative()
                 ? ModernBiome.WINDSWEPT_SAVANNA : fallback;
     }
 
-    private static ModernBiome pickShatteredCoast(int temperature, int humidity, Range weirdness) {
+    public static ModernBiome pickShatteredCoast(int temperature, int humidity, Range weirdness) {
         ModernBiome fallback = weirdness.negative()
                 ? pickBeach(temperature) : pickMiddle(temperature, humidity, weirdness);
         return maybeWindsweptSavanna(temperature, humidity, weirdness, fallback);
     }
 
-    private static ModernBiome pickBeach(int temperature) {
+    public static ModernBiome pickBeach(int temperature) {
         if (temperature == 0) {
             return ModernBiome.SNOWY_BEACH;
         }
         return temperature == 4 ? ModernBiome.DESERT : ModernBiome.BEACH;
     }
 
-    private static ModernBiome pickBadlands(int humidity, Range weirdness) {
+    public static ModernBiome pickBadlands(int humidity, Range weirdness) {
         if (humidity < 2) {
             return weirdness.negative() ? ModernBiome.BADLANDS : ModernBiome.ERODED_BADLANDS;
         }
         return humidity < 3 ? ModernBiome.BADLANDS : ModernBiome.WOODED_BADLANDS;
     }
 
-    private static ModernBiome pickPlateau(int temperature, int humidity, Range weirdness) {
+    public static ModernBiome pickPlateau(int temperature, int humidity, Range weirdness) {
         ModernBiome variant = PLATEAU_VARIANTS[temperature][humidity];
         return !weirdness.negative() && variant != null
                 ? variant : PLATEAU_BIOMES[temperature][humidity];
     }
 
-    private static ModernBiome pickPeak(int temperature, int humidity, Range weirdness) {
+    public static ModernBiome pickPeak(int temperature, int humidity, Range weirdness) {
         if (temperature <= 2) {
             return weirdness.negative() ? ModernBiome.JAGGED_PEAKS : ModernBiome.FROZEN_PEAKS;
         }
         return temperature == 3 ? ModernBiome.STONY_PEAKS : pickBadlands(humidity, weirdness);
     }
 
-    private static ModernBiome pickSlope(int temperature, int humidity, Range weirdness) {
+    public static ModernBiome pickSlope(int temperature, int humidity, Range weirdness) {
         if (temperature >= 3) {
             return pickPlateau(temperature, humidity, weirdness);
         }
         return humidity <= 1 ? ModernBiome.SNOWY_SLOPES : ModernBiome.GROVE;
     }
 
-    private static ModernBiome pickShattered(int temperature, int humidity, Range weirdness) {
+    public static ModernBiome pickShattered(int temperature, int humidity, Range weirdness) {
         ModernBiome biome = SHATTERED_BIOMES[temperature][humidity];
         return biome == null ? pickMiddle(temperature, humidity, weirdness) : biome;
     }
 
-    private static void add(List<Entry> entries, int temperature, int humidity,
+    public static void add(List<Entry> entries, int temperature, int humidity,
                             Range continentalness, Range erosion, Range weirdness,
                             ModernBiome biome) {
         add(entries, TEMPERATURES[temperature], HUMIDITIES[humidity],
                 continentalness, erosion, weirdness, biome);
     }
 
-    private static void add(List<Entry> entries, Range temperature, Range humidity,
+    public static void add(List<Entry> entries, Range temperature, Range humidity,
                             Range continentalness, Range erosion, Range weirdness,
                             ModernBiome biome) {
         entries.add(new Entry(temperature, humidity, continentalness, erosion, weirdness, biome));
     }
 
-    private static int index(long value, Range[] ranges) {
+    public static int index(long value, Range[] ranges) {
         for (int i = 0; i < ranges.length; i++) {
             if (value <= ranges[i].max) {
                 return i;
@@ -453,7 +453,7 @@ final class FFDModernSurfaceBiomeMap {
         return ranges.length - 1;
     }
 
-    private static Range[] ranges(float... boundaries) {
+    public static Range[] ranges(float... boundaries) {
         Range[] ranges = new Range[boundaries.length - 1];
         for (int i = 0; i < ranges.length; i++) {
             ranges[i] = range(boundaries[i], boundaries[i + 1]);
@@ -461,11 +461,11 @@ final class FFDModernSurfaceBiomeMap {
         return ranges;
     }
 
-    private static Range range(float min, float max) {
+    public static Range range(float min, float max) {
         return new Range(quantize(min), quantize(max));
     }
 
-    private static Range span(Range min, Range max) {
+    public static Range span(Range min, Range max) {
         return new Range(min.min, max.max);
     }
 
@@ -478,22 +478,22 @@ final class FFDModernSurfaceBiomeMap {
             this.max = max;
         }
 
-        private long distance(long value) {
+        public long distance(long value) {
             if (value > max) {
                 return value - max;
             }
             return Math.max(min - value, 0L);
         }
 
-        private boolean negative() {
+        public boolean negative() {
             return max < 0L;
         }
 
-        private long middle() {
+        public long middle() {
             return min + (max - min) / 2L;
         }
 
-        private Range span(Range other) {
+        public Range span(Range other) {
             if (other == null) {
                 return this;
             }
@@ -519,7 +519,7 @@ final class FFDModernSurfaceBiomeMap {
             this.biome = biome;
         }
 
-        private Range range(int dimension) {
+        public Range range(int dimension) {
             switch (dimension) {
                 case 0: return temperature;
                 case 1: return humidity;
@@ -541,7 +541,7 @@ final class FFDModernSurfaceBiomeMap {
             this.root = root;
         }
 
-        private static RTree create(List<Entry> entries) {
+        public static RTree create(List<Entry> entries) {
             if (entries.isEmpty()) {
                 throw new IllegalArgumentException("Need at least one biome parameter entry");
             }
@@ -552,7 +552,7 @@ final class FFDModernSurfaceBiomeMap {
             return new RTree(build(leaves));
         }
 
-        private ModernBiome nearest(long temperature, long humidity, long continentalness,
+        public ModernBiome nearest(long temperature, long humidity, long continentalness,
                                     long erosion, long weirdness, boolean stableTies) {
             long[] target = {temperature, humidity, continentalness, erosion, weirdness};
             Leaf leaf = root.search(target, stableTies ? null : lastResult.get());
@@ -560,7 +560,7 @@ final class FFDModernSurfaceBiomeMap {
             return leaf.entry.biome;
         }
 
-        private static Node build(List<Node> children) {
+        public static Node build(List<Node> children) {
             if (children.isEmpty()) {
                 throw new IllegalStateException("Need at least one child to build a node");
             }
@@ -599,7 +599,7 @@ final class FFDModernSurfaceBiomeMap {
             return new SubTree(branches);
         }
 
-        private static long totalMagnitude(Node node) {
+        public static long totalMagnitude(Node node) {
             long total = 0L;
             for (Range range : node.parameterSpace) {
                 total += Math.abs((range.min + range.max) / 2L);
@@ -607,7 +607,7 @@ final class FFDModernSurfaceBiomeMap {
             return total;
         }
 
-        private static <T extends Node> void sort(List<T> nodes, int firstDimension,
+        public static <T extends Node> void sort(List<T> nodes, int firstDimension,
                                                   boolean absolute) {
             Collections.sort(nodes, (first, second) -> {
                 for (int offset = 0; offset < DIMENSIONS; offset++) {
@@ -623,12 +623,12 @@ final class FFDModernSurfaceBiomeMap {
             });
         }
 
-        private static long center(Range range, boolean absolute) {
+        public static long center(Range range, boolean absolute) {
             long center = (range.min + range.max) / 2L;
             return absolute ? Math.abs(center) : center;
         }
 
-        private static List<SubTree> bucketize(List<Node> nodes) {
+        public static List<SubTree> bucketize(List<Node> nodes) {
             List<SubTree> buckets = new ArrayList<>();
             List<Node> children = new ArrayList<>();
             int expectedChildren = (int) Math.pow(CHILDREN_PER_NODE,
@@ -646,7 +646,7 @@ final class FFDModernSurfaceBiomeMap {
             return buckets;
         }
 
-        private static long cost(Range[] parameterSpace) {
+        public static long cost(Range[] parameterSpace) {
             long result = 0L;
             for (Range range : parameterSpace) {
                 result += Math.abs(range.max - range.min);
@@ -654,7 +654,7 @@ final class FFDModernSurfaceBiomeMap {
             return result;
         }
 
-        private static Range[] buildParameterSpace(List<Node> children) {
+        public static Range[] buildParameterSpace(List<Node> children) {
             Range[] bounds = new Range[DIMENSIONS];
             for (Node child : children) {
                 for (int dimension = 0; dimension < DIMENSIONS; dimension++) {

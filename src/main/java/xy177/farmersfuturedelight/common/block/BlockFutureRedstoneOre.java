@@ -67,7 +67,7 @@ public final class BlockFutureRedstoneOre extends BlockFutureOre {
         spawnParticles(world, pos);
     }
 
-    private static void spawnParticles(World world, BlockPos pos) {
+    public static void spawnParticles(World world, BlockPos pos) {
         Random random = world.rand;
         for (EnumFacing facing : EnumFacing.values()) {
             BlockPos adjacent = pos.offset(facing);
@@ -108,7 +108,7 @@ public final class BlockFutureRedstoneOre extends BlockFutureOre {
         return new BlockStateContainer(this, LIT);
     }
 
-    private void activate(World world, BlockPos pos) {
+    public void activate(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         spawnParticles(world, pos);
         if (!state.getValue(LIT)) {

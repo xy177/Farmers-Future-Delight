@@ -58,7 +58,7 @@ public final class FFDNetherStructures {
                 && world.getWorldInfo().isMapFeaturesEnabled();
     }
 
-    private static boolean candidate(World world, int chunkX, int chunkZ) {
+    public static boolean candidate(World world, int chunkX, int chunkZ) {
         int regionX = Math.floorDiv(chunkX, SPACING);
         int regionZ = Math.floorDiv(chunkZ, SPACING);
         Random random = new Random((long) regionX * 341873128712L + (long) regionZ * 132897987541L + world.getSeed() + SALT);
@@ -66,7 +66,7 @@ public final class FFDNetherStructures {
                 && regionZ * SPACING + random.nextInt(SPACING - SEPARATION) == chunkZ;
     }
 
-    private static int firstChoice(World world, int chunkX, int chunkZ) {
+    public static int firstChoice(World world, int chunkX, int chunkZ) {
         Random random = new Random(world.getSeed());
         long first = random.nextLong();
         long second = random.nextLong();
@@ -74,7 +74,7 @@ public final class FFDNetherStructures {
         return random.nextInt(5);
     }
 
-    private static boolean bastionBiome(World world, int chunkX, int chunkZ) {
+    public static boolean bastionBiome(World world, int chunkX, int chunkZ) {
         if (NetherGeneration.isModern(world)) {
             return NetherGeneration.source(world).get(chunkX * 16 + 8, 33, chunkZ * 16 + 8) != FFDVerticalBiome.BASALT_DELTAS;
         }

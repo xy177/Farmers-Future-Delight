@@ -56,7 +56,7 @@ public class RenderBee extends RenderLiving<EntityBee> {
     protected void preRenderCallback(EntityBee bee, float partialTickTime) {
     }
 
-    private static ResourceLocation texture(String name) {
+    public static ResourceLocation texture(String name) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/entity/bee/" + name);
     }
 }

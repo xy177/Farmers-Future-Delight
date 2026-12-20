@@ -64,7 +64,7 @@ public final class FFDCrossbowArrowHooks {
         return isCrossbow(arrow) ? EnumParticleTypes.SPELL : original;
     }
 
-    private static Shot shot(EntityArrow arrow) {
+    public static Shot shot(EntityArrow arrow) {
         synchronized (SHOTS) {
             return SHOTS.computeIfAbsent(arrow, ignored -> new Shot());
         }
@@ -99,7 +99,11 @@ public final class FFDCrossbowArrowHooks {
     }
 
     public static void discardAfterHit(EntityArrow arrow) {
-        if (piercing(arrow) == 0) arrow.setDead();
+        if (!keepAfterHit(arrow)) arrow.setDead();
+    }
+
+    public static boolean keepAfterHit(EntityArrow arrow) {
+        return piercing(arrow) != 0;
     }
 
     public static void finishHit(EntityArrow arrow, RayTraceResult hit) {
@@ -117,8 +121,12 @@ public final class FFDCrossbowArrowHooks {
     }
 
     public static void playHitSound(EntityArrow arrow, SoundEvent sound, float volume, float pitch) {
-        arrow.playSound(isCrossbow(arrow) && sound == SoundEvents.ENTITY_ARROW_HIT
-                ? FFDSounds.CROSSBOW_HIT : sound, volume, pitch);
+        arrow.playSound(hitSound(sound, arrow), volume, pitch);
+    }
+
+    public static SoundEvent hitSound(SoundEvent sound, EntityArrow arrow) {
+        return isCrossbow(arrow) && sound == SoundEvents.ENTITY_ARROW_HIT
+                ? FFDSounds.CROSSBOW_HIT : sound;
     }
 
     public static void tick(EntityArrow arrow) {
@@ -162,13 +170,13 @@ public final class FFDCrossbowArrowHooks {
         shot.killedPhantoms = Math.max(0, Math.min(5, data.getInteger("KilledPhantoms")));
     }
 
-    private static NBTTagList strings(Iterable<?> values) {
+    public static NBTTagList strings(Iterable<?> values) {
         NBTTagList list = new NBTTagList();
         for (Object value : values) list.appendTag(new NBTTagString(value.toString()));
         return list;
     }
 
-    private static void readUuids(NBTTagList list, Set<UUID> values) {
+    public static void readUuids(NBTTagList list, Set<UUID> values) {
         for (int index = 0; index < list.tagCount() && index < 5; index++) {
             try {
                 values.add(UUID.fromString(list.getStringTagAt(index)));

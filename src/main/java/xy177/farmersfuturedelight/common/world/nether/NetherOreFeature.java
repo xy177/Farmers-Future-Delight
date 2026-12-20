@@ -115,7 +115,7 @@ final class NetherOreFeature implements Feature {
         }
     }
 
-    private void replace(Context context, Random random, BlockPos pos) {
+    public void replace(Context context, Random random, BlockPos pos) {
         if (!context.available(pos)) return;
         Block current = context.get(pos).getBlock();
         for (int index = 0; index < targets.size(); index++) {

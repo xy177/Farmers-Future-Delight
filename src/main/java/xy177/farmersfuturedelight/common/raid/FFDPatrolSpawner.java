@@ -97,7 +97,7 @@ public final class FFDPatrolSpawner {
         }
     }
 
-    private static EntityLiving spawnMember(WorldServer world, BlockPos position, Member entry,
+    public static EntityLiving spawnMember(WorldServer world, BlockPos position, Member entry,
                                             boolean leader, BlockPos target, Patrol settings) {
         if (!world.isAreaLoaded(position.add(-1, -1, -1), position.add(1, 2, 1))
                 || world.getLightFor(EnumSkyBlock.BLOCK, position) > settings.maxBlockLight
@@ -143,7 +143,7 @@ public final class FFDPatrolSpawner {
         }
     }
 
-    private static boolean isDangerousSpawnBlock(WorldServer world, BlockPos position) {
+    public static boolean isDangerousSpawnBlock(WorldServer world, BlockPos position) {
         IBlockState state = world.getBlockState(position);
         PathNodeType pathNodeType = state.getBlock().getAiPathNodeType(state, world, position);
         return state.getBlock() == Blocks.FIRE || state.getBlock() == Blocks.CACTUS

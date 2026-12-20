@@ -118,7 +118,7 @@ public final class BlockSuspiciousSediment extends BlockFalling {
         breakAfterFall(world, pos, getDefaultState());
     }
 
-    private static void breakAfterFall(World world, BlockPos pos, IBlockState state) {
+    public static void breakAfterFall(World world, BlockPos pos, IBlockState state) {
         world.playEvent(2001, pos, Block.getStateId(state));
         FFDVibrations.emit(world, FFDVibrations.Event.BLOCK_DESTROY, pos, null, state);
     }

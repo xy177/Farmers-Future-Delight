@@ -84,7 +84,7 @@ public final class TileEntitySculkShrieker extends TileEntity implements ITickab
         tryShriek(FFDWardenWarning.player(entity));
     }
 
-    private void tryShriek(@Nullable EntityPlayerMP player) {
+    public void tryShriek(@Nullable EntityPlayerMP player) {
         if (!(world instanceof WorldServer) || !FFDWardenWarning.eligible(player) || player.world != world) return;
         IBlockState state = world.getBlockState(pos);
         if (state.getBlock() != FFDBlocks.SCULK_SHRIEKER || state.getValue(BlockSculkShrieker.SHRIEKING)) return;
@@ -136,7 +136,7 @@ public final class TileEntitySculkShrieker extends TileEntity implements ITickab
         PotionDarkness.applyAround(server, FFDVibrations.center(pos), null, 40);
     }
 
-    private boolean canRespond(IBlockState state) {
+    public boolean canRespond(IBlockState state) {
         return state.getValue(BlockSculkShrieker.CAN_SUMMON) && world.getDifficulty() != EnumDifficulty.PEACEFUL
                 && world.getGameRules().getBoolean(FFDPortingGameRules.SPAWN_WARDENS);
     }

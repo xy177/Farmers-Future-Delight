@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/cross_emissive",
+  "textures": {
+    "cross": "farmers_future_delight:blocks/open_eyeblossom",
+    "cross_emissive": "farmers_future_delight:blocks/open_eyeblossom_emissive"
+  }
+}

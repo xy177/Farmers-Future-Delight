@@ -1,10 +1,12 @@
 package xy177.farmersfuturedelight.core;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemSkull;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntitySkull;
@@ -17,6 +19,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.NoteBlockEvent;
+import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
@@ -47,11 +50,11 @@ public final class FFDNoteBlockHooks {
         return 1;
     }
 
-    private static boolean isHead(Block block) {
+    public static boolean isHead(Block block) {
         return block == Blocks.SKULL || block == FFDBlocks.PIGLIN_HEAD;
     }
 
-    private static SoundEvent headSound(Block block, TileEntity tile) {
+    public static SoundEvent headSound(Block block, TileEntity tile) {
         if (block == FFDBlocks.PIGLIN_HEAD) return FFDSounds.NOTE_IMITATE_PIGLIN;
         if (!(tile instanceof TileEntitySkull)) return null;
         switch (((TileEntitySkull) tile).getSkullType()) {
@@ -68,7 +71,15 @@ public final class FFDNoteBlockHooks {
     }
 
     public static SoundEvent instrument(SoundEvent original, World world, BlockPos pos, int instrument) {
-        Block base = world.getBlockState(pos.down()).getBlock();
+        BlockPos basePos = pos.down();
+        IBlockState baseState = world.getBlockState(basePos);
+        Block base = baseState.getBlock();
+        if (instrument == 1 && base.getRegistryName() != null
+                && base.getRegistryName().getResourceDomain().equals(FarmerFutureDelight.MODID)) {
+            SoundType sound = base.getSoundType(baseState, world, basePos, null);
+            if (sound == FFDSounds.PACKED_ICE) return SoundEvents.BLOCK_NOTE_CHIME;
+            if (sound == SoundType.SNOW) return SoundEvents.BLOCK_NOTE_HARP;
+        }
         if (base == Blocks.IRON_BLOCK && instrument == 0) {
             return FFDSounds.NOTE_IRON_XYLOPHONE;
         }

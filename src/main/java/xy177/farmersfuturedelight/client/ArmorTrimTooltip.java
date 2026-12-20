@@ -13,7 +13,6 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.ArmorTrims;
 import xy177.farmersfuturedelight.common.item.ItemArmorTrimTemplate;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
-import xy177.farmersfuturedelight.common.registry.FFDArmorTrims;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class ArmorTrimTooltip {
@@ -44,17 +43,17 @@ public final class ArmorTrimTooltip {
         if (tag == null || (tag.getInteger("HideFlags") & 128) != 0) return;
         ArmorTrims.Trim trim = ArmorTrims.getTrim(stack);
         if (trim == null) return;
-        FFDArmorTrims.Template template = FFDArmorTrims.getTemplate(trim.pattern);
+        ArmorTrims.Pattern pattern = ArmorTrims.getPattern(trim.pattern);
         ArmorTrims.Material material = ArmorTrims.getMaterial(trim.material);
-        if (template == null || material == null) return;
+        if (pattern == null || material == null) return;
         TextFormatting color = nearest(material.color);
         event.getToolTip().addAll(1, Arrays.asList(
                 TextFormatting.GRAY + I18n.format(ItemArmorTrimTemplate.TEXT + ".upgrade"),
-                color + " " + I18n.format(template.translationKey()),
+                color + " " + I18n.format(pattern.translationKey),
                 color + " " + I18n.format(material.translationKey)));
     }
 
-    private static TextFormatting nearest(int rgb) {
+    public static TextFormatting nearest(int rgb) {
         TextFormatting best = TextFormatting.WHITE;
         int distance = Integer.MAX_VALUE;
         for (TextFormatting format : TextFormatting.values()) {

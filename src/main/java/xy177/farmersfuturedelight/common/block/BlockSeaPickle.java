@@ -126,14 +126,14 @@ public class BlockSeaPickle extends BlockBush implements IGrowable, IWaterloggab
         return canStayOn(world, pos.down());
     }
 
-    private boolean canStayOn(World world, BlockPos supportPos) {
+    public boolean canStayOn(World world, BlockPos supportPos) {
         IBlockState support = world.getBlockState(supportPos);
         return support.isSideSolid(world, supportPos, EnumFacing.UP)
                 || support.getBlock().canPlaceTorchOnTop(support, world, supportPos)
                 || hasTopCollisionFace(world, supportPos, support);
     }
 
-    private static boolean hasTopCollisionFace(World world, BlockPos pos, IBlockState state) {
+    public static boolean hasTopCollisionFace(World world, BlockPos pos, IBlockState state) {
         double top = pos.getY() + 1.0D;
         AxisAlignedBB slice = new AxisAlignedBB(pos.getX(), top - 1.0E-4D, pos.getZ(),
                 pos.getX() + 1.0D, top + 1.0E-4D, pos.getZ() + 1.0D);
@@ -337,7 +337,7 @@ public class BlockSeaPickle extends BlockBush implements IGrowable, IWaterloggab
         return false;
     }
 
-    private static IBlockState effectiveCoralState(Block local) {
+    public static IBlockState effectiveCoralState(Block local) {
         if (FFDItems.isBlockRegistered(local)) {
             return local.getDefaultState();
         }
@@ -346,7 +346,7 @@ public class BlockSeaPickle extends BlockBush implements IGrowable, IWaterloggab
                 FFDCompat.Feature.CORAL, registryName.getResourcePath());
     }
 
-    private static boolean sameBlockVariant(IBlockState first, IBlockState second) {
+    public static boolean sameBlockVariant(IBlockState first, IBlockState second) {
         Block block = first.getBlock();
         return block == second.getBlock()
                 && block.getMetaFromState(first) == block.getMetaFromState(second);

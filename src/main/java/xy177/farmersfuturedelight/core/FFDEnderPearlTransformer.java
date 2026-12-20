@@ -42,7 +42,7 @@ final class FFDEnderPearlTransformer {
         return writer.toByteArray();
     }
 
-    private static void patchPearl(ClassNode node) {
+    public static void patchPearl(ClassNode node) {
         MethodNode update = method(node, "onUpdate", "func_70071_h_", "()V");
         boolean dev = "onUpdate".equals(update.name);
         MethodNode impact = method(node, "onImpact", "func_70184_a", "(" + HIT + ")V");
@@ -67,7 +67,7 @@ final class FFDEnderPearlTransformer {
         addChunkSaveOverride(node, dev ? "writeToNBTOptional" : "func_70039_c");
     }
 
-    private static void resolveThrower(MethodNode method) {
+    public static void resolveThrower(MethodNode method) {
         for (AbstractInsnNode insn : method.instructions.toArray()) {
             if (!(insn instanceof MethodInsnNode)) continue;
             MethodInsnNode call = (MethodInsnNode) insn;
@@ -82,7 +82,7 @@ final class FFDEnderPearlTransformer {
         }
     }
 
-    private static void patchImpact(MethodNode method) {
+    public static void patchImpact(MethodNode method) {
         LabelNode vanilla = new LabelNode();
         InsnList beginning = new InsnList();
         beginning.add(new VarInsnNode(Opcodes.ALOAD, 0));
@@ -107,7 +107,7 @@ final class FFDEnderPearlTransformer {
         }
     }
 
-    private static void addReleaseOverride(ClassNode node, String name) {
+    public static void addReleaseOverride(ClassNode node, String name) {
         MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC, name, "()V", null, null);
         method.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
         method.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, name, "()V", false));
@@ -116,7 +116,7 @@ final class FFDEnderPearlTransformer {
         node.methods.add(method);
     }
 
-    private static void addChunkSaveOverride(ClassNode node, String name) {
+    public static void addChunkSaveOverride(ClassNode node, String name) {
         String descriptor = "(" + NBT + ")Z";
         MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC, name, descriptor, null, null);
         LabelNode vanilla = new LabelNode();
@@ -134,12 +134,12 @@ final class FFDEnderPearlTransformer {
         node.methods.add(method);
     }
 
-    private static void patchPlayer(ClassNode node) {
+    public static void patchPlayer(ClassNode node) {
         MethodNode save = method(node, "writeEntityToNBT", "func_70014_b", "(" + NBT + ")V");
         beforeReturns(save, "writePlayer", "(L" + PLAYER + ";" + NBT + ")V", true);
     }
 
-    private static void beforeReturns(MethodNode method, String name, String descriptor, boolean secondArgument) {
+    public static void beforeReturns(MethodNode method, String name, String descriptor, boolean secondArgument) {
         for (AbstractInsnNode insn : method.instructions.toArray()) {
             if (insn.getOpcode() != Opcodes.RETURN) continue;
             InsnList instructions = new InsnList();
@@ -150,14 +150,14 @@ final class FFDEnderPearlTransformer {
         }
     }
 
-    private static MethodNode method(ClassNode node, String name, String srg, String descriptor) {
+    public static MethodNode method(ClassNode node, String name, String srg, String descriptor) {
         for (MethodNode method : node.methods) {
             if (method.desc.equals(descriptor) && (name.equals(method.name) || srg.equals(method.name))) return method;
         }
         throw new IllegalStateException("Missing method " + node.name + "." + name + descriptor);
     }
 
-    private static MethodInsnNode hook(String name, String descriptor) {
+    public static MethodInsnNode hook(String name, String descriptor) {
         return new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, name, descriptor, false);
     }
 }

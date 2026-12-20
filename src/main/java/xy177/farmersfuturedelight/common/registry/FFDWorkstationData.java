@@ -31,7 +31,7 @@ public final class FFDWorkstationData extends WorldSavedData {
         return get(world, "farmers_future_delight_villager_homes");
     }
 
-    private static FFDWorkstationData get(WorldServer world, String name) {
+    public static FFDWorkstationData get(WorldServer world, String name) {
         MapStorage storage = world.getPerWorldStorage();
         FFDWorkstationData data = (FFDWorkstationData) storage.getOrLoadData(
                 FFDWorkstationData.class, name);
@@ -68,15 +68,15 @@ public final class FFDWorkstationData extends WorldSavedData {
         return positions;
     }
 
-    private static BlockPos section(BlockPos position) {
+    public static BlockPos section(BlockPos position) {
         return new BlockPos(position.getX() >> 4, position.getY() >> 4, position.getZ() >> 4);
     }
 
-    private void index(BlockPos position) {
+    public void index(BlockPos position) {
         sections.computeIfAbsent(section(position), ignored -> new HashSet<>()).add(position);
     }
 
-    private void unindex(BlockPos position) {
+    public void unindex(BlockPos position) {
         BlockPos section = section(position);
         Set<BlockPos> entries = sections.get(section);
         if (entries == null) return;

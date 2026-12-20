@@ -8,7 +8,6 @@ import java.util.Random;
 import java.util.function.Function;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.texture.TextureUtil;
@@ -21,67 +20,57 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 
 @SideOnly(Side.CLIENT)
-public final class ParticleCherryLeaf extends Particle {
+public final class ParticleCherryLeaf extends ParticleFallingLeaf {
     private static final int SPRITE_COUNT = 12;
-    private final double phase;
-    private final float spin;
 
-    private ParticleCherryLeaf(World world, double x, double y, double z, Random random) {
-        super(world, x, y, z);
-        setSize(0.04F, 0.04F);
-        particleScale = 0.34F + random.nextFloat() * 0.22F;
-        particleMaxAge = 300;
-        particleAngle = random.nextFloat() * (float) (2 * Math.PI);
-        prevParticleAngle = particleAngle;
-        phase = random.nextDouble() * 2 * Math.PI;
-        spin = (random.nextBoolean() ? 1 : -1) * 0.028F;
-        ResourceLocation texture = spriteId(random.nextInt(SPRITE_COUNT));
+    private ParticleCherryLeaf(World world, double x, double y, double z, Random random, String wood, int first, int count) {
+        super(world, x, y, z, random, "cherry".equals(wood));
+        ResourceLocation texture = spriteId(wood, first + random.nextInt(count));
         setParticleTexture(Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(texture.toString()));
     }
 
     public static void stitchSprites(TextureMap atlas) {
         int alignment = 1 << atlas.getMipmapLevels();
         for (int index = 0; index < SPRITE_COUNT; index++) {
-            atlas.setTextureEntry(new LeafSprite(spriteId(index), alignment));
+            atlas.setTextureEntry(new LeafSprite(spriteId("cherry", index), alignment));
+            atlas.setTextureEntry(new LeafSprite(spriteId("pale_oak", index), alignment));
+        }
+        for (String color : POPLAR_COLORS) {
+            for (int index = 1; index <= 4; index++) {
+                atlas.setTextureEntry(new LeafSprite(spriteId(color + "_poplar", index), alignment));
+            }
         }
     }
 
-    private static ResourceLocation spriteId(int index) {
-        return new ResourceLocation(FarmerFutureDelight.MODID, "particle/cherry_" + index);
+    private static final String[] POPLAR_COLORS = {"red", "orange", "yellow"};
+
+    public static ResourceLocation spriteId(String wood, int index) {
+        return new ResourceLocation(FarmerFutureDelight.MODID, "particle/" + wood + "_" + index);
     }
 
     public static void spawn(World world, double x, double y, double z, Random random) {
-        Minecraft.getMinecraft().effectRenderer.addEffect(new ParticleCherryLeaf(world, x, y, z, random));
+        spawn(world, x, y, z, random, "cherry", 0, SPRITE_COUNT);
     }
 
-    @Override
-    public void onUpdate() {
-        prevPosX = posX;
-        prevPosY = posY;
-        prevPosZ = posZ;
-        if (++particleAge >= particleMaxAge) {
-            setExpired();
-            return;
-        }
-        prevParticleAngle = particleAngle;
-        particleAngle += spin;
-        double sway = phase + particleAge * 0.035D;
-        move(Math.cos(sway) * 0.025D, -Math.min(0.045D, particleAge * 0.001D),
-                Math.sin(sway) * 0.025D);
-        if (onGround) {
-            setExpired();
+    public static void spawnPaleOak(World world, double x, double y, double z, Random random) {
+        spawn(world, x, y, z, random, "pale_oak", 0, SPRITE_COUNT);
+    }
+
+    public static void spawnPoplar(World world, double x, double y, double z, Random random, String color) {
+        spawn(world, x, y, z, random, color + "_poplar", 1, 4);
+    }
+
+    public static void spawn(World world, double x, double y, double z, Random random, String wood, int first, int count) {
+        if (canSpawn(world, x, y, z)) {
+            Minecraft.getMinecraft().effectRenderer.addEffect(
+                    new ParticleCherryLeaf(world, x, y, z, random, wood, first, count));
         }
     }
 
-    @Override
-    public int getFXLayer() {
-        return 1;
-    }
-
-    private static final class LeafSprite extends TextureAtlasSprite {
+    static final class LeafSprite extends TextureAtlasSprite {
         private final int alignment;
 
-        private LeafSprite(ResourceLocation name, int alignment) {
+        LeafSprite(ResourceLocation name, int alignment) {
             super(name.toString());
             this.alignment = alignment;
         }

@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common;
 
+import java.util.BitSet;
 import java.util.Random;
 
 import net.minecraft.block.Block;
@@ -20,10 +21,12 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.gen.ChunkGeneratorFlat;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.fml.common.IWorldGenerator;
+import xy177.farmersfuturedelight.api.biome.VerticalBiomeRegistry;
 import xy177.farmersfuturedelight.common.block.BlockBeehive;
 import xy177.farmersfuturedelight.common.block.BlockKelpHead;
 import xy177.farmersfuturedelight.common.block.BlockSeaPickle;
@@ -36,10 +39,12 @@ import xy177.farmersfuturedelight.common.tile.TileEntityBeehive;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenCoralReefs;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenModernIcebergs;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenModernFlowers;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenSpringPlants;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenLegacyAmethystGeodes;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenAncientDebris;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenBlackstoneOre;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenCherryGrove;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenPaleOak;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenMangroveSwamp;
 import xy177.farmersfuturedelight.common.worldgen.FFDOceanStructures;
 import xy177.farmersfuturedelight.common.worldgen.MapGenFFDRuinedPortal;
@@ -79,11 +84,18 @@ public class FFDWorldGenerator implements IWorldGenerator {
             BlockPos chunkOrigin = new BlockPos(chunkX * 16, 0, chunkZ * 16);
             Biome biome = world.getBiome(chunkOrigin);
             WorldGenCherryGrove.generate(world, chunkX, chunkZ);
+            WorldGenPaleOak.decorate(world, chunkX, chunkZ);
+            xy177.farmersfuturedelight.common.worldgen.WorldGenPoplar.decorate(world, chunkX, chunkZ);
             WorldGenMangroveSwamp.generate(world, chunkX, chunkZ);
             Random flowerRandom = new Random(world.getSeed()
                     ^ ((long) chunkX * 341873128712L) ^ ((long) chunkZ * 132897987541L));
-            WorldGenModernFlowers.generate(flowerRandom, chunkX, chunkZ, world,
-                    world.getBiome(chunkOrigin.add(8, 0, 8)));
+            Biome centerBiome = world.getBiome(chunkOrigin.add(8, 0, 8));
+            if (!(chunkGenerator instanceof ChunkGeneratorFlat)
+                    || net.minecraftforge.fml.common.ObfuscationReflectionHelper.<Boolean, ChunkGeneratorFlat>getPrivateValue(
+                            ChunkGeneratorFlat.class, (ChunkGeneratorFlat) chunkGenerator, "field_82697_g")) {
+                WorldGenModernFlowers.generate(flowerRandom, chunkX, chunkZ, world, centerBiome);
+            }
+            WorldGenSpringPlants.generate(world, chunkX, chunkZ, centerBiome);
             FFDOceanStructures.generate(world, chunkX, chunkZ);
             MapGenFFDRuinedPortal.generate(world, chunkX, chunkZ);
             xy177.farmersfuturedelight.common.worldgen.FFDModernStructures.generate(world, chunkX, chunkZ);
@@ -135,7 +147,7 @@ public class FFDWorldGenerator implements IWorldGenerator {
         }
     }
 
-    private static void generateSweetBerryPatch(Random random, int chunkX, int chunkZ, World world,
+    public static void generateSweetBerryPatch(Random random, int chunkX, int chunkZ, World world,
                                                 boolean snowy) {
         int baseX = chunkX * 16 + random.nextInt(16);
         int baseZ = chunkZ * 16 + random.nextInt(16);
@@ -158,7 +170,7 @@ public class FFDWorldGenerator implements IWorldGenerator {
         }
     }
 
-    private static boolean isVerticalLog(World world, BlockPos pos) {
+    public static boolean isVerticalLog(World world, BlockPos pos) {
         if (!isTreeLog(world, pos)) {
             return false;
         }
@@ -167,15 +179,15 @@ public class FFDWorldGenerator implements IWorldGenerator {
         return axis == null || "y".equalsIgnoreCase(state.getProperties().get(axis).toString());
     }
 
-    private static boolean isTreeLog(World world, BlockPos pos) {
+    public static boolean isTreeLog(World world, BlockPos pos) {
         return world.getBlockState(pos).getBlock().isWood(world, pos);
     }
 
-    private static boolean hasLeavesNearby(World world, BlockPos trunkTop, int chunkX, int chunkZ) {
+    public static boolean hasLeavesNearby(World world, BlockPos trunkTop, int chunkX, int chunkZ) {
         return hasLeavesNearby(world, trunkTop, chunkX, chunkZ, true);
     }
 
-    private static boolean hasLeavesNearby(World world, BlockPos trunkTop, int chunkX,
+    public static boolean hasLeavesNearby(World world, BlockPos trunkTop, int chunkX,
                                            int chunkZ, boolean restrictToChunk) {
         IBlockState trunk = world.getBlockState(trunkTop);
         for (BlockPos.MutableBlockPos pos : BlockPos.getAllInBoxMutable(trunkTop.add(-2, 0, -2),
@@ -192,7 +204,7 @@ public class FFDWorldGenerator implements IWorldGenerator {
         return false;
     }
 
-    private static boolean sameVanillaTree(IBlockState trunk, IBlockState leaves) {
+    public static boolean sameVanillaTree(IBlockState trunk, IBlockState leaves) {
         BlockPlanks.EnumType logType = trunk.getBlock() == Blocks.LOG
                 ? trunk.getValue(BlockOldLog.VARIANT) : trunk.getBlock() == Blocks.LOG2
                 ? trunk.getValue(BlockNewLog.VARIANT) : null;
@@ -202,12 +214,12 @@ public class FFDWorldGenerator implements IWorldGenerator {
         return logType == null || leafType == null || logType == leafType;
     }
 
-    private static boolean placeBeeNest(Random random, World world, BlockPos trunkTop,
+    public static boolean placeBeeNest(Random random, World world, BlockPos trunkTop,
                                         int chunkX, int chunkZ) {
         return placeBeeNest(random, world, trunkTop, chunkX, chunkZ, true);
     }
 
-    private static boolean placeBeeNest(Random random, World world, BlockPos trunkTop,
+    public static boolean placeBeeNest(Random random, World world, BlockPos trunkTop,
                                         int chunkX, int chunkZ, boolean restrictToChunk) {
         EnumFacing[] directions = {EnumFacing.SOUTH, EnumFacing.WEST, EnumFacing.EAST};
         for (int depth = 0; depth < 4; depth++) {
@@ -301,7 +313,7 @@ public class FFDWorldGenerator implements IWorldGenerator {
         return false;
     }
 
-    private static boolean isOakOrBirchLog(IBlockState state) {
+    public static boolean isOakOrBirchLog(IBlockState state) {
         if (state.getBlock() != Blocks.LOG) {
             return false;
         }
@@ -348,7 +360,7 @@ public class FFDWorldGenerator implements IWorldGenerator {
                 trunkBase.getX() >> 4, trunkBase.getZ() >> 4);
     }
 
-    private void generateKelp(Random random, int chunkX, int chunkZ, World world, Biome biome) {
+    public void generateKelp(Random random, int chunkX, int chunkZ, World world, Biome biome) {
         int ratio = isWarmOcean(biome) ? FFDConfig.kelpWarmNoiseRatio : FFDConfig.kelpColdNoiseRatio;
         double noise = KELP_NOISE.getValue(chunkX * 16.0D / FFDConfig.kelpNoiseScale,
                 chunkZ * 16.0D / FFDConfig.kelpNoiseScale);
@@ -368,7 +380,8 @@ public class FFDWorldGenerator implements IWorldGenerator {
             }
             if (pos.getY() <= FFDHeightHooks.minY(world)
                     || !isSourceWater(world, pos) || !isSourceWater(world, pos.up())
-                    || !FFDBlocks.KELP.canPlaceBlockAt(world, pos)) {
+                    || !FFDBlocks.KELP.canPlaceBlockAt(world, pos)
+                    || !VerticalBiomeRegistry.allowsKelp(world, pos)) {
                 continue;
             }
 
@@ -393,13 +406,13 @@ public class FFDWorldGenerator implements IWorldGenerator {
         }
     }
 
-    private static boolean isSourceWater(World world, BlockPos pos) {
+    public static boolean isSourceWater(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         return (state.getBlock() == Blocks.WATER || state.getBlock() == Blocks.FLOWING_WATER)
                 && state.getValue(BlockLiquid.LEVEL) == 0;
     }
 
-    private static BlockPos findWaterPlantBase(World world, int x, int z) {
+    public static BlockPos findWaterPlantBase(World world, int x, int z) {
         BlockPos cursor = world.getTopSolidOrLiquidBlock(new BlockPos(x, 0, z));
         int minY = FFDHeightHooks.minY(world);
         while (cursor.getY() > minY && !isSourceWater(world, cursor)) {
@@ -417,7 +430,7 @@ public class FFDWorldGenerator implements IWorldGenerator {
         return cursor;
     }
 
-    private static boolean isWarmOcean(Biome biome) {
+    public static boolean isWarmOcean(Biome biome) {
         if (biome instanceof BiomeModernOcean) {
             BiomeModernOcean.Type type = ((BiomeModernOcean) biome).getType();
             return type == BiomeModernOcean.Type.WARM
@@ -427,19 +440,24 @@ public class FFDWorldGenerator implements IWorldGenerator {
         return biome.getDefaultTemperature() > 0.5F;
     }
 
-    private static boolean isWarmOceanOnly(Biome biome) {
+    public static boolean isWarmOceanOnly(Biome biome) {
         return biome instanceof BiomeModernOcean
                 && ((BiomeModernOcean) biome).getType() == BiomeModernOcean.Type.WARM;
     }
 
-    private void generateSeagrass(Random random, int chunkX, int chunkZ, World world,
+    public void generateSeagrass(Random random, int chunkX, int chunkZ, World world,
                                   SeagrassSettings settings) {
         int baseX = chunkX * 16 + random.nextInt(16);
         int baseZ = chunkZ * 16 + random.nextInt(16);
+        BitSet rejectedColumns = null;
         for (int attempt = 0; attempt < settings.attempts; attempt++) {
             int x = baseX + triangleOffset(random, 7);
             int z = baseZ + triangleOffset(random, 7);
             if (!isInChunk(x, z, chunkX, chunkZ)) {
+                continue;
+            }
+            int column = (z & 15) * 16 + (x & 15);
+            if (rejectedColumns != null && rejectedColumns.get(column)) {
                 continue;
             }
             Biome candidateBiome = world.getBiome(new BlockPos(x, 0, z));
@@ -455,17 +473,27 @@ public class FFDWorldGenerator implements IWorldGenerator {
             if (!isSourceWater(world, pos) || !FFDBlocks.SEAGRASS.canPlaceBlockAt(world, pos)) {
                 continue;
             }
-            if (random.nextInt(100) < settings.tallPercent) {
-                if (FFDBlocks.TALL_SEAGRASS.canPlaceBlockAt(world, pos)) {
-                    FFDBlocks.TALL_SEAGRASS.placeAt(world, pos, WORLDGEN_FLAGS);
+            boolean tall = random.nextInt(100) < settings.tallPercent;
+            if (tall && !FFDBlocks.TALL_SEAGRASS.canPlaceBlockAt(world, pos)) {
+                continue;
+            }
+            if (!VerticalBiomeRegistry.allowsSeagrass(world, pos)
+                    || tall && !VerticalBiomeRegistry.allowsSeagrass(world, pos.up())) {
+                if (rejectedColumns == null) {
+                    rejectedColumns = new BitSet(256);
                 }
+                rejectedColumns.set(column);
+                continue;
+            }
+            if (tall) {
+                FFDBlocks.TALL_SEAGRASS.placeAt(world, pos, WORLDGEN_FLAGS);
             } else {
                 world.setBlockState(pos, FFDBlocks.SEAGRASS.getDefaultState(), WORLDGEN_FLAGS);
             }
         }
     }
 
-    private static SeagrassSettings getSeagrassSettings(Biome biome) {
+    public static SeagrassSettings getSeagrassSettings(Biome biome) {
         if (BiomeDictionary.hasType(biome, BiomeDictionary.Type.RIVER)) {
             return new SeagrassSettings(SeagrassType.RIVER, FFDConfig.seagrassRiverAttempts,
                     FFDConfig.seagrassRiverTallPercent);
@@ -508,7 +536,7 @@ public class FFDWorldGenerator implements IWorldGenerator {
                 FFDConfig.seagrassNormalTallPercent);
     }
 
-    private void generateSeaPickles(Random random, int chunkX, int chunkZ, World world) {
+    public void generateSeaPickles(Random random, int chunkX, int chunkZ, World world) {
         int baseX = chunkX * 16 + random.nextInt(16);
         int baseZ = chunkZ * 16 + random.nextInt(16);
         for (int attempt = 0; attempt < FFDConfig.seaPickleWorldgenAttempts; attempt++) {
@@ -532,19 +560,19 @@ public class FFDWorldGenerator implements IWorldGenerator {
         }
     }
 
-    private static boolean isInChunk(BlockPos pos, int chunkX, int chunkZ) {
+    public static boolean isInChunk(BlockPos pos, int chunkX, int chunkZ) {
         return isInChunk(pos.getX(), pos.getZ(), chunkX, chunkZ);
     }
 
-    private static boolean isInChunk(int x, int z, int chunkX, int chunkZ) {
+    public static boolean isInChunk(int x, int z, int chunkX, int chunkZ) {
         return x >> 4 == chunkX && z >> 4 == chunkZ;
     }
 
-    private static int triangleOffset(Random random, int radius) {
+    public static int triangleOffset(Random random, int radius) {
         return radius == 0 ? 0 : random.nextInt(radius + 1) - random.nextInt(radius + 1);
     }
 
-    private static boolean isFrozenOcean(Biome biome) {
+    public static boolean isFrozenOcean(Biome biome) {
         if (biome.getRegistryName() == null) {
             return false;
         }

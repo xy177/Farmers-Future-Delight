@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -39,6 +40,8 @@ public final class WorldGenMangroveTree extends WorldGenerator {
 
     @Override
     public boolean generate(World world, Random random, BlockPos base) {
+        if (!FFDConfig.isContentEnabled("mangrove_log") || !FFDConfig.isContentEnabled("mangrove_leaves")
+                || !FFDConfig.isContentEnabled("mangrove_roots")) return false;
         if (!FFDBlocks.MANGROVE_PROPAGULE.canBlockStay(world, base, FFDBlocks.MANGROVE_PROPAGULE.getDefaultState())) {
             return false;
         }
@@ -87,7 +90,7 @@ public final class WorldGenMangroveTree extends WorldGenerator {
         return true;
     }
 
-    private static boolean hasTrunkClearance(World world, BlockPos trunk, int height, int flareHeight) {
+    public static boolean hasTrunkClearance(World world, BlockPos trunk, int height, int flareHeight) {
         if (FFDHeightHooks.isOutsideBuildHeight(world, trunk.up(height + 1))) {
             return false;
         }
@@ -104,7 +107,7 @@ public final class WorldGenMangroveTree extends WorldGenerator {
         return true;
     }
 
-    private static boolean traceRoot(World world, Random random, BlockPos current, BlockPos trunk,
+    public static boolean traceRoot(World world, Random random, BlockPos current, BlockPos trunk,
                                      EnumFacing facing, Set<BlockPos> branch, int length) {
         if (!canGrow(world, current, true) || branch.contains(current)) {
             return true;
@@ -129,9 +132,9 @@ public final class WorldGenMangroveTree extends WorldGenerator {
         return traceRoot(world, random, next, trunk, facing, branch, length + 1);
     }
 
-    private static void placeRoot(World world, Random random, BlockPos pos) {
+    public static void placeRoot(World world, Random random, BlockPos pos) {
         Block current = world.getBlockState(pos).getBlock();
-        if (current == FFDBlocks.MUD || current == FFDBlocks.MUDDY_MANGROVE_ROOTS) {
+        if (FFDConfig.isContentEnabled("muddy_mangrove_roots") && (current == FFDBlocks.MUD || current == FFDBlocks.MUDDY_MANGROVE_ROOTS)) {
             world.setBlockState(pos, FFDBlocks.MUDDY_MANGROVE_ROOTS.getDefaultState(), FLAGS);
         } else {
             world.setBlockState(pos, FFDBlocks.MANGROVE_ROOTS.getDefaultState()
@@ -144,7 +147,7 @@ public final class WorldGenMangroveTree extends WorldGenerator {
         }
     }
 
-    private static void placeBranch(World world, Random random, BlockPos base, EnumFacing facing, int height,
+    public static void placeBranch(World world, Random random, BlockPos base, EnumFacing facing, int height,
                                     boolean tall, IBlockState log, List<BlockPos> foliage) {
         int steps = Math.min(height - 1, random.nextInt(tall ? 6 : 4));
         BlockPos tip = base;
@@ -165,7 +168,7 @@ public final class WorldGenMangroveTree extends WorldGenerator {
         }
     }
 
-    private static Set<BlockPos> placeLeaves(World world, Random random, List<BlockPos> crowns) {
+    public static Set<BlockPos> placeLeaves(World world, Random random, List<BlockPos> crowns) {
         Set<BlockPos> leaves = new LinkedHashSet<>();
         IBlockState state = FFDBlocks.MANGROVE_LEAVES.getDefaultState();
         for (BlockPos crown : crowns) {
@@ -183,7 +186,7 @@ public final class WorldGenMangroveTree extends WorldGenerator {
         return leaves;
     }
 
-    private static void decorate(World world, Random random, Set<BlockPos> leaves) {
+    public static void decorate(World world, Random random, Set<BlockPos> leaves) {
         Set<BlockPos> hanging = new LinkedHashSet<>();
         for (BlockPos leaf : leaves) {
             for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
@@ -201,13 +204,16 @@ public final class WorldGenMangroveTree extends WorldGenerator {
             BlockPos under = leaf.down();
             if (random.nextFloat() < 0.14F && !FFDHeightHooks.isOutsideBuildHeight(world, under.down())
                     && world.isAirBlock(under) && world.isAirBlock(under.down()) && spacedPropagule(hanging, under)) {
-                world.setBlockState(under, FFDBlocks.MANGROVE_PROPAGULE.hanging(random.nextInt(5), false), FLAGS);
+                int age = random.nextInt(5);
+                if (FFDConfig.isContentEnabled("mangrove_propagule")) {
+                    world.setBlockState(under, FFDBlocks.MANGROVE_PROPAGULE.hanging(age, false), FLAGS);
+                }
                 hanging.add(under);
             }
         }
     }
 
-    private static boolean spacedPropagule(Set<BlockPos> hanging, BlockPos pos) {
+    public static boolean spacedPropagule(Set<BlockPos> hanging, BlockPos pos) {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 if (hanging.contains(pos.add(dx, 0, dz))) return false;
@@ -216,7 +222,7 @@ public final class WorldGenMangroveTree extends WorldGenerator {
         return true;
     }
 
-    private static boolean canGrow(World world, BlockPos pos, boolean root) {
+    public static boolean canGrow(World world, BlockPos pos, boolean root) {
         if (!world.isBlockLoaded(pos) || FFDHeightHooks.isOutsideBuildHeight(world, pos)) {
             return false;
         }
@@ -230,7 +236,7 @@ public final class WorldGenMangroveTree extends WorldGenerator {
                         || block == FFDBlocks.MANGROVE_LOG);
     }
 
-    private static boolean available(World world, BlockPos pos) {
+    public static boolean available(World world, BlockPos pos) {
         if (!world.isBlockLoaded(pos) || FFDHeightHooks.isOutsideBuildHeight(world, pos)) {
             return false;
         }

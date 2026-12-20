@@ -5,24 +5,51 @@ import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLiving;
+import net.minecraft.client.renderer.entity.RenderPigZombie;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.layers.LayerBipedArmor;
 import net.minecraft.client.renderer.entity.layers.LayerHeldItem;
 import net.minecraft.client.renderer.entity.layers.LayerCustomHead;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityPigZombie;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.client.FFDMoBendsCompat;
 import xy177.farmersfuturedelight.client.model.ModelPiglin;
 import xy177.farmersfuturedelight.client.model.ModelPiglinBabyArmor;
 import xy177.farmersfuturedelight.common.entity.EntityPiglin;
 
 public final class RenderPiglin<T extends EntityLiving> extends RenderLiving<T> {
+    private static RenderPiglin<EntityPigZombie> compatibleZombifiedRenderer;
+
+    static void renderCompatibleZombified(RenderLivingEvent.Pre<?> event) {
+        if (event.getRenderer().getClass() != RenderPigZombie.class
+                || !FFDRenderLayerBridge.cancelOriginalModernRender(event)) return;
+
+        if (compatibleZombifiedRenderer == null) {
+            compatibleZombifiedRenderer = new RenderPiglin<>(Minecraft.getMinecraft().getRenderManager());
+        }
+        boolean outlines = ObfuscationReflectionHelper.getPrivateValue(Render.class, event.getRenderer(), "field_188301_f");
+        compatibleZombifiedRenderer.setRenderOutlines(outlines);
+        EntityPigZombie entity = (EntityPigZombie) event.getEntity();
+        try {
+            FFDMoBendsCompat.renderModernModel(entity, () -> compatibleZombifiedRenderer.doRender(
+                    entity, event.getX(), event.getY(), event.getZ(),
+                    entity.rotationYaw, event.getPartialRenderTick()));
+        } finally {
+            compatibleZombifiedRenderer.setRenderOutlines(false);
+        }
+    }
+
     private final ModelBase adultModel=new ModelPiglin(false);
     private final ModelBase babyModel=new ModelPiglin(true);
 
@@ -49,7 +76,7 @@ public final class RenderPiglin<T extends EntityLiving> extends RenderLiving<T> 
         });
     }
 
-    private void renderBabyHead(T entity,float scale,float swing) {
+    public void renderBabyHead(T entity,float scale,float swing) {
         ItemStack head=entity.getItemStackFromSlot(EntityEquipmentSlot.HEAD);
         if(head.isEmpty()||head.getItem() instanceof net.minecraft.item.ItemArmor)return;
         GlStateManager.pushMatrix();((ModelPiglin)babyModel).bipedHead.postRender(scale);
@@ -70,7 +97,7 @@ public final class RenderPiglin<T extends EntityLiving> extends RenderLiving<T> 
         GlStateManager.popMatrix();
     }
 
-    private void renderHeld(T entity,ItemStack stack,EnumHandSide hand,float scale) {
+    public void renderHeld(T entity,ItemStack stack,EnumHandSide hand,float scale) {
         if(stack.isEmpty())return;
         GlStateManager.pushMatrix();((ModelPiglin)babyModel).postRenderArm(scale,hand);
         GlStateManager.rotate(-90,1,0,0);GlStateManager.rotate(180,0,1,0);
@@ -103,7 +130,10 @@ public final class RenderPiglin<T extends EntityLiving> extends RenderLiving<T> 
     }
 
     private final class PiglinAdultArmor extends ModelBiped {
-        private PiglinAdultArmor(float size) {super(size);}
+        private PiglinAdultArmor(float size) {
+            super(size);
+            FFDMoBendsCompat.prepareMobArmorModel(this, false);
+        }
 
         @Override public void setRotationAngles(float swing,float amount,float age,float yaw,float pitch,float scale,net.minecraft.entity.Entity entity) {
             ModelBiped parent=(ModelBiped)adultModel;
@@ -114,13 +144,18 @@ public final class RenderPiglin<T extends EntityLiving> extends RenderLiving<T> 
             copyModelAngles(parent.bipedLeftArm,bipedLeftArm);
             copyModelAngles(parent.bipedRightLeg,bipedRightLeg);
             copyModelAngles(parent.bipedLeftLeg,bipedLeftLeg);
+            FFDMoBendsCompat.applyMobBendsPose(this, entity);
         }
     }
 
     @Override
     public void doRender(T entity,double posX,double posY,double posZ,float yaw,float partialTicks) {
-        mainModel=entity.isChild()?babyModel:adultModel;shadowSize=entity.isChild()?.25F:.5F;
+        mainModel=modelFor(entity);shadowSize=entity.isChild()?.25F:.5F;
         super.doRender(entity,posX,posY,posZ,yaw,partialTicks);
+    }
+
+    public ModelBase modelFor(EntityLivingBase entity) {
+        return entity.isChild() ? babyModel : adultModel;
     }
 
     @Override

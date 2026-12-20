@@ -1,0 +1,19 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:resin_brick" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:resin_bricks" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "result": {
+    "item": "farmers_future_delight:resin_bricks"
+  },
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:resin_brick"
+    }
+  }
+}

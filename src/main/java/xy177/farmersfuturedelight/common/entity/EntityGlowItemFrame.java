@@ -50,7 +50,7 @@ public class EntityGlowItemFrame extends EntityItemFrame implements IEntityAddit
         ItemStack displayed = getDisplayedItem();
         if (entity instanceof EntityPlayer
                 && ((EntityPlayer) entity).capabilities.isCreativeMode) {
-            removeFrameFromMap(displayed);
+            removeGlowFrameFromMap(displayed);
             return;
         }
 
@@ -62,7 +62,7 @@ public class EntityGlowItemFrame extends EntityItemFrame implements IEntityAddit
         }
         if (!displayed.isEmpty()) {
             ItemStack copy = displayed.copy();
-            removeFrameFromMap(copy);
+            removeGlowFrameFromMap(copy);
             entityDropItem(copy, 0.0F);
         }
     }
@@ -78,7 +78,7 @@ public class EntityGlowItemFrame extends EntityItemFrame implements IEntityAddit
         playSound(SoundEvents.ENTITY_ITEMFRAME_PLACE, 1.0F, 1.0F);
     }
 
-    private void removeFrameFromMap(ItemStack stack) {
+    public void removeGlowFrameFromMap(ItemStack stack) {
         if (!stack.isEmpty() && stack.getItem() instanceof ItemMap) {
             MapData map = ((ItemMap) stack.getItem()).getMapData(stack, world);
             if (map != null) {

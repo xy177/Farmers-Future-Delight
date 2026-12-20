@@ -40,13 +40,13 @@ public final class FFDClientCustomModelData {
         }
     }
 
-    private static float getCustomModelData(ItemStack stack, World world,
+    public static float getCustomModelData(ItemStack stack, World world,
                                             EntityLivingBase entity) {
         return stack.hasTagCompound()
                 ? stack.getTagCompound().getInteger("CustomModelData") : 0.0F;
     }
 
-    private static boolean hasCustomModelData(ItemStack stack) {
+    public static boolean hasCustomModelData(ItemStack stack) {
         if (!stack.hasTagCompound()) {
             return false;
         }

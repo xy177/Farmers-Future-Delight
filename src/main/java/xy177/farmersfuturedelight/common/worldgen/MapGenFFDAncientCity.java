@@ -54,7 +54,7 @@ public final class MapGenFFDAncientCity extends MapGenStructure {
     }
 
     @Nullable
-    private static MapGenFFDAncientCity generator(World world) {
+    public static MapGenFFDAncientCity generator(World world) {
         if (!(world instanceof WorldServer) || !world.getWorldInfo().isMapFeaturesEnabled()
                 || !(world.provider.getDimension() == 0 && FFDHeightHooks.isExtended(world) || DeepCaves.isDeepCaves(world))) {
             return null;
@@ -86,7 +86,7 @@ public final class MapGenFFDAncientCity extends MapGenStructure {
         return builder.build();
     }
 
-    private void collectTerrain(World world, int chunkX, int chunkZ, FFDStructureBeard.Builder builder) {
+    public void collectTerrain(World world, int chunkX, int chunkZ, FFDStructureBeard.Builder builder) {
         generate(world, chunkX, chunkZ, null);
         for (int nearbyX = chunkX - range; nearbyX <= chunkX + range; nearbyX++) {
             for (int nearbyZ = chunkZ - range; nearbyZ <= chunkZ + range; nearbyZ++) {
@@ -98,8 +98,13 @@ public final class MapGenFFDAncientCity extends MapGenStructure {
 
     @Nullable
     public static BlockPos locate(World world, BlockPos position, boolean unexplored) {
+        return locate(world, position, unexplored, 100);
+    }
+
+    @Nullable
+    static BlockPos locate(World world, BlockPos position, boolean unexplored, int radius) {
         MapGenFFDAncientCity generator = generator(world);
-        return generator == null ? null : generator.getNearestStructurePos(world, position, unexplored);
+        return generator == null ? null : generator.findNearest(world, position, unexplored, radius);
     }
 
     public static boolean inside(World world, BlockPos position) {
@@ -122,10 +127,15 @@ public final class MapGenFFDAncientCity extends MapGenStructure {
     @Nullable
     @Override
     public BlockPos getNearestStructurePos(World world, BlockPos position, boolean unexplored) {
+        return findNearest(world, position, unexplored, 100);
+    }
+
+    @Nullable
+    public BlockPos findNearest(World world, BlockPos position, boolean unexplored, int radius) {
         if (!valid) return null;
         this.world = world;
         BlockPos found = findNearestStructurePosBySpacing(world, this, position, SPACING, SEPARATION, SALT,
-                false, 100, unexplored);
+                false, radius, unexplored);
         if (found == null) return null;
         int chunkX = found.getX() >> 4;
         int chunkZ = found.getZ() >> 4;
@@ -157,7 +167,7 @@ public final class MapGenFFDAncientCity extends MapGenStructure {
         }
     }
 
-    private static BlockPos anchor(World world, int chunkX, int chunkZ) {
+    public static BlockPos anchor(World world, int chunkX, int chunkZ) {
         int height = ANCHOR_Y + (DeepCaves.isDeepCaves(world) ? DeepCaves.OFFSET : 0);
         return new BlockPos(chunkX << 4, height, chunkZ << 4);
     }

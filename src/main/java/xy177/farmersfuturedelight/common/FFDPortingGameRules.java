@@ -29,6 +29,7 @@ public final class FFDPortingGameRules {
     public static final String FIRE_DAMAGE = "minecraft:fire_damage";
     public static final String UNIVERSAL_ANGER = "minecraft:universal_anger";
     public static final String FORGIVE_DEAD_PLAYERS = "minecraft:forgive_dead_players";
+    public static final String LOCATOR_BAR = "minecraft:locator_bar";
     private static final Map<EntityPlayerMP, RuleSnapshot> LAST_SENT = new WeakHashMap<>();
 
     private FFDPortingGameRules() {
@@ -43,9 +44,10 @@ public final class FFDPortingGameRules {
         ensureBoolean(rules, FIRE_DAMAGE, true, "fireDamage");
         ensureBoolean(rules, UNIVERSAL_ANGER, false, "universalAnger");
         ensureBoolean(rules, FORGIVE_DEAD_PLAYERS, true, "forgiveDeadPlayers");
+        ensureBoolean(rules, LOCATOR_BAR, true, "locatorBar");
     }
 
-    private static void ensureBoolean(GameRules rules, String name, boolean defaultValue,
+    public static void ensureBoolean(GameRules rules, String name, boolean defaultValue,
                                      String legacyName) {
         if (rules.hasRule(name)) {
             return;
@@ -92,7 +94,7 @@ public final class FFDPortingGameRules {
         }
     }
 
-    private static void syncImmediateRespawn(EntityPlayer player, boolean force) {
+    public static void syncImmediateRespawn(EntityPlayer player, boolean force) {
         if (!(player instanceof EntityPlayerMP) || player.world.isRemote) {
             return;
         }

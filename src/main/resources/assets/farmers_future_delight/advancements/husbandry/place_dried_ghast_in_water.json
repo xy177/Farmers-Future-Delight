@@ -1,0 +1,30 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:dried_ghast" }
+  ],
+  "parent": "minecraft:husbandry/root",
+  "criteria": {
+    "place_dried_ghast_in_water": {
+      "conditions": {
+        "block": "farmers_future_delight:dried_ghast_waterlogged"
+      },
+      "trigger": "minecraft:placed_block"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.husbandry.place_dried_ghast_in_water.description"
+    },
+    "icon": {
+      "item": "farmers_future_delight:dried_ghast"
+    },
+    "title": {
+      "translate": "advancements.husbandry.place_dried_ghast_in_water.title"
+    }
+  },
+  "requirements": [
+    [
+      "place_dried_ghast_in_water"
+    ]
+  ]
+}

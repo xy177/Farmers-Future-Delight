@@ -1,0 +1,20 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:polished_cinnabar" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:polished_cinnabar_slab" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:polished_cinnabar"
+    }
+  },
+  "result": {
+    "item": "farmers_future_delight:polished_cinnabar_slab",
+    "data": 0,
+    "count": 6
+  }
+}

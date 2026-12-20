@@ -10,7 +10,8 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
-import net.minecraft.world.biome.Biome;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.block.BlockBamboo;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
@@ -46,6 +47,7 @@ public final class WorldGenModernBamboo {
             int z = originZ + random.nextInt(16);
             BlockPos base = findBase(world, x, z);
             if (base == null || world.getBiome(base) != FFDBiomes.BAMBOO_JUNGLE
+                    || FFDVerticalBiomeManager.isBiome(world, base, FFDVerticalBiome.LUSH_CAVES)
                     || !bamboo.canPlaceBlockAt(world, base)) {
                 continue;
             }
@@ -57,20 +59,13 @@ public final class WorldGenModernBamboo {
         }
     }
 
-    private static BlockPos findBase(World world, int x, int z) {
-        int surfaceY = world.getHeight(x, z);
-        int minimumY = Math.max(0, surfaceY - 64);
-        for (int y = surfaceY; y >= minimumY; y--) {
-            BlockPos base = new BlockPos(x, y, z);
-            if (world.isAirBlock(base)
-                    && BlockBamboo.supportsBamboo(world.getBlockState(base.down()))) {
-                return base;
-            }
-        }
-        return null;
+    public static BlockPos findBase(World world, int x, int z) {
+        BlockPos base = new BlockPos(x, world.getHeight(x, z), z);
+        if (!world.isAirBlock(base) || !BlockBamboo.supportsBamboo(world.getBlockState(base.down()))) return null;
+        return base;
     }
 
-    private static void placePodzolPatch(World world, BlockPos center, Random random) {
+    public static void placePodzolPatch(World world, BlockPos center, Random random) {
         int radius = 1 + random.nextInt(4);
         for (int x = center.getX() - radius; x <= center.getX() + radius; x++) {
             for (int z = center.getZ() - radius; z <= center.getZ() + radius; z++) {
@@ -88,7 +83,7 @@ public final class WorldGenModernBamboo {
         }
     }
 
-    private static boolean isPodzolReplaceable(World world, BlockPos pos) {
+    public static boolean isPodzolReplaceable(World world, BlockPos pos) {
         Block block = world.getBlockState(pos).getBlock();
         FFDLushCaveBlockProvider provider = FFDLushCaveBlockProvider.get();
         return block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.MYCELIUM
@@ -96,7 +91,7 @@ public final class WorldGenModernBamboo {
                 || provider.isRootedDirt(world.getBlockState(pos));
     }
 
-    private static void placeColumn(World world, BlockPos base, Block bamboo, int height) {
+    public static void placeColumn(World world, BlockPos base, Block bamboo, int height) {
         int placed = 0;
         BlockPos top = base;
         for (; placed < height && world.isAirBlock(top); placed++, top = top.up()) {
@@ -110,7 +105,14 @@ public final class WorldGenModernBamboo {
         }
     }
 
-    private static IBlockState bambooState(Block bamboo, String leaves, int stage) {
+    static boolean generateForStructure(World world, BlockPos origin, Random random) {
+        Block bamboo = FFDItems.effectiveBlock(FFDBlocks.BAMBOO);
+        if (bamboo == null || !world.isAirBlock(origin) || !bamboo.canPlaceBlockAt(world, origin)) return false;
+        placeColumn(world, origin, bamboo, 5 + random.nextInt(12));
+        return world.getBlockState(origin).getBlock() == bamboo;
+    }
+
+    public static IBlockState bambooState(Block bamboo, String leaves, int stage) {
         IBlockState state = bamboo.getDefaultState();
         for (IProperty<?> property : state.getPropertyKeys()) {
             if ("age".equals(property.getName())) {
@@ -125,7 +127,7 @@ public final class WorldGenModernBamboo {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static IBlockState withProperty(IBlockState state, IProperty property, String value) {
+    public static IBlockState withProperty(IBlockState state, IProperty property, String value) {
         for (Object allowed : property.getAllowedValues()) {
             if (value.equals(property.getName((Comparable) allowed))) {
                 return state.withProperty(property, (Comparable) allowed);

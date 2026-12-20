@@ -20,7 +20,7 @@ public final class FFDVanillaAdvancements {
             "adventure/adventuring_time.json", "adventure/kill_a_mob.json",
             "adventure/kill_all_mobs.json", "husbandry/balanced_diet.json",
             "husbandry/bred_all_animals.json", "story/mine_stone.json",
-            "husbandry/break_diamond_hoe.json"));
+            "husbandry/break_diamond_hoe.json", "recipes/tools/lead.json"));
 
     private FFDVanillaAdvancements() {
     }

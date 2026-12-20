@@ -33,7 +33,7 @@ final class FFDModernHorseTextures {
         return combined;
     }
 
-    private static ResourceLocation texture(String name) {
+    public static ResourceLocation texture(String name) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/entity/horse/" + name + ".png");
     }
 }

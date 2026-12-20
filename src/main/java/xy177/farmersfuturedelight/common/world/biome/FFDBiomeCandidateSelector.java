@@ -132,7 +132,7 @@ final class FFDBiomeCandidateSelector {
         return spawnBiomes;
     }
 
-    private Biome selectUncached(Sample sample, int blockX, int blockZ) {
+    public Biome selectUncached(Sample sample, int blockX, int blockZ) {
         if (useIceAndFireGlacier(sample, blockX, blockZ)) {
             return iceAndFireGlacier.biome;
         }
@@ -198,7 +198,7 @@ final class FFDBiomeCandidateSelector {
         return applyVanillaSubBiomeVariant(sample, selected, blockX, blockZ);
     }
 
-    private Biome selectLegacy(Sample sample, int blockX, int blockZ,
+    public Biome selectLegacy(Sample sample, int blockX, int blockZ,
                                Biome fallback, Family targetFamily) {
         Entry best = null;
         double bestScore = Double.MAX_VALUE;
@@ -217,7 +217,7 @@ final class FFDBiomeCandidateSelector {
         return best == null ? fallback : best.biome;
     }
 
-    private static double climateScore(Entry entry, Sample sample, Family targetFamily,
+    public static double climateScore(Entry entry, Sample sample, Family targetFamily,
                                        Biome fallback) {
         double score = entry.profile.fitness(sample, targetFamily);
         score -= entry.weightInfluence;
@@ -227,11 +227,11 @@ final class FFDBiomeCandidateSelector {
         return score;
     }
 
-    private static double selectionWeight(Entry entry, double score, double bestScore) {
+    public static double selectionWeight(Entry entry, double score, double bestScore) {
         return Math.max(1, entry.weight) / (1.0D + Math.max(0.0D, score - bestScore) * 8.0D);
     }
 
-    private double legacyRegionalVariation(long salt, int blockX, int blockZ) {
+    public double legacyRegionalVariation(long salt, int blockX, int blockZ) {
         double broad = valueNoise(blockX, blockZ, LEGACY_REGION_SCALE, salt);
         double detail = valueNoise(blockX, blockZ, LEGACY_REGION_DETAIL_SCALE,
                 salt ^ 0x9E3779B97F4A7C15L);
@@ -239,7 +239,7 @@ final class FFDBiomeCandidateSelector {
                 / (1.0D + LEGACY_REGION_DETAIL_STRENGTH);
     }
 
-    private double valueNoise(int blockX, int blockZ, double scale, long salt) {
+    public double valueNoise(int blockX, int blockZ, double scale, long salt) {
         double latticeX = blockX / scale;
         double latticeZ = blockZ / scale;
         int cellX = (int) Math.floor(latticeX);
@@ -253,7 +253,7 @@ final class FFDBiomeCandidateSelector {
         return lerp(lerp(x0, x1, localX), lerp(x2, x3, localX), localZ);
     }
 
-    private long regionSeed(int blockX, int blockZ, Family family,
+    public long regionSeed(int blockX, int blockZ, Family family,
                             int temperature, int humidity) {
         long climate = REGION_SELECTION_SALT
                 ^ (long) family.ordinal() * 0x9E3779B97F4A7C15L
@@ -262,7 +262,7 @@ final class FFDBiomeCandidateSelector {
         return regionSeed(blockX, blockZ, REGION_SIZE, REGION_SHAPE_SALT, climate);
     }
 
-    private long regionSeed(int blockX, int blockZ, int regionSize,
+    public long regionSeed(int blockX, int blockZ, int regionSize,
                             long shapeSalt, long selectionSalt) {
         int cellX = Math.floorDiv(blockX, regionSize);
         int cellZ = Math.floorDiv(blockZ, regionSize);
@@ -292,7 +292,7 @@ final class FFDBiomeCandidateSelector {
         return mix(seed ^ selectionSalt, selectedX, selectedZ);
     }
 
-    private static List<Entry> loadEntries() {
+    public static List<Entry> loadEntries() {
         Map<Biome, Integer> weights = new LinkedHashMap<>();
         for (BiomeManager.BiomeType type : BiomeManager.BiomeType.values()) {
             for (BiomeManager.BiomeEntry entry : BiomeManager.getBiomes(type)) {
@@ -320,7 +320,7 @@ final class FFDBiomeCandidateSelector {
         return Collections.unmodifiableList(loaded);
     }
 
-    private static void loadVanillaSubBiomeCandidates(Map<Biome, Integer> weights) {
+    public static void loadVanillaSubBiomeCandidates(Map<Biome, Integer> weights) {
         Biome[] hills = {
                 Biomes.DESERT_HILLS,
                 Biomes.FOREST_HILLS,
@@ -365,7 +365,7 @@ final class FFDBiomeCandidateSelector {
         }
     }
 
-    private Biome applyVanillaSubBiomeVariant(Sample sample, Biome selected,
+    public Biome applyVanillaSubBiomeVariant(Sample sample, Biome selected,
                                              int blockX, int blockZ) {
         if (selected == null || isVanillaSubBiome(selected)) {
             return selected;
@@ -389,7 +389,7 @@ final class FFDBiomeCandidateSelector {
         return selected;
     }
 
-    private static Biome vanillaHillsBiome(Biome biome) {
+    public static Biome vanillaHillsBiome(Biome biome) {
         if (biome == Biomes.PLAINS) {
             return Biomes.FOREST_HILLS;
         }
@@ -426,7 +426,7 @@ final class FFDBiomeCandidateSelector {
         return null;
     }
 
-    private static boolean isVanillaSubBiome(Biome biome) {
+    public static boolean isVanillaSubBiome(Biome biome) {
         return biome == Biomes.DESERT_HILLS
                 || biome == Biomes.FOREST_HILLS
                 || biome == Biomes.TAIGA_HILLS
@@ -461,7 +461,7 @@ final class FFDBiomeCandidateSelector {
                 || biome == Biomes.MUTATED_MESA_CLEAR_ROCK;
     }
 
-    private static void loadConfiguredCandidates(Map<Biome, Integer> weights) {
+    public static void loadConfiguredCandidates(Map<Biome, Integer> weights) {
         String[] configuredNames = FFDConfig.cavesAndCliffsAdditionalBiomeCandidates;
         if (configuredNames == null) {
             return;
@@ -496,13 +496,13 @@ final class FFDBiomeCandidateSelector {
         }
     }
 
-    private static void logConfiguredCandidate(String name, String decision) {
+    public static void logConfiguredCandidate(String name, String decision) {
         if (FFDConfig.logAutoCompatibilityDecisions) {
             LOGGER.info("ffd_cac additional biome candidate {}: {}", name, decision);
         }
     }
 
-    private static List<Biome> buildSpawnBiomes(List<Entry> entries) {
+    public static List<Biome> buildSpawnBiomes(List<Entry> entries) {
         List<Biome> biomes = new ArrayList<>();
         for (Entry entry : entries) {
             TerrainRole role = FFDModernBiomeResolver.roleOf(entry.biome);
@@ -518,7 +518,7 @@ final class FFDBiomeCandidateSelector {
         return Collections.unmodifiableList(biomes);
     }
 
-    private static void mergeWeight(Map<Biome, Integer> weights, Biome biome, int weight) {
+    public static void mergeWeight(Map<Biome, Integer> weights, Biome biome, int weight) {
         if (!isCandidate(biome) || weight <= 0) {
             return;
         }
@@ -528,7 +528,7 @@ final class FFDBiomeCandidateSelector {
         }
     }
 
-    private static boolean isCandidate(Biome biome) {
+    public static boolean isCandidate(Biome biome) {
         if (biome == null || biome.getRegistryName() == null || isOtherDimensionBiome(biome)) {
             return false;
         }
@@ -544,7 +544,7 @@ final class FFDBiomeCandidateSelector {
         return false;
     }
 
-    private boolean useIceAndFireGlacier(Sample sample, int blockX, int blockZ) {
+    public boolean useIceAndFireGlacier(Sample sample, int blockX, int blockZ) {
         if (iceAndFireGlacier == null || iceAndFireGlacierShare <= 0.0D
                 || !FFDModernBiomeResolver.isCompatible(sample, iceAndFireGlacier.biome)) {
             return false;
@@ -553,7 +553,7 @@ final class FFDBiomeCandidateSelector {
         return unit01(region ^ iceAndFireGlacier.salt) < iceAndFireGlacierShare;
     }
 
-    private static Entry findIceAndFireGlacier(List<Entry> entries) {
+    public static Entry findIceAndFireGlacier(List<Entry> entries) {
         for (Entry entry : entries) {
             ResourceLocation name = entry.biome.getRegistryName();
             if (name != null && "iceandfire".equals(name.getResourceDomain())
@@ -564,7 +564,7 @@ final class FFDBiomeCandidateSelector {
         return null;
     }
 
-    private static double sourcePoolShare(Biome target) {
+    public static double sourcePoolShare(Biome target) {
         if (target == null) {
             return 0.0D;
         }
@@ -585,7 +585,7 @@ final class FFDBiomeCandidateSelector {
         return share;
     }
 
-    private static Map<Biome, Integer> loadBiomesOPlentyWeights() {
+    public static Map<Biome, Integer> loadBiomesOPlentyWeights() {
         if (!Loader.isModLoaded("biomesoplenty")) {
             return Collections.emptyMap();
         }
@@ -616,13 +616,13 @@ final class FFDBiomeCandidateSelector {
         }
     }
 
-    private static boolean isOtherDimensionBiome(Biome biome) {
+    public static boolean isOtherDimensionBiome(Biome biome) {
         return BiomeDictionary.hasType(biome, BiomeDictionary.Type.NETHER)
                 || BiomeDictionary.hasType(biome, BiomeDictionary.Type.END)
                 || BiomeDictionary.hasType(biome, BiomeDictionary.Type.VOID);
     }
 
-    private static Family familyOf(ModernBiome biome) {
+    public static Family familyOf(ModernBiome biome) {
         switch (biome) {
             case MUSHROOM_FIELDS:
                 return Family.MUSHROOM;
@@ -694,7 +694,7 @@ final class FFDBiomeCandidateSelector {
         }
     }
 
-    private static Family familyOf(Biome biome) {
+    public static Family familyOf(Biome biome) {
         return BIOME_FAMILIES.computeIfAbsent(biome, FFDBiomeCandidateSelector::classifyFamily);
     }
 
@@ -723,7 +723,7 @@ final class FFDBiomeCandidateSelector {
         return true;
     }
 
-    private static Family classifyFamily(Biome biome) {
+    public static Family classifyFamily(Biome biome) {
         TerrainRole role = FFDModernBiomeResolver.roleOf(biome);
         if (role == TerrainRole.MUSHROOM) {
             return Family.MUSHROOM;
@@ -784,7 +784,7 @@ final class FFDBiomeCandidateSelector {
         return Family.GENERIC;
     }
 
-    private static int humidityBand(Biome biome) {
+    public static int humidityBand(Biome biome) {
         if (BiomeDictionary.hasType(biome, BiomeDictionary.Type.WET)
                 || BiomeDictionary.hasType(biome, BiomeDictionary.Type.LUSH)) {
             return 4;
@@ -808,7 +808,7 @@ final class FFDBiomeCandidateSelector {
         return 4;
     }
 
-    private static double familyPenalty(Family candidate, Family target) {
+    public static double familyPenalty(Family candidate, Family target) {
         if (candidate == target) {
             return 0.0D;
         }
@@ -831,14 +831,14 @@ final class FFDBiomeCandidateSelector {
         return 0.9D;
     }
 
-    private static double rangeDistance(double value, double minimum, double maximum) {
+    public static double rangeDistance(double value, double minimum, double maximum) {
         if (value < minimum) {
             return minimum - value;
         }
         return value > maximum ? value - maximum : 0.0D;
     }
 
-    private static int climateBand(double value, double[] maximums) {
+    public static int climateBand(double value, double[] maximums) {
         for (int index = 0; index < maximums.length; index++) {
             if (value < maximums[index]) {
                 return index;
@@ -847,23 +847,23 @@ final class FFDBiomeCandidateSelector {
         return maximums.length - 1;
     }
 
-    private static double fade(double value) {
+    public static double fade(double value) {
         return value * value * value * (value * (value * 6.0D - 15.0D) + 10.0D);
     }
 
-    private static double lerp(double first, double second, double progress) {
+    public static double lerp(double first, double second, double progress) {
         return first + (second - first) * progress;
     }
 
-    private static double unitSigned(long value) {
+    public static double unitSigned(long value) {
         return (value >>> 11) * 0x1.0p-53 - 0.5D;
     }
 
-    private static double unit01(long value) {
+    public static double unit01(long value) {
         return (value >>> 11) * 0x1.0p-53;
     }
 
-    private static long mix(long seed, int x, int z) {
+    public static long mix(long seed, int x, int z) {
         long value = seed ^ x * 341873128712L ^ z * 132897987541L;
         value ^= value >>> 33;
         value *= 0xff51afd7ed558ccdL;
@@ -872,7 +872,7 @@ final class FFDBiomeCandidateSelector {
         return value ^ value >>> 33;
     }
 
-    private static long stableSalt(ResourceLocation name) {
+    public static long stableSalt(ResourceLocation name) {
         long value = 0xcbf29ce484222325L;
         String text = name.toString();
         for (int i = 0; i < text.length(); i++) {
@@ -882,7 +882,7 @@ final class FFDBiomeCandidateSelector {
         return value;
     }
 
-    private static long cellKey(int x, int z) {
+    public static long cellKey(int x, int z) {
         return it.unimi.dsi.fastutil.HashCommon.mix((x & 0xFFFFFFFFL) | (long) z << 32);
     }
 
@@ -980,7 +980,7 @@ final class FFDBiomeCandidateSelector {
             }
         }
 
-        private double fitness(Sample sample, Family targetFamily) {
+        public double fitness(Sample sample, Family targetFamily) {
             double temperature = rangeDistance(sample.temperature,
                     temperatureMin, temperatureMax);
             double humidity = rangeDistance(sample.humidity, humidityMin, humidityMax);
@@ -1010,7 +1010,7 @@ final class FFDBiomeCandidateSelector {
             salt = stableSalt(biome.getRegistryName());
         }
 
-        private String registryName() {
+        public String registryName() {
             return biome.getRegistryName().toString();
         }
     }

@@ -70,11 +70,11 @@ final class BabyKeyframeAnimation {
         }
     }
 
-    private static JsonObject frame(JsonArray frames, int index) {
+    public static JsonObject frame(JsonArray frames, int index) {
         return frames.get(index).getAsJsonObject();
     }
 
-    private static float value(JsonObject frame, String side, int axis) {
+    public static float value(JsonObject frame, String side, int axis) {
         return frame.getAsJsonArray(side).get(axis).getAsFloat();
     }
 }

@@ -76,7 +76,7 @@ public class BlockFutureCauldron extends BlockCauldron {
         return true;
     }
 
-    private static void replaceHeldBucket(EntityPlayer player, EnumHand hand, ItemStack filled) {
+    public static void replaceHeldBucket(EntityPlayer player, EnumHand hand, ItemStack filled) {
         if (player.capabilities.isCreativeMode) {
             return;
         }

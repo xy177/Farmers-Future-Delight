@@ -83,7 +83,7 @@ public class BlockTurtleEgg extends Block {
         super.onFallenUpon(world, pos, entity, fallDistance);
     }
 
-    private void tryDestroyEgg(World world, BlockPos pos, IBlockState state, Entity entity, int chance) {
+    public void tryDestroyEgg(World world, BlockPos pos, IBlockState state, Entity entity, int chance) {
         if (world.isRemote || state.getBlock() != this || world.rand.nextInt(chance) != 0
                 || !canDestroyEgg(world, pos, entity)) {
             return;
@@ -91,7 +91,7 @@ public class BlockTurtleEgg extends Block {
         decreaseEggs(world, pos, state);
     }
 
-    private boolean canDestroyEgg(World world, BlockPos pos, Entity entity) {
+    public boolean canDestroyEgg(World world, BlockPos pos, Entity entity) {
         if (FFDConfig.isTurtleEntity(entity) || entity instanceof EntityTurtle
                 || entity instanceof EntityBat) {
             return false;
@@ -152,7 +152,7 @@ public class BlockTurtleEgg extends Block {
     }
 
     @Nullable
-    private static Entity createTurtle(World world) {
+    public static Entity createTurtle(World world) {
         if (FFDEntities.isLocalTurtleEnabled()) {
             return new EntityTurtle(world);
         }
@@ -161,7 +161,7 @@ public class BlockTurtleEgg extends Block {
         return external == null ? null : external.newInstance(world);
     }
 
-    private static boolean shouldUpdateHatchLevel(World world, Random random) {
+    public static boolean shouldUpdateHatchLevel(World world, Random random) {
         long dayTime = Math.floorMod(world.getWorldTime(), 24000L);
         float chance = dayTime >= NIGHT_HATCH_START && dayTime < NIGHT_HATCH_END
                 ? 1.0F : FFDConfig.turtleEggHatchChance;

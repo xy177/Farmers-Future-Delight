@@ -4,17 +4,25 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockDispenser;
 import net.minecraft.block.material.Material;
 import net.minecraft.dispenser.BehaviorDefaultDispenseItem;
+import net.minecraft.dispenser.BehaviorProjectileDispense;
 import net.minecraft.dispenser.IBehaviorDispenseItem;
 import net.minecraft.dispenser.IBlockSource;
+import net.minecraft.dispenser.IPosition;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.IProjectile;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityDispenser;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EntitySelectors;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
@@ -23,17 +31,34 @@ import xy177.farmersfuturedelight.common.block.BlockPowderSnow;
 import xy177.farmersfuturedelight.common.block.BlockBeehive;
 import xy177.farmersfuturedelight.common.block.BlockCampfire;
 import xy177.farmersfuturedelight.common.block.BlockMud;
+import xy177.farmersfuturedelight.common.entity.EntityColoredEgg;
+import xy177.farmersfuturedelight.common.entity.EntityWindCharge;
+import xy177.farmersfuturedelight.common.entity.EntityArmadillo;
+import xy177.farmersfuturedelight.common.entity.EntitySulfurCube;
+import xy177.farmersfuturedelight.common.entity.FFDLeashes;
+import xy177.farmersfuturedelight.common.entity.SulfurCubeArchetype;
 import xy177.farmersfuturedelight.common.item.ItemAxolotlBucket;
+import xy177.farmersfuturedelight.common.item.ItemSulfurCubeBucket;
+import xy177.farmersfuturedelight.common.registry.FFDSulfurContent;
+import xy177.farmersfuturedelight.common.item.ItemColoredEgg;
 import xy177.farmersfuturedelight.common.item.ItemFishBucket;
 import xy177.farmersfuturedelight.common.item.ItemFutureBoat;
-import xy177.farmersfuturedelight.common.item.ItemVanillaSpawnEgg;
 import xy177.farmersfuturedelight.common.tile.TileEntityBeehive;
 
 public final class FFDDispenserBehaviors {
     private FFDDispenserBehaviors() {
     }
 
-    private static void registerBoats() {
+    public static void registerEgg(ItemColoredEgg item) {
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(item, new BehaviorProjectileDispense() {
+            @Override
+            protected IProjectile getProjectileEntity(World world, IPosition pos, ItemStack stack) {
+                return new EntityColoredEgg(world, pos.getX(), pos.getY(), pos.getZ(), item.variant());
+            }
+        });
+    }
+
+    public static void registerBoats() {
         for (Item item : FFDItems.FUTURE_BOATS) {
             if (!FFDItems.isItemRegistered(item)) continue;
             ItemFutureBoat boat = (ItemFutureBoat) item;
@@ -67,29 +92,48 @@ public final class FFDDispenserBehaviors {
     public static void register() {
         registerStriderSaddle();
         registerMountEquipment();
+        for (Item harness : FFDItems.HARNESSES) registerGhastHarness(harness);
         registerUnderwaterBonemeal();
         registerWaterBottles();
         registerMudConversion();
         registerShearing();
+        registerArmadilloBrush();
+        if (FFDItems.isCopperEnabled()) {
+            registerCopperGolemPumpkin(Blocks.PUMPKIN);
+            registerCopperGolemPumpkin(Blocks.LIT_PUMPKIN);
+        }
         registerFireworks();
         registerCampfireIgnition();
         registerRespawnAnchorCharge();
         registerBoats();
-        for (ItemVanillaSpawnEgg egg : FFDItems.VANILLA_SPAWN_EGGS) {
-            BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(egg, new BehaviorDefaultDispenseItem() {
-                @Override
-                protected ItemStack dispenseStack(IBlockSource source, ItemStack stack) {
-                    EnumFacing face = source.getBlockState().getValue(BlockDispenser.FACING);
-                    if (egg.spawn(source.getWorld(), null, stack, source.getBlockPos().offset(face), face == EnumFacing.UP)) {
-                        stack.shrink(1);
-                    }
-                    return stack;
-                }
-            });
-        }
-        for (Item item : new Item[] {FFDItems.COD_BUCKET, FFDItems.SALMON_BUCKET,
-                FFDItems.PUFFERFISH_BUCKET, FFDItems.TROPICAL_FISH_BUCKET, FFDItems.TADPOLE_BUCKET}) {
-            if (FFDItems.isItemRegistered(item)) {
+        registerEgg(FFDItems.BLUE_EGG);
+        registerEgg(FFDItems.BROWN_EGG);
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(FFDItems.WIND_CHARGE, new IBehaviorDispenseItem() {
+            @Override
+            public ItemStack dispense(IBlockSource source, ItemStack stack) {
+                EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
+                IPosition pos = BlockDispenser.getDispensePosition(source);
+                World world = source.getWorld();
+                EntityWindCharge charge = new EntityWindCharge(world);
+                charge.setPosition(pos.getX(), pos.getY(), pos.getZ());
+                charge.dispense(facing);
+                if (world.spawnEntity(charge)) stack.shrink(1);
+                world.playSound(null, source.getBlockPos(), FFDSounds.WIND_CHARGE_THROW, SoundCategory.BLOCKS,
+                        0.5F, 0.33333334F + world.rand.nextFloat() / 6.0F);
+                world.playEvent(2000, source.getBlockPos(), facing.getFrontOffsetX() + 1 + (facing.getFrontOffsetZ() + 1) * 3);
+                return stack;
+            }
+        });
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(FFDItems.ICE_BALL, new BehaviorProjectileDispense() {
+            @Override
+            protected IProjectile getProjectileEntity(World world, IPosition pos, ItemStack stack) {
+                return new xy177.farmersfuturedelight.common.entity.EntityIceBall(
+                        world, pos.getX(), pos.getY(), pos.getZ());
+            }
+        });
+        registerSulfurCube();
+        for (Item item : ForgeRegistries.ITEMS) {
+            if (item instanceof ItemFishBucket) {
                 registerFishBucket((ItemFishBucket) item);
             }
         }
@@ -182,7 +226,43 @@ public final class FFDDispenserBehaviors {
                 });
     }
 
-    private static void registerCampfireIgnition() {
+    public static void registerCopperGolemPumpkin(net.minecraft.block.Block block) {
+        Item item = Item.getItemFromBlock(block);
+        IBehaviorDispenseItem original = BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(item);
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(item, (source, stack) -> {
+            World world = source.getWorld();
+            EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
+            BlockPos pos = source.getBlockPos().offset(facing);
+            EnumFacing horizontal = facing.getAxis().isHorizontal() ? facing.getOpposite() : EnumFacing.NORTH;
+            if (world.isAirBlock(pos)
+                    && xy177.farmersfuturedelight.common.entity.EntityCopperGolem.trySummon(world, pos,
+                    block.getDefaultState().withProperty(net.minecraft.block.BlockPumpkin.FACING, horizontal))) {
+                stack.shrink(1);
+                world.playEvent(1000, source.getBlockPos(), 0);
+                return stack;
+            }
+            return original.dispense(source, stack);
+        });
+    }
+
+    public static void registerArmadilloBrush() {
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(FFDItems.BRUSH, new BehaviorDefaultDispenseItem() {
+            @Override
+            protected ItemStack dispenseStack(IBlockSource source, ItemStack stack) {
+                BlockPos pos = source.getBlockPos().offset(source.getBlockState().getValue(BlockDispenser.FACING));
+                for (EntityArmadillo armadillo : source.getWorld().getEntitiesWithinAABB(EntityArmadillo.class,
+                        new net.minecraft.util.math.AxisAlignedBB(pos))) {
+                    if (armadillo.isEntityAlive() && armadillo.brush(null)) {
+                        if (stack.attemptDamageItem(16, source.getWorld().rand, null)) stack.shrink(1);
+                        break;
+                    }
+                }
+                return stack;
+            }
+        });
+    }
+
+    public static void registerCampfireIgnition() {
         final IBehaviorDispenseItem previous =
                 BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.FLINT_AND_STEEL);
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.FLINT_AND_STEEL, (source, stack) -> {
@@ -200,7 +280,7 @@ public final class FFDDispenserBehaviors {
         });
     }
 
-    private static void registerRespawnAnchorCharge() {
+    public static void registerRespawnAnchorCharge() {
         final Item glowstone = Item.getItemFromBlock(net.minecraft.init.Blocks.GLOWSTONE);
         final IBehaviorDispenseItem previous =
                 BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(glowstone);
@@ -232,7 +312,7 @@ public final class FFDDispenserBehaviors {
         });
     }
 
-    private static void registerFireworks() {
+    public static void registerFireworks() {
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.FIREWORKS,
                 new BehaviorDefaultDispenseItem() {
                     @Override
@@ -267,7 +347,7 @@ public final class FFDDispenserBehaviors {
                 });
     }
 
-    private static void registerWaterBottles() {
+    public static void registerWaterBottles() {
         final IBehaviorDispenseItem previous =
                 BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.GLASS_BOTTLE);
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.GLASS_BOTTLE, (source, stack) -> {
@@ -294,7 +374,7 @@ public final class FFDDispenserBehaviors {
         });
     }
 
-    private static void registerMudConversion() {
+    public static void registerMudConversion() {
         final IBehaviorDispenseItem previous = BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.POTIONITEM);
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.POTIONITEM, (source, stack) -> {
             EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
@@ -307,28 +387,58 @@ public final class FFDDispenserBehaviors {
         });
     }
 
-    private static void registerShearing() {
+    public static void registerSulfurCube() {
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(FFDSulfurContent.SULFUR_CUBE_BUCKET,
+                new BehaviorDefaultDispenseItem() {
+                    @Override
+                    protected ItemStack dispenseStack(IBlockSource source, ItemStack stack) {
+                        EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
+                        BlockPos target = source.getBlockPos().offset(facing);
+                        if (ItemSulfurCubeBucket.release(source.getWorld(), target, stack)) {
+                            return consumeWithRemainder(source, stack, new ItemStack(Items.BUCKET));
+                        }
+                        return super.dispenseStack(source, stack);
+                    }
+                });
+        for (Item item : SulfurCubeArchetype.dispenserItems()) {
+            IBehaviorDispenseItem previous = BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(item);
+            BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(item, (source, stack) -> {
+                EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
+                BlockPos target = source.getBlockPos().offset(facing);
+                World world = source.getWorld();
+                for (EntitySulfurCube cube : world.getEntitiesWithinAABB(EntitySulfurCube.class,
+                        new net.minecraft.util.math.AxisAlignedBB(target))) {
+                    if (!cube.hasContent() && cube.absorb(stack)) {
+                        stack.shrink(1);
+                        world.playEvent(1000, source.getBlockPos(), 0);
+                        world.playEvent(2000, source.getBlockPos(), particleData(facing));
+                        return stack;
+                    }
+                }
+                return previous.dispense(source, stack);
+            });
+        }
+    }
+
+    public static void registerShearing() {
         final IBehaviorDispenseItem previous =
                 BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.SHEARS);
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.SHEARS, (source, stack) -> {
             EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
             BlockPos target = source.getBlockPos().offset(facing);
             World world = source.getWorld();
-            for (net.minecraft.entity.EntityLivingBase entity : world.getEntitiesWithinAABB(
-                    net.minecraft.entity.EntityLivingBase.class,
-                    new net.minecraft.util.math.AxisAlignedBB(target))) {
-                if (!entity.isEntityAlive() || !(entity instanceof net.minecraftforge.common.IShearable)) {
-                    continue;
-                }
-                net.minecraftforge.common.IShearable shearable =
-                        (net.minecraftforge.common.IShearable) entity;
-                if (!shearable.isShearable(stack, world, target)) {
-                    continue;
-                }
-                for (ItemStack drop : shearable.onSheared(stack, world, target,
-                        net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
-                                net.minecraft.init.Enchantments.FORTUNE, stack))) {
-                    entity.entityDropItem(drop, 1.0F);
+            for (Entity entity : world.getEntitiesWithinAABB(Entity.class,
+                    new net.minecraft.util.math.AxisAlignedBB(target), EntitySelectors.NOT_SPECTATING)) {
+                if (!FFDLeashes.cutConnections(entity, SoundCategory.BLOCKS)) {
+                    if (!(entity instanceof EntityLivingBase) || !entity.isEntityAlive()
+                            || !(entity instanceof net.minecraftforge.common.IShearable)) continue;
+                    net.minecraftforge.common.IShearable shearable = (net.minecraftforge.common.IShearable) entity;
+                    if (!shearable.isShearable(stack, world, target)) continue;
+                    for (ItemStack drop : shearable.onSheared(stack, world, target,
+                            net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                                    net.minecraft.init.Enchantments.FORTUNE, stack))) {
+                        entity.entityDropItem(drop, 1.0F);
+                    }
                 }
                 damageDispensedShears(stack, world);
                 world.playEvent(1000, source.getBlockPos(), 0);
@@ -344,7 +454,7 @@ public final class FFDDispenserBehaviors {
         });
     }
 
-    private static void registerUnderwaterBonemeal() {
+    public static void registerUnderwaterBonemeal() {
         IBehaviorDispenseItem previous = BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.DYE);
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.DYE, (source, stack) -> {
             EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
@@ -362,7 +472,7 @@ public final class FFDDispenserBehaviors {
         });
     }
 
-    private static void registerFishBucket(final ItemFishBucket bucket) {
+    public static void registerFishBucket(final ItemFishBucket bucket) {
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(bucket,
                 new BehaviorDefaultDispenseItem() {
                     @Override
@@ -382,7 +492,7 @@ public final class FFDDispenserBehaviors {
                 });
     }
 
-    private static void registerBeehiveHarvest(Item item, final boolean shears) {
+    public static void registerBeehiveHarvest(Item item, final boolean shears) {
         final IBehaviorDispenseItem previous = BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(item);
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(item,
                 new IBehaviorDispenseItem() {
@@ -425,7 +535,7 @@ public final class FFDDispenserBehaviors {
                 });
     }
 
-    private static void damageDispensedShears(ItemStack stack, World world) {
+    public static void damageDispensedShears(ItemStack stack, World world) {
         if (stack.attemptDamageItem(1, world.rand, null)
                 || stack.getItemDamage() >= stack.getMaxDamage()) {
             stack.shrink(1);
@@ -433,7 +543,7 @@ public final class FFDDispenserBehaviors {
         }
     }
 
-    private static ItemStack consumeWithRemainder(IBlockSource source, ItemStack stack,
+    public static ItemStack consumeWithRemainder(IBlockSource source, ItemStack stack,
                                                    ItemStack remainder) {
         stack.shrink(1);
         if (stack.isEmpty()) {
@@ -447,7 +557,7 @@ public final class FFDDispenserBehaviors {
         return stack;
     }
 
-    private static void registerStriderSaddle() {
+    public static void registerStriderSaddle() {
         final IBehaviorDispenseItem previous = BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.SADDLE);
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.SADDLE, (source, stack) -> {
             EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
@@ -465,7 +575,7 @@ public final class FFDDispenserBehaviors {
             for (net.minecraft.entity.passive.EntityPig pig : source.getWorld().getEntitiesWithinAABB(
                     net.minecraft.entity.passive.EntityPig.class, new net.minecraft.util.math.AxisAlignedBB(target),
                     entity -> entity.isEntityAlive() && !entity.isChild() && !entity.getSaddled())) {
-                pig.setSaddled(true);
+                xy177.farmersfuturedelight.common.entity.FFDSpringAnimals.setPigSaddle(pig, true, stack);
                 pig.playSound(net.minecraft.init.SoundEvents.ENTITY_PIG_SADDLE, 0.5F, 1.0F);
                 stack.shrink(1);
                 dispenseFeedback(source, facing);
@@ -485,18 +595,18 @@ public final class FFDDispenserBehaviors {
         });
     }
 
-    private static ItemStack copyOne(ItemStack stack) {
+    public static ItemStack copyOne(ItemStack stack) {
         ItemStack copy = stack.copy();
         copy.setCount(1);
         return copy;
     }
 
-    private static void dispenseFeedback(IBlockSource source, EnumFacing facing) {
+    public static void dispenseFeedback(IBlockSource source, EnumFacing facing) {
         source.getWorld().playEvent(1000, source.getBlockPos(), 0);
         source.getWorld().playEvent(2000, source.getBlockPos(), particleData(facing));
     }
 
-    private static void registerMountEquipment() {
+    public static void registerMountEquipment() {
         for (Item item : net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS) {
             if (item == Item.getItemFromBlock(net.minecraft.init.Blocks.CARPET)
                     || item == Item.getItemFromBlock(net.minecraft.init.Blocks.CHEST)
@@ -507,7 +617,25 @@ public final class FFDDispenserBehaviors {
         }
     }
 
-    private static void registerMountItem(Item item) {
+    public static void registerGhastHarness(Item item) {
+        IBehaviorDispenseItem previous = BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(item);
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(item, (source, stack) -> {
+            EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
+            BlockPos target = source.getBlockPos().offset(facing);
+            for (xy177.farmersfuturedelight.common.entity.EntityHappyGhast ghast : source.getWorld().getEntitiesWithinAABB(
+                    xy177.farmersfuturedelight.common.entity.EntityHappyGhast.class,
+                    new net.minecraft.util.math.AxisAlignedBB(target))) {
+                if (ghast.tryEquipHarness(stack)) {
+                    stack.shrink(1);
+                    dispenseFeedback(source, facing);
+                    return stack;
+                }
+            }
+            return previous.dispense(source, stack);
+        });
+    }
+
+    public static void registerMountItem(Item item) {
         IBehaviorDispenseItem previous = BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(item);
         BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(item, (source, stack) -> {
             EnumFacing facing = source.getBlockState().getValue(BlockDispenser.FACING);
@@ -540,7 +668,7 @@ public final class FFDDispenserBehaviors {
         });
     }
 
-    private static int particleData(EnumFacing facing) {
+    public static int particleData(EnumFacing facing) {
         return facing.getFrontOffsetX() + 1 + (facing.getFrontOffsetZ() + 1) * 3;
     }
 }

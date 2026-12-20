@@ -35,7 +35,7 @@ public final class ModelHorseArmor extends ModelHorse {
         }
     }
 
-    private void leg(String upper, String shin, String hoof, boolean front, boolean left) {
+    public void leg(String upper, String shin, String hoof, boolean front, boolean left) {
         ModelBox template = source(48, 21, left ? -3 : -1, -1.01F, front ? -1.9F : -1,
                 4, 11, 4, 0.1F, left);
         float upperLength = front ? 8 : 9;
@@ -45,7 +45,7 @@ public final class ModelHorseArmor extends ModelHorse {
         remap(hoof, template, (upperLength + 5.1F) / length, 1);
     }
 
-    private static ModelBox source(int horizontal, int vertical, float positionX, float positionY,
+    public static ModelBox source(int horizontal, int vertical, float positionX, float positionY,
                                    float positionZ, int width, int height, int depth,
                                    float deformation, boolean mirrored) {
         ModelBase atlas = new ModelBase() {};
@@ -55,13 +55,11 @@ public final class ModelHorseArmor extends ModelHorse {
                 width, height, depth, deformation, mirrored);
     }
 
-    private void remap(String field, ModelBox template, float start, float end) {
+    public void remap(String field, ModelBox template, float start, float end) {
         ModelRenderer part = ObfuscationReflectionHelper.getPrivateValue(ModelHorse.class, this, field);
         armoredParts.add(part);
         ModelBox original = part.cubeList.get(0);
-        ModelBox replacement = new ModelBox(part, 0, 0, original.posX1, original.posY1,
-                original.posZ1, Math.round(original.posX2 - original.posX1),
-                Math.round(original.posY2 - original.posY1), Math.round(original.posZ2 - original.posZ1), 0.04F);
+        ModelBox replacement = new RemappedBox(part, original);
         TexturedQuad[] targetFaces = faces(replacement);
         TexturedQuad[] sourceFaces = faces(template);
         double[][] targetBounds = bounds(targetFaces);
@@ -101,17 +99,25 @@ public final class ModelHorseArmor extends ModelHorse {
         part.cubeList.set(0, replacement);
     }
 
-    private static TexturedQuad[] faces(ModelBox box) {
+    public static TexturedQuad[] faces(ModelBox box) {
         return ObfuscationReflectionHelper.getPrivateValue(ModelBox.class, box, "field_78254_i");
     }
 
-    private static Vec3d normal(TexturedQuad face) {
+    private static final class RemappedBox extends ModelBox {
+        private RemappedBox(ModelRenderer part, ModelBox original) {
+            super(part, 0, 0, original.posX1, original.posY1, original.posZ1,
+                    Math.round(original.posX2 - original.posX1), Math.round(original.posY2 - original.posY1),
+                    Math.round(original.posZ2 - original.posZ1), 0.04F);
+        }
+    }
+
+    public static Vec3d normal(TexturedQuad face) {
         Vec3d origin = face.vertexPositions[0].vector3D;
         return face.vertexPositions[1].vector3D.subtract(origin)
                 .crossProduct(face.vertexPositions[3].vector3D.subtract(origin)).normalize();
     }
 
-    private static double[][] bounds(TexturedQuad[] faces) {
+    public static double[][] bounds(TexturedQuad[] faces) {
         double[][] result = {{Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY},
                 {Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY}};
         for (TexturedQuad face : faces) {

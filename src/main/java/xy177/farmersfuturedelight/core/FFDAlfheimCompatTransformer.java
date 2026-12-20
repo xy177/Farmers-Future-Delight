@@ -61,7 +61,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return transformedClass;
     }
 
-    private static byte[] transformWorldMixin(byte[] basicClass) {
+    public static byte[] transformWorldMixin(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("dev/redstudio/alfheim/mixin/WorldMixin".equals(node.name),
                 "Unexpected Alfheim WorldMixin class");
@@ -109,11 +109,20 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformChunkMixin(byte[] basicClass) {
+    public static byte[] transformChunkMixin(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("dev/redstudio/alfheim/mixin/ChunkMixin".equals(node.name),
                 "Unexpected Alfheim ChunkMixin class");
         InsnList world = loadAlfheimChunkWorld(node.name);
+
+        MethodNode constructorHook = findMethodByName(node, "onConstructed");
+        LabelNode hasWorld = new LabelNode();
+        InsnList worldGuard = copy(world);
+        worldGuard.add(new JumpInsnNode(Opcodes.IFNONNULL, hasWorld));
+        worldGuard.add(new InsnNode(Opcodes.RETURN));
+        worldGuard.add(hasWorld);
+        worldGuard.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
+        constructorHook.instructions.insert(worldGuard);
 
         prependExtendedWorldBranch(findMethodByName(node, "onGetLightSubtracted"),
                 copy(world), list(new InsnNode(Opcodes.RETURN)));
@@ -222,7 +231,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static byte[] transformChunkCacheMixin(byte[] basicClass) {
+    public static byte[] transformChunkCacheMixin(byte[] basicClass) {
         ClassNode node = read(basicClass);
         require("dev/redstudio/alfheim/mixin/ChunkCacheMixin".equals(node.name),
                 "Unexpected Alfheim ChunkCacheMixin class");
@@ -251,28 +260,28 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return write(node);
     }
 
-    private static InsnList loadMixinSelfAsWorld() {
+    public static InsnList loadMixinSelfAsWorld() {
         return list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST,
                         "net/minecraft/world/World"));
     }
 
-    private static InsnList loadAlfheimChunkWorld(String owner) {
+    public static InsnList loadAlfheimChunkWorld(String owner) {
         return list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner,
                         "field_76637_e", "Lnet/minecraft/world/World;"));
     }
 
-    private static void prependExtendedWorldBranch(MethodNode method, InsnList worldLoad,
+    public static void prependExtendedWorldBranch(MethodNode method, InsnList worldLoad,
             InsnList extendedBody) {
         worldLoad.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isExtended",
                 "(Lnet/minecraft/world/World;)Z", false));
         prependConditionBranch(method, worldLoad, extendedBody);
     }
 
-    private static void prependConditionBranch(MethodNode method, InsnList condition,
+    public static void prependConditionBranch(MethodNode method, InsnList condition,
             InsnList trueBody) {
         LabelNode original = new LabelNode();
         InsnList prefix = new InsnList();
@@ -289,7 +298,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         }
     }
 
-    private static InsnList copy(InsnList source) {
+    public static InsnList copy(InsnList source) {
         Map<LabelNode, LabelNode> labels = new IdentityHashMap<LabelNode, LabelNode>();
         for (AbstractInsnNode instruction = source.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
@@ -305,7 +314,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return result;
     }
 
-    private static void setMixinAnnotationInt(MethodNode method, String desc, String key,
+    public static void setMixinAnnotationInt(MethodNode method, String desc, String key,
             int value) {
         AnnotationNode annotation = findAnnotation(method.visibleAnnotations, desc);
         if (annotation == null) {
@@ -325,7 +334,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         annotation.values.add(Integer.valueOf(value));
     }
 
-    private static AnnotationNode findAnnotation(List<AnnotationNode> annotations, String desc) {
+    public static AnnotationNode findAnnotation(List<AnnotationNode> annotations, String desc) {
         if (annotations == null) {
             return null;
         }
@@ -337,7 +346,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return null;
     }
 
-    private static byte[] stripWrongSideMembers(byte[] basicClass) {
+    public static byte[] stripWrongSideMembers(byte[] basicClass) {
         String currentSide = currentSide();
         if (currentSide == null) {
             return basicClass;
@@ -363,7 +372,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return changed ? write(node) : basicClass;
     }
 
-    private static boolean hasWrongSide(List<AnnotationNode> annotations, String currentSide) {
+    public static boolean hasWrongSide(List<AnnotationNode> annotations, String currentSide) {
         AnnotationNode sideOnly = findAnnotation(annotations,
                 "Lnet/minecraftforge/fml/relauncher/SideOnly;");
         if (sideOnly == null || sideOnly.values == null) {
@@ -382,7 +391,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return false;
     }
 
-    private static String currentSide() {
+    public static String currentSide() {
         try {
             Class<?> handler = Class.forName(
                     "net.minecraftforge.fml.relauncher.FMLLaunchHandler", false,
@@ -394,19 +403,19 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         }
     }
 
-    private static ClassNode read(byte[] bytes) {
+    public static ClassNode read(byte[] bytes) {
         ClassNode node = new ClassNode(Opcodes.ASM5);
         new ClassReader(bytes).accept(node, 0);
         return node;
     }
 
-    private static byte[] write(ClassNode node) {
+    public static byte[] write(ClassNode node) {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
         node.accept(writer);
         return writer.toByteArray();
     }
 
-    private static MethodNode findMethod(ClassNode node, String mcpName, String srgName,
+    public static MethodNode findMethod(ClassNode node, String mcpName, String srgName,
             String desc) {
         MethodNode method = findMethodOptional(node, mcpName, srgName, desc);
         if (method != null) {
@@ -415,7 +424,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         throw new IllegalStateException("Missing method " + node.name + "." + mcpName + desc);
     }
 
-    private static MethodNode findMethodByName(ClassNode node, String name) {
+    public static MethodNode findMethodByName(ClassNode node, String name) {
         MethodNode result = null;
         for (MethodNode method : node.methods) {
             if (!name.equals(method.name)) {
@@ -428,7 +437,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return result;
     }
 
-    private static MethodNode findMethodOptional(ClassNode node, String mcpName, String srgName,
+    public static MethodNode findMethodOptional(ClassNode node, String mcpName, String srgName,
             String desc) {
         for (MethodNode method : node.methods) {
             if (desc.equals(method.desc)
@@ -439,7 +448,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return null;
     }
 
-    private static InsnList list(AbstractInsnNode... nodes) {
+    public static InsnList list(AbstractInsnNode... nodes) {
         InsnList list = new InsnList();
         for (AbstractInsnNode node : nodes) {
             list.add(node);
@@ -447,7 +456,7 @@ public final class FFDAlfheimCompatTransformer implements IClassTransformer {
         return list;
     }
 
-    private static void require(boolean condition, String message) {
+    public static void require(boolean condition, String message) {
         if (!condition) {
             throw new IllegalStateException(message);
         }

@@ -66,7 +66,7 @@ public final class FFDModernVillageGenerator extends MapGenVillage {
         return isVillageBiome(originalX * 16 + 8, originalZ * 16 + 8);
     }
 
-    private boolean isVillageBiome(int blockX, int blockZ) {
+    public boolean isVillageBiome(int blockX, int blockZ) {
         BiomeProvider provider = world.getBiomeProvider();
         if (provider instanceof FFDModernBiomeProvider) {
             Biome biome = provider.getBiome(new BlockPos(blockX, 0, blockZ));
@@ -110,7 +110,7 @@ public final class FFDModernVillageGenerator extends MapGenVillage {
         return new MapGenVillage.Start(world, rand, chunkX, chunkZ, 0);
     }
 
-    private int spacing() {
+    public int spacing() {
         if (!spacingInitialized && world instanceof WorldServer) {
             IChunkGenerator generator = FFDStructureTerrain.generator((WorldServer) world);
             if (generator instanceof ChunkGeneratorFlat) {
@@ -145,7 +145,7 @@ public final class FFDModernVillageGenerator extends MapGenVillage {
                 && chunkZ == regionZ * distance + placement.nextInt(distance - SEPARATION);
     }
 
-    private static List<Biome> villageBiomes() {
+    public static List<Biome> villageBiomes() {
         List<Biome> biomes = new ArrayList<>(VILLAGE_SPAWN_BIOMES.size() + 1);
         biomes.addAll(VILLAGE_SPAWN_BIOMES);
         if (!biomes.contains(FFDBiomes.MEADOW)) biomes.add(FFDBiomes.MEADOW);

@@ -63,7 +63,7 @@ public class ModelRavager extends ModelBase {
         leftFrontLeg = createLeg(64, 0, true, 8.0F, -13.0F, -5.0F);
     }
 
-    private ModelRenderer createLeg(int textureX, int textureY, boolean mirror,
+    public ModelRenderer createLeg(int textureX, int textureY, boolean mirror,
                                     float x, float y, float z) {
         ModelRenderer leg = new ModelRenderer(this, textureX, textureY);
         leg.mirror = mirror;

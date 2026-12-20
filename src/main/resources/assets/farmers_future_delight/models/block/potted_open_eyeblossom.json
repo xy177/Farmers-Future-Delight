@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/flower_pot_cross_emissive",
+  "textures": {
+    "cross_emissive": "farmers_future_delight:blocks/open_eyeblossom_emissive",
+    "plant": "farmers_future_delight:blocks/open_eyeblossom"
+  }
+}

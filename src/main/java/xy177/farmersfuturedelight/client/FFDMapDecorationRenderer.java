@@ -47,13 +47,14 @@ public final class FFDMapDecorationRenderer {
 
     public static void prepare(MapData data) {
         NBTTagCompound decorations = FFDMapDecorations.get(data);
-        if (decorations.hasNoTags()) return;
         for (Map.Entry<String, MapDecoration> entry : data.mapDecorations.entrySet()) {
-            ResourceLocation texture = FFDMapDecorations.texture(decorations.getString(entry.getKey()));
-            if (texture == null) continue;
             MapDecoration original = entry.getValue();
+            ResourceLocation texture = decorations.hasKey(entry.getKey(), NBT.TAG_STRING)
+                    ? FFDMapDecorations.texture(decorations.getString(entry.getKey()))
+                    : standardTexture(original.getType());
+            if (texture == null) continue;
             if (!(original instanceof Decoration) || !texture.equals(((Decoration) original).texture))
-                entry.setValue(new Decoration(original, texture));
+                entry.setValue(new Decoration(original, texture, original.renderOnFrame()));
         }
         NBTTagList banners = decorations.getTagList(FFDMapBanners.BANNERS_KEY, NBT.TAG_COMPOUND);
         for (int index = 0; index < banners.tagCount(); index++) {
@@ -70,6 +71,20 @@ public final class FFDMapDecorationRenderer {
                 }
             }
         }
+    }
+
+    public static ResourceLocation standardTexture(MapDecoration.Type type) {
+        String path;
+        switch (type) {
+            case PLAYER: path = "player"; break;
+            case PLAYER_OFF_MAP: path = "player_off_map"; break;
+            case PLAYER_OFF_LIMITS: path = "player_off_limits"; break;
+            case MANSION: path = "woodland_mansion"; break;
+            case MONUMENT: path = "ocean_monument"; break;
+            case TARGET_X: path = "red_x"; break;
+            default: return null;
+        }
+        return new ResourceLocation(FarmerFutureDelight.MODID, "textures/map/decorations/" + path + ".png");
     }
 
     public static void renderBannerLabels(MapData data) {
@@ -99,26 +114,28 @@ public final class FFDMapDecorationRenderer {
         private final String label;
 
         private BannerDecoration(MapDecoration original, ResourceLocation texture, String label) {
-            super(original, texture);
+            super(original, texture, true);
             this.label = label;
         }
 
-        private boolean matches(ResourceLocation texture, String label) {
+        public boolean matches(ResourceLocation texture, String label) {
             return super.texture.equals(texture) && this.label.equals(label);
         }
     }
 
     private static class Decoration extends MapDecoration {
         private final ResourceLocation texture;
+        private final boolean renderOnFrame;
 
-        private Decoration(MapDecoration original, ResourceLocation texture) {
+        private Decoration(MapDecoration original, ResourceLocation texture, boolean renderOnFrame) {
             super(original.getType(), original.getX(), original.getY(), original.getRotation());
             this.texture = texture;
+            this.renderOnFrame = renderOnFrame;
         }
 
         @Override
         public boolean renderOnFrame() {
-            return true;
+            return renderOnFrame;
         }
 
         @Override

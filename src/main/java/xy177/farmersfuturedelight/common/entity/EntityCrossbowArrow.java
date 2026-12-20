@@ -169,7 +169,7 @@ public class EntityCrossbowArrow extends EntityTippedArrow implements IEntityAdd
         }
     }
 
-    private void recordKill(Entity target, boolean wasAlive) {
+    public void recordKill(Entity target, boolean wasAlive) {
         if (world.isRemote || !(shootingEntity instanceof EntityPlayerMP) || !wasAlive
                 || target.isEntityAlive() || !killedEntityIds.add(target.getUniqueID())) {
             return;

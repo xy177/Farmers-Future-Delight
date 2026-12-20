@@ -1,0 +1,36 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:cyan_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:dried_ghast" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_dried_ghast": {
+      "conditions": {
+        "items": [
+          {
+            "item": "farmers_future_delight:dried_ghast"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "farmers_future_delight:cyan_harness"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_dried_ghast"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "farmers_future_delight:cyan_harness"
+    ]
+  }
+}

@@ -80,7 +80,6 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
     private int panicTicks;
     private int nextHurtScan;
     private boolean hurtByPanicSource;
-    private double leashAngularMomentum;
     private int nextItemScan;
     private int nextLookTick;
     private int idleUntil;
@@ -192,7 +191,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
                 checkForStuck(position);
             }
 
-            private boolean canAdvance(PathPoint node, int index, Vec3d position, Vec3d waypoint, Vec3d offset) {
+            public boolean canAdvance(PathPoint node, int index, Vec3d position, Vec3d waypoint, Vec3d offset) {
                 double distance = offset.lengthSquared();
                 if (index + 1 >= currentPath.getCurrentPathLength() || distance >= 4.0D
                         || node.nodeType == PathNodeType.DANGER_FIRE || node.nodeType == PathNodeType.DANGER_OTHER
@@ -224,7 +223,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
             return count;
         }
 
-        private int addPathOption(PathPoint[] options, int count, int x, int y, int z, PathPoint target, float range) {
+        public int addPathOption(PathPoint[] options, int count, int x, int y, int z, PathPoint target, float range) {
             PathPoint point = openPoint(x, y, z);
             if (point == null || point.visited || point.distanceTo(target) >= range) return count;
             options[count] = point;
@@ -246,7 +245,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
             return flightPoint(super.openPoint(x, y, z));
         }
 
-        private PathPoint flightPoint(@Nullable PathPoint point) {
+        public PathPoint flightPoint(@Nullable PathPoint point) {
             if (point == null || point instanceof FlightPathPoint) return point;
             PathPoint flightPoint = new FlightPathPoint(point.x, point.y, point.z);
             flightPoint.nodeType = point.nodeType;
@@ -423,35 +422,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
     @Override
     protected void updateLeashedState() {
         super.updateLeashedState();
-        Entity holder = getLeashHolder();
-        if (!getLeashed() || holder == null || holder.world != world) {
-            leashAngularMomentum = 0.0D;
-            return;
-        }
-        double distance = getDistance(holder);
-        if (distance > 12.0D) {
-            clearLeashed(true, world.getGameRules().getBoolean("doEntityDrops"));
-            return;
-        }
-        if (distance > 6.0D - holder.width - width) {
-            Vec3d attachment = new Vec3d(0.0D, height * 0.5D, width * 0.5D)
-                    .rotateYaw(-rotationYaw * ((float) Math.PI / 180.0F));
-            Vec3d offset = holder.getPositionVector().addVector(0.0D, holder.height * 0.5D, 0.0D)
-                    .subtract(getPositionVector().add(attachment));
-            double length = offset.lengthVector();
-            if (length >= 6.0D) {
-                Vec3d force = offset.scale((length - 6.0D) / length);
-                leashAngularMomentum += 10.0D * (attachment.z * force.x - attachment.x * force.z);
-                Vec3d velocity = new Vec3d(motionX, motionY, motionZ);
-                if (velocity.dotProduct(force) >= 0.0D) force = force.scale(0.3D);
-                motionX += force.x * 0.8D + (holder.motionX - motionX) * 0.11D;
-                motionY += force.y * 0.2D + (holder.motionY - motionY) * 0.11D;
-                motionZ += force.z * 0.8D + (holder.motionZ - motionZ) * 0.11D;
-            }
-        }
-        rotationYaw -= (float) leashAngularMomentum;
-        leashAngularMomentum *= onGround ? world.getBlockState(getPosition().down()).getBlock()
-                .slipperiness * 0.91F : isInWater() || isInLava() ? 0.8F : 0.91F;
+        FFDLeashes.tickAllay(this);
     }
 
     @Override
@@ -459,7 +430,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         return isLikedPlayer(other) || super.isOnSameTeam(other);
     }
 
-    private boolean isLikedPlayer(@Nullable Entity other) {
+    public boolean isLikedPlayer(@Nullable Entity other) {
         return likedPlayer != null && other instanceof EntityPlayer && likedPlayer.equals(other.getUniqueID());
     }
 
@@ -529,7 +500,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         return false;
     }
 
-    private boolean isMatchingSample(ItemStack stack) {
+    public boolean isMatchingSample(ItemStack stack) {
         ItemStack sample = getHeldItemMainhand();
         if (sample.isEmpty() || stack.isEmpty() || sample.getItem() != stack.getItem()
                 || (sample.getHasSubtypes() && sample.getMetadata() != stack.getMetadata())) {
@@ -559,7 +530,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         return MathHelper.clamp(progress / 15.0F, 0.0F, 1.0F);
     }
 
-    private void updateClientAnimationState() {
+    public void updateClientAnimationState() {
         if (isDancing()) {
             dancingAnimationTicks++;
             previousSpinningAnimationTicks = spinningAnimationTicks;
@@ -572,12 +543,12 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         }
     }
 
-    private boolean hasValidNoteBlock() {
+    public boolean hasValidNoteBlock() {
         return noteBlockPos != null && noteBlockTicks > 0 && isNearBoundNoteBlock()
                 && world.getBlockState(noteBlockPos).getBlock() == Blocks.NOTEBLOCK;
     }
 
-    private boolean isNearBoundNoteBlock() {
+    public boolean isNearBoundNoteBlock() {
         BlockPos pos = getPosition();
         return noteBlockDimension == world.provider.getDimension()
                 && Math.abs(pos.getX() - noteBlockPos.getX()) <= 1024
@@ -585,7 +556,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
                 && Math.abs(pos.getZ() - noteBlockPos.getZ()) <= 1024;
     }
 
-    private void hearNoteBlock(BlockPos position) {
+    public void hearNoteBlock(BlockPos position) {
         if (noteBlockPos == null || (noteBlockDimension == world.provider.getDimension()
                 && noteBlockPos.equals(position))) {
             noteBlockPos = position.toImmutable();
@@ -621,7 +592,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         vibrations.offer(event, frequency, origin, source, distance, tick);
     }
 
-    private void trackReceiver() {
+    public void trackReceiver() {
         BlockPos pos = vibrationPosition();
         if (receiverPosition != null && receiverPosition.getX() >> 4 == pos.getX() >> 4
                 && receiverPosition.getZ() >> 4 == pos.getZ() >> 4) return;
@@ -630,7 +601,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         receiverPosition = pos;
     }
 
-    private void untrackReceiver() {
+    public void untrackReceiver() {
         if (receiverPosition != null) {
             FFDVibrations.untrack(world, this, receiverPosition);
             receiverPosition = null;
@@ -668,7 +639,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         }
     }
 
-    private void duplicate(EntityPlayer player, ItemStack shard) {
+    public void duplicate(EntityPlayer player, ItemStack shard) {
         EntityAllay copy = new EntityAllay(world);
         copy.setPosition(posX, posY, posZ);
         copy.enablePersistence();
@@ -684,7 +655,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         world.setEntityState(this, (byte) 18);
     }
 
-    private void setDuplicateCooldown(int ticks) {
+    public void setDuplicateCooldown(int ticks) {
         duplicateCooldown = Math.max(0, ticks);
         dataManager.set(CAN_DUPLICATE, duplicateCooldown == 0);
     }
@@ -705,7 +676,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         super.handleStatusUpdate(id);
     }
 
-    private void updateDanceState() {
+    public void updateDanceState() {
         if (jukeboxPos != null && (getDistanceSqToCenter(jukeboxPos) >= FFDAllayJukeboxes.DANCE_RADIUS_SQUARED
                 || !FFDAllayJukeboxes.isPlaying(world, jukeboxPos))) {
             jukeboxPos = null;
@@ -713,7 +684,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         }
     }
 
-    private void updateItemTarget() {
+    public void updateItemTarget() {
         if (ticksExisted >= nextItemScan) {
             itemTarget = hasCarriedItem() && ForgeEventFactory.getMobGriefingEvent(world, this)
                     ? findMatchingItem() : null;
@@ -721,7 +692,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         }
     }
 
-    private void collectNearbyItems() {
+    public void collectNearbyItems() {
         if (pickupCooldown > 0 || !hasCarriedItem() || !ForgeEventFactory.getMobGriefingEvent(world, this)) return;
         List<EntityItem> nearby = world.getEntitiesWithinAABB(EntityItem.class,
                 getEntityBoundingBox().grow(1.0D), item -> !item.cannotPickup() && canCollect(item));
@@ -731,7 +702,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
     }
 
     @Nullable
-    private EntityItem findMatchingItem() {
+    public EntityItem findMatchingItem() {
         List<EntityItem> items = world.getEntitiesWithinAABB(EntityItem.class,
                 getEntityBoundingBox().grow(32.0D, 16.0D, 32.0D), this::canCollect);
         EntityItem closest = null;
@@ -748,7 +719,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         return closest;
     }
 
-    private boolean canCollect(EntityItem item) {
+    public boolean canCollect(EntityItem item) {
         if (!item.isEntityAlive()) {
             return false;
         }
@@ -760,7 +731,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
                 && ItemHandlerHelper.canItemStacksStack(collectedItems, stack));
     }
 
-    private static boolean samePotion(ItemStack sample, ItemStack stack) {
+    public static boolean samePotion(ItemStack sample, ItemStack stack) {
         if (PotionUtils.getPotionFromItem(sample) != PotionUtils.getPotionFromItem(stack)
                 || !PotionUtils.getFullEffectsFromItem(sample).equals(PotionUtils.getFullEffectsFromItem(stack))) {
             return false;
@@ -771,7 +742,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
                 stackTag == null ? null : stackTag.getTag("CustomPotionColor"));
     }
 
-    private void collect(EntityItem item) {
+    public void collect(EntityItem item) {
         if (!canCollect(item)) {
             return;
         }
@@ -791,13 +762,13 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         }
     }
 
-    private void updateDeliveryPath() {
+    public void updateDeliveryPath() {
         BlockPos target = deliveryPlayer == null ? deliveryPosition : deliveryPlayer.getPosition();
         lookAt(deliveryPlayer == null ? FFDVibrations.center(target) : deliveryPlayer.getPositionEyes(1.0F));
         navigateToPosition(target, 2.25D, 3);
     }
 
-    private boolean followRecipient(BlockPos recipient, Vec3d aim) {
+    public boolean followRecipient(BlockPos recipient, Vec3d aim) {
         if (followingRecipient ? distanceToBlock(recipient) <= 4
                 : getPositionVector().squareDistanceTo(aim) < 256.0D) return false;
         if (navigationEntityTarget != null || deliveryPosition != null) stopNavigation();
@@ -807,11 +778,11 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         return true;
     }
 
-    private void lookAt(Vec3d aim) {
+    public void lookAt(Vec3d aim) {
         getLookHelper().setLookPosition(aim.x, aim.y, aim.z, 45.0F, 90.0F);
     }
 
-    private void updateIdle() {
+    public void updateIdle() {
         if (lookTarget != null && (!lookTarget.isEntityAlive() || !getEntitySenses().canSee(lookTarget))) {
             lookTarget = null;
         }
@@ -861,7 +832,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         }
     }
 
-    private boolean updatePanic() {
+    public boolean updatePanic() {
         if (ticksExisted >= nextHurtScan) {
             hurtByPanicSource = causesPanic(getLastDamageSource());
             nextHurtScan = ticksExisted + 20;
@@ -883,7 +854,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         return true;
     }
 
-    private static boolean causesPanic(@Nullable DamageSource source) {
+    public static boolean causesPanic(@Nullable DamageSource source) {
         if (source == null) return false;
         if (source.isExplosion() || source.isProjectile()) return true;
         switch (source.getDamageType()) {
@@ -899,7 +870,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
     }
 
     @Nullable
-    private BlockPos nearestPanicWater() {
+    public BlockPos nearestPanicWater() {
         BlockPos origin = getPosition();
         if (world.getBlockState(origin).getCollisionBoundingBox(world, origin) != null) return null;
         BlockPos nearest = null;
@@ -916,7 +887,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
     }
 
     @Nullable
-    private BlockPos randomPanicPosition() {
+    public BlockPos randomPanicPosition() {
         for (int attempt = 0; attempt < 10; attempt++) {
             BlockPos target = getPosition().add(rand.nextInt(11) - 5, rand.nextInt(9) - 4, rand.nextInt(11) - 5);
             if (!world.isBlockLoaded(target) || !world.getWorldBorder().contains(target)) continue;
@@ -931,13 +902,13 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         return null;
     }
 
-    private void navigateToEntity(Entity target, double speed) {
+    public void navigateToEntity(Entity target, double speed) {
         if (navigationEntityTarget != target) stopNavigation();
         navigateToPosition(target.getPosition(), speed, 0);
         navigationEntityTarget = target;
     }
 
-    private void navigateToPosition(BlockPos target, double speed, int closeEnough) {
+    public void navigateToPosition(BlockPos target, double speed, int closeEnough) {
         getNavigator().setSpeed(speed);
         if (distanceToBlock(target) <= closeEnough) {
             stopNavigation();
@@ -949,18 +920,18 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         }
     }
 
-    private int distanceToBlock(BlockPos target) {
+    public int distanceToBlock(BlockPos target) {
         BlockPos pos = getPosition();
         return Math.abs(pos.getX() - target.getX()) + Math.abs(pos.getY() - target.getY())
                 + Math.abs(pos.getZ() - target.getZ());
     }
 
-    private void stopNavigation() {
+    public void stopNavigation() {
         getNavigator().clearPath();
         clearNavigationTargetCache();
     }
 
-    private void clearNavigationTargetCache() {
+    public void clearNavigationTargetCache() {
         deliveryPosition = null;
         deliveryPlayer = null;
         navigationEntityTarget = null;
@@ -968,7 +939,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         nextNavigationRepathTick = ticksExisted;
     }
 
-    private void throwCollectedItem(Vec3d target) {
+    public void throwCollectedItem(Vec3d target) {
         ItemStack single = collectedItems.copy();
         single.setCount(1);
         if (spawnDelivery(single, target.addVector(0.0D, 1.0D, 0.0D), 0.2D, 0.3D, 0.2D, 0.2D)) {
@@ -989,7 +960,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         }
     }
 
-    private boolean spawnDelivery(ItemStack stack, Vec3d target, double velocityX, double velocityY,
+    public boolean spawnDelivery(ItemStack stack, Vec3d target, double velocityX, double velocityY,
                                   double velocityZ, double eyeOffset) {
         Vec3d spawnPosition = new Vec3d(posX, posY + getEyeHeight() - eyeOffset, posZ);
         EntityItem dropped = new EntityItem(world, spawnPosition.x, spawnPosition.y, spawnPosition.z, stack);
@@ -1002,16 +973,16 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         return world.spawnEntity(dropped);
     }
 
-    private void setCarriedItem(ItemStack stack) {
+    public void setCarriedItem(ItemStack stack) {
         setItemStackToSlot(EntityEquipmentSlot.MAINHAND, stack);
     }
 
-    private boolean hasCarriedItem() {
+    public boolean hasCarriedItem() {
         return !getHeldItemMainhand().isEmpty();
     }
 
     @Nullable
-    private EntityPlayer getLikedPlayer() {
+    public EntityPlayer getLikedPlayer() {
         if (likedPlayer == null) {
             return null;
         }

@@ -34,32 +34,33 @@ public final class FFDCookingRecipeBook {
     public static final List<WorkstationRecipes.Type> COOKING_TYPES = Collections.unmodifiableList(
             Arrays.asList(WorkstationRecipes.Type.SMOKING, WorkstationRecipes.Type.BLASTING));
     private static final String DATA = FarmerFutureDelight.MODID + ":cooking_recipe_book";
+    private static final int INVENTORY_CHECK_INTERVAL = 10;
     private static final Map<EntityPlayerMP, State> STATES = new WeakHashMap<>();
 
     private FFDCookingRecipeBook() {
     }
 
-    private static NBTTagCompound data(EntityPlayerMP player) {
+    public static NBTTagCompound data(EntityPlayerMP player) {
         NBTTagCompound root = player.getEntityData();
         if (!root.hasKey(DATA, 10)) root.setTag(DATA, new NBTTagCompound());
         return root.getCompoundTag(DATA);
     }
 
-    private static NBTTagCompound known(EntityPlayerMP player, WorkstationRecipes.Type type) {
+    public static NBTTagCompound known(EntityPlayerMP player, WorkstationRecipes.Type type) {
         NBTTagCompound root = data(player);
         String key = type.name() + "Known";
         if (!root.hasKey(key, 10)) root.setTag(key, new NBTTagCompound());
         return root.getCompoundTag(key);
     }
 
-    private static NBTTagCompound discovered(EntityPlayerMP player, WorkstationRecipes.Type type) {
+    public static NBTTagCompound discovered(EntityPlayerMP player, WorkstationRecipes.Type type) {
         NBTTagCompound root = data(player);
         String key = type.name() + "Discovered";
         if (!root.hasKey(key, 10)) root.setTag(key, new NBTTagCompound());
         return root.getCompoundTag(key);
     }
 
-    private static NBTTagCompound highlights(EntityPlayerMP player, WorkstationRecipes.Type type) {
+    public static NBTTagCompound highlights(EntityPlayerMP player, WorkstationRecipes.Type type) {
         NBTTagCompound root = data(player);
         String key = type.name() + "Highlights";
         if (!root.hasKey(key, 10)) root.setTag(key, new NBTTagCompound());
@@ -70,7 +71,7 @@ public final class FFDCookingRecipeBook {
         return known(player, type).getBoolean(recipe.toString());
     }
 
-    private static boolean setKnown(EntityPlayerMP player, WorkstationRecipes.Type type,
+    public static boolean setKnown(EntityPlayerMP player, WorkstationRecipes.Type type,
                                     ResourceLocation recipe, boolean granted) {
         if (!COOKING_TYPES.contains(type) || WorkstationRecipes.get(type, recipe) == null) return false;
         if (granted) discovered(player, type).setBoolean(recipe.toString(), true);
@@ -119,7 +120,7 @@ public final class FFDCookingRecipeBook {
         return setAllKnown(player, false);
     }
 
-    private static int setAllKnown(EntityPlayerMP player, boolean granted) {
+    public static int setAllKnown(EntityPlayerMP player, boolean granted) {
         int changed = 0;
         for (WorkstationRecipes.Type type : COOKING_TYPES) {
             for (WorkstationRecipes.Recipe recipe : WorkstationRecipes.getRecipes(type)) {
@@ -130,7 +131,7 @@ public final class FFDCookingRecipeBook {
         return changed;
     }
 
-    private static void synchronize(EntityPlayerMP player) {
+    public static void synchronize(EntityPlayerMP player) {
         State state = STATES.computeIfAbsent(player, ignored -> new State());
         sendUnlocks(player, state);
         state.ghost = "";
@@ -152,7 +153,7 @@ public final class FFDCookingRecipeBook {
         sendUnlocks(player, STATES.computeIfAbsent(player, ignored -> new State()));
     }
 
-    private static void sendUnlocks(EntityPlayerMP player, State state) {
+    public static void sendUnlocks(EntityPlayerMP player, State state) {
         if (state.unlocks.isEmpty()) return;
         Map<WorkstationRecipes.Type, Set<ResourceLocation>> pending = new EnumMap<>(state.unlocks);
         state.unlocks.clear();
@@ -187,7 +188,7 @@ public final class FFDCookingRecipeBook {
         FFDNetwork.sendCookingBook(player, notification);
     }
 
-    private static boolean hasIngredient(EntityPlayerMP player, WorkstationRecipes.Recipe recipe) {
+    public static boolean hasIngredient(EntityPlayerMP player, WorkstationRecipes.Recipe recipe) {
         Ingredient ingredient = recipe.getIngredients().get(0);
         for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) {
             if (ingredient.apply(player.inventory.getStackInSlot(slot))) return true;
@@ -208,20 +209,24 @@ public final class FFDCookingRecipeBook {
         State state = STATES.computeIfAbsent(player, ignored -> new State());
         List<WorkstationRecipes.Recipe> smoking = WorkstationRecipes.getRecipes(WorkstationRecipes.Type.SMOKING);
         List<WorkstationRecipes.Recipe> blasting = WorkstationRecipes.getRecipes(WorkstationRecipes.Type.BLASTING);
-        boolean changed = state.captureInventory(player)
-                || state.smoking != smoking || state.blasting != blasting;
+        ContainerCookingFurnace menu = player.openContainer instanceof ContainerCookingFurnace
+                ? (ContainerCookingFurnace) player.openContainer : null;
+        boolean opened = menu != null && state.window != menu.windowId;
+        boolean recipesChanged = state.smoking != smoking || state.blasting != blasting;
+        boolean checkInventory = recipesChanged || opened || player.ticksExisted % INVENTORY_CHECK_INTERVAL == 0;
+        boolean inventoryChanged = checkInventory && state.captureInventory(player);
+        boolean changed = inventoryChanged || recipesChanged;
         if (changed) discover(player);
         state.smoking = smoking;
         state.blasting = blasting;
-        if (!(player.openContainer instanceof ContainerCookingFurnace)) {
+        if (menu == null) {
             state.window = -1;
             state.ghost = "";
             return;
         }
-        ContainerCookingFurnace menu = (ContainerCookingFurnace) player.openContainer;
         boolean slotsChanged = state.capture(menu.getFurnace());
-        if (slotsChanged || state.window != menu.windowId) state.ghost = "";
-        if (changed || slotsChanged || state.window != menu.windowId) {
+        if (slotsChanged || opened) state.ghost = "";
+        if (changed || slotsChanged || opened) {
             state.window = menu.windowId;
             send(player, menu);
         }
@@ -267,22 +272,22 @@ public final class FFDCookingRecipeBook {
         send(player, menu);
     }
 
-    private static boolean same(ItemStack first, ItemStack second) {
+    public static boolean same(ItemStack first, ItemStack second) {
         return !first.isEmpty() && !second.isEmpty() && ItemStack.areItemsEqual(first, second)
                 && ItemStack.areItemStackTagsEqual(first, second);
     }
 
-    private static boolean usable(ItemStack stack) {
+    public static boolean usable(ItemStack stack) {
         return !stack.isEmpty() && !stack.isItemDamaged() && !stack.isItemEnchanted() && !stack.hasDisplayName();
     }
 
-    private static List<ItemStack> inventory(EntityPlayerMP player) {
+    public static List<ItemStack> inventory(EntityPlayerMP player) {
         List<ItemStack> result = new ArrayList<>();
         for (ItemStack stack : player.inventory.mainInventory) result.add(stack.copy());
         return result;
     }
 
-    private static boolean returnStack(List<ItemStack> inventory, ItemStack source) {
+    public static boolean returnStack(List<ItemStack> inventory, ItemStack source) {
         for (int pass = 0; pass < 2 && !source.isEmpty(); pass++) {
             for (int slot = 0; slot < inventory.size() && !source.isEmpty(); slot++) {
                 ItemStack target = inventory.get(slot);
@@ -299,7 +304,7 @@ public final class FFDCookingRecipeBook {
         return source.isEmpty();
     }
 
-    private static List<ItemStack> available(List<ItemStack> inventory, ItemStack current) {
+    public static List<ItemStack> available(List<ItemStack> inventory, ItemStack current) {
         Map<StackKey, ItemStack> counts = new LinkedHashMap<>();
         List<ItemStack> sources = new ArrayList<>(inventory);
         sources.add(0, current);
@@ -313,7 +318,7 @@ public final class FFDCookingRecipeBook {
         return new ArrayList<>(counts.values());
     }
 
-    private static ItemStack bestInput(List<ItemStack> available, Ingredient ingredient) {
+    public static ItemStack bestInput(List<ItemStack> available, Ingredient ingredient) {
         ItemStack best = ItemStack.EMPTY;
         for (ItemStack candidate : available) {
             if (ingredient.apply(candidate) && candidate.getCount() > best.getCount()) best = candidate;
@@ -407,7 +412,7 @@ public final class FFDCookingRecipeBook {
         return result;
     }
 
-    private static void send(EntityPlayerMP player, ContainerCookingFurnace menu) {
+    public static void send(EntityPlayerMP player, ContainerCookingFurnace menu) {
         FFDNetwork.sendCookingBook(player, snapshot(player, menu));
     }
 
@@ -444,7 +449,7 @@ public final class FFDCookingRecipeBook {
         private final List<ItemStack> slots = new ArrayList<>(Collections.nCopies(3, ItemStack.EMPTY));
         private final List<ItemStack> inventory = new ArrayList<>();
 
-        private boolean captureInventory(EntityPlayerMP player) {
+        public boolean captureInventory(EntityPlayerMP player) {
             boolean changed = inventory.size() != player.inventory.getSizeInventory();
             while (inventory.size() < player.inventory.getSizeInventory()) inventory.add(ItemStack.EMPTY);
             for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) {
@@ -457,7 +462,7 @@ public final class FFDCookingRecipeBook {
             return changed;
         }
 
-        private boolean capture(TileEntityCookingFurnace furnace) {
+        public boolean capture(TileEntityCookingFurnace furnace) {
             boolean changed = false;
             for (int slot = 0; slot < 3; slot++) {
                 ItemStack current = furnace.getStackInSlot(slot);

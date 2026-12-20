@@ -81,7 +81,7 @@ public final class ScaffoldingOutline {
         GlStateManager.disableBlend();
     }
 
-    private static List<double[]> edges(List<AxisAlignedBB> boxes) {
+    public static List<double[]> edges(List<AxisAlignedBB> boxes) {
         List<double[]> result = new ArrayList<>();
         List<Double[]> coordinates = new ArrayList<>();
         for (int axis = 0; axis < 3; axis++) {

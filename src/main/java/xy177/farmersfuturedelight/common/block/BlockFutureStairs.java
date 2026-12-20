@@ -47,6 +47,11 @@ public class BlockFutureStairs extends BlockStairs implements IWaterloggableBloc
     }
 
     @Override
+    public boolean doesSideBlockChestOpening(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return false;
+    }
+
+    @Override
     protected BlockStateContainer createBlockState() {
         return new ExtendedBlockState(this,
                 new net.minecraft.block.properties.IProperty<?>[] {

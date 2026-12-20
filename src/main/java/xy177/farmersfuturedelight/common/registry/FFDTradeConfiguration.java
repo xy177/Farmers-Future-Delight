@@ -77,6 +77,17 @@ public final class FFDTradeConfiguration {
         return profile != null && (!profile.has("enabled") || profile.get("enabled").getAsBoolean());
     }
 
+    static synchronized boolean hasTradeOverrides(EntityVillager villager) {
+        load();
+        JsonObject profile = getVillagerProfile(villager);
+        if (profile == null || profile.has("enabled") && !profile.get("enabled").getAsBoolean()) return false;
+        if (profile.has("replaceDefaults") && profile.get("replaceDefaults").getAsBoolean()) return true;
+        for (String key : new String[]{"remove", "replace", "add", "pools"}) {
+            if (profile.has(key) && profile.getAsJsonArray(key).size() != 0) return true;
+        }
+        return false;
+    }
+
     public static synchronized boolean shouldUpdateExistingUntradedVillagers() {
         load();
         return updateExistingUntradedVillagers;
@@ -160,7 +171,7 @@ public final class FFDTradeConfiguration {
         }
     }
 
-    private static void loadSettings() {
+    public static void loadSettings() {
         JsonObject settings = readObject(new File(configurationDirectory, "settings.json"));
         if (settings == null || !settings.has("updateExistingUntradedVillagers")) return;
         try {
@@ -170,7 +181,7 @@ public final class FFDTradeConfiguration {
         }
     }
 
-    private static void generateVillagerProfiles() {
+    public static void generateVillagerProfiles() {
         for (VillagerProfession profession : ForgeRegistries.VILLAGER_PROFESSIONS.getValuesCollection()) {
             ResourceLocation id = profession.getRegistryName();
             if (id == null) continue;
@@ -200,7 +211,7 @@ public final class FFDTradeConfiguration {
         }
     }
 
-    private static void loadVillagerProfiles() {
+    public static void loadVillagerProfiles() {
         File directory = new File(configurationDirectory, "villagers");
         File[] namespaces = directory.listFiles();
         if (namespaces == null) return;
@@ -210,7 +221,7 @@ public final class FFDTradeConfiguration {
         }
     }
 
-    private static void loadVillagerProfiles(File namespaceDirectory, File currentDirectory, String namespace) {
+    public static void loadVillagerProfiles(File namespaceDirectory, File currentDirectory, String namespace) {
         File[] children = currentDirectory.listFiles();
         if (children == null) return;
         for (File file : children) {
@@ -246,19 +257,19 @@ public final class FFDTradeConfiguration {
     }
 
     @Nullable
-    private static JsonObject getVillagerProfile(EntityVillager villager) {
+    public static JsonObject getVillagerProfile(EntityVillager villager) {
         VillagerProfession profession = villager.getProfessionForge();
         ResourceLocation id = profession == null ? null : profession.getRegistryName();
         String career = FFDProfessionWorkstations.getCareerName(villager);
         return id == null || career == null ? null : VILLAGER_PROFILES.get(profileKey(id, career));
     }
 
-    private static boolean applyProfile(JsonObject profile, MerchantRecipeList recipes, int level, Random random,
+    public static boolean applyProfile(JsonObject profile, MerchantRecipeList recipes, int level, Random random,
                                         @Nullable EntityLivingBase merchant) {
         return applyProfile(profile, recipes, level, random, merchant, false);
     }
 
-    private static boolean applyProfile(JsonObject profile, MerchantRecipeList recipes, int level, Random random,
+    public static boolean applyProfile(JsonObject profile, MerchantRecipeList recipes, int level, Random random,
                                         @Nullable EntityLivingBase merchant, boolean newlyUnlocked) {
         boolean changed = false;
         if (profile.has("replaceDefaults") && profile.get("replaceDefaults").getAsBoolean()) {
@@ -272,7 +283,7 @@ public final class FFDTradeConfiguration {
         return changed;
     }
 
-    private static boolean removeRecipes(@Nullable JsonArray removals, MerchantRecipeList recipes) {
+    public static boolean removeRecipes(@Nullable JsonArray removals, MerchantRecipeList recipes) {
         if (removals == null) return false;
         boolean changed = false;
         for (JsonElement element : removals) {
@@ -292,7 +303,7 @@ public final class FFDTradeConfiguration {
         return changed;
     }
 
-    private static boolean replaceRecipes(@Nullable JsonArray replacements, MerchantRecipeList recipes,
+    public static boolean replaceRecipes(@Nullable JsonArray replacements, MerchantRecipeList recipes,
                                           int level, Random random, @Nullable EntityLivingBase merchant) {
         if (replacements == null) return false;
         boolean changed = false;
@@ -320,7 +331,7 @@ public final class FFDTradeConfiguration {
         return changed;
     }
 
-    private static boolean addRecipes(JsonObject profile, MerchantRecipeList recipes, int level,
+    public static boolean addRecipes(JsonObject profile, MerchantRecipeList recipes, int level,
                                       Random random, @Nullable EntityLivingBase merchant) {
         JsonArray additions = profile.getAsJsonArray("add");
         if (additions == null) return false;
@@ -329,7 +340,7 @@ public final class FFDTradeConfiguration {
         return draw(additions, recipes, level, random, merchant, false, amount, profile.has("addAmount"), false);
     }
 
-    private static boolean addPools(JsonObject profile, MerchantRecipeList recipes, int level, Random random,
+    public static boolean addPools(JsonObject profile, MerchantRecipeList recipes, int level, Random random,
                                     @Nullable EntityLivingBase merchant, boolean newlyUnlocked) {
         JsonArray pools = profile.getAsJsonArray("pools");
         if (pools == null) return false;
@@ -351,7 +362,7 @@ public final class FFDTradeConfiguration {
         return changed;
     }
 
-    private static boolean draw(JsonArray trades, MerchantRecipeList recipes, int level, Random random,
+    public static boolean draw(JsonArray trades, MerchantRecipeList recipes, int level, Random random,
                                 @Nullable EntityLivingBase merchant, boolean newlyUnlocked, int amount,
                                 boolean weighted, boolean allowDuplicates) {
         List<JsonObject> candidates = new ArrayList<>();
@@ -387,13 +398,13 @@ public final class FFDTradeConfiguration {
         return added > 0;
     }
 
-    private static boolean eligibleLevel(JsonObject entry, int level) {
+    public static boolean eligibleLevel(JsonObject entry, int level) {
         int minimum = entry.has("minCareerLevel") ? entry.get("minCareerLevel").getAsInt() : 0;
         int maximum = entry.has("maxCareerLevel") ? entry.get("maxCareerLevel").getAsInt() : Integer.MAX_VALUE;
         return level >= minimum && level <= maximum;
     }
 
-    private static MerchantRecipe createRecipe(JsonObject entry, int level, Random random,
+    public static MerchantRecipe createRecipe(JsonObject entry, int level, Random random,
                                                 @Nullable EntityLivingBase merchant) {
         if (!eligibleLevel(entry, level)) return null;
         JsonObject normalized = normalizeRecipe(entry);
@@ -401,7 +412,7 @@ public final class FFDTradeConfiguration {
                 merchant instanceof EntityVillager ? (EntityVillager) merchant : null);
     }
 
-    private static JsonObject normalizeRecipe(JsonObject entry) {
+    public static JsonObject normalizeRecipe(JsonObject entry) {
         JsonObject normalized = new JsonParser().parse(entry.toString()).getAsJsonObject();
         if (!normalized.has("wants") && normalized.has("buy")) normalized.add("wants", normalized.get("buy"));
         if (!normalized.has("gives") && normalized.has("sell")) normalized.add("gives", normalized.get("sell"));
@@ -427,7 +438,7 @@ public final class FFDTradeConfiguration {
         return true;
     }
 
-    private static boolean matchesCondition(JsonObject condition, @Nullable EntityLivingBase merchant,
+    public static boolean matchesCondition(JsonObject condition, @Nullable EntityLivingBase merchant,
                                             Random random) {
         String type = condition.has("type") ? condition.get("type").getAsString()
                 : condition.has("condition") ? condition.get("condition").getAsString() : "";
@@ -490,7 +501,7 @@ public final class FFDTradeConfiguration {
         throw new IllegalArgumentException("Unknown trade condition " + type);
     }
 
-    private static boolean matchesString(JsonElement expected, String actual) {
+    public static boolean matchesString(JsonElement expected, String actual) {
         if (expected.isJsonArray()) {
             for (JsonElement element : expected.getAsJsonArray()) {
                 if (actual.equals(element.getAsString())) return true;
@@ -500,18 +511,18 @@ public final class FFDTradeConfiguration {
         return actual.equals(expected.getAsString());
     }
 
-    private static boolean withinRange(JsonObject range, double value) {
+    public static boolean withinRange(JsonObject range, double value) {
         return (!range.has("min") || value >= range.get("min").getAsDouble())
                 && (!range.has("max") || value <= range.get("max").getAsDouble());
     }
 
-    private static boolean matches(MerchantRecipe recipe, JsonObject match) {
+    public static boolean matches(MerchantRecipe recipe, JsonObject match) {
         return matchesStack(recipe.getItemToBuy(), match.get("buy"))
                 && matchesStack(recipe.getSecondItemToBuy(), match.get("buySecond"))
                 && matchesStack(recipe.getItemToSell(), match.get("sell"));
     }
 
-    private static boolean matchesStack(ItemStack actual, @Nullable JsonElement requested) {
+    public static boolean matchesStack(ItemStack actual, @Nullable JsonElement requested) {
         if (requested == null) return true;
         if (!requested.isJsonObject()) throw new IllegalArgumentException("Stack matcher must be an object");
         JsonObject matcher = requested.getAsJsonObject();
@@ -531,7 +542,7 @@ public final class FFDTradeConfiguration {
         return true;
     }
 
-    private static void validateTradeMatcher(JsonObject match) {
+    public static void validateTradeMatcher(JsonObject match) {
         if (!match.has("buy") && !match.has("buySecond") && !match.has("sell")) {
             throw new IllegalArgumentException("Trade matcher requires at least one stack matcher");
         }
@@ -540,7 +551,7 @@ public final class FFDTradeConfiguration {
         validateStackMatcher(match.get("sell"));
     }
 
-    private static void validateStackMatcher(@Nullable JsonElement element) {
+    public static void validateStackMatcher(@Nullable JsonElement element) {
         if (element == null) return;
         if (!element.isJsonObject()) throw new IllegalArgumentException("Stack matcher must be an object");
         JsonObject matcher = element.getAsJsonObject();
@@ -556,7 +567,7 @@ public final class FFDTradeConfiguration {
         if (matcher.has("nbt")) validateNbtChoice(matcher.get("nbt"));
     }
 
-    private static ItemStack readStack(JsonObject entry, Random random) {
+    public static ItemStack readStack(JsonObject entry, Random random) {
         if (entry == null || !entry.has("id")) return ItemStack.EMPTY;
         ResourceLocation id = new ResourceLocation(entry.get("id").getAsString());
         Item item = ForgeRegistries.ITEMS.getValue(id);
@@ -571,11 +582,11 @@ public final class FFDTradeConfiguration {
         return stack;
     }
 
-    static List<JsonObject> weightedOrder(List<JsonObject> source, Random random) {
-        List<JsonObject> remaining = new ArrayList<>(source);
-        List<JsonObject> result = new ArrayList<>();
+    static <T> List<T> weightedOrder(List<T> source, Random random, java.util.function.ToIntFunction<T> weight) {
+        List<T> remaining = new ArrayList<>(source);
+        List<T> result = new ArrayList<>();
         while (!remaining.isEmpty()) {
-            int index = weightedIndex(remaining, random);
+            int index = weightedIndex(remaining, random, weight);
             if (index < 0) break;
             result.add(remaining.remove(index));
         }
@@ -583,13 +594,17 @@ public final class FFDTradeConfiguration {
     }
 
     static int weightedIndex(List<JsonObject> entries, Random random) {
+        return weightedIndex(entries, random, FFDTradeConfiguration::weight);
+    }
+
+    public static <T> int weightedIndex(List<T> entries, Random random, java.util.function.ToIntFunction<T> weight) {
         long total = 0;
-        for (JsonObject entry : entries) total += weight(entry);
+        for (T entry : entries) total += weight.applyAsInt(entry);
         if (total == 0) return -1;
         long selected = total <= Integer.MAX_VALUE ? random.nextInt((int) total)
                 : (long) (random.nextDouble() * total);
         for (int index = 0; index < entries.size(); index++) {
-            selected -= weight(entries.get(index));
+            selected -= weight.applyAsInt(entries.get(index));
             if (selected < 0) return index;
         }
         return -1;
@@ -604,7 +619,7 @@ public final class FFDTradeConfiguration {
         }
     }
 
-    private static int chooseInt(JsonObject entry, String key, Random random, int defaultValue) {
+    public static int chooseInt(JsonObject entry, String key, Random random, int defaultValue) {
         if (entry.has(key)) return chooseIntChoice(entry.get(key), random, defaultValue);
         String minKey = "min" + Character.toUpperCase(key.charAt(0)) + key.substring(1);
         String maxKey = "max" + Character.toUpperCase(key.charAt(0)) + key.substring(1);
@@ -631,13 +646,13 @@ public final class FFDTradeConfiguration {
         return element.getAsInt();
     }
 
-    private static int chooseInt(int minimum, int maximum, Random random) {
+    public static int chooseInt(int minimum, int maximum, Random random) {
         if (minimum > maximum) throw new IllegalArgumentException("Trade range minimum exceeds maximum");
         if (maximum - minimum >= Integer.MAX_VALUE) return minimum;
         return minimum + random.nextInt(maximum - minimum + 1);
     }
 
-    private static NBTTagCompound chooseNbt(JsonElement element, Random random) {
+    public static NBTTagCompound chooseNbt(JsonElement element, Random random) {
         if (element.isJsonArray()) {
             JsonArray values = element.getAsJsonArray();
             if (values.size() == 0) throw new IllegalArgumentException("Trade NBT choice set is empty");
@@ -646,7 +661,7 @@ public final class FFDTradeConfiguration {
         return parseNbt(element.getAsString());
     }
 
-    private static boolean matchesInt(int actual, JsonElement requested) {
+    public static boolean matchesInt(int actual, JsonElement requested) {
         if (requested.isJsonArray()) {
             for (JsonElement value : requested.getAsJsonArray()) {
                 if (matchesInt(actual, value)) return true;
@@ -662,7 +677,7 @@ public final class FFDTradeConfiguration {
         return actual == requested.getAsInt();
     }
 
-    private static boolean matchesNbt(@Nullable NBTTagCompound actual, JsonElement requested) {
+    public static boolean matchesNbt(@Nullable NBTTagCompound actual, JsonElement requested) {
         if (requested.isJsonArray()) {
             for (JsonElement value : requested.getAsJsonArray()) {
                 if (matchesNbt(actual, value)) return true;
@@ -672,7 +687,7 @@ public final class FFDTradeConfiguration {
         return parseNbt(requested.getAsString()).equals(actual);
     }
 
-    private static boolean matchesRange(int actual, JsonObject object, String suffix) {
+    public static boolean matchesRange(int actual, JsonObject object, String suffix) {
         String minimumKey = "min" + suffix;
         String maximumKey = "max" + suffix;
         int minimum = object.has(minimumKey) ? object.get(minimumKey).getAsInt() : Integer.MIN_VALUE;
@@ -680,7 +695,7 @@ public final class FFDTradeConfiguration {
         return actual >= minimum && actual <= maximum;
     }
 
-    private static void validateIntChoice(JsonElement element) {
+    public static void validateIntChoice(JsonElement element) {
         if (element.isJsonArray()) {
             if (element.getAsJsonArray().size() == 0) throw new IllegalArgumentException("Trade choice set is empty");
             for (JsonElement value : element.getAsJsonArray()) validateIntChoice(value);
@@ -691,14 +706,14 @@ public final class FFDTradeConfiguration {
         } else element.getAsInt();
     }
 
-    private static void validateNbtChoice(JsonElement element) {
+    public static void validateNbtChoice(JsonElement element) {
         if (element.isJsonArray()) {
             if (element.getAsJsonArray().size() == 0) throw new IllegalArgumentException("Trade NBT choice set is empty");
             for (JsonElement value : element.getAsJsonArray()) parseNbt(value.getAsString());
         } else parseNbt(element.getAsString());
     }
 
-    private static NBTTagCompound parseNbt(String value) {
+    public static NBTTagCompound parseNbt(String value) {
         try {
             return JsonToNBT.getTagFromJson(value);
         } catch (Exception exception) {
@@ -706,13 +721,13 @@ public final class FFDTradeConfiguration {
         }
     }
 
-    private static JsonArray singleton(JsonObject object) {
+    public static JsonArray singleton(JsonObject object) {
         JsonArray array = new JsonArray();
         array.add(object);
         return array;
     }
 
-    private static int getCareerLevel(EntityVillager villager) {
+    public static int getCareerLevel(EntityVillager villager) {
         try {
             return ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class, villager,
                     "field_175562_bw");
@@ -722,7 +737,7 @@ public final class FFDTradeConfiguration {
         }
     }
 
-    private static JsonObject emptyProfile() {
+    public static JsonObject emptyProfile() {
         JsonObject profile = new JsonObject();
         profile.addProperty("enabled", true);
         profile.addProperty("replaceDefaults", false);
@@ -733,17 +748,17 @@ public final class FFDTradeConfiguration {
         return profile;
     }
 
-    private static String profileKey(ResourceLocation profession, String career) {
+    public static String profileKey(ResourceLocation profession, String career) {
         return profession + "/" + career;
     }
 
-    private static File profileFile(ResourceLocation profession) {
+    public static File profileFile(ResourceLocation profession) {
         File directory = new File(new File(configurationDirectory, "villagers"), profession.getResourceDomain());
         return new File(directory, profession.getResourcePath() + ".json");
     }
 
     @Nullable
-    private static JsonObject sanitizeProfile(JsonElement element, String context) {
+    public static JsonObject sanitizeProfile(JsonElement element, String context) {
         if (!element.isJsonObject()) {
             LOGGER.warn("Skipping invalid trade profile for {}: expected an object", context);
             return null;
@@ -766,7 +781,7 @@ public final class FFDTradeConfiguration {
         return profile;
     }
 
-    private static void validateBoolean(JsonObject object, String key, boolean invalidValue, String context) {
+    public static void validateBoolean(JsonObject object, String key, boolean invalidValue, String context) {
         if (!object.has(key)) return;
         JsonElement value = object.get(key);
         if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) return;
@@ -774,13 +789,13 @@ public final class FFDTradeConfiguration {
         object.addProperty(key, invalidValue);
     }
 
-    private static void validateArray(JsonObject object, String key, String context) {
+    public static void validateArray(JsonObject object, String key, String context) {
         if (!object.has(key) || object.get(key).isJsonArray()) return;
         LOGGER.warn("Ignoring invalid {} list in trade profile for {}", key, context);
         object.add(key, new JsonArray());
     }
 
-    private static void createIfMissing(String relativePath, String contents) throws IOException {
+    public static void createIfMissing(String relativePath, String contents) throws IOException {
         File file = new File(configurationDirectory, relativePath);
         if (file.exists()) return;
         File parent = file.getParentFile();
@@ -788,7 +803,7 @@ public final class FFDTradeConfiguration {
         Files.write(file.toPath(), contents.getBytes(StandardCharsets.UTF_8));
     }
 
-    private static void copyExample(String name) throws IOException {
+    public static void copyExample(String name) throws IOException {
         File file = new File(configurationDirectory, name);
         if (file.exists()) return;
         String path = "/assets/farmers_future_delight/trades/" + name;
@@ -803,7 +818,7 @@ public final class FFDTradeConfiguration {
     }
 
     @Nullable
-    private static JsonObject readObject(File file) {
+    public static JsonObject readObject(File file) {
         if (!file.exists()) return null;
         try (Reader reader = new InputStreamReader(Files.newInputStream(file.toPath()), StandardCharsets.UTF_8)) {
             return new JsonParser().parse(reader).getAsJsonObject();
@@ -813,7 +828,7 @@ public final class FFDTradeConfiguration {
         }
     }
 
-    private static void writeObject(File file, JsonObject object) {
+    public static void writeObject(File file, JsonObject object) {
         File parent = file.getParentFile();
         try {
             if (parent != null) Files.createDirectories(parent.toPath());

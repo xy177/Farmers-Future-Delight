@@ -125,7 +125,7 @@ public final class FFDUnderwaterBonemeal {
         return true;
     }
 
-    private static boolean canPlace(World world, BlockPos pos, IBlockState state) {
+    public static boolean canPlace(World world, BlockPos pos, IBlockState state) {
         return state.getBlock() instanceof BlockCoralWallFan
                 ? state.getBlock().canPlaceBlockOnSide(world, pos, state.getValue(BlockCoralWallFan.FACING))
                 : state.getBlock() instanceof BlockBush
@@ -133,7 +133,7 @@ public final class FFDUnderwaterBonemeal {
                         : state.getBlock().canPlaceBlockAt(world, pos);
     }
 
-    private static boolean isFullWater(IBlockState state) {
+    public static boolean isFullWater(IBlockState state) {
         return (state.getBlock() == Blocks.WATER || state.getBlock() == Blocks.FLOWING_WATER)
                 && (state.getValue(BlockLiquid.LEVEL) == 0 || state.getValue(BlockLiquid.LEVEL) >= 8);
     }

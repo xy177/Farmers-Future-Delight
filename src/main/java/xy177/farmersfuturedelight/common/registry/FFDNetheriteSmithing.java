@@ -30,14 +30,17 @@ public final class FFDNetheriteSmithing {
                 Items.DIAMOND_SWORD, Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE,
                 Items.DIAMOND_SHOVEL, Items.DIAMOND_HOE, Items.DIAMOND_HELMET,
                 Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS,
-                Items.DIAMOND_HORSE_ARMOR
+                Items.DIAMOND_HORSE_ARMOR, FFDItems.SPEARS[xy177.farmersfuturedelight.common.item.ItemSpear.Tier.DIAMOND.ordinal()],
+                FFDItems.DIAMOND_NAUTILUS_ARMOR
         };
         Item[] results = {
                 FFDItems.NETHERITE_SWORD, FFDItems.NETHERITE_PICKAXE,
                 FFDItems.NETHERITE_AXE, FFDItems.NETHERITE_SHOVEL,
                 FFDItems.NETHERITE_HOE, FFDItems.NETHERITE_HELMET,
                 FFDItems.NETHERITE_CHESTPLATE, FFDItems.NETHERITE_LEGGINGS,
-                FFDItems.NETHERITE_BOOTS, FFDItems.NETHERITE_HORSE_ARMOR
+                FFDItems.NETHERITE_BOOTS, FFDItems.NETHERITE_HORSE_ARMOR,
+                FFDItems.SPEARS[xy177.farmersfuturedelight.common.item.ItemSpear.Tier.NETHERITE.ordinal()],
+                FFDItems.NETHERITE_NAUTILUS_ARMOR
         };
         for (int index = 0; index < bases.length; index++) {
             ItemStack result = FFDItems.effectiveStack(results[index]);

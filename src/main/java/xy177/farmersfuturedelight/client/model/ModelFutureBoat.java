@@ -46,7 +46,7 @@ public final class ModelFutureBoat extends ModelBase implements IMultipassModel 
         }
     }
 
-    private ModelRenderer box(int textureX, int textureY, float x, float y, float z,
+    public ModelRenderer box(int textureX, int textureY, float x, float y, float z,
                               int width, int height, int depth, float pivotX, float pivotY, float pivotZ,
                               float rotationX, float rotationY) {
         ModelRenderer renderer = new ModelRenderer(this, textureX, textureY);

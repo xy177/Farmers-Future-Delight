@@ -100,7 +100,7 @@ public final class FFDChunkLoadProgress {
         }
     }
 
-    private static int loadedStage(Chunk chunk) {
+    public static int loadedStage(Chunk chunk) {
         if (!chunk.isTerrainPopulated()) return TERRAIN;
         return chunk.isLightPopulated() ? FULL : INITIALIZE_LIGHT;
     }
@@ -153,7 +153,7 @@ public final class FFDChunkLoadProgress {
         playerAreaReceived = true;
     }
 
-    private boolean tracksPlayerView(int distance) {
+    public boolean tracksPlayerView(int distance) {
         return showingPlayerGeneration && playerAreaReceived
                 && distance <= RADIUS - PLAYER_STRUCTURE_DEPENDENCY_RADIUS;
     }
@@ -189,7 +189,7 @@ public final class FFDChunkLoadProgress {
         advanceArea(viewDependencies, centerX, centerZ, radius, INITIALIZE_LIGHT);
     }
 
-    private static boolean raise(AtomicIntegerArray target, int index, int stage) {
+    public static boolean raise(AtomicIntegerArray target, int index, int stage) {
         int previous;
         do {
             previous = target.get(index);
@@ -198,7 +198,7 @@ public final class FFDChunkLoadProgress {
         return true;
     }
 
-    private void advanceArea(AtomicIntegerArray target, int chunkX, int chunkZ, int radius, int stage) {
+    public void advanceArea(AtomicIntegerArray target, int chunkX, int chunkZ, int radius, int stage) {
         int minX = Math.max(centerX - TRACKING_RADIUS, chunkX - radius);
         int maxX = Math.min(centerX + TRACKING_RADIUS, chunkX + radius);
         int minZ = Math.max(centerZ - TRACKING_RADIUS, chunkZ - radius);

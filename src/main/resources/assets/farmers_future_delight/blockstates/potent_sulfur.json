@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "potent_sulfur_state=dry": {
+      "model": "farmers_future_delight:potent_sulfur"
+    },
+    "potent_sulfur_state=wet": {
+      "model": "farmers_future_delight:potent_sulfur"
+    },
+    "potent_sulfur_state=dormant": {
+      "model": "farmers_future_delight:potent_sulfur"
+    },
+    "potent_sulfur_state=erupting": {
+      "model": "farmers_future_delight:potent_sulfur"
+    },
+    "potent_sulfur_state=continuous": {
+      "model": "farmers_future_delight:potent_sulfur"
+    }
+  }
+}

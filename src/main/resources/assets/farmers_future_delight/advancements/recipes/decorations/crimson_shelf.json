@@ -1,0 +1,36 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:crimson_shelf" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:stripped_crimson_stem" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_stripped_crimson_stem": {
+      "conditions": {
+        "items": [
+          {
+            "item": "farmers_future_delight:stripped_crimson_stem"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "farmers_future_delight:crimson_shelf"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_stripped_crimson_stem"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "farmers_future_delight:crimson_shelf"
+    ]
+  }
+}

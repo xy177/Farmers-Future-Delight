@@ -140,17 +140,17 @@ public class BlockSmallDripleaf extends Block implements IGrowable, IWaterloggab
                         WaterloggedBlockApi.containsWater(world, pos)));
     }
 
-    private static boolean canPlantReplace(World world, BlockPos pos) {
+    public static boolean canPlantReplace(World world, BlockPos pos) {
         return world.isAirBlock(pos) || WaterloggedBlockApi.containsWater(world, pos);
     }
 
-    private static boolean canStayLower(World world, BlockPos pos, IBlockState lower) {
+    public static boolean canStayLower(World world, BlockPos pos, IBlockState lower) {
         IBlockState ground = world.getBlockState(pos.down());
         return DripleafPlacement.isSmallDripleafGround(ground)
                 || lower.getValue(WATERLOGGED) && DripleafPlacement.isBigDripleafGround(ground);
     }
 
-    private static boolean canStay(World world, BlockPos pos, IBlockState state) {
+    public static boolean canStay(World world, BlockPos pos, IBlockState state) {
         if (state.getValue(HALF) == BlockDoublePlant.EnumBlockHalf.UPPER) {
             IBlockState lower = world.getBlockState(pos.down());
             return lower.getBlock() == state.getBlock()
@@ -207,7 +207,7 @@ public class BlockSmallDripleaf extends Block implements IGrowable, IWaterloggab
         }
     }
 
-    private static void restoreBoth(World world, BlockPos pos, IBlockState state) {
+    public static void restoreBoth(World world, BlockPos pos, IBlockState state) {
         BlockPos lowerPos = state.getValue(HALF) == BlockDoublePlant.EnumBlockHalf.UPPER ? pos.down() : pos;
         BlockPos upperPos = lowerPos.up();
         IBlockState lower = world.getBlockState(lowerPos);
@@ -347,7 +347,7 @@ public class BlockSmallDripleaf extends Block implements IGrowable, IWaterloggab
         return EnumPushReaction.DESTROY;
     }
 
-    private static boolean isWaterloggedPair(IBlockAccess source, BlockPos pos, IBlockState state) {
+    public static boolean isWaterloggedPair(IBlockAccess source, BlockPos pos, IBlockState state) {
         return isWaterlogged(state)
                 || isWaterlogged(source.getBlockState(pos.down()))
                 || isWaterlogged(source.getBlockState(pos.up()));

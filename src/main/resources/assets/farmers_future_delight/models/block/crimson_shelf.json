@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/template_shelf_body",
+  "textures": {
+    "all": "farmers_future_delight:block/crimson_shelf",
+    "particle": "farmers_future_delight:block/stripped_crimson_stem"
+  }
+}

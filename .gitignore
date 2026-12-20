@@ -26,3 +26,7 @@
 *~
 .DS_Store
 Thumbs.db
+
+!/src/actiniumApi/
+/src/actiniumApi/*
+!/src/actiniumApi/java/

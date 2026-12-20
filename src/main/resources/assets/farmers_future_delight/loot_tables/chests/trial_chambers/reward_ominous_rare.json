@@ -1,0 +1,127 @@
+{
+  "pools": [
+    {
+      "name": "pool_0",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:emerald_block",
+          "entryName": "entry_0",
+          "weight": 5
+        },
+        {
+          "type": "item",
+          "name": "minecraft:iron_block",
+          "entryName": "entry_1",
+          "weight": 4
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_2",
+          "weight": 4,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:crossbow" },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 5,
+                "max": 20
+              },
+              "treasure": false
+            }
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:crossbow" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:golden_apple",
+          "entryName": "entry_3",
+          "weight": 3
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_axe",
+          "entryName": "entry_4",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 10,
+                "max": 20
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_chestplate",
+          "entryName": "entry_5",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 10,
+                "max": 20
+              },
+              "treasure": false
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:book",
+          "entryName": "entry_6",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "farmers_future_delight:available_enchantments",
+              "enchantments": [
+                "minecraft:knockback",
+                "minecraft:punch",
+                "minecraft:smite",
+                "minecraft:looting",
+                "farmers_future_delight:multishot"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:book",
+          "entryName": "entry_7",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "farmers_future_delight:available_enchantments",
+              "enchantments": [
+                "farmers_future_delight:breach",
+                "farmers_future_delight:density"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:book",
+          "entryName": "entry_8",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "farmers_future_delight:set_book_enchantment",
+              "enchantment": "farmers_future_delight:wind_burst",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_block",
+          "entryName": "entry_9"
+        }
+      ]
+    }
+  ]
+}

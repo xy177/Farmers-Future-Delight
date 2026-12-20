@@ -65,7 +65,7 @@ public final class RaidVillages {
         return new ArrayList<>(positions);
     }
 
-    private static boolean inSections(BlockPos origin, BlockPos position, int radius) {
+    public static boolean inSections(BlockPos origin, BlockPos position, int radius) {
         return Math.abs((origin.getX() >> 4) - (position.getX() >> 4)) <= radius
                 && Math.abs((origin.getY() >> 4) - (position.getY() >> 4)) <= radius
                 && Math.abs((origin.getZ() >> 4) - (position.getZ() >> 4)) <= radius;

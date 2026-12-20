@@ -1,4 +1,7 @@
 {
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:dune_armor_trim_smithing_template" }
+  ],
   "parent": "minecraft:adventure/root",
   "display": {
     "description": {

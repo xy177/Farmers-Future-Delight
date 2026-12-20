@@ -74,7 +74,7 @@ public class BlockCoralWallFan extends Block implements IWaterloggableBlock {
                 .withProperty(WATERLOGGED, true));
     }
 
-    private static MapColor mapColor(int coralIndex, boolean alive) {
+    public static MapColor mapColor(int coralIndex, boolean alive) {
         if (!alive) {
             return MapColor.GRAY;
         }
@@ -175,7 +175,7 @@ public class BlockCoralWallFan extends Block implements IWaterloggableBlock {
         return side.getAxis().isHorizontal() && canAttach(world, pos, side);
     }
 
-    private static boolean canAttach(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+    public static boolean canAttach(IBlockAccess world, BlockPos pos, EnumFacing facing) {
         BlockPos support = pos.offset(facing.getOpposite());
         return world.getBlockState(support).isSideSolid(world, support, facing);
     }
@@ -225,13 +225,13 @@ public class BlockCoralWallFan extends Block implements IWaterloggableBlock {
         }
     }
 
-    private void scheduleDeath(World world, BlockPos pos, IBlockState state) {
+    public void scheduleDeath(World world, BlockPos pos, IBlockState state) {
         if (isAlive() && state.getBlock() == this && !hasWater(world, pos, state)) {
             world.scheduleUpdate(pos, this, 60 + world.rand.nextInt(40));
         }
     }
 
-    private static boolean hasWater(IBlockAccess world, BlockPos pos, IBlockState state) {
+    public static boolean hasWater(IBlockAccess world, BlockPos pos, IBlockState state) {
         if (WaterloggedBlockApi.isWaterlogged(state)) {
             return true;
         }

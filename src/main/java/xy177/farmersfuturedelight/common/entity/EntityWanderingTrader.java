@@ -24,6 +24,7 @@ import net.minecraft.init.Items;
 import net.minecraft.init.PotionTypes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.pathfinding.PathNavigateGround;
 import net.minecraft.pathfinding.PathNodeType;
 import net.minecraft.potion.PotionUtils;
@@ -36,6 +37,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
 import net.minecraft.world.World;
+import xy177.farmersfuturedelight.common.registry.FFDModernMerchantRecipe;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.registry.FFDTradeConfiguration;
 import xy177.farmersfuturedelight.common.registry.FFDWanderingTraderTrades;
@@ -128,7 +130,7 @@ public class EntityWanderingTrader extends EntityAgeable implements IMerchant, n
     @Override
     public MerchantRecipeList getRecipes(EntityPlayer player) {
         if (offers == null) {
-            offers = FFDWanderingTraderTrades.create(rand);
+            offers = FFDWanderingTraderTrades.create(this, rand);
             FFDTradeConfiguration.applyWanderingTrader(offers, 1, rand, this);
             tradeProfileKey = FFDTradeConfiguration.getWanderingTraderProfileKey();
         }
@@ -214,7 +216,7 @@ public class EntityWanderingTrader extends EntityAgeable implements IMerchant, n
         super.readEntityFromNBT(compound);
         despawnDelay = compound.getInteger("DespawnDelay");
         hasTraded = compound.getBoolean("HasTraded");
-        offers = compound.hasKey("Offers", 10) ? new MerchantRecipeList(compound.getCompoundTag("Offers")) : null;
+        offers = compound.hasKey("Offers", 10) ? readOffers(compound.getCompoundTag("Offers")) : null;
         tradeProfileKey = compound.getString("TradeProfile");
         if (offers != null) {
             for (MerchantRecipe recipe : offers) hasTraded |= recipe.getToolUses() > 0;
@@ -225,6 +227,18 @@ public class EntityWanderingTrader extends EntityAgeable implements IMerchant, n
         }
         wanderTarget = compound.hasKey("WanderTarget", 99) ? BlockPos.fromLong(compound.getLong("WanderTarget")) : null;
         setGrowingAge(Math.max(0, getGrowingAge()));
+    }
+
+    public static MerchantRecipeList readOffers(NBTTagCompound tag) {
+        MerchantRecipeList recipes = new MerchantRecipeList(tag);
+        NBTTagList saved = tag.getTagList("Recipes", 10);
+        for (int index = 0; index < recipes.size(); index++) {
+            NBTTagCompound recipe = saved.getCompoundTagAt(index);
+            if (recipe.hasKey(FFDModernMerchantRecipe.DATA_TAG, 10)) {
+                recipes.set(index, new FFDModernMerchantRecipe(recipe));
+            }
+        }
+        return recipes;
     }
 
     @Override

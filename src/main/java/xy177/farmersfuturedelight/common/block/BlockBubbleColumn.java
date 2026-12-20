@@ -1,11 +1,15 @@
 package xy177.farmersfuturedelight.common.block;
 
+import com.google.common.base.Optional;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Random;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
+import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -37,6 +41,18 @@ import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public final class BlockBubbleColumn extends Block implements IWaterloggableBlock {
     public static final PropertyBool DRAG = PropertyBool.create("drag");
+    private static final PropertyInteger SOURCE_LEVEL = new PropertyInteger(BlockLiquid.LEVEL.getName(), 0, 15) {
+        @Override
+        public Collection<Integer> getAllowedValues() {
+            return Collections.singleton(0);
+        }
+
+        @Override
+        public Optional<Integer> parseValue(String value) {
+            Optional<Integer> level = super.parseValue(value);
+            return level.isPresent() && level.get() == 0 ? level : Optional.absent();
+        }
+    };
 
     public BlockBubbleColumn() {
         super(Material.WATER);
@@ -66,7 +82,7 @@ public final class BlockBubbleColumn extends Block implements IWaterloggableBloc
     @Override
     protected BlockStateContainer createBlockState() {
         return new ExtendedBlockState(this,
-                new net.minecraft.block.properties.IProperty<?>[] {DRAG},
+                new net.minecraft.block.properties.IProperty<?>[] {DRAG, SOURCE_LEVEL},
                 WaterloggedBlockApi.extendedProperties());
     }
 
@@ -286,7 +302,7 @@ public final class BlockBubbleColumn extends Block implements IWaterloggableBloc
         }
     }
 
-    private static Boolean directionFromBelow(IBlockState state) {
+    public static Boolean directionFromBelow(IBlockState state) {
         if (state.getBlock() == FFDBlocks.BUBBLE_COLUMN) {
             return state.getValue(DRAG);
         }
@@ -299,18 +315,18 @@ public final class BlockBubbleColumn extends Block implements IWaterloggableBloc
         return null;
     }
 
-    private static boolean isActivator(IBlockState state) {
+    public static boolean isActivator(IBlockState state) {
         return state.getBlock() == Blocks.SOUL_SAND || state.getBlock() == Blocks.MAGMA;
     }
 
-    private static boolean isVanillaWaterSource(IBlockState state) {
+    public static boolean isVanillaWaterSource(IBlockState state) {
         Block block = state.getBlock();
         return (block == Blocks.WATER || block == Blocks.FLOWING_WATER)
                 && state.getPropertyKeys().contains(BlockLiquid.LEVEL)
                 && state.getValue(BlockLiquid.LEVEL) == 0;
     }
 
-    private static boolean isOpenAbove(World world, BlockPos pos) {
+    public static boolean isOpenAbove(World world, BlockPos pos) {
         BlockPos abovePos = pos.up();
         IBlockState above = world.getBlockState(abovePos);
         return above.getCollisionBoundingBox(world, abovePos) == NULL_AABB
@@ -318,7 +334,7 @@ public final class BlockBubbleColumn extends Block implements IWaterloggableBloc
                 && !WaterloggedBlockApi.containsWater(above);
     }
 
-    private static void spawnSurfaceParticles(World world, BlockPos pos) {
+    public static void spawnSurfaceParticles(World world, BlockPos pos) {
         for (int i = 0; i < 2; i++) {
             world.spawnParticle(EnumParticleTypes.WATER_SPLASH,
                     pos.getX() + world.rand.nextFloat(), pos.getY() + 1.0D,

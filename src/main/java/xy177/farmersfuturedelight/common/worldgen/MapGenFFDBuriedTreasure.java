@@ -70,7 +70,7 @@ public final class MapGenFFDBuriedTreasure extends MapGenStructure {
         return null;
     }
 
-    private static boolean canSpawnAt(World world, int chunkX, int chunkZ) {
+    public static boolean canSpawnAt(World world, int chunkX, int chunkZ) {
         Random random = new Random((long) chunkX * 341873128712L
                 + (long) chunkZ * 132897987541L + world.getSeed() + SALT);
         if (random.nextFloat() >= CHANCE) {
@@ -143,11 +143,11 @@ public final class MapGenFFDBuriedTreasure extends MapGenStructure {
             return false;
         }
 
-        private static boolean isFoundation(IBlockState state) {
+        public static boolean isFoundation(IBlockState state) {
             return state.getBlock() == Blocks.SANDSTONE || state.getBlock() == Blocks.STONE;
         }
 
-        private static boolean isAirOrWater(IBlockState state) {
+        public static boolean isAirOrWater(IBlockState state) {
             return state.getBlock() == Blocks.AIR || state.getBlock() == Blocks.WATER
                     || state.getBlock() == Blocks.FLOWING_WATER;
         }

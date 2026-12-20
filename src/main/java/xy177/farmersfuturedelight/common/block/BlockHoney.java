@@ -107,7 +107,7 @@ public class BlockHoney extends Block {
         }
     }
 
-    private static void updateVelocity(Entity entity) {
+    public static void updateVelocity(Entity entity) {
         double oldMotionY = getOldMotionY(entity.motionY);
         if (oldMotionY < -0.13D) {
             double factor = -0.05D / oldMotionY;
@@ -120,15 +120,15 @@ public class BlockHoney extends Block {
         entity.fallDistance = 0.0F;
     }
 
-    private static double getOldMotionY(double motionY) {
+    public static double getOldMotionY(double motionY) {
         return motionY / 0.98F + 0.08D;
     }
 
-    private static double getNewMotionY(double motionY) {
+    public static double getNewMotionY(double motionY) {
         return (motionY - 0.08D) * 0.98F;
     }
 
-    private static boolean isSliding(BlockPos pos, Entity entity) {
+    public static boolean isSliding(BlockPos pos, Entity entity) {
         if (entity.onGround || entity.posY > pos.getY() + 0.9375D - 1.0E-7D
                 || getOldMotionY(entity.motionY) >= -0.08D) {
             return false;
@@ -139,7 +139,7 @@ public class BlockHoney extends Block {
         return xDistance + 1.0E-7D > edge || zDistance + 1.0E-7D > edge;
     }
 
-    private static void slideParticles(World world, Entity entity) {
+    public static void slideParticles(World world, Entity entity) {
         if (!hasSlideParticles(entity)) {
             return;
         }
@@ -151,12 +151,12 @@ public class BlockHoney extends Block {
         }
     }
 
-    private static boolean hasSlideParticles(Entity entity) {
+    public static boolean hasSlideParticles(Entity entity) {
         return entity instanceof EntityLivingBase || entity instanceof EntityMinecart
                 || entity instanceof EntityTNTPrimed || entity instanceof EntityBoat;
     }
 
-    private static void spawnParticles(Entity entity, int count) {
+    public static void spawnParticles(Entity entity, int count) {
         for (int i = 0; i < count; i++) {
             entity.world.spawnParticle(EnumParticleTypes.BLOCK_CRACK, entity.posX, entity.posY,
                     entity.posZ, 0.0D, 0.0D, 0.0D, Block.getStateId(FFDBlocks.HONEY_BLOCK.getDefaultState()));

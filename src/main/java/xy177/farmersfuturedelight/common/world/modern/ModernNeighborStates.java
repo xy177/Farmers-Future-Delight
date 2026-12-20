@@ -41,7 +41,7 @@ final class ModernNeighborStates {
         return allocated.get();
     }
 
-    private static int index(int localX, int height, int localZ) {
+    public static int index(int localX, int height, int localZ) {
         return (height & 15) << 8 | (localZ & 15) << 4 | localX & 15;
     }
 }

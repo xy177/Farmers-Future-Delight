@@ -103,7 +103,7 @@ public final class RaidEventDefinition {
                 && trigger.matches(context) && callbacks.canTrigger(context);
     }
 
-    private static Map<EnumDifficulty, List<Wave>> copyWaves(Map<EnumDifficulty, List<Wave>> source) {
+    public static Map<EnumDifficulty, List<Wave>> copyWaves(Map<EnumDifficulty, List<Wave>> source) {
         Map<EnumDifficulty, List<Wave>> result = new EnumMap<>(EnumDifficulty.class);
         for (Map.Entry<EnumDifficulty, List<Wave>> entry : source.entrySet()) {
             EnumDifficulty difficulty = Objects.requireNonNull(entry.getKey(), "difficulty");
@@ -116,18 +116,18 @@ public final class RaidEventDefinition {
         return Collections.unmodifiableMap(result);
     }
 
-    private static <Value> List<Value> immutableList(Collection<? extends Value> values) {
+    public static <Value> List<Value> immutableList(Collection<? extends Value> values) {
         List<Value> copy = new ArrayList<>(Objects.requireNonNull(values, "values"));
         for (Value value : copy) Objects.requireNonNull(value, "list member");
         return Collections.unmodifiableList(copy);
     }
 
-    private static int range(int value, int minimum, int maximum, String name) {
+    public static int range(int value, int minimum, int maximum, String name) {
         if (value < minimum || value > maximum) throw new IllegalArgumentException(name + " out of range");
         return value;
     }
 
-    private static String title(String value) {
+    public static String title(String value) {
         if (value == null || value.trim().isEmpty() || value.length() > 256) {
             throw new IllegalArgumentException("Expected a nonempty translation key of at most 256 characters");
         }
@@ -273,7 +273,7 @@ public final class RaidEventDefinition {
             countTree(0, false);
         }
 
-        private long countTree(int depth, boolean leadersOnly) {
+        public long countTree(int depth, boolean leadersOnly) {
             if (depth > MAX_PASSENGER_DEPTH) throw new IllegalArgumentException("Passenger tree is too deep");
             long total = leadersOnly ? (leader ? 1 : 0) : 1;
             for (Participant passenger : passengers) {

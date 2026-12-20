@@ -7,6 +7,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -122,7 +123,7 @@ public final class FFDVibrations {
         dispatch(world, Event.RESONATE, frequency, center(pos), source, null);
     }
 
-    private static void dispatch(World world, Event event, int frequency, Vec3d origin, @Nullable Entity source,
+    public static void dispatch(World world, Event event, int frequency, Vec3d origin, @Nullable Entity source,
                                  @Nullable IBlockState affectedState) {
         if (world.isRemote) return;
         Long2ObjectMap<Set<Receiver>> chunks = RECEIVERS.get(world);
@@ -168,10 +169,15 @@ public final class FFDVibrations {
     }
 
     public static boolean dampens(@Nullable IBlockState state) {
-        return state != null && (state.getBlock() == Blocks.WOOL || state.getBlock() == Blocks.CARPET);
+        return state != null && (state.getBlock() == Blocks.CARPET || occludesVibration(state.getBlock()));
     }
 
-    private static boolean occluded(WorldServer world, BlockPos origin, BlockPos destination) {
+    public static boolean occludesVibration(Block block) {
+        return block == Blocks.WOOL
+                || xy177.farmersfuturedelight.common.registry.FFDCampingContent.isWoolShape(block);
+    }
+
+    public static boolean occluded(WorldServer world, BlockPos origin, BlockPos destination) {
         if (origin.equals(destination)) return false;
         Vec3d center = center(origin);
         Vec3d target = center(destination);
@@ -184,7 +190,7 @@ public final class FFDVibrations {
         return true;
     }
 
-    private static boolean tracesWool(WorldServer world, Vec3d start, Vec3d end, BlockPos.MutableBlockPos cursor) {
+    public static boolean tracesWool(WorldServer world, Vec3d start, Vec3d end, BlockPos.MutableBlockPos cursor) {
         double dx = end.x - start.x;
         double dy = end.y - start.y;
         double dz = end.z - start.z;
@@ -202,7 +208,7 @@ public final class FFDVibrations {
         double nextZ = stepZ == 0 ? strideZ : (stepZ > 0 ? blockZ + 1 - start.z : start.z - blockZ) * strideZ;
         for (;;) {
             cursor.setPos(blockX, blockY, blockZ);
-            if (world.isBlockLoaded(cursor, false) && world.getBlockState(cursor).getBlock() == Blocks.WOOL) return true;
+            if (world.isBlockLoaded(cursor, false) && occludesVibration(world.getBlockState(cursor).getBlock())) return true;
             if (nextX > 1.0D && nextY > 1.0D && nextZ > 1.0D) return false;
             if (nextX < nextY && nextX < nextZ) {
                 blockX += stepX;

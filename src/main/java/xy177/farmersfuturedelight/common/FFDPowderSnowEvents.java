@@ -13,12 +13,15 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.monster.EntitySnowman;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.monster.EntityBlaze;
 import net.minecraft.entity.monster.EntityMagmaCube;
 import net.minecraft.entity.monster.EntitySkeleton;
+import net.minecraft.entity.monster.EntityHusk;
 import net.minecraft.entity.monster.EntityStray;
+import net.minecraft.entity.monster.EntityPolarBear;
 import net.minecraft.entity.boss.EntityWither;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
@@ -29,19 +32,25 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundEvent;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
+import net.minecraftforge.event.entity.living.PotionEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.block.BlockPowderSnow;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.registry.FFDPotions;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
+import xy177.farmersfuturedelight.common.entity.EntityDrowned;
+import xy177.farmersfuturedelight.common.entity.EntityFrostbite;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDPowderSnowEvents {
@@ -160,7 +169,7 @@ public final class FFDPowderSnowEvents {
         FREEZING_ARMOR = Collections.unmodifiableSet(freezingArmor);
     }
 
-    private static ResourceLocation parseId(String value) {
+    public static ResourceLocation parseId(String value) {
         if (value == null) {
             return null;
         }
@@ -187,22 +196,26 @@ public final class FFDPowderSnowEvents {
 
     public static boolean isWalkableMob(Entity entity) {
         ResourceLocation id = EntityList.getKey(entity);
-        return id != null && WALKABLE_MOBS.contains(id);
+        return entity instanceof EntityFrostbite || id != null && WALKABLE_MOBS.contains(id);
     }
 
     @SubscribeEvent
     public static void onLivingUpdate(LivingUpdateEvent event) {
-        if (!FFDItems.isPowderSnowEnabled()) {
+        EntityLivingBase entity = event.getEntityLiving();
+        boolean powderSnowEnabled = FFDItems.isPowderSnowEnabled();
+        boolean freezing = entity.isPotionActive(FFDPotions.FREEZING);
+        NBTTagCompound data = entity.getEntityData();
+        int frozenTicks = data.getInteger(FROZEN_TICKS_TAG);
+        if (!powderSnowEnabled && !freezing && frozenTicks == 0) {
             return;
         }
-        EntityLivingBase entity = event.getEntityLiving();
-        BlockPos powderSnowPos = findPowderSnow(entity);
+        BlockPos powderSnowPos = powderSnowEnabled ? findPowderSnow(entity) : null;
         boolean inside = powderSnowPos != null;
-        BlockPos entityPos = new BlockPos(entity);
-        if (entity.world.getBlockState(entityPos).getBlock() == FFDBlocks.POWDER_SNOW) {
-            if (entity.world.isRemote
+        if (inside && entity.world.isRemote
                     && (entity.prevPosX != entity.posX || entity.prevPosZ != entity.posZ)
                     && entity.world.rand.nextBoolean()) {
+            BlockPos entityPos = new BlockPos(entity);
+            if (entity.world.getBlockState(entityPos).getBlock() == FFDBlocks.POWDER_SNOW) {
                 entity.world.spawnParticle(EnumParticleTypes.SNOW_SHOVEL,
                         entity.posX, entityPos.getY() + 1.0D, entity.posZ,
                         (entity.world.rand.nextFloat() * 2.0F - 1.0F) / 12.0F,
@@ -210,10 +223,10 @@ public final class FFDPowderSnowEvents {
                         (entity.world.rand.nextFloat() * 2.0F - 1.0F) / 12.0F);
             }
         }
-        NBTTagCompound data = entity.getEntityData();
-        int frozenTicks = data.getInteger(FROZEN_TICKS_TAG);
-        if (inside && canFreeze(entity)) {
-            frozenTicks = Math.min(TICKS_TO_FREEZE, frozenTicks + 1);
+        boolean canFreeze = (inside || freezing || frozenTicks > 0) && canFreeze(entity);
+        if ((inside || freezing) && canFreeze) {
+            int addedTicks = inside && freezing ? 2 : 1;
+            frozenTicks = Math.min(TICKS_TO_FREEZE, frozenTicks + addedTicks);
         } else {
             frozenTicks = Math.max(0, frozenTicks - 2);
         }
@@ -228,13 +241,33 @@ public final class FFDPowderSnowEvents {
                 entity.extinguish();
             }
             updateFrostSlowdown(entity, frozenTicks);
-            if (frozenTicks >= TICKS_TO_FREEZE && entity.ticksExisted % 40 == 0) {
+            if (canFreeze && frozenTicks >= TICKS_TO_FREEZE && entity.ticksExisted % 40 == 0) {
                 ResourceLocation entityId = EntityList.getKey(entity);
-                float damage = entityId != null && ADDITIONAL_DAMAGE.containsKey(entityId)
-                        ? ADDITIONAL_DAMAGE.get(entityId) : 1.0F;
+                Float extraDamage = ADDITIONAL_DAMAGE.get(entityId);
+                float damage = freezing ? 1.5F : 1.0F;
+                if (extraDamage != null) damage *= extraDamage;
                 applyFreezeDamage(entity, damage);
             }
-            updateTransformation(entity, inside);
+            if (powderSnowEnabled) updateTransformation(entity, inside);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFreezingApplicable(PotionEvent.PotionApplicableEvent event) {
+        if (event.getPotionEffect().getPotion() == FFDPotions.FREEZING) {
+            EntityLivingBase entity = event.getEntityLiving();
+            if (entity.isEntityUndead() || entity instanceof EntitySnowman || entity instanceof EntityPolarBear) {
+                event.setResult(Event.Result.DENY);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFreezingAdded(PotionEvent.PotionAddedEvent event) {
+        EntityLivingBase entity = event.getEntityLiving();
+        if (!entity.world.isRemote && event.getOldPotionEffect() == null
+                && event.getPotionEffect().getPotion() == FFDPotions.FREEZING) {
+            entity.playSound(FFDSounds.FREEZING_APPLY, 1.0F, 1.0F);
         }
     }
 
@@ -247,7 +280,7 @@ public final class FFDPowderSnowEvents {
         return findPowderSnow(entity) != null;
     }
 
-    private static void applyFreezeDamage(EntityLivingBase entity, float damage) {
+    public static void applyFreezeDamage(EntityLivingBase entity, float damage) {
         if (!(entity instanceof EntityPlayer) || entity.isSilent()) {
             entity.attackEntityFrom(FREEZE, damage);
             return;
@@ -267,7 +300,7 @@ public final class FFDPowderSnowEvents {
     }
 
     @Nullable
-    private static BlockPos findPowderSnow(EntityLivingBase entity) {
+    public static BlockPos findPowderSnow(EntityLivingBase entity) {
         AxisAlignedBB box = entity.getEntityBoundingBox();
         int minX = MathHelper.floor(box.minX + 1.0E-4D);
         int maxX = MathHelper.floor(box.maxX - 1.0E-4D);
@@ -289,7 +322,8 @@ public final class FFDPowderSnowEvents {
         return null;
     }
 
-    private static boolean canFreeze(EntityLivingBase entity) {
+    public static boolean canFreeze(EntityLivingBase entity) {
+        if (entity instanceof EntityFrostbite) return false;
         if (entity instanceof EntityPlayer && ((EntityPlayer) entity).isSpectator()) {
             return false;
         }
@@ -313,7 +347,7 @@ public final class FFDPowderSnowEvents {
         return true;
     }
 
-    private static void updateFrostSlowdown(EntityLivingBase entity, int frozenTicks) {
+    public static void updateFrostSlowdown(EntityLivingBase entity, int frozenTicks) {
         IAttributeInstance speed = entity.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED);
         if (speed == null) {
             return;
@@ -329,9 +363,11 @@ public final class FFDPowderSnowEvents {
         }
     }
 
-    private static void updateTransformation(EntityLivingBase entity, boolean inside) {
+    public static void updateTransformation(EntityLivingBase entity, boolean inside) {
         ResourceLocation sourceId = EntityList.getKey(entity);
         ResourceLocation targetId = sourceId == null ? null : TRANSFORMATIONS.get(sourceId);
+        if (entity instanceof net.minecraft.entity.EntityLiving
+                && ((net.minecraft.entity.EntityLiving) entity).isAIDisabled()) return;
         String ticksTag = entity instanceof EntitySkeleton
                 ? SKELETON_SNOW_TICKS_TAG : TRANSFORMATION_TICKS_TAG;
         String countdownTag = entity instanceof EntitySkeleton
@@ -363,7 +399,26 @@ public final class FFDPowderSnowEvents {
         }
     }
 
-    private static void convertEntity(EntityLivingBase entity, ResourceLocation targetId) {
+    public static void convertEntity(EntityLivingBase entity, ResourceLocation targetId) {
+        if (targetId.equals(new ResourceLocation(FarmerFutureDelight.MODID, "frostbite"))) {
+            if (EntityDrowned.convertFrom(entity, targetId) && !entity.isSilent()) {
+                entity.world.playSound(null, entity.getPosition(), FFDSounds.ZOMBIE_CONVERTED_TO_FROSTBITE,
+                        SoundCategory.HOSTILE, 2.0F, 1.0F);
+            }
+            return;
+        }
+        if (entity instanceof net.minecraft.entity.monster.EntityZombie
+                && targetId.equals(new ResourceLocation("minecraft", "zombie"))) {
+            if (EntityDrowned.convertFrom(entity, targetId) && !entity.isSilent()) {
+                SoundEvent sound = entity instanceof EntityDrowned
+                        ? FFDSounds.DROWNED_CONVERTED_TO_ZOMBIE
+                        : entity instanceof EntityHusk ? FFDSounds.HUSK_CONVERTED_TO_ZOMBIE
+                        : FFDSounds.FROSTBITE_CONVERTED;
+                entity.world.playSound(null, entity.getPosition(), sound,
+                        SoundCategory.HOSTILE, 2.0F, 1.0F);
+            }
+            return;
+        }
         if (entity instanceof EntitySkeleton && "minecraft:stray".equals(targetId.toString())) {
             convertToStray((EntitySkeleton) entity);
             return;
@@ -383,7 +438,7 @@ public final class FFDPowderSnowEvents {
         }
     }
 
-    private static void convertToStray(EntitySkeleton skeleton) {
+    public static void convertToStray(EntitySkeleton skeleton) {
         World world = skeleton.world;
         EntityStray stray = new EntityStray(world);
         stray.copyLocationAndAnglesFrom(skeleton);

@@ -76,7 +76,7 @@ final class NetherDecoration {
         }
     }
 
-    private static void visit(String name, Map<String, Set<String>> outgoing, Set<String> visited,
+    public static void visit(String name, Map<String, Set<String>> outgoing, Set<String> visited,
                               Set<String> visiting, List<String> ordered) {
         if (visited.contains(name)) return;
         if (!visiting.add(name)) throw new IllegalStateException("Cyclic Nether feature ordering: " + name);

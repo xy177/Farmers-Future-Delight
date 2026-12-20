@@ -4,12 +4,16 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.ai.EntityAIAttackMelee;
+import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.ai.EntityAIMate;
@@ -24,17 +28,23 @@ import net.minecraft.entity.passive.EntityRabbit;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.monster.EntityPolarBear;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Biomes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemFood;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIFoxEatBerries;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIFoxAvoid;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIFoxPounce;
@@ -42,6 +52,7 @@ import xy177.farmersfuturedelight.common.entity.ai.EntityAIFoxSleep;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
+import xy177.farmersfuturedelight.common.world.biome.FFDBiomeCompatibility;
 
 public class EntityFox extends EntityAnimal {
     private static final DataParameter<Integer> VARIANT = EntityDataManager.createKey(
@@ -52,17 +63,24 @@ public class EntityFox extends EntityAnimal {
             EntityFox.class, DataSerializers.STRING);
     private static final DataParameter<String> TRUSTED_PLAYER_1 = EntityDataManager.createKey(
             EntityFox.class, DataSerializers.STRING);
+    private static final DataParameter<Float> LAUNCH_PITCH = EntityDataManager.createKey(
+            EntityFox.class, DataSerializers.FLOAT);
     private static final int SITTING = 1;
     private static final int CROUCHING = 4;
     private static final int INTERESTED = 8;
     private static final int POUNCING = 16;
     private static final int SLEEPING = 32;
+    private static final int FACEPLANTED = 64;
     private static final int DEFENDING = 128;
+    private static final byte DIG_SNOW = 64;
     private int ticksSinceAte;
     private float interestedAngle;
     private float previousInterestedAngle;
     private float crouchAmount;
     private float previousCrouchAmount;
+    private float pouncePitch;
+    private int launchPitchTicks;
+    private int faceplantEndTick;
 
     public EntityFox(World world) {
         super(world);
@@ -77,6 +95,7 @@ public class EntityFox extends EntityAnimal {
         dataManager.register(FLAGS, (byte) 0);
         dataManager.register(TRUSTED_PLAYER_0, "");
         dataManager.register(TRUSTED_PLAYER_1, "");
+        dataManager.register(LAUNCH_PITCH, 0.0F);
     }
 
     @Override
@@ -92,6 +111,24 @@ public class EntityFox extends EntityAnimal {
     @Override
     protected void initEntityAI() {
         tasks.addTask(0, new EntityAISwimming(this));
+        EntityAIBase faceplant = new EntityAIBase() {
+            @Override
+            public boolean shouldExecute() {
+                return isFaceplanted();
+            }
+
+            @Override
+            public boolean shouldContinueExecuting() {
+                return isFaceplanted() && ticksExisted < faceplantEndTick;
+            }
+
+            @Override
+            public void resetTask() {
+                setFoxFlag(FACEPLANTED, false);
+            }
+        };
+        faceplant.setMutexBits(7);
+        tasks.addTask(1, faceplant);
         tasks.addTask(1, new EntityAIPanic(this, 2.2D));
         tasks.addTask(2, new EntityAIMate(this, 1.0D));
         tasks.addTask(3, new EntityAIFoxAvoid(this, EntityPlayer.class, 16.0D,
@@ -120,8 +157,9 @@ public class EntityFox extends EntityAnimal {
     public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty,
                                              @Nullable IEntityLivingData livingData) {
         IEntityLivingData result = super.onInitialSpawn(difficulty, livingData);
-        Biome biome = world.getBiome(getPosition());
-        setSnowVariant(biome == Biomes.COLD_TAIGA || biome == Biomes.MUTATED_TAIGA_COLD);
+        BlockPos pos = getPosition();
+        Biome biome = FFDBiomeCompatibility.getBiomeForSurfaceVariant(world, pos, world.getBiome(pos));
+        setSnowVariant(FFDBiomeCompatibility.isSnowyFoxOrRabbitBiome(biome));
         if (rand.nextFloat() < 0.2F) {
             float roll = rand.nextFloat();
             ItemStack held = roll < 0.05F ? new ItemStack(net.minecraft.init.Items.EMERALD)
@@ -139,13 +177,55 @@ public class EntityFox extends EntityAnimal {
     }
 
     @Override
+    public float getEyeHeight() {
+        return isChild() ? 0.34375F : 0.4F;
+    }
+
+    @Override
+    public void fall(float distance, float damageMultiplier) {
+        super.fall(Math.max(0.0F, distance - 2.0F), damageMultiplier);
+    }
+
+    @Override
     public void onLivingUpdate() {
+        float previousPitch = rotationPitch;
+        boolean wasFaceplanted = isFaceplanted();
+        if (world.isRemote && wasFaceplanted) {
+            launchPitchTicks = 0;
+            interpTargetPitch = 0.0D;
+        } else if (world.isRemote && !isPouncing()) {
+            launchPitchTicks = 0;
+        } else if (world.isRemote && launchPitchTicks == 0 && interpTargetY > posY) {
+            pouncePitch = dataManager.get(LAUNCH_PITCH);
+            launchPitchTicks = newPosRotationIncrements;
+        }
         super.onLivingUpdate();
+        if (launchPitchTicks > 0) {
+            rotationPitch = previousPitch + (pouncePitch - previousPitch) / launchPitchTicks;
+            if (--launchPitchTicks == 0) launchPitchTicks = -1;
+        }
+        if (!world.isRemote && isPouncing() && !wasFaceplanted) {
+            rotationPitch = pouncePitch + MathHelper.clamp(
+                    MathHelper.wrapDegrees(rotationPitch - pouncePitch), -30.0F, 30.0F);
+            if (dataManager.get(LAUNCH_PITCH) == 0.0F && motionY > 0.0D) {
+                dataManager.set(LAUNCH_PITCH, rotationPitch);
+            }
+        }
         previousInterestedAngle = interestedAngle;
         interestedAngle = approach(interestedAngle, isInterested() ? 1.0F : 0.0F, 0.4F);
         previousCrouchAmount = crouchAmount;
         crouchAmount = isCrouching() ? Math.min(5.0F, crouchAmount + 0.2F) : 0.0F;
         if (!world.isRemote) {
+            if (isFaceplanted() && rand.nextFloat() < 0.2F) {
+                BlockPos position = getPosition();
+                IBlockState state = world.getBlockState(position);
+                if (!state.getBlock().isAir(state, world, position)) {
+                    SoundType sound = state.getBlock().getSoundType(state, world, position, this);
+                    world.playSound(null, position, sound.getBreakSound(), SoundCategory.BLOCKS,
+                            (sound.getVolume() + 1.0F) * 0.5F, sound.getPitch() * 0.8F);
+                    world.setEntityState(this, DIG_SNOW);
+                }
+            }
             updateHeldFood();
             if (getAttackTarget() != null || isInWater() || world.isThundering()) {
                 setSleeping(false);
@@ -158,7 +238,7 @@ public class EntityFox extends EntityAnimal {
         }
     }
 
-    private void updateHeldFood() {
+    public void updateHeldFood() {
         ItemStack held = getHeldItemMainhand();
         if (held.isEmpty() || !(held.getItem() instanceof ItemFood)
                 || getAttackTarget() != null || !onGround || isSleeping()) {
@@ -295,6 +375,56 @@ public class EntityFox extends EntityAnimal {
 
     public void setPouncing(boolean value) {
         setFoxFlag(POUNCING, value);
+        if (!value) dataManager.set(LAUNCH_PITCH, 0.0F);
+    }
+
+    public void setPouncePitch(float pitch) {
+        pouncePitch = pitch;
+    }
+
+    public boolean isFaceplanted() {
+        return getFoxFlag(FACEPLANTED);
+    }
+
+    public void faceplant() {
+        pouncePitch = 60.0F;
+        setAttackTarget(null);
+        setFoxFlag(FACEPLANTED, true);
+        faceplantEndTick = ticksExisted + 42;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void handleStatusUpdate(byte id) {
+        if (id != DIG_SNOW) {
+            super.handleStatusUpdate(id);
+            return;
+        }
+        BlockPos position = getPosition();
+        IBlockState state = world.getBlockState(position);
+        if (state.getBlock().isAir(state, world, position)) return;
+        AxisAlignedBB shape = state.getBoundingBox(world, position);
+        double width = Math.min(1.0D, shape.maxX - shape.minX);
+        double height = Math.min(1.0D, shape.maxY - shape.minY);
+        double depth = Math.min(1.0D, shape.maxZ - shape.minZ);
+        int columns = Math.max(2, MathHelper.ceil(width * 4.0D));
+        int rows = Math.max(2, MathHelper.ceil(height * 4.0D));
+        int slices = Math.max(2, MathHelper.ceil(depth * 4.0D));
+        int stateId = Block.getStateId(state);
+        for (int x = 0; x < columns; ++x) {
+            for (int y = 0; y < rows; ++y) {
+                for (int z = 0; z < slices; ++z) {
+                    double fx = (x + 0.5D) / columns;
+                    double fy = (y + 0.5D) / rows;
+                    double fz = (z + 0.5D) / slices;
+                    world.spawnParticle(EnumParticleTypes.BLOCK_CRACK,
+                            position.getX() + shape.minX + width * fx,
+                            position.getY() + shape.minY + height * fy,
+                            position.getZ() + shape.minZ + depth * fz,
+                            fx - 0.5D, fy - 0.5D, fz - 0.5D, stateId);
+                }
+            }
+        }
     }
 
     public boolean isSleeping() {
@@ -309,7 +439,7 @@ public class EntityFox extends EntityAnimal {
         return getFoxFlag(DEFENDING);
     }
 
-    private void setDefending(boolean value) {
+    public void setDefending(boolean value) {
         setFoxFlag(DEFENDING, value);
     }
 
@@ -403,20 +533,20 @@ public class EntityFox extends EntityAnimal {
         }
     }
 
-    private boolean isTrusted(String uuid, EntityLivingBase entity) {
+    public boolean isTrusted(String uuid, EntityLivingBase entity) {
         return !uuid.isEmpty() && uuid.equals(entity.getUniqueID().toString());
     }
 
-    private boolean getFoxFlag(int flag) {
+    public boolean getFoxFlag(int flag) {
         return (dataManager.get(FLAGS) & flag) != 0;
     }
 
-    private void setFoxFlag(int flag, boolean value) {
+    public void setFoxFlag(int flag, boolean value) {
         byte flags = dataManager.get(FLAGS);
         dataManager.set(FLAGS, (byte) (value ? flags | flag : flags & ~flag));
     }
 
-    private static float approach(float value, float target, float step) {
+    public static float approach(float value, float target, float step) {
         return value < target ? Math.min(target, value + step) : Math.max(target, value - step);
     }
 

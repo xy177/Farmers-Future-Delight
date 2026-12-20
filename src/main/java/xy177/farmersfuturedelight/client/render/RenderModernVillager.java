@@ -27,6 +27,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.client.FFDMoBendsCompat;
 import xy177.farmersfuturedelight.common.registry.FFDVillagerTypes;
 
 @SideOnly(Side.CLIENT)
@@ -63,16 +64,17 @@ public final class RenderModernVillager extends RenderLiving<EntityVillager> {
             adultRenderer = new RenderModernVillager(Minecraft.getMinecraft().getRenderManager(), false);
             babyRenderer = new RenderModernVillager(Minecraft.getMinecraft().getRenderManager(), true);
         }
-        if (!FFDRenderLayerBridge.cancelOriginalRender(event)) return;
-        (villager.isChild() ? babyRenderer : adultRenderer).doRender(villager, event.getX(), event.getY(),
-                event.getZ(), villager.rotationYaw, event.getPartialRenderTick());
+        if (!FFDRenderLayerBridge.cancelOriginalModernRender(event)) return;
+        FFDMoBendsCompat.renderModernModel(villager, () ->
+                (villager.isChild() ? babyRenderer : adultRenderer).doRender(villager, event.getX(), event.getY(),
+                        event.getZ(), villager.rotationYaw, event.getPartialRenderTick()));
     }
 
-    private static NBTTagCompound state(EntityVillager villager) {
+    public static NBTTagCompound state(EntityVillager villager) {
         return villager.getEntityData().getCompoundTag(FFDVillagerTypes.CLIENT_STATE);
     }
 
-    private static ResourceLocation texture(String path) {
+    public static ResourceLocation texture(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/entity/villager/" + path + ".png");
     }
 
@@ -107,7 +109,7 @@ public final class RenderModernVillager extends RenderLiving<EntityVillager> {
         GlStateManager.rotate(270.0F, 0.0F, 1.0F, 0.0F);
     }
 
-    private static String hat(ResourceLocation texture) {
+    public static String hat(ResourceLocation texture) {
         return HATS.computeIfAbsent(texture, location -> {
             ResourceLocation metadata = new ResourceLocation(location.getResourceDomain(),
                     location.getResourcePath() + ".mcmeta");

@@ -24,13 +24,14 @@ import net.minecraftforge.common.ForgeHooks;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
 import xy177.farmersfuturedelight.common.block.BlockSculkVein;
+import xy177.farmersfuturedelight.common.block.BlockSegmentedPlant;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 
 public final class FFDTrailsRules {
     private FFDTrailsRules() {
     }
 
-    private static Item combinedMinecart(EntityMinecart cart) {
+    public static Item combinedMinecart(EntityMinecart cart) {
         Class<?> type = cart.getClass();
         if (type == EntityMinecartChest.class) return Items.CHEST_MINECART;
         if (type == EntityMinecartFurnace.class) return Items.FURNACE_MINECART;
@@ -72,7 +73,7 @@ public final class FFDTrailsRules {
                 || block == FFDBlocks.NETHER_SPROUTS || block == FFDBlocks.WARPED_ROOTS || block == FFDBlocks.CRIMSON_ROOTS;
         if (!combination && block != Blocks.WATERLILY && block != FFDBlocks.POWDER_SNOW
                 && !(block instanceof BlockSculkVein) && !(block instanceof BlockGlowLichen)
-                && block != FFDBlocks.SMALL_AMETHYST_BUD && block != FFDBlocks.PINK_PETALS) {
+                && block != FFDBlocks.SMALL_AMETHYST_BUD && !(block instanceof BlockSegmentedPlant)) {
             return false;
         }
         playBlockStep(entity, surfacePos, surface, 0.15F, 1.0F);
@@ -82,7 +83,7 @@ public final class FFDTrailsRules {
         return true;
     }
 
-    private static void playBlockStep(Entity entity, BlockPos pos, IBlockState state, float volume, float pitch) {
+    public static void playBlockStep(Entity entity, BlockPos pos, IBlockState state, float volume, float pitch) {
         SoundType sound = state.getBlock().getSoundType(state, entity.world, pos, entity);
         entity.playSound(sound.getStepSound(), sound.getVolume() * volume, sound.getPitch() * pitch);
     }
@@ -93,7 +94,7 @@ public final class FFDTrailsRules {
         return isEnchantingGap(world, gap) ? ForgeHooks.getEnchantPower(world, bookshelf) : 0.0F;
     }
 
-    private static boolean isEnchantingGap(World world, BlockPos pos) {
+    public static boolean isEnchantingGap(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
         if (block == Blocks.DOUBLE_PLANT) {

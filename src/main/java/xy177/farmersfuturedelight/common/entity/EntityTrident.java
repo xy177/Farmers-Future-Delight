@@ -157,7 +157,7 @@ public class EntityTrident extends EntityArrow implements IThrowableEntity {
         super.setDead();
     }
 
-    private void advanceReturnThroughEmbeddedBlock() {
+    public void advanceReturnThroughEmbeddedBlock() {
         inGround = false;
         timeInGround = 0;
         posX += motionX;
@@ -170,7 +170,7 @@ public class EntityTrident extends EntityArrow implements IThrowableEntity {
         motionZ *= 0.99D;
     }
 
-    private void updateReturnRotation(float previousYaw, float previousPitch, Vec3d movement) {
+    public void updateReturnRotation(float previousYaw, float previousPitch, Vec3d movement) {
         prevRotationYaw = previousYaw;
         prevRotationPitch = previousPitch;
         float horizontalSpeed = MathHelper.sqrt(movement.x * movement.x + movement.z * movement.z);
@@ -308,11 +308,11 @@ public class EntityTrident extends EntityArrow implements IThrowableEntity {
         dataManager.set(RETURNING, false);
     }
 
-    private int getLoyalty() {
+    public int getLoyalty() {
         return dataManager.get(LOYALTY) & 255;
     }
 
-    private boolean isReturning() {
+    public boolean isReturning() {
         return dataManager.get(RETURNING);
     }
 
@@ -351,30 +351,30 @@ public class EntityTrident extends EntityArrow implements IThrowableEntity {
         ownerUuid = entity == null ? null : entity.getUniqueID();
     }
 
-    private boolean isValidOwner(@Nullable Entity owner) {
+    public boolean isValidOwner(@Nullable Entity owner) {
         return owner != null && owner.isEntityAlive()
                 && (!(owner instanceof EntityPlayerMP)
                 || !((EntityPlayerMP) owner).isSpectator());
     }
 
-    private boolean isOwner(Entity entity) {
+    public boolean isOwner(Entity entity) {
         return ownerUuid != null ? ownerUuid.equals(entity.getUniqueID())
                 : entity == shootingEntity;
     }
 
-    private double distanceSqToOwnerEye(Entity owner) {
+    public double distanceSqToOwnerEye(Entity owner) {
         double x = owner.posX - posX;
         double y = owner.posY + owner.getEyeHeight() - posY;
         double z = owner.posZ - posZ;
         return x * x + y * y + z * z;
     }
 
-    private static byte loyaltyByte(ItemStack stack) {
+    public static byte loyaltyByte(ItemStack stack) {
         return (byte) net.minecraft.util.math.MathHelper.clamp(
                 FFDEnchantments.getLoyalty(stack), 0, 127);
     }
 
-    private void tryPickup(EntityPlayer player) {
+    public void tryPickup(EntityPlayer player) {
         if (world.isRemote || isDead) {
             return;
         }
@@ -389,7 +389,7 @@ public class EntityTrident extends EntityArrow implements IThrowableEntity {
         }
     }
 
-    private boolean hasVillagerInLightningRange(BlockPos pos) {
+    public boolean hasVillagerInLightningRange(BlockPos pos) {
         return !world.getEntitiesWithinAABB(EntityVillager.class,
                 new net.minecraft.util.math.AxisAlignedBB(
                         pos.getX() - 3.0D, pos.getY() - 3.0D, pos.getZ() - 3.0D,

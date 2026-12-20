@@ -161,7 +161,7 @@ public class EntityPiglin extends EntityMob {
         else if (!baby) speed.removeModifier(BABY_SPEED);
     }
 
-    private void refreshDimensions() { setSize(isChild() ? 0.49F : 0.6F, isChild() ? 0.98F : 1.95F); }
+    public void refreshDimensions() { setSize(isChild() ? 0.49F : 0.6F, isChild() ? 0.98F : 1.95F); }
 
     @Override
     public void notifyDataManagerChange(DataParameter<?> parameter) {
@@ -223,7 +223,7 @@ public class EntityPiglin extends EntityMob {
         }
     }
 
-    private void updateAwareness() {
+    public void updateAwareness() {
         if (!isBrute()) findRepellent();
         if (getAttackTarget() != null && (!getAttackTarget().isEntityAlive() || getDistanceSq(getAttackTarget()) > 1024.0D)) setAttackTarget(null);
         if (isChild() || isAdmiring() || avoidingThreat || retreatTicks > 0 || repellent != null && !isBrute()) return;
@@ -263,7 +263,7 @@ public class EntityPiglin extends EntityMob {
         }
     }
 
-    private boolean validTarget(EntityLivingBase target) {
+    public boolean validTarget(EntityLivingBase target) {
         return target != this && target.isEntityAlive() && !(target instanceof EntityPiglin) && !isOnSameTeam(target)
                 && (!(target instanceof EntityPlayer) || !((EntityPlayer) target).isCreative() && !((EntityPlayer) target).isSpectator());
     }
@@ -283,7 +283,7 @@ public class EntityPiglin extends EntityMob {
         }
     }
 
-    private void findRepellent() {
+    public void findRepellent() {
         repellent = null;
         BlockPos center = getPosition();
         for (BlockPos.MutableBlockPos pos : BlockPos.getAllInBoxMutable(new BlockPos(center.getX()-8,center.getY()-4,center.getZ()-8),new BlockPos(center.getX()+8,center.getY()+4,center.getZ()+8))) {
@@ -314,7 +314,7 @@ public class EntityPiglin extends EntityMob {
         return false;
     }
 
-    private boolean wantsItem(ItemStack stack) {
+    public boolean wantsItem(ItemStack stack) {
         if (isBrute() || stack.isEmpty() || admireDisabledTicks > 0 && getAttackTarget() != null) return false;
         if (isChild() && stack.getItem() == Items.LEATHER) return false;
         return loves(stack) && !isAdmiring() || stack.getItem() == Items.GOLD_NUGGET
@@ -322,7 +322,7 @@ public class EntityPiglin extends EntityMob {
                 || canEquip(stack);
     }
 
-    private boolean canEquip(ItemStack stack) {
+    public boolean canEquip(ItemStack stack) {
         EntityEquipmentSlot slot = net.minecraft.entity.EntityLiving.getSlotForItemStack(stack);
         ItemStack current = getItemStackFromSlot(slot);
         if (stack.getItem() instanceof ItemArmor) return current.isEmpty() || loves(stack) && !loves(current)
@@ -348,7 +348,7 @@ public class EntityPiglin extends EntityMob {
         else if (!equip(taken)) store(taken);
     }
 
-    private void distract(EntityPlayer player) {
+    public void distract(EntityPlayer player) {
         if (!isBrute() && !isChild() && player instanceof net.minecraft.entity.player.EntityPlayerMP
                 && !wearsGold(player)) {
             xy177.farmersfuturedelight.common.advancement.FFDAdvancements.DISTRACT_PIGLIN.trigger(
@@ -356,7 +356,7 @@ public class EntityPiglin extends EntityMob {
         }
     }
 
-    private boolean equip(ItemStack stack) {
+    public boolean equip(ItemStack stack) {
         if (!canEquip(stack)) return false;
         EntityEquipmentSlot slot = net.minecraft.entity.EntityLiving.getSlotForItemStack(stack);
         ItemStack previous = getItemStackFromSlot(slot);
@@ -365,7 +365,7 @@ public class EntityPiglin extends EntityMob {
         return true;
     }
 
-    private void store(ItemStack stack) {
+    public void store(ItemStack stack) {
         for (int index = 0; index < inventory.getSizeInventory() && !stack.isEmpty(); index++) {
             ItemStack existing = inventory.getStackInSlot(index);
             if (existing.isEmpty()) { inventory.setInventorySlotContents(index, stack); return; }
@@ -382,7 +382,7 @@ public class EntityPiglin extends EntityMob {
         getNavigator().clearPath();
     }
 
-    private void finishAdmiring(boolean barter) {
+    public void finishAdmiring(boolean barter) {
         ItemStack admired = getHeldItemOffhand(); setHeldItem(EnumHand.OFF_HAND,ItemStack.EMPTY);
         dataManager.set(ADMIRING,false); admireTicks = 0;
         if (admired.isEmpty()) return;
@@ -464,7 +464,7 @@ public class EntityPiglin extends EntityMob {
         }
     }
 
-    private void finishConversion() {
+    public void finishConversion() {
         ItemStack admired=isAdmiring()?getHeldItemOffhand():ItemStack.EMPTY;
         EntityPigZombie converted=new EntityPigZombie(world);converted.copyLocationAndAnglesFrom(this);
         converted.setChild(isChild());converted.setSilent(isSilent());converted.setEntityInvulnerable(getIsInvulnerable());
@@ -509,7 +509,7 @@ public class EntityPiglin extends EntityMob {
 
     @Override protected boolean isValidLightLevel() {return world.getLightFor(net.minecraft.world.EnumSkyBlock.BLOCK,getPosition())<=11;}
     @Override protected ResourceLocation getLootTable() {return new ResourceLocation(FarmerFutureDelight.MODID,"entities/"+(isBrute()?"piglin_brute":"piglin"));}
-    private int currentActivity() {
+    public int currentActivity() {
         return isAdmiring() ? 1 : getAttackTarget() != null ? 2
                 : avoidingThreat || retreatTicks > 0 || repellent != null ? 3
                 : isDancing() ? 4 : isRiding() ? 5 : 0;

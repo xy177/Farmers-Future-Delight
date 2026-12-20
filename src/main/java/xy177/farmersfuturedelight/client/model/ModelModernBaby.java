@@ -29,7 +29,9 @@ import net.minecraft.entity.monster.EntityPolarBear;
 import net.minecraft.entity.passive.EntityRabbit;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.passive.EntityWolf;
+import net.minecraft.entity.passive.EntityZombieHorse;
 import net.minecraft.util.math.MathHelper;
+import xy177.farmersfuturedelight.client.SpearClientEffects;
 
 public class ModelModernBaby extends ModelBiped {
     private final Map<String, ModelRenderer> parts = new LinkedHashMap<>();
@@ -40,23 +42,28 @@ public class ModelModernBaby extends ModelBiped {
     private final BabyKeyframeAnimation hopAnimation;
     private final BabyKeyframeAnimation idleAnimation;
     private final boolean adultRabbit;
+    private final float sheepHeadTravel;
     private final Map<EntityRabbit, RabbitAnimationState> rabbitStates = new WeakHashMap<>();
 
     public ModelModernBaby(String name) {
+        this(name, "rabbit_adult".equals(name) ? "rabbit/adult" : "baby/" + name, 4.5F);
+    }
+
+    public ModelModernBaby(String name, String modelPath, float sheepHeadTravel) {
+        this.sheepHeadTravel = sheepHeadTravel;
         adultRabbit = "rabbit_adult".equals(name);
         hopAnimation = adultRabbit ? new BabyKeyframeAnimation("rabbit", "hop")
                 : "rabbit".equals(name) ? new BabyKeyframeAnimation("rabbit_hop") : null;
         idleAnimation = adultRabbit ? new BabyKeyframeAnimation("rabbit", "idle_head_tilt")
                 : "rabbit".equals(name) ? new BabyKeyframeAnimation("rabbit_idle_head_tilt") : null;
-        String modelPath = adultRabbit ? "rabbit/adult" : "baby/" + name;
         try (InputStream stream = ModelModernBaby.class.getResourceAsStream(
                 "/assets/farmers_future_delight/models/entity/" + modelPath + ".json")) {
-            if (stream == null) throw new IllegalArgumentException("Missing baby model: " + name);
+            if (stream == null) throw new IllegalArgumentException("Missing entity model: " + modelPath);
             JsonObject data = new JsonParser().parse(new InputStreamReader(stream, StandardCharsets.UTF_8))
                     .getAsJsonObject();
             root = load("root", data);
         } catch (java.io.IOException exception) {
-            throw new IllegalStateException("Failed to load baby model: " + name, exception);
+            throw new IllegalStateException("Failed to load entity model: " + modelPath, exception);
         }
         bipedHead = part("head");
         bipedHeadwear = part("hat");
@@ -67,13 +74,16 @@ public class ModelModernBaby extends ModelBiped {
         bipedLeftLeg = part("left_leg");
     }
 
-    private ModelRenderer load(String name, JsonObject data) {
+    public ModelRenderer load(String name, JsonObject data) {
         ModelRenderer result = new ModelRenderer(this);
         parts.put(name, result);
         float[] pose = new float[6];
         for (int index = 0; index < pose.length; index++) pose[index] = data.getAsJsonArray("pose").get(index).getAsFloat();
         poses.put(result, pose);
-        for (JsonElement cube : data.getAsJsonArray("cubes")) result.cubeList.add(new BakedBox(result, cube.getAsJsonArray()));
+        JsonArray scale = data.getAsJsonArray("scale");
+        for (JsonElement cube : data.getAsJsonArray("cubes")) {
+            result.cubeList.add(new BakedBox(result, cube.getAsJsonArray(), scale));
+        }
         for (Map.Entry<String, JsonElement> entry : data.getAsJsonObject("children").entrySet()) {
             result.addChild(load(entry.getKey(), entry.getValue().getAsJsonObject()));
         }
@@ -86,7 +96,7 @@ public class ModelModernBaby extends ModelBiped {
         return result == null ? empty : result;
     }
 
-    private void reset(ModelRenderer part, float[] pose) {
+    public void reset(ModelRenderer part, float[] pose) {
         part.setRotationPoint(pose[0], pose[1], pose[2]);
         part.rotateAngleX = pose[3];
         part.rotateAngleY = pose[4];
@@ -152,7 +162,7 @@ public class ModelModernBaby extends ModelBiped {
         }
         if (entity instanceof EntitySheep) {
             EntitySheep sheep = (EntitySheep) entity;
-            part("head").rotationPointY += sheep.getHeadRotationPointY(partialTicks) * 4.5F;
+            part("head").rotationPointY += sheep.getHeadRotationPointY(partialTicks) * sheepHeadTravel;
             part("head").rotateAngleX = sheep.getHeadRotationAngleX(partialTicks);
         }
         if (entity instanceof EntityWolf) animateWolf((EntityWolf) entity, swing, amount);
@@ -164,7 +174,7 @@ public class ModelModernBaby extends ModelBiped {
         part("right_chest").showModel = false;
     }
 
-    private void animateWolf(EntityWolf wolf, float swing, float amount) {
+    public void animateWolf(EntityWolf wolf, float swing, float amount) {
         part("tail").rotateAngleY = wolf.isAngry() ? 0.0F : MathHelper.cos(swing * 0.6662F) * 1.4F * amount;
         part("tail").rotateAngleX = wolf.getTailRotation();
         if (wolf.isSitting()) {
@@ -190,7 +200,7 @@ public class ModelModernBaby extends ModelBiped {
         part("tail").rotateAngleZ = wolf.getShakeAngle(partialTicks, -0.2F);
     }
 
-    private void animateOcelot(EntityOcelot cat, float swing, float amount) {
+    public void animateOcelot(EntityOcelot cat, float swing, float amount) {
         if (cat.isSneaking()) {
             part("body").rotationPointY += 0.5F;
             part("head").rotationPointY += 1.0F;
@@ -227,7 +237,7 @@ public class ModelModernBaby extends ModelBiped {
         }
     }
 
-    private void animateBear(EntityPolarBear bear) {
+    public void animateBear(EntityPolarBear bear) {
         float standing = bear.getStandingAnimationScale(partialTicks);
         standing *= standing;
         part("body").rotateAngleX -= standing * (float) Math.PI * 0.35F;
@@ -242,7 +252,7 @@ public class ModelModernBaby extends ModelBiped {
         part("head").rotateAngleX += standing * (float) Math.PI * 0.15F;
     }
 
-    private void animateRabbit(EntityRabbit rabbit) {
+    public void animateRabbit(EntityRabbit rabbit) {
         if (adultRabbit) {
             part("head").rotateAngleX = part("head").rotateAngleX - poses.get(part("head"))[3];
             part("head").rotateAngleY = part("head").rotateAngleY - poses.get(part("head"))[4];
@@ -290,7 +300,7 @@ public class ModelModernBaby extends ModelBiped {
         private float previousJump;
     }
 
-    private void animateHorse(AbstractHorse horse, float swing, float amount, float age, float yaw, float pitch) {
+    public void animateHorse(AbstractHorse horse, float swing, float amount, float age, float yaw, float pitch) {
         boolean donkey = horse instanceof EntityDonkey || horse instanceof EntityMule;
         float eating = horse.getGrassEatingAmount(partialTicks);
         float standing = horse.getRearingAmount(partialTicks);
@@ -336,9 +346,30 @@ public class ModelModernBaby extends ModelBiped {
         part("tail").rotateAngleY = horse.tailCounter > 0 ? MathHelper.cos(age * 0.7F) : 0.0F;
     }
 
-    private void animateZombie(EntityZombie zombie, float swing, float amount, float age) {
+    public void animateZombie(EntityZombie zombie, float swing, float amount, float age) {
         bipedRightLeg.rotateAngleX = MathHelper.cos(swing * 0.6662F) * 1.4F * amount;
         bipedLeftLeg.rotateAngleX = MathHelper.cos(swing * 0.6662F + (float) Math.PI) * 1.4F * amount;
+        if (isRiding && zombie.getRidingEntity() instanceof EntityZombieHorse) {
+            bipedRightLeg.rotateAngleX = -1.4137167F;
+            bipedLeftLeg.rotateAngleX = -1.4137167F;
+            bipedRightLeg.rotateAngleY = 0.31415927F;
+            bipedLeftLeg.rotateAngleY = -0.31415927F;
+            bipedRightLeg.rotateAngleZ = 0.07853982F;
+            bipedLeftLeg.rotateAngleZ = -0.07853982F;
+        }
+        float ridingArm = isRiding ? -0.62831855F : 0.0F;
+        bipedRightArm.rotateAngleX = MathHelper.cos(swing * 0.6662F + (float) Math.PI) * amount + ridingArm;
+        bipedLeftArm.rotateAngleX = MathHelper.cos(swing * 0.6662F) * amount + ridingArm;
+        if (!SpearClientEffects.poseZombieArms(this, age, zombie)) animateZombieArms(zombie, age);
+        if (zombie instanceof EntityPigZombie) {
+            float frequency = age * 0.1F + swing * 0.5F;
+            float amplitude = 0.08F + amount * 0.4F;
+            part("left_ear").rotateAngleZ = -0.08726646F - MathHelper.cos(frequency * 1.2F) * amplitude;
+            part("right_ear").rotateAngleZ = 0.08726646F + MathHelper.cos(frequency) * amplitude;
+        }
+    }
+
+    public void animateZombieArms(EntityZombie zombie, float age) {
         boolean raisedArms = zombie.getHeldItemMainhand().isEmpty();
         float attack = (raisedArms ? 1.0F : -1.0F) * MathHelper.sin(swingProgress * (float) Math.PI);
         float recovery = MathHelper.sin((1.0F - (1.0F - swingProgress) * (1.0F - swingProgress)) * (float) Math.PI);
@@ -353,35 +384,50 @@ public class ModelModernBaby extends ModelBiped {
         bipedLeftArm.rotateAngleZ -= MathHelper.cos(age * 0.09F) * 0.05F + 0.05F;
         bipedRightArm.rotateAngleX += MathHelper.sin(age * 0.067F) * 0.05F;
         bipedLeftArm.rotateAngleX -= MathHelper.sin(age * 0.067F) * 0.05F;
-        if (zombie instanceof EntityPigZombie) {
-            float frequency = age * 0.1F + swing * 0.5F;
-            float amplitude = 0.08F + amount * 0.4F;
-            part("left_ear").rotateAngleZ = -0.08726646F - MathHelper.cos(frequency * 1.2F) * amplitude;
-            part("right_ear").rotateAngleZ = 0.08726646F + MathHelper.cos(frequency) * amplitude;
-        }
     }
 
     static final class BakedBox extends ModelBox {
         private final TexturedQuad[] faces;
 
         BakedBox(ModelRenderer renderer, JsonArray data) {
+            this(renderer, data, null);
+        }
+
+        BakedBox(ModelRenderer renderer, JsonArray data, JsonArray scale) {
             super(renderer, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            float scaleX = scale == null ? 1.0F : scale.get(0).getAsFloat();
+            float scaleY = scale == null ? 1.0F : scale.get(1).getAsFloat();
+            float scaleZ = scale == null ? 1.0F : scale.get(2).getAsFloat();
             faces = new TexturedQuad[data.size()];
             for (int faceIndex = 0; faceIndex < data.size(); faceIndex++) {
                 JsonArray vertices = data.get(faceIndex).getAsJsonObject().getAsJsonArray("vertices");
                 PositionTextureVertex[] quad = new PositionTextureVertex[4];
                 for (int vertexIndex = 0; vertexIndex < 4; vertexIndex++) {
                     JsonArray vertex = vertices.get(vertexIndex).getAsJsonArray();
-                    quad[vertexIndex] = new PositionTextureVertex(vertex.get(0).getAsFloat(), vertex.get(1).getAsFloat(),
-                            vertex.get(2).getAsFloat(), vertex.get(3).getAsFloat(), vertex.get(4).getAsFloat());
+                    quad[vertexIndex] = new PositionTextureVertex(vertex.get(0).getAsFloat() * scaleX,
+                            vertex.get(1).getAsFloat() * scaleY, vertex.get(2).getAsFloat() * scaleZ,
+                            vertex.get(3).getAsFloat(), vertex.get(4).getAsFloat());
                 }
                 faces[faceIndex] = new TexturedQuad(quad);
             }
+            ModelBoxGeometry.setFaces(this, faces);
         }
 
-        @Override
-        public void render(BufferBuilder buffer, float scale) {
-            for (TexturedQuad face : faces) face.draw(buffer, scale);
+        void appendUnlitQuads(BufferBuilder buffer, org.lwjgl.util.vector.Matrix4f matrix, float scale) {
+            for (TexturedQuad face : faces) {
+                for (PositionTextureVertex vertex : face.vertexPositions) {
+                    double x = vertex.vector3D.x * scale;
+                    double y = vertex.vector3D.y * scale;
+                    double z = vertex.vector3D.z * scale;
+                    buffer.pos(matrix.m00 * x + matrix.m10 * y + matrix.m20 * z + matrix.m30,
+                            matrix.m01 * x + matrix.m11 * y + matrix.m21 * z + matrix.m31,
+                            matrix.m02 * x + matrix.m12 * y + matrix.m22 * z + matrix.m32)
+                            .tex(vertex.texturePositionX, vertex.texturePositionY)
+                            .lightmap(240, 240)
+                            .color(255, 255, 255, 255)
+                            .endVertex();
+                }
+            }
         }
     }
 }

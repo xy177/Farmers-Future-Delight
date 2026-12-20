@@ -62,7 +62,7 @@ public final class SculkVeinSupport {
         if (!event.getWorld().isRemote) DEFERRED.remove(event.getWorld());
     }
 
-    private static void validateNeighbors(World world, Chunk chunk) {
+    public static void validateNeighbors(World world, Chunk chunk) {
         for (EnumFacing face : EnumFacing.Plane.HORIZONTAL) {
             Chunk neighbor = world.getChunkProvider().getLoadedChunk(chunk.x + face.getFrontOffsetX(),
                     chunk.z + face.getFrontOffsetZ());
@@ -72,7 +72,7 @@ public final class SculkVeinSupport {
         }
     }
 
-    private static void validateEdge(Chunk chunk, EnumFacing face) {
+    public static void validateEdge(Chunk chunk, EnumFacing face) {
         World world = chunk.getWorld();
         int boundary = face.getAxisDirection() == EnumFacing.AxisDirection.POSITIVE ? 15 : 0;
         boolean xBoundary = face.getAxis() == EnumFacing.Axis.X;

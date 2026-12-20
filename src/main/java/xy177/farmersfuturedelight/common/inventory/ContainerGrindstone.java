@@ -48,7 +48,7 @@ public class ContainerGrindstone extends ContainerWorkstation {
         super.detectAndSendChanges();
     }
 
-    private void refreshResult() {
+    public void refreshResult() {
         if (!grindstone.getWorld().isRemote) {
             output.setInventorySlotContents(0, grindstone.getResult());
         }
@@ -111,7 +111,7 @@ public class ContainerGrindstone extends ContainerWorkstation {
         return original;
     }
 
-    private boolean canFitOutput(ItemStack stack) {
+    public boolean canFitOutput(ItemStack stack) {
         int remaining = stack.getCount();
         for (int index = 3; index < inventorySlots.size(); index++) {
             Slot slot = inventorySlots.get(index);

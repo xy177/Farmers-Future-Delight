@@ -126,7 +126,7 @@ final class FFDStructureTerrain {
                 || supportsBiomesOPlenty(generator));
     }
 
-    private static IBlockState[] flatColumn(WorldServer world, ChunkGeneratorFlat generator) {
+    public static IBlockState[] flatColumn(WorldServer world, ChunkGeneratorFlat generator) {
         IBlockState[] layers = ObfuscationReflectionHelper.getPrivateValue(ChunkGeneratorFlat.class,
                 generator, "field_82700_c");
         int minimum = FFDHeightHooks.minY(world);
@@ -139,7 +139,7 @@ final class FFDStructureTerrain {
         return column;
     }
 
-    private static IntBinaryOperator heights(WorldServer world, boolean includeStructures, boolean solid) {
+    public static IntBinaryOperator heights(WorldServer world, boolean includeStructures, boolean solid) {
         IChunkGenerator generator = generator(world);
         if (generator == null) return null;
         if (generator instanceof ChunkGeneratorFlat) {
@@ -205,7 +205,7 @@ final class FFDStructureTerrain {
         return generator;
     }
 
-    private static ChunkPrimer terrain(ChunkGeneratorOverworld generator, int chunkX, int chunkZ, boolean includeStructures) {
+    public static ChunkPrimer terrain(ChunkGeneratorOverworld generator, int chunkX, int chunkZ, boolean includeStructures) {
         ChunkPrimer terrain = new ChunkPrimer();
         Biome[] previous = ObfuscationReflectionHelper.getPrivateValue(ChunkGeneratorOverworld.class, generator, "field_185981_C");
         ObfuscationReflectionHelper.setPrivateValue(ChunkGeneratorOverworld.class, generator, null, "field_185981_C");
@@ -221,7 +221,7 @@ final class FFDStructureTerrain {
         return terrain;
     }
 
-    private static ChunkPrimer terrain(BopTerrainAccess access, IChunkGenerator generator, WorldServer world,
+    public static ChunkPrimer terrain(BopTerrainAccess access, IChunkGenerator generator, WorldServer world,
                                 int chunkX, int chunkZ) {
         ChunkPrimer terrain = new ChunkPrimer();
         Random previousRandom;
@@ -248,7 +248,7 @@ final class FFDStructureTerrain {
         return terrain;
     }
 
-    private static int[] surfaceHeights(ChunkPrimer terrain, boolean solid) {
+    public static int[] surfaceHeights(ChunkPrimer terrain, boolean solid) {
         int[] result = new int[256];
         for (int localZ = 0; localZ < 16; localZ++) {
             for (int localX = 0; localX < 16; localX++) {

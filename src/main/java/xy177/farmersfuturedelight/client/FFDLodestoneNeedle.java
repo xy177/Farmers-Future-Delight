@@ -31,7 +31,7 @@ public final class FFDLodestoneNeedle {
                 ? FFDLastDeathLocation.target((EntityPlayer) entity) : null));
     }
 
-    private static IItemPropertyGetter needle(BiFunction<ItemStack, Entity, BlockPos> target) {
+    public static IItemPropertyGetter needle(BiFunction<ItemStack, Entity, BlockPos> target) {
         Wobbler tracked = new Wobbler();
         Wobbler untracked = new Wobbler();
         Random random = new Random();
@@ -62,7 +62,7 @@ public final class FFDLodestoneNeedle {
         private float angle;
         private float velocity;
 
-        private void update(long time, float target) {
+        public void update(long time, float target) {
             lastTick = time;
             float difference = MathHelper.positiveModulo(target - angle + .5F, 1.0F) - .5F;
             velocity = (velocity + difference * .1F) * .8F;

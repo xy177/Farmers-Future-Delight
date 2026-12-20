@@ -1,7 +1,5 @@
 package xy177.farmersfuturedelight.client;
 
-import java.io.File;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayer;
@@ -14,6 +12,8 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDConfiguration;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class FFDClientOptions {
@@ -22,6 +22,8 @@ public final class FFDClientOptions {
     private static boolean backgroundForChatOnly = true;
     private static boolean toggleSneak;
     private static boolean toggleSprint;
+    private static boolean hideSkyFlashes;
+    private static int chunkSectionFadeMillis = 750;
     private static int menuBackgroundBlur = 5;
     private static boolean sneakHeld;
     private static boolean sprintHeld;
@@ -35,20 +37,23 @@ public final class FFDClientOptions {
     private FFDClientOptions() {
     }
 
-    private static void load() {
+    public static void load() {
         if (configuration != null) {
             return;
         }
-        configuration = new Configuration(new File(Minecraft.getMinecraft().mcDataDir,
-                "config/farmers_future_delight/client-options.cfg"));
-        configuration.load();
-        textBackgroundOpacity = configuration.getFloat("textBackgroundOpacity", "accessibility",
+        configuration = FFDConfig.configuration();
+        if (configuration == null) return;
+        textBackgroundOpacity = configuration.getFloat("textBackgroundOpacity", FFDConfiguration.CLIENT,
                 0.5F, 0.0F, 1.0F, "");
-        backgroundForChatOnly = configuration.getBoolean("backgroundForChatOnly", "accessibility",
+        backgroundForChatOnly = configuration.getBoolean("backgroundForChatOnly", FFDConfiguration.CLIENT,
                 true, "");
-        toggleSneak = configuration.getBoolean("toggleSneak", "controls", false, "");
-        toggleSprint = configuration.getBoolean("toggleSprint", "controls", false, "");
-        menuBackgroundBlur = configuration.getInt("menuBackgroundBlur", "menus", 5, 0, 10, "");
+        hideSkyFlashes = configuration.getBoolean("hideSkyFlashes", FFDConfiguration.CLIENT, false, "");
+        toggleSneak = configuration.getBoolean("toggleSneak", FFDConfiguration.CLIENT, false, "");
+        toggleSprint = configuration.getBoolean("toggleSprint", FFDConfiguration.CLIENT, false, "");
+        menuBackgroundBlur = configuration.getInt("menuBackgroundBlur", FFDConfiguration.CLIENT, 5, 0, 10, "");
+        float fadeSeconds = configuration.getFloat("chunkSectionFadeInTime", FFDConfiguration.CLIENT, 0.75F, 0.0F, 2.0F,
+                "Chunk section fade-in time in seconds, in steps of 0.05. Set to 0 to disable.");
+        chunkSectionFadeMillis = Math.round(fadeSeconds * 20.0F) * 50;
         if (configuration.hasChanged()) {
             configuration.save();
         }
@@ -69,6 +74,22 @@ public final class FFDClientOptions {
         return toggleSneak;
     }
 
+    public static boolean hideSkyFlashes() {
+        load();
+        return hideSkyFlashes;
+    }
+
+    static int chunkSectionFadeMillis() {
+        load();
+        return chunkSectionFadeMillis;
+    }
+
+    public static void setHideSkyFlashes(boolean enabled) {
+        load();
+        hideSkyFlashes = enabled;
+        configuration.get(FFDConfiguration.CLIENT, "hideSkyFlashes", false).set(enabled);
+    }
+
     public static boolean toggleSprint() {
         load();
         return toggleSprint;
@@ -77,14 +98,14 @@ public final class FFDClientOptions {
     public static void setTextBackgroundOpacity(float opacity) {
         load();
         textBackgroundOpacity = MathHelper.clamp(opacity, 0.0F, 1.0F);
-        configuration.get("accessibility", "textBackgroundOpacity", 0.5D)
+        configuration.get(FFDConfiguration.CLIENT, "textBackgroundOpacity", 0.5D)
                 .set((double) textBackgroundOpacity);
     }
 
     public static void setBackgroundForChatOnly(boolean chatOnly) {
         load();
         backgroundForChatOnly = chatOnly;
-        configuration.get("accessibility", "backgroundForChatOnly", true).set(chatOnly);
+        configuration.get(FFDConfiguration.CLIENT, "backgroundForChatOnly", true).set(chatOnly);
     }
 
     public static void setToggleSneak(boolean enabled) {
@@ -93,7 +114,7 @@ public final class FFDClientOptions {
         sneaking = false;
         restoreSneakAfterSuspension = false;
         sneakHeld = Minecraft.getMinecraft().gameSettings.keyBindSneak.isKeyDown();
-        configuration.get("controls", "toggleSneak", false).set(enabled);
+        configuration.get(FFDConfiguration.CLIENT, "toggleSneak", false).set(enabled);
     }
 
     public static void setToggleSprint(boolean enabled) {
@@ -102,7 +123,7 @@ public final class FFDClientOptions {
         sprinting = false;
         restoreSprintAfterSuspension = false;
         sprintHeld = Minecraft.getMinecraft().gameSettings.keyBindSprint.isKeyDown();
-        configuration.get("controls", "toggleSprint", false).set(enabled);
+        configuration.get(FFDConfiguration.CLIENT, "toggleSprint", false).set(enabled);
     }
 
     public static void save() {
@@ -120,7 +141,7 @@ public final class FFDClientOptions {
     public static void setMenuBackgroundBlur(int radius) {
         load();
         menuBackgroundBlur = MathHelper.clamp(radius, 0, 10);
-        configuration.get("menus", "menuBackgroundBlur", 5).set(menuBackgroundBlur);
+        configuration.get(FFDConfiguration.CLIENT, "menuBackgroundBlur", 5).set(menuBackgroundBlur);
         save();
     }
 
@@ -134,8 +155,11 @@ public final class FFDClientOptions {
     }
 
     public static boolean effectiveKeyState(KeyBinding binding) {
+        return effectiveKeyState(binding.isKeyDown(), binding);
+    }
+
+    public static boolean effectiveKeyState(boolean held, KeyBinding binding) {
         Minecraft minecraft = Minecraft.getMinecraft();
-        boolean held = binding.isKeyDown();
         if (binding != minecraft.gameSettings.keyBindSneak
                 && binding != minecraft.gameSettings.keyBindSprint) {
             return held;
@@ -187,7 +211,7 @@ public final class FFDClientOptions {
         updateKeys();
     }
 
-    private static void updateKeys() {
+    public static void updateKeys() {
         Minecraft minecraft = Minecraft.getMinecraft();
         if (minecraft.gameSettings != null) {
             effectiveKeyState(minecraft.gameSettings.keyBindSneak);

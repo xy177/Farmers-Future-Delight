@@ -80,7 +80,7 @@ public class ModelAxolotlBaby extends ModelBase {
         };
     }
 
-    private ModelRenderer flatLeg(int u, int v, float x, float z, boolean right) {
+    public ModelRenderer flatLeg(int u, int v, float x, float z, boolean right) {
         ModelRenderer leg = new ModelRenderer(this, u, v);
         leg.setRotationPoint(x, 0.25F, z);
         leg.addBox(right ? -3.0F : 0.0F, 0.0F, -0.5F, 3, 0, 1, 0.0F);
@@ -111,7 +111,7 @@ public class ModelAxolotlBaby extends ModelBase {
         BabyAxolotlAnimationSet.apply(animation, time, weight, animatedParts);
     }
 
-    private void resetPose() {
+    public void resetPose() {
         resetPart(root, 0.0F, 24.0F, 0.0F, 0.0F, 0.0F, 0.0F);
         resetPart(body, 0.0F, -1.25F, 1.75F, 0.0F, 0.0F, 0.0F);
         resetPart(head, 0.0F, 0.25F, -2.75F, 0.0F, 0.0F, 0.0F);
@@ -126,7 +126,7 @@ public class ModelAxolotlBaby extends ModelBase {
         resetPart(leftHindLeg, 2.0F, 0.25F, 1.75F, 0.0F, 0.0F, 0.0F);
     }
 
-    private static void resetPart(ModelRenderer part, float x, float y, float z,
+    public static void resetPart(ModelRenderer part, float x, float y, float z,
                                   float angleX, float angleY, float angleZ) {
         part.setRotationPoint(x, y, z);
         part.rotateAngleX = angleX;

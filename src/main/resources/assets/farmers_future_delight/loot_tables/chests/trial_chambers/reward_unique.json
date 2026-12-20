@@ -1,0 +1,39 @@
+{
+  "pools": [
+    {
+      "name": "pool_0",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:golden_apple",
+          "entryName": "entry_0",
+          "weight": 4
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_1",
+          "weight": 3, "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:bolt_armor_trim_smithing_template" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:bolt_armor_trim_smithing_template" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_2",
+          "weight": 2, "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:guster_banner_pattern" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:guster_banner_pattern" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_3",
+          "weight": 2, "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:music_disc_precipice" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:music_disc_precipice" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "entry_4", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:trident" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:trident" }]
+        }
+      ]
+    }
+  ]
+}

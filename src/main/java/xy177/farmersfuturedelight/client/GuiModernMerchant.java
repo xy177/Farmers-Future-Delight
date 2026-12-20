@@ -12,10 +12,13 @@ import net.minecraft.inventory.ContainerMerchant;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.network.play.server.SPacketCustomPayload;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
+import org.apache.logging.log4j.LogManager;
 import org.lwjgl.input.Mouse;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
@@ -28,38 +31,73 @@ public final class GuiModernMerchant extends GuiContainer {
     private final IMerchant merchant;
     private PacketMerchantState state;
     private MerchantRecipeList offers;
+    private NBTTagList metadata;
     private int selection;
     private int scroll;
     private boolean dragging;
 
-    private GuiModernMerchant(GuiMerchant original, PacketMerchantState state) {
+    private GuiModernMerchant(GuiMerchant original) {
         super(original.inventorySlots);
         merchant = original.getMerchant();
         xSize = 276;
         ySize = 166;
+    }
+
+    public void moveSlots() {
         for (int index = 0; index < inventorySlots.inventorySlots.size(); index++) {
             Slot slot = inventorySlots.inventorySlots.get(index);
             slot.xPos += 100;
             if (index < 3) slot.yPos -= 16;
         }
-        update(state);
     }
 
     public static void receive(PacketMerchantState packet) {
         Minecraft client = Minecraft.getMinecraft();
-        if (client.player == null || client.player.openContainer.windowId != packet.getWindowId()) return;
+        if (client.player == null || client.player.openContainer == null
+                || client.player.openContainer.getClass() != ContainerMerchant.class
+                || client.player.openContainer.windowId != packet.getWindowId()) return;
         if (client.currentScreen instanceof GuiModernMerchant) {
             ((GuiModernMerchant) client.currentScreen).update(packet);
-        } else if (client.currentScreen != null && client.currentScreen.getClass() == GuiMerchant.class) {
-            GuiModernMerchant screen = new GuiModernMerchant((GuiMerchant) client.currentScreen, packet);
+        } else if (client.currentScreen instanceof GuiMerchant) {
+            GuiMerchant original = (GuiMerchant) client.currentScreen;
+            if (original.inventorySlots != client.player.openContainer
+                    || original.inventorySlots.inventorySlots.size() != 39) return;
+            GuiModernMerchant screen = new GuiModernMerchant(original);
+            ItemStack carried = client.player.inventory.getItemStack();
+            client.player.inventory.setItemStack(ItemStack.EMPTY);
             client.displayGuiScreen(screen);
-            screen.merchant.setCustomer(client.player);
+            client.player.inventory.setItemStack(carried);
+            if (client.currentScreen == screen) {
+                screen.merchant.setCustomer(client.player);
+                screen.moveSlots();
+                screen.update(packet);
+            }
         }
     }
 
-    private void update(PacketMerchantState packet) {
+    public void update(PacketMerchantState packet) {
         state = packet;
-        offers = new MerchantRecipeList(packet.getOffers());
+        metadata = packet.getOffers().getTagList("Recipes", 10);
+        updateOffers(new MerchantRecipeList(packet.getOffers()));
+    }
+
+    public static void receiveVanillaOffers(SPacketCustomPayload packet) {
+        Minecraft client = Minecraft.getMinecraft();
+        if (!(client.currentScreen instanceof GuiModernMerchant) || !"MC|TrList".equals(packet.getChannelName())) return;
+        GuiModernMerchant screen = (GuiModernMerchant) client.currentScreen;
+        PacketBuffer data = new PacketBuffer(packet.getBufferData().duplicate());
+        if (data.readInt() != screen.inventorySlots.windowId) return;
+        try {
+            MerchantRecipeList offers = MerchantRecipeList.readFromBuf(data);
+            screen.metadata = new NBTTagList();
+            screen.updateOffers(offers);
+        } catch (IOException exception) {
+            LogManager.getLogger(FarmerFutureDelight.MODID).warn("Could not read merchant offers", exception);
+        }
+    }
+
+    public void updateOffers(MerchantRecipeList offers) {
+        this.offers = offers;
         merchant.setRecipes(offers);
         selection = MathHelper.clamp(selection, 0, Math.max(0, offers.size() - 1));
         scroll = MathHelper.clamp(scroll, 0, Math.max(0, offers.size() - 7));
@@ -111,7 +149,6 @@ public final class GuiModernMerchant extends GuiContainer {
             sprite("out_of_stock", guiLeft + 182, guiTop + 35, 28, 21);
         }
         drawExperience();
-        NBTTagList metadata = state.getOffers().getTagList("Recipes", 10);
         for (int row = 0; row < 7 && row + scroll < offers.size(); row++) {
             int top = guiTop + 18 + row * 20;
             boolean hovered = mouseX >= guiLeft + 5 && mouseX < guiLeft + 93
@@ -119,23 +156,25 @@ public final class GuiModernMerchant extends GuiContainer {
             drawButton(guiLeft + 5, top, hovered);
             MerchantRecipe offer = offers.get(row + scroll);
             ItemStack cost = offer.getItemToBuy();
-            ItemStack base = cost.copy();
-            base.setCount(metadata.getCompoundTagAt(row + scroll).getInteger("ffdBaseCost"));
+            int baseCost = row + scroll < metadata.tagCount()
+                    ? metadata.getCompoundTagAt(row + scroll).getInteger("ffdBaseCost") : cost.getCount();
             int itemY = top + 1;
             RenderHelper.enableGUIStandardItemLighting();
             itemRender.renderItemAndEffectIntoGUI(cost, guiLeft + 10, itemY);
-            if (base.getCount() == cost.getCount()) {
+            if (baseCost == cost.getCount()) {
                 itemRender.renderItemOverlayIntoGUI(fontRenderer, cost, guiLeft + 10, itemY, null);
             } else {
+                ItemStack base = cost.copy();
+                base.setCount(baseCost);
                 itemRender.renderItemOverlayIntoGUI(fontRenderer, base, guiLeft + 10, itemY,
-                        base.getCount() == 1 ? "1" : null);
+                        baseCost == 1 ? "1" : null);
                 itemRender.renderItemOverlayIntoGUI(fontRenderer, cost, guiLeft + 24, itemY,
                         cost.getCount() == 1 ? "1" : null);
             }
             renderStack(offer.getSecondItemToBuy(), guiLeft + 40, itemY);
             renderStack(offer.getItemToSell(), guiLeft + 73, itemY);
             RenderHelper.disableStandardItemLighting();
-            if (base.getCount() != cost.getCount()) {
+            if (baseCost != cost.getCount()) {
                 sprite("discount_strikethrough", guiLeft + 17, itemY + 12, 9, 2);
             }
             sprite(offer.isRecipeDisabled() ? "trade_arrow_out_of_stock" : "trade_arrow",
@@ -143,13 +182,13 @@ public final class GuiModernMerchant extends GuiContainer {
         }
     }
 
-    private void renderStack(ItemStack stack, int left, int top) {
+    public void renderStack(ItemStack stack, int left, int top) {
         if (stack.isEmpty()) return;
         itemRender.renderItemAndEffectIntoGUI(stack, left, top);
         itemRender.renderItemOverlayIntoGUI(fontRenderer, stack, left, top, null);
     }
 
-    private void drawExperience() {
+    public void drawExperience() {
         int level = state.getLevel();
         if (!state.showsProgress() || level < 1 || level >= 5 || offers.isEmpty()) return;
         int left = guiLeft + 136;
@@ -160,7 +199,7 @@ public final class GuiModernMerchant extends GuiContainer {
         bindSprite("experience_bar_current");
         drawModalRectWithCustomSizedTexture(left, top, 0, 0, width, 5, 102, 5);
         int gain = inventorySlots.getSlot(2).getHasStack()
-                ? state.getOffers().getTagList("Recipes", 10).getCompoundTagAt(selection).getInteger("ffdExperience") : 0;
+                ? metadata.getCompoundTagAt(selection).getInteger("ffdExperience") : 0;
         int future = Math.min(102 - width, MathHelper.floor(gain * scale));
         if (future > 0) {
             bindSprite("experience_bar_result");
@@ -168,19 +207,19 @@ public final class GuiModernMerchant extends GuiContainer {
         }
     }
 
-    private void drawButton(int left, int top, boolean hovered) {
+    public void drawButton(int left, int top, boolean hovered) {
         mc.getTextureManager().bindTexture(new ResourceLocation(FarmerFutureDelight.MODID,
                 "textures/gui/sprites/widget/button" + (hovered ? "_highlighted" : "") + ".png"));
         drawModalRectWithCustomSizedTexture(left, top, 0, 0, 44, 20, 200, 20);
         drawModalRectWithCustomSizedTexture(left + 44, top, 156, 0, 44, 20, 200, 20);
     }
 
-    private void sprite(String name, int left, int top, int width, int height) {
+    public void sprite(String name, int left, int top, int width, int height) {
         bindSprite(name);
         drawModalRectWithCustomSizedTexture(left, top, 0, 0, width, height, width, height);
     }
 
-    private void bindSprite(String name) {
+    public void bindSprite(String name) {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         mc.getTextureManager().bindTexture(new ResourceLocation(FarmerFutureDelight.MODID,
                 "textures/gui/sprites/container/villager/" + name + ".png"));
@@ -221,7 +260,7 @@ public final class GuiModernMerchant extends GuiContainer {
         super.mouseReleased(mouseX, mouseY, state);
     }
 
-    private void moveScroller(int mouseY) {
+    public void moveScroller(int mouseY) {
         scroll = MathHelper.clamp(Math.round((mouseY - guiTop - 18 - 13.5F) / 113.0F
                 * (offers.size() - 7)), 0, Math.max(0, offers.size() - 7));
     }

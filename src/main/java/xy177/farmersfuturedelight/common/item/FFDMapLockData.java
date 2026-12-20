@@ -79,7 +79,7 @@ public final class FFDMapLockData extends WorldSavedData {
         return isLocked(world, mapData);
     }
 
-    private static synchronized FFDMapLockData get(World world) {
+    public static synchronized FFDMapLockData get(World world) {
         MapStorage storage = world.getMapStorage();
         if (storage == null) {
             return null;
@@ -96,7 +96,7 @@ public final class FFDMapLockData extends WorldSavedData {
         return data;
     }
 
-    private static int mapId(String name) {
+    public static int mapId(String name) {
         if (name == null || !name.startsWith("map_")) {
             return -1;
         }

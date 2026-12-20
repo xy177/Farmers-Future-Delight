@@ -102,7 +102,7 @@ public class BlockCandle extends BlockAbstractCandle implements IWaterloggableBl
         }
     }
 
-    private static boolean canStay(World world, BlockPos pos) {
+    public static boolean canStay(World world, BlockPos pos) {
         IBlockState below = world.getBlockState(pos.down());
         return below.isSideSolid(world, pos.down(), EnumFacing.UP)
                 || below.getBlock().canPlaceTorchOnTop(below, world, pos.down());
@@ -251,7 +251,7 @@ public class BlockCandle extends BlockAbstractCandle implements IWaterloggableBl
         return WaterloggedBlockApi.modifyAcceleration(world, pos, entity, motion);
     }
 
-    private static Vec3d vec(double x, double y, double z) {
+    public static Vec3d vec(double x, double y, double z) {
         return new Vec3d(x / 16.0D, y / 16.0D, z / 16.0D);
     }
 }

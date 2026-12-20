@@ -11,6 +11,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor;
+import xy177.farmersfuturedelight.common.registry.FFDCopperEquipment;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 
 public final class LayerLeatherHorseArmor implements LayerRenderer<EntityHorse> {
@@ -20,6 +21,8 @@ public final class LayerLeatherHorseArmor implements LayerRenderer<EntityHorse> 
             FarmerFutureDelight.MODID, "textures/entity/horse/leather_armor.png");
     private static final ResourceLocation NETHERITE = new ResourceLocation(
             FarmerFutureDelight.MODID, "textures/entity/horse/netherite_armor.png");
+    private static final ResourceLocation COPPER = new ResourceLocation(
+            FarmerFutureDelight.MODID, "textures/entity/horse/equipment/copper.png");
     private static final ResourceLocation LEATHER_OVERLAY = new ResourceLocation(
             FarmerFutureDelight.MODID, "textures/entity/horse/leather_armor_overlay.png");
     private final RenderLivingBase<?> renderer;
@@ -34,17 +37,17 @@ public final class LayerLeatherHorseArmor implements LayerRenderer<EntityHorse> 
                               float partialTicks, float ageInTicks, float netHeadYaw,
                               float headPitch, float scale) {
         ItemStack armor = horse.getDataManager().get(ARMOR_STACK);
-        if (armor.isEmpty() || (armor.getItem() != FFDItems.LEATHER_HORSE_ARMOR
-                && armor.getItem() != FFDItems.NETHERITE_HORSE_ARMOR)) {
-            return;
-        }
-
         boolean leather = armor.getItem() == FFDItems.LEATHER_HORSE_ARMOR;
+        ResourceLocation texture;
+        if (leather) texture = LEATHER;
+        else if (armor.getItem() == FFDCopperEquipment.HORSE_ARMOR) texture = COPPER;
+        else if (armor.getItem() == FFDItems.NETHERITE_HORSE_ARMOR) texture = NETHERITE;
+        else return;
         int color = leather ? ItemLeatherHorseArmor.getColor(armor) : 0xFFFFFF;
         model.setModelAttributes(renderer.getMainModel());
         GlStateManager.color(((color >> 16) & 255) / 255.0F,
                 ((color >> 8) & 255) / 255.0F, (color & 255) / 255.0F, 1.0F);
-        Minecraft.getMinecraft().getTextureManager().bindTexture(leather ? LEATHER : NETHERITE);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
         model.setLivingAnimations(horse, limbSwing, limbSwingAmount, partialTicks);
         model.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw,
                 headPitch, scale, horse);

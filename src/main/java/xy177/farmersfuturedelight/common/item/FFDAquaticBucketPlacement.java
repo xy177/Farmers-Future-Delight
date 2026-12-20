@@ -101,7 +101,7 @@ final class FFDAquaticBucketPlacement {
         return placeNormally(bucket, world, player, held, side, placementPos(world, hit));
     }
 
-    private static PlacementResult placeNormally(ItemBucket bucket, World world,
+    public static PlacementResult placeNormally(ItemBucket bucket, World world,
                                                   EntityPlayer player, ItemStack held,
                                                   EnumFacing side, @Nullable BlockPos target) {
         if (target == null || !world.isBlockModifiable(player, target)
@@ -116,7 +116,7 @@ final class FFDAquaticBucketPlacement {
     }
 
     @Nullable
-    private static BlockPos placementPos(World world, RayTraceResult hit) {
+    public static BlockPos placementPos(World world, RayTraceResult hit) {
         if (hit.typeOfHit != RayTraceResult.Type.BLOCK) {
             return null;
         }
@@ -126,7 +126,7 @@ final class FFDAquaticBucketPlacement {
     }
 
     @Nullable
-    private static BlockPos findWaterDestination(World world, @Nullable RayTraceResult hit) {
+    public static BlockPos findWaterDestination(World world, @Nullable RayTraceResult hit) {
         if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
             return null;
         }
@@ -138,7 +138,7 @@ final class FFDAquaticBucketPlacement {
         return target != null && containsWater(world, target) ? target : null;
     }
 
-    private static boolean containsWater(World world, BlockPos pos) {
+    public static boolean containsWater(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         if (state.getMaterial() == net.minecraft.block.material.Material.WATER
                 || WaterloggedBlockApi.containsWater(world, pos)) {
@@ -147,14 +147,14 @@ final class FFDAquaticBucketPlacement {
         return FluidloggedApi.containsWater(world, pos);
     }
 
-    private static PlacementResult success(EntityPlayer player, ItemStack held,
+    public static PlacementResult success(EntityPlayer player, ItemStack held,
                                            BlockPos spawnPos) {
         ItemStack result = player.capabilities.isCreativeMode
                 ? held : new ItemStack(Items.BUCKET);
         return result(EnumActionResult.SUCCESS, result, spawnPos);
     }
 
-    private static PlacementResult result(EnumActionResult type, ItemStack stack,
+    public static PlacementResult result(EnumActionResult type, ItemStack stack,
                                           @Nullable BlockPos spawnPos) {
         return new PlacementResult(new ActionResult<>(type, stack), spawnPos);
     }
@@ -180,7 +180,7 @@ final class FFDAquaticBucketPlacement {
         }
 
         @Nullable
-        private static PlacementResult tryEmpty(ItemBucket bucket, World world,
+        public static PlacementResult tryEmpty(ItemBucket bucket, World world,
                                                 EntityPlayer player, ItemStack held,
                                                 RayTraceResult hit) {
             if (unavailable || !Loader.isModLoaded("fluidlogged_api")) {
@@ -208,7 +208,7 @@ final class FFDAquaticBucketPlacement {
             }
         }
 
-        private static void initialize() throws ReflectiveOperationException {
+        public static void initialize() throws ReflectiveOperationException {
             if (placeFluid != null) {
                 return;
             }
@@ -228,14 +228,14 @@ final class FFDAquaticBucketPlacement {
             getFluid = fluidState.getMethod("getFluid");
         }
 
-        private static boolean containsExternalWater(World world, BlockPos pos)
+        public static boolean containsExternalWater(World world, BlockPos pos)
                 throws ReflectiveOperationException {
             Object state = getFluidState.invoke(null, world, pos);
             Object fluid = getFluid.invoke(state);
             return fluid == net.minecraftforge.fluids.FluidRegistry.WATER;
         }
 
-        private static boolean containsWater(World world, BlockPos pos) {
+        public static boolean containsWater(World world, BlockPos pos) {
             if (unavailable || !Loader.isModLoaded("fluidlogged_api")) {
                 return false;
             }

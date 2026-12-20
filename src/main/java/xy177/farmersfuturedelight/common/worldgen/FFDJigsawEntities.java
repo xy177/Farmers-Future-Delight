@@ -8,6 +8,7 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.monster.EntityZombieVillager;
 import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagDouble;
@@ -48,10 +49,20 @@ final class FFDJigsawEntities {
         }
     }
 
-    private static void spawn(World world, NBTTagCompound data, Vec3d position, Mirror mirror,
+    public static void spawn(World world, NBTTagCompound data, Vec3d position, Mirror mirror,
                               Rotation rotation, Entity mount, int depth) {
         if (depth > 16) throw new IllegalArgumentException("Structure entity passenger limit exceeded");
         String identifier = data.getString("id");
+        if ("minecraft:cushion".equals(identifier)) {
+            data.setString("id", "farmers_future_delight:cushion");
+            String color = data.getString("color");
+            for (EnumDyeColor dye : EnumDyeColor.values()) {
+                if (color.equals(dye.getName()) || dye == EnumDyeColor.SILVER && color.equals("light_gray")) {
+                    data.setInteger("Color", dye.getMetadata());
+                    break;
+                }
+            }
+        }
         boolean allay = FFDEntities.ALLAY_ID.toString().equals(identifier);
         if (allay && FFDConfig.allayMode == FFDConfig.FeatureMode.DISABLED) return;
         boolean piglin = FFDEntities.PIGLIN_ID.toString().equals(identifier);
@@ -119,7 +130,7 @@ final class FFDJigsawEntities {
         }
     }
 
-    private static void restoreEquipment(EntityLiving entity, NBTTagList equipment, EntityEquipmentSlot... slots) {
+    public static void restoreEquipment(EntityLiving entity, NBTTagList equipment, EntityEquipmentSlot... slots) {
         for (int index = 0; index < slots.length && index < equipment.tagCount(); index++) {
             NBTTagCompound encoded = equipment.getCompoundTagAt(index);
             if (!encoded.hasKey("id", 8)) continue;
@@ -129,7 +140,7 @@ final class FFDJigsawEntities {
         }
     }
 
-    private static Vec3d transform(Vec3d vector, Mirror mirror, Rotation rotation) {
+    public static Vec3d transform(Vec3d vector, Mirror mirror, Rotation rotation) {
         double horizontal = mirror == Mirror.FRONT_BACK ? 1.0D - vector.x : vector.x;
         double depth = mirror == Mirror.LEFT_RIGHT ? 1.0D - vector.z : vector.z;
         switch (rotation) {

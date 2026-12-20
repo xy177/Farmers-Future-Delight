@@ -37,7 +37,7 @@ public final class SprucePodzolGeneration {
         }
     }
 
-    private static void placeCircle(World world, BlockPos center) {
+    public static void placeCircle(World world, BlockPos center) {
         for (int offsetX = -2; offsetX <= 2; offsetX++) {
             for (int offsetZ = -2; offsetZ <= 2; offsetZ++) {
                 if (Math.abs(offsetX) == 2 && Math.abs(offsetZ) == 2) continue;
@@ -55,7 +55,7 @@ public final class SprucePodzolGeneration {
         }
     }
 
-    private static boolean canReplace(IBlockState state) {
+    public static boolean canReplace(IBlockState state) {
         Block block = state.getBlock();
         FFDLushCaveBlockProvider provider = FFDLushCaveBlockProvider.get();
         if (block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.MYCELIUM

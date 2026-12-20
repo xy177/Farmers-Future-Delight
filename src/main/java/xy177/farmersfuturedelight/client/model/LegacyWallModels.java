@@ -61,7 +61,7 @@ public final class LegacyWallModels {
         textures = ImmutableMap.copyOf(baked);
     }
 
-    private static String texture(IBlockState state) {
+    public static String texture(IBlockState state) {
         Block block = state.getBlock();
         if (block == Blocks.COBBLESTONE_WALL) {
             return state.getValue(BlockWall.VARIANT) == BlockWall.EnumType.MOSSY
@@ -81,13 +81,14 @@ public final class LegacyWallModels {
     }
 
     public static void refreshStackedWalls(RenderGlobal renderer, World world, BlockPos changed) {
+        if (world == null) return;
         refreshColumn(renderer, world, changed.down());
         for (EnumFacing side : EnumFacing.HORIZONTALS) {
             refreshColumn(renderer, world, changed.offset(side).down());
         }
     }
 
-    private static void refreshColumn(RenderGlobal renderer, World world, BlockPos top) {
+    public static void refreshColumn(RenderGlobal renderer, World world, BlockPos top) {
         if (!world.isBlockLoaded(top)) return;
         int minY = FFDHeightHooks.minY(world);
         boolean containsLegacy = false;
@@ -120,7 +121,7 @@ public final class LegacyWallModels {
             }
         }
 
-        private IBakedModel assemble(int layout) {
+        public IBakedModel assemble(int layout) {
             List<IBakedModel> parts = new ArrayList<>(5);
             if (FFDLegacyWall.hasPost(layout)) parts.add(post);
             for (EnumFacing side : EnumFacing.HORIZONTALS) {
@@ -138,7 +139,7 @@ public final class LegacyWallModels {
                     post.getParticleTexture(), post.getItemCameraTransforms(), post.getOverrides());
         }
 
-        private static IBakedModel bakePart(TextureMap atlas, String texture, String part, int rotation) {
+        public static IBakedModel bakePart(TextureMap atlas, String texture, String part, int rotation) {
             ResourceLocation location = new ResourceLocation(MODID, "block/stone_decor_wall_" + part);
             IModel model = ModelLoaderRegistry.getModelOrLogError(location, "Could not load wall part " + location);
             return model.retexture(ImmutableMap.of("wall", texture)).uvlock(rotation != 0)

@@ -2,10 +2,15 @@ package xy177.farmersfuturedelight.common.worldgen;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.command.CommandBase;
+import net.minecraft.command.ICommand;
+import net.minecraft.command.ICommandSender;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.ChunkGeneratorFlat;
 import net.minecraft.world.gen.ChunkGeneratorOverworld;
@@ -44,7 +49,7 @@ public final class FFDStructureHooks {
         private static final Field VILLAGES = ObfuscationReflectionHelper.findField(ChunkGeneratorOverworld.class, "field_186005_x");
     }
 
-    private static Object field(Field field, ChunkGeneratorOverworld generator) {
+    public static Object field(Field field, ChunkGeneratorOverworld generator) {
         try {
             return field.get(generator);
         } catch (IllegalAccessException exception) {
@@ -125,6 +130,8 @@ public final class FFDStructureHooks {
     }
 
     public static BlockPos locate(BlockPos original, World world, String name, BlockPos origin, boolean unexplored) {
+        if (MapGenFFDTrialChambers.matches(name)) return MapGenFFDTrialChambers.locate(world, origin, unexplored, 100);
+        if (MapGenFFDAbandonedCamp.matches(name)) return MapGenFFDAbandonedCamp.locate(world, name, origin, unexplored, 100);
         if (MapGenFFDAncientCity.matches(name)) return MapGenFFDAncientCity.locate(world, origin, unexplored);
         if (MapGenFFDTrailRuins.matches(name)) return MapGenFFDTrailRuins.locate(world, origin, unexplored);
         MapGenFFDOceanRuin.Climate oceanRuin = MapGenFFDOceanRuin.Climate.forName(name);
@@ -136,29 +143,35 @@ public final class FFDStructureHooks {
 
     public static String[] locateArguments(String[] arguments) {
         return arguments.length == 2 && "structure".equals(arguments[0]) && (MapGenFFDAncientCity.matches(arguments[1])
+                || MapGenFFDTrialChambers.matches(arguments[1])
                 || MapGenFFDTrailRuins.matches(arguments[1]) || MapGenFFDOceanRuin.Climate.forName(arguments[1]) != null)
                 ? new String[] {arguments[1]} : arguments;
     }
 
     public static BlockPos locateFromCommand(World world, String name, BlockPos origin, boolean unexplored) {
+        if (MapGenFFDTrialChambers.matches(name)) return MapGenFFDTrialChambers.locate(world, origin, unexplored, 100);
+        if (MapGenFFDAbandonedCamp.matches(name)) return MapGenFFDAbandonedCamp.locate(world, name, origin, unexplored, 100);
         MapGenFFDOceanRuin.Climate oceanRuin = MapGenFFDOceanRuin.Climate.forName(name);
         if (oceanRuin != null) return MapGenFFDOceanRuin.locate(world, origin, unexplored, oceanRuin);
         return MapGenFFDAncientCity.matches(name) ? MapGenFFDAncientCity.locate(world, origin, unexplored)
                 : world.findNearestStructure(name, origin, unexplored);
     }
 
-    public static List<String> completeLocate(List<String> original, String[] arguments) {
-        if (arguments.length != 1) return original;
-        List<String> result = new ArrayList<>(original);
-        for (String name : CommandBase.getListOfStringsMatchingLastWord(arguments,
+    public static List<String> completeCommand(ICommand command, MinecraftServer server, ICommandSender sender,
+                                               String[] arguments, BlockPos target) {
+        List<String> original = command.getTabCompletions(server, sender, arguments, target);
+        if (!"locate".equals(command.getName()) || arguments.length != 1) return original;
+        Set<String> result = new LinkedHashSet<>(original);
+        result.addAll(CommandBase.getListOfStringsMatchingLastWord(arguments,
                 "Pillager_Outpost", "Bastion_Remnant", "Ruined_Portal", "Ancient_City",
-                "Trail_Ruins", "Ocean_Ruin", "Ocean_Ruin_Cold", "Ocean_Ruin_Warm")) {
-            if (!result.contains(name)) result.add(name);
-        }
-        return result;
+                "Trail_Ruins", "Ocean_Ruin", "Ocean_Ruin_Cold", "Ocean_Ruin_Warm", "trial_chambers"));
+        result.addAll(CommandBase.getListOfStringsMatchingLastWord(arguments, MapGenFFDAbandonedCamp.locateNames()));
+        return new ArrayList<>(result);
     }
 
     public static boolean isInside(boolean original, World world, String name, BlockPos position) {
+        if (MapGenFFDTrialChambers.matches(name)) return MapGenFFDTrialChambers.inside(world, position);
+        if (MapGenFFDAbandonedCamp.matches(name)) return MapGenFFDAbandonedCamp.inside(world, name, position);
         if (MapGenFFDAncientCity.matches(name)) return MapGenFFDAncientCity.inside(world, position);
         if (MapGenFFDTrailRuins.matches(name)) return MapGenFFDTrailRuins.inside(world, position);
         if (MapGenFFDRuinedPortal.matches(name)) return MapGenFFDRuinedPortal.inside(world, position);
@@ -215,7 +228,7 @@ public final class FFDStructureHooks {
         return replaceGenerator(generator, MapGenVillage.class, new FFDModernVillageGenerator());
     }
 
-    private static boolean replaceGenerator(IChunkGenerator generator, Class<?> type,
+    public static boolean replaceGenerator(IChunkGenerator generator, Class<?> type,
                                             Object replacement) {
         Class<?> current = generator.getClass();
         while (current != null) {
@@ -245,7 +258,7 @@ public final class FFDStructureHooks {
         return false;
     }
 
-    private static boolean replaceScatteredFeatureGenerator(ChunkGeneratorOverworld generator) {
+    public static boolean replaceScatteredFeatureGenerator(ChunkGeneratorOverworld generator) {
         Class<?> current = generator.getClass();
         while (current != null) {
             for (Field field : current.getDeclaredFields()) {

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "farmers_future_delight:oxidized_copper_chest"
+    },
+    "facing=west": {
+      "model": "farmers_future_delight:oxidized_copper_chest"
+    },
+    "facing=south": {
+      "model": "farmers_future_delight:oxidized_copper_chest"
+    },
+    "facing=east": {
+      "model": "farmers_future_delight:oxidized_copper_chest"
+    }
+  }
+}

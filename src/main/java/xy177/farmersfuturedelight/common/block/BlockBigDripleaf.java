@@ -131,7 +131,7 @@ public class BlockBigDripleaf extends Block implements IGrowable, IWaterloggable
         return FFDItems.isDripleafEnabled() && DripleafPlacement.canPlaceHead(world, pos);
     }
 
-    private static boolean canStay(World world, BlockPos pos) {
+    public static boolean canStay(World world, BlockPos pos) {
         IBlockState below = world.getBlockState(pos.down());
         return isBigDripleaf(below) || below.getBlock() == FFDBlocks.BIG_DRIPLEAF_STEM
                 || DripleafPlacement.isBigDripleafGround(below);
@@ -212,11 +212,11 @@ public class BlockBigDripleaf extends Block implements IGrowable, IWaterloggable
         }
     }
 
-    private static void setTilt(World world, BlockPos pos, IBlockState state, DripleafTilt tilt) {
+    public static void setTilt(World world, BlockPos pos, IBlockState state, DripleafTilt tilt) {
         setTilt(world, pos, state, tilt, null);
     }
 
-    private static void setTilt(World world, BlockPos pos, IBlockState state, DripleafTilt tilt,
+    public static void setTilt(World world, BlockPos pos, IBlockState state, DripleafTilt tilt,
                                 @Nullable SoundEvent sound) {
         if (state.getValue(TILT) != tilt) {
             world.setBlockState(pos, state.withProperty(TILT, tilt), 3);
@@ -233,7 +233,7 @@ public class BlockBigDripleaf extends Block implements IGrowable, IWaterloggable
         }
     }
 
-    private static void resetTilt(World world, BlockPos pos, IBlockState state) {
+    public static void resetTilt(World world, BlockPos pos, IBlockState state) {
         if (state.getValue(TILT) != DripleafTilt.NONE) {
             setTilt(world, pos, state, DripleafTilt.NONE, FFDSounds.BIG_DRIPLEAF_TILT_UP);
         }
@@ -302,7 +302,7 @@ public class BlockBigDripleaf extends Block implements IGrowable, IWaterloggable
         return leaf.union(stem);
     }
 
-    private static AxisAlignedBB getStemBox(EnumFacing facing) {
+    public static AxisAlignedBB getStemBox(EnumFacing facing) {
         switch (facing) {
             case SOUTH:
                 return SOUTH_STEM_AABB;

@@ -21,7 +21,6 @@ import net.minecraft.world.gen.structure.MapGenStructureIO;
 import net.minecraft.world.gen.structure.MapGenVillage;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.BlockPos;
-import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -55,7 +54,7 @@ public final class FFDModernStructures {
     }
 
     @Nullable
-    private static Class<? extends EntityLiving> pillagerType() {
+    public static Class<? extends EntityLiving> pillagerType() {
         if (FFDEntities.isLocalPillagerEnabled()) return EntityPillager.class;
         if (FFDConfig.pillagerMode != FFDConfig.FeatureMode.AUTO) return null;
         EntityEntry external = FFDCompat.getExternalEntityEntry(FFDCompat.Feature.PILLAGER, "pillager");
@@ -70,6 +69,7 @@ public final class FFDModernStructures {
         FFDNetherStructures.init();
         MapGenFFDRuinedPortal.init();
         MapGenFFDAncientCity.init();
+        FFDAbandonedCampLoot.register();
         MapGenStructureIO.registerStructure(FFDJigsawStructureStart.class, "FFDJigsawStructure");
         MapGenStructureIO.registerStructureComponent(FFDJigsawPlacement.SavedPiece.class, "FFDJigsawPiece");
     }
@@ -117,7 +117,9 @@ public final class FFDModernStructures {
             scanRadius = Math.max(scanRadius, outposts.addTerrain(chunkX, chunkZ, builder));
         }
         scanRadius = Math.max(scanRadius, MapGenFFDAncientCity.addTerrain(world, chunkX, chunkZ, builder));
+        scanRadius = Math.max(scanRadius, MapGenFFDTrialChambers.addTerrain(world, chunkX, chunkZ, builder));
         scanRadius = Math.max(scanRadius, MapGenFFDTrailRuins.addTerrain(world, chunkX, chunkZ, builder));
+        scanRadius = Math.max(scanRadius, MapGenFFDAbandonedCamp.addTerrain(world, chunkX, chunkZ, builder));
         if (progress != null) {
             progress.recordStructureStarts(chunkX, chunkZ, Math.max(0, scanRadius));
             int index = progress.index(chunkX, chunkZ);
@@ -163,7 +165,7 @@ public final class FFDModernStructures {
         initializeWorld(event.getWorld());
     }
 
-    private static void initializeWorld(World world) {
+    public static void initializeWorld(World world) {
         if (!(world instanceof WorldServer) || world.provider.getDimension() != 0
                 || !world.getWorldInfo().isMapFeaturesEnabled()) return;
         IChunkGenerator generator = FFDStructureTerrain.generator((WorldServer) world);
@@ -176,7 +178,9 @@ public final class FFDModernStructures {
     }
 
     public static void generate(World world, int chunkX, int chunkZ) {
+        MapGenFFDTrialChambers.populate(world, chunkX, chunkZ);
         MapGenFFDTrailRuins.populate(world, chunkX, chunkZ);
+        MapGenFFDAbandonedCamp.populate(world, chunkX, chunkZ);
         if (!supported(world) || pillagerType() == null) return;
         MapGenFFDPillagerOutpost generator = OUTPOSTS.computeIfAbsent(world, ignored -> new MapGenFFDPillagerOutpost());
         generator.generate(world, chunkX, chunkZ, null);
@@ -203,6 +207,7 @@ public final class FFDModernStructures {
         while (iterator.hasNext()) {
             FFDJigsawStructureStart start = iterator.next();
             if (start.resume((WorldServer) event.world)) {
+                MapGenFFDTrialChambers.resumeCaveVines(event.world, start);
                 MapGenStructureData data = (MapGenStructureData) event.world.getPerWorldStorage()
                         .getOrLoadData(MapGenStructureData.class, start.storage());
                 if (data != null) {
@@ -228,6 +233,7 @@ public final class FFDModernStructures {
 
     @SubscribeEvent
     public static void onWorldUnload(WorldEvent.Unload event) {
+        MapGenFFDAbandonedCamp.unload(event.getWorld());
         OUTPOSTS.remove(event.getWorld());
         PENDING.remove(event.getWorld());
         CHANGED.remove(event.getWorld());

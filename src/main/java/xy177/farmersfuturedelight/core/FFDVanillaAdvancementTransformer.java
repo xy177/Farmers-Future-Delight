@@ -89,7 +89,7 @@ public final class FFDVanillaAdvancementTransformer implements IClassTransformer
         return writer.toByteArray();
     }
 
-    private static byte[] transformCookingCall(byte[] basicClass, String methodName, String srgName,
+    public static byte[] transformCookingCall(byte[] basicClass, String methodName, String srgName,
                                                String descriptor, boolean lookup) {
         ClassReader reader = new ClassReader(basicClass);
         ClassNode node = new ClassNode();

@@ -73,7 +73,7 @@ final class FFDTrailsRulesTransformer {
         return bytes;
     }
 
-    private static boolean patchMinecart(ClassNode node, MethodNode method) {
+    public static boolean patchMinecart(ClassNode node, MethodNode method) {
         for (AbstractInsnNode insn : method.instructions.toArray()) {
             if (CART.equals(node.name)) {
                 if (!(insn instanceof FieldInsnNode) || insn.getOpcode() != Opcodes.GETSTATIC) continue;
@@ -97,7 +97,7 @@ final class FFDTrailsRulesTransformer {
         return false;
     }
 
-    private static boolean patchEnchanting(MethodNode method) {
+    public static boolean patchEnchanting(MethodNode method) {
         List<MethodInsnNode> power = new ArrayList<>();
         List<AbstractInsnNode> gates = new ArrayList<>();
         FieldInsnNode table = null;
@@ -144,7 +144,7 @@ final class FFDTrailsRulesTransformer {
         return true;
     }
 
-    private static boolean patchParticles(ClassNode node, MethodNode method) {
+    public static boolean patchParticles(ClassNode node, MethodNode method) {
         MethodInsnNode inherited = null;
         int checks = 0;
         for (AbstractInsnNode insn : method.instructions.toArray()) {
@@ -163,35 +163,35 @@ final class FFDTrailsRulesTransformer {
         return true;
     }
 
-    private static boolean isAir(MethodInsnNode invoke) {
+    public static boolean isAir(MethodInsnNode invoke) {
         return "net/minecraft/world/World".equals(invoke.owner)
                 && matches(invoke, "isAirBlock", "func_175623_d", "(" + POS + ")Z");
     }
 
-    private static boolean isPower(MethodInsnNode invoke) {
+    public static boolean isPower(MethodInsnNode invoke) {
         return "net/minecraftforge/common/ForgeHooks".equals(invoke.owner)
                 && matches(invoke, "getEnchantPower", "getEnchantPower", POWER);
     }
 
-    private static AbstractInsnNode previousCode(AbstractInsnNode insn) {
+    public static AbstractInsnNode previousCode(AbstractInsnNode insn) {
         do { insn = insn.getPrevious(); } while (insn != null && insn.getOpcode() < 0);
         return insn;
     }
 
-    private static AbstractInsnNode nextCode(AbstractInsnNode insn) {
+    public static AbstractInsnNode nextCode(AbstractInsnNode insn) {
         do { insn = insn.getNext(); } while (insn != null && insn.getOpcode() < 0);
         return insn;
     }
 
-    private static boolean matches(MethodNode method, String mcp, String srg, String desc) {
+    public static boolean matches(MethodNode method, String mcp, String srg, String desc) {
         return desc.equals(method.desc) && (mcp.equals(method.name) || srg.equals(method.name));
     }
 
-    private static boolean matches(MethodInsnNode method, String mcp, String srg, String desc) {
+    public static boolean matches(MethodInsnNode method, String mcp, String srg, String desc) {
         return desc.equals(method.desc) && (mcp.equals(method.name) || srg.equals(method.name));
     }
 
-    private static MethodInsnNode call(String name, String desc) {
+    public static MethodInsnNode call(String name, String desc) {
         return new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, name, desc, false);
     }
 }

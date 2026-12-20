@@ -1,0 +1,417 @@
+{
+  "pools": [
+    {
+      "name": "supplies_1",
+      "rolls": {
+        "min": 4,
+        "max": 6
+      },
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:arrow",
+          "entryName": "arrow_0",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:map",
+          "entryName": "map_1"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:bone",
+          "entryName": "bone_2",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 2,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:web",
+          "entryName": "cobweb_3"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:compass",
+          "entryName": "compass_4"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:map",
+          "entryName": "map_5",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:gunpowder",
+          "entryName": "gunpowder_6",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 2,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:fishing_rod",
+          "entryName": "fishing_rod_7"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:flint_and_steel",
+          "entryName": "flint_and_steel_8"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:glass_bottle",
+          "entryName": "glass_bottle_9",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:lead",
+          "entryName": "lead_10",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:leather",
+          "entryName": "leather_11",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "bundle_12",
+          "functions": [
+            {
+              "function": "farmers_future_delight:modern_structure_item",
+              "item": "minecraft:bundle"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:rabbit_hide",
+          "entryName": "rabbit_hide_13",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:saddle",
+          "entryName": "saddle_14"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "white_candle_15",
+          "functions": [
+            {
+              "function": "farmers_future_delight:modern_structure_item",
+              "item": "minecraft:white_candle"
+            },
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "supplies_2",
+      "rolls": 2,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:bow",
+          "entryName": "bow_0"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:bucket",
+          "entryName": "bucket_1"
+        },
+        {
+          "type": "item",
+          "entryName": "copper_axe_2",
+          "name": "minecraft:stick", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:copper_axe" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:copper_axe" }]
+        },
+        {
+          "type": "item",
+          "entryName": "copper_boots_3",
+          "name": "minecraft:stick", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:copper_boots" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:copper_boots" }]
+        },
+        {
+          "type": "item",
+          "entryName": "copper_chestplate_4",
+          "name": "minecraft:stick", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:copper_chestplate" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:copper_chestplate" }]
+        },
+        {
+          "type": "item",
+          "entryName": "copper_leggings_5",
+          "name": "minecraft:stick", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:copper_leggings" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:copper_leggings" }]
+        },
+        {
+          "type": "item",
+          "entryName": "copper_spear_6",
+          "name": "minecraft:stick", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:copper_spear" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:copper_spear" }]
+        },
+        {
+          "type": "item",
+          "entryName": "copper_sword_7",
+          "name": "minecraft:stick", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:copper_sword" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:copper_sword" }]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:stick",
+          "entryName": "spyglass_8",
+          "functions": [
+            {
+              "function": "farmers_future_delight:modern_structure_item",
+              "item": "minecraft:spyglass"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:shears",
+          "entryName": "shears_9"
+        }
+      ]
+    },
+    {
+      "name": "explorer_maps",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:map",
+          "entryName": "abandoned_camp_map_0",
+          "conditions": [
+            {
+              "condition": "farmers_future_delight:different_camp_biome",
+              "biome": "bamboo_jungle"
+            }
+          ],
+          "functions": [
+            {
+              "function": "farmers_future_delight:exploration_map",
+              "map": {
+                "decoration": "minecraft:abandoned_camp",
+                "destination": "#minecraft:on_abandoned_camp_bamboo_jungle",
+                "name": "filled_map.bamboo_camp_map"
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:map",
+          "entryName": "abandoned_camp_map_1",
+          "conditions": [
+            {
+              "condition": "farmers_future_delight:different_camp_biome",
+              "biome": "cherry_grove"
+            }
+          ],
+          "functions": [
+            {
+              "function": "farmers_future_delight:exploration_map",
+              "map": {
+                "decoration": "minecraft:abandoned_camp",
+                "destination": "#minecraft:on_abandoned_camp_cherry_grove",
+                "name": "filled_map.cherry_grove_camp_map"
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:map",
+          "entryName": "abandoned_camp_map_2",
+          "conditions": [
+            {
+              "condition": "farmers_future_delight:different_camp_biome",
+              "biome": "birch_forest"
+            }
+          ],
+          "functions": [
+            {
+              "function": "farmers_future_delight:exploration_map",
+              "map": {
+                "decoration": "minecraft:abandoned_camp",
+                "destination": "#minecraft:on_abandoned_camp_birch_forest",
+                "name": "filled_map.birch_forest_camp_map"
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:map",
+          "entryName": "abandoned_camp_map_3",
+          "conditions": [
+            {
+              "condition": "farmers_future_delight:different_camp_biome",
+              "biome": "dappled_forest"
+            }
+          ],
+          "functions": [
+            {
+              "function": "farmers_future_delight:exploration_map",
+              "map": {
+                "decoration": "minecraft:abandoned_camp",
+                "destination": "#minecraft:on_abandoned_camp_dappled_forest",
+                "name": "filled_map.dappled_forest_camp_map"
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:map",
+          "entryName": "abandoned_camp_map_4",
+          "conditions": [
+            {
+              "condition": "farmers_future_delight:different_camp_biome",
+              "biome": "flower_forest"
+            }
+          ],
+          "functions": [
+            {
+              "function": "farmers_future_delight:exploration_map",
+              "map": {
+                "decoration": "minecraft:abandoned_camp",
+                "destination": "#minecraft:on_abandoned_camp_flower_forest",
+                "name": "filled_map.flower_forest_camp_map"
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:map",
+          "entryName": "abandoned_camp_map_5",
+          "conditions": [
+            {
+              "condition": "farmers_future_delight:different_camp_biome",
+              "biome": "pale_garden"
+            }
+          ],
+          "functions": [
+            {
+              "function": "farmers_future_delight:exploration_map",
+              "map": {
+                "decoration": "minecraft:abandoned_camp",
+                "destination": "#minecraft:on_abandoned_camp_pale_garden",
+                "name": "filled_map.pale_garden_camp_map"
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:map",
+          "entryName": "abandoned_camp_map_6",
+          "conditions": [
+            {
+              "condition": "farmers_future_delight:different_camp_biome",
+              "biome": "swamp"
+            }
+          ],
+          "functions": [
+            {
+              "function": "farmers_future_delight:exploration_map",
+              "map": {
+                "decoration": "minecraft:abandoned_camp",
+                "destination": "#minecraft:on_abandoned_camp_swamp",
+                "name": "filled_map.swamp_camp_map"
+              }
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:map",
+          "entryName": "abandoned_camp_map_7",
+          "conditions": [
+            {
+              "condition": "farmers_future_delight:different_camp_biome",
+              "biome": "windswept_forest"
+            }
+          ],
+          "functions": [
+            {
+              "function": "farmers_future_delight:exploration_map",
+              "map": {
+                "decoration": "minecraft:abandoned_camp",
+                "destination": "#minecraft:on_abandoned_camp_windswept_forest",
+                "name": "filled_map.windswept_forest_camp_map"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

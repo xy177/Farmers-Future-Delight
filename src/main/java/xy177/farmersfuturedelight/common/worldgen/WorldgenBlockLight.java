@@ -169,7 +169,7 @@ final class WorldgenBlockLight {
         return true;
     }
 
-    private int getRawLight(World world, BlockPos pos) {
+    public int getRawLight(World world, BlockPos pos) {
         IBlockState state = getBlockState(world, pos);
         int light = state.getBlock().getLightValue(state, world, pos);
         int opacity = state.getBlock().getLightOpacity(state, world, pos);
@@ -193,7 +193,7 @@ final class WorldgenBlockLight {
         return light;
     }
 
-    private IBlockState getBlockState(World world, BlockPos pos) {
+    public IBlockState getBlockState(World world, BlockPos pos) {
         if (FFDHeightHooks.isOutsideBuildHeight(world, pos)) {
             return Blocks.AIR.getDefaultState();
         }
@@ -201,7 +201,7 @@ final class WorldgenBlockLight {
         return FFDHeightHooks.getBlockState(chunk, pos.getX(), pos.getY(), pos.getZ());
     }
 
-    private int getLight(World world, BlockPos pos) {
+    public int getLight(World world, BlockPos pos) {
         if (pos.getY() < 0) {
             clamped.setPos(pos.getX(), 0, pos.getZ());
             pos = clamped;
@@ -212,20 +212,20 @@ final class WorldgenBlockLight {
         return getChunk(world, pos).getLightFor(EnumSkyBlock.BLOCK, pos);
     }
 
-    private void setLight(World world, BlockPos pos, int value) {
+    public void setLight(World world, BlockPos pos, int value) {
         if (isValid(pos)) {
             getChunk(world, pos).setLightFor(EnumSkyBlock.BLOCK, pos, value);
             world.notifyLightSet(pos);
         }
     }
 
-    private boolean isValid(BlockPos pos) {
+    public boolean isValid(BlockPos pos) {
         return pos.getY() >= minY && pos.getY() < maxY
                 && pos.getX() >= -30000000 && pos.getZ() >= -30000000
                 && pos.getX() < 30000000 && pos.getZ() < 30000000;
     }
 
-    private boolean isAreaLoaded(BlockPos pos, int radius) {
+    public boolean isAreaLoaded(BlockPos pos, int radius) {
         if (pos.getY() + radius < minY || pos.getY() - radius >= maxY) {
             return false;
         }
@@ -243,7 +243,7 @@ final class WorldgenBlockLight {
         return true;
     }
 
-    private boolean isChunkLoaded(int chunkX, int chunkZ) {
+    public boolean isChunkLoaded(int chunkX, int chunkZ) {
         int index = findChunk(chunkX, chunkZ);
         if (index >= 0 && knownLoaded[index]) {
             return true;
@@ -266,7 +266,7 @@ final class WorldgenBlockLight {
         return loaded;
     }
 
-    private Chunk getChunk(World world, BlockPos pos) {
+    public Chunk getChunk(World world, BlockPos pos) {
         int chunkX = pos.getX() >> 4;
         int chunkZ = pos.getZ() >> 4;
         if (chunkX == lastChunkX && chunkZ == lastChunkZ) {
@@ -297,7 +297,7 @@ final class WorldgenBlockLight {
         return chunk;
     }
 
-    private int findChunk(int chunkX, int chunkZ) {
+    public int findChunk(int chunkX, int chunkZ) {
         for (int i = 0; i < knownCount; i++) {
             if (knownChunkX[i] == chunkX && knownChunkZ[i] == chunkZ) {
                 return i;
@@ -306,7 +306,7 @@ final class WorldgenBlockLight {
         return -1;
     }
 
-    private int addChunk(int chunkX, int chunkZ) {
+    public int addChunk(int chunkX, int chunkZ) {
         if (knownCount == knownChunkX.length) {
             int length = knownCount << 1;
             knownChunkX = Arrays.copyOf(knownChunkX, length);

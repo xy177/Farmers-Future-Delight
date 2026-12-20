@@ -21,7 +21,7 @@ public class BlockNetherNylium extends Block implements net.minecraft.block.IGro
     private final boolean warped;
 
     public BlockNetherNylium(boolean warped) {
-        super(Material.GRASS);
+        super(Material.ROCK);
         this.warped = warped;
         String name = warped ? "warped_nylium" : "crimson_nylium";
         setRegistryName(FarmerFutureDelight.MODID, name);
@@ -66,7 +66,7 @@ public class BlockNetherNylium extends Block implements net.minecraft.block.IGro
         return warped;
     }
 
-    private boolean isEnabled() {
+    public boolean isEnabled() {
         return warped ? FFDItems.isWarpedEnabled() : FFDItems.isCrimsonEnabled();
     }
 }

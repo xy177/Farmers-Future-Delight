@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/deep_freeze/cube_column",
+  "textures": {
+    "end": "farmers_future_delight:block/calcite_pillar_top",
+    "side": "farmers_future_delight:block/calcite_pillar_side"
+  }
+}

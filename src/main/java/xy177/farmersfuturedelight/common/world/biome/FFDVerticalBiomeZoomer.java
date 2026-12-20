@@ -33,7 +33,7 @@ public final class FFDVerticalBiomeZoomer {
         return (long) quartX << 32 | quartZ & 0xFFFFFFFFL;
     }
 
-    private static int nearestCorner(long zoomSeed, int blockX, int blockY, int blockZ) {
+    public static int nearestCorner(long zoomSeed, int blockX, int blockY, int blockZ) {
         int offsetX = blockX - 2;
         int offsetY = blockY - 2;
         int offsetZ = blockZ - 2;
@@ -66,15 +66,9 @@ public final class FFDVerticalBiomeZoomer {
         return nearestCorner;
     }
 
-    private static double fiddledDistance(long seed, int x, int y, int z,
+    public static double fiddledDistance(long seed, int x, int y, int z,
                                             double distanceX, double distanceY, double distanceZ) {
-        long random = seed;
-        random = next(random, x);
-        random = next(random, y);
-        random = next(random, z);
-        random = next(random, x);
-        random = next(random, y);
-        random = next(random, z);
+        long random = cornerRandom(seed, x, y, z);
         double fiddleX = fiddle(random);
         random = next(random, seed);
         double fiddleY = fiddle(random);
@@ -85,18 +79,99 @@ public final class FFDVerticalBiomeZoomer {
                 + square(distanceX + fiddleX);
     }
 
-    private static long next(long value, long salt) {
+    public static long cornerRandom(long seed, int x, int y, int z) {
+        long random = next(seed, x);
+        random = next(random, y);
+        random = next(random, z);
+        random = next(random, x);
+        random = next(random, y);
+        return next(random, z);
+    }
+
+    public static long next(long value, long salt) {
         value *= value * MULTIPLIER + INCREMENT;
         return value + salt;
     }
 
-    private static double fiddle(long value) {
-        double uniform = Math.floorMod(value >> 24, 1024) / 1024.0D;
+    public static double fiddle(long value) {
+        double uniform = ((value >> 24) & 1023L) / 1024.0D;
         return (uniform - 0.5D) * 0.9D;
     }
 
-    private static double square(double value) {
+    public static double square(double value) {
         return value * value;
+    }
+
+    public static final class Column {
+        private final long seed;
+        private final Source source;
+        private final int[] layerY = {Integer.MIN_VALUE, Integer.MIN_VALUE};
+        private final double[] distanceX = new double[8];
+        private final double[] distanceZ = new double[8];
+        private final double[] fiddleY = new double[8];
+        private final FFDVerticalBiome[] cornerBiomes = new FFDVerticalBiome[8];
+        private int offsetX;
+        private int offsetZ;
+
+        public Column(long seed, Source source) {
+            this.seed = seed;
+            this.source = source;
+        }
+
+        public void setXZ(int blockX, int blockZ) {
+            offsetX = blockX - 2;
+            offsetZ = blockZ - 2;
+            layerY[0] = layerY[1] = Integer.MIN_VALUE;
+        }
+
+        public FFDVerticalBiome getBiome(int blockY) {
+            int offsetY = blockY - 2;
+            int quartY = offsetY >> 2;
+            double fractionY = (offsetY & 3) / 4.0D;
+            prepareLayer(quartY);
+            prepareLayer(quartY + 1);
+
+            int nearest = 0;
+            double nearestDistance = Double.POSITIVE_INFINITY;
+            for (int corner = 0; corner < 8; corner++) {
+                int upper = (corner & 2) >> 1;
+                int index = (((quartY + upper) & 1) << 2) | ((corner & 4) >> 1) | (corner & 1);
+                double distance = distanceZ[index] + square(fractionY - upper + fiddleY[index]) + distanceX[index];
+                if (nearestDistance > distance) {
+                    nearest = corner;
+                    nearestDistance = distance;
+                }
+            }
+            int nearestY = quartY + ((nearest & 2) >> 1);
+            int index = ((nearestY & 1) << 2) | ((nearest & 4) >> 1) | (nearest & 1);
+            FFDVerticalBiome biome = cornerBiomes[index];
+            if (biome == null) {
+                biome = source.getNoiseBiome((offsetX >> 2) + (nearest >> 2),
+                        nearestY, (offsetZ >> 2) + (nearest & 1));
+                cornerBiomes[index] = biome;
+            }
+            return biome;
+        }
+
+        public void prepareLayer(int quartY) {
+            int layer = quartY & 1;
+            if (layerY[layer] == quartY) return;
+            layerY[layer] = quartY;
+            double fractionX = (offsetX & 3) / 4.0D;
+            double fractionZ = (offsetZ & 3) / 4.0D;
+            for (int corner = 0; corner < 4; corner++) {
+                int highX = corner >> 1;
+                int highZ = corner & 1;
+                int index = (layer << 2) | corner;
+                cornerBiomes[index] = null;
+                long random = cornerRandom(seed, (offsetX >> 2) + highX, quartY, (offsetZ >> 2) + highZ);
+                distanceX[index] = square(fractionX - highX + fiddle(random));
+                random = next(random, seed);
+                fiddleY[index] = fiddle(random);
+                random = next(random, seed);
+                distanceZ[index] = square(fractionZ - highZ + fiddle(random));
+            }
+        }
     }
 
     public interface Source {

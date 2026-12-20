@@ -81,7 +81,7 @@ public final class BundleClientEvents {
         return (color == EnumDyeColor.SILVER ? "light_gray" : color.getName()) + "_bundle";
     }
 
-    private static ResourceLocation openTexture(int metadata, int layer) {
+    public static ResourceLocation openTexture(int metadata, int layer) {
         return new ResourceLocation(FarmerFutureDelight.MODID,
                 "items/" + modelName(metadata) + (layer == 0 ? "_open_back" : "_open_front"));
     }
@@ -241,24 +241,24 @@ public final class BundleClientEvents {
         }
     }
 
-    private static int gridRows(int size) {
+    public static int gridRows(int size) {
         return (Math.min(size, COLUMNS * 3) + COLUMNS - 1) / COLUMNS;
     }
 
-    private static List<String> emptyDescription(FontRenderer font) {
+    public static List<String> emptyDescription(FontRenderer font) {
         return font.listFormattedStringToWidth(I18n.format(BUNDLE_TEXT + "empty.description"), WIDTH);
     }
 
-    private static int tooltipLines(int size, FontRenderer font) {
+    public static int tooltipLines(int size, FontRenderer font) {
         int height = size == 0 ? emptyDescription(font).size() * font.FONT_HEIGHT : gridRows(size) * CELL;
         return (height + PROGRESS_HEIGHT + 8 + 9) / 10;
     }
 
-    private static void drawCentered(FontRenderer font, String text, int x, int y) {
+    public static void drawCentered(FontRenderer font, String text, int x, int y) {
         font.drawStringWithShadow(text, x - font.getStringWidth(text) / 2.0F, y, 0xFFFFFF);
     }
 
-    private static void drawSprite(ResourceLocation texture, int left, int top, int width, int height,
+    public static void drawSprite(ResourceLocation texture, int left, int top, int width, int height,
                                    int size, int border) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
         GlStateManager.disableLighting();
@@ -300,7 +300,7 @@ public final class BundleClientEvents {
         GlStateManager.disableBlend();
     }
 
-    private static void spriteQuad(BufferBuilder buffer, int x, int y, int width, int height, int u, int v, int size) {
+    public static void spriteQuad(BufferBuilder buffer, int x, int y, int width, int height, int u, int v, int size) {
         double u0 = (double) u / size;
         double v0 = (double) v / size;
         double u1 = (double) (u + width) / size;
@@ -335,7 +335,7 @@ public final class BundleClientEvents {
         if (hoveredGui != event.getGui()) clearSelection();
     }
 
-    private static void clearSelection() {
+    public static void clearSelection() {
         if (hoveredSlot != null) select(hoveredGui, hoveredSlot, -1);
         hoveredGui = null;
         hoveredSlot = null;
@@ -361,14 +361,15 @@ public final class BundleClientEvents {
         }
     }
 
-    private static boolean canSelect(GuiContainer gui, Slot slot) {
+    public static boolean canSelect(GuiContainer gui, Slot slot) {
         EntityPlayer player = Minecraft.getMinecraft().player;
-        return player != null && !player.isSpectator() && slot.canTakeStack(player)
-                && slot.isItemValid(slot.getStack()) && (gui instanceof GuiContainerCreative
+        ItemStack stack = slot.getStack();
+        return player != null && !player.isSpectator() && ItemBundle.isBundle(stack)
+                && slot.canTakeStack(player) && slot.isItemValid(stack) && (gui instanceof GuiContainerCreative
                 ? slot.inventory == player.inventory : gui.inventorySlots == player.openContainer);
     }
 
-    private static void select(GuiContainer gui, Slot slot, int index) {
+    public static void select(GuiContainer gui, Slot slot, int index) {
         if (!canSelect(gui, slot) || !ItemBundle.select(slot.getStack(), index)) return;
         Minecraft client = Minecraft.getMinecraft();
         EntityPlayer player = client.player;

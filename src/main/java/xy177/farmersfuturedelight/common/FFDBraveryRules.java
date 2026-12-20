@@ -27,7 +27,11 @@ public final class FFDBraveryRules {
     }
 
     public static boolean wolfFood(ItemFood food) {
-        return food.isWolfsFavoriteMeat() || food == Items.FISH || food == Items.COOKED_FISH || food == Items.RABBIT_STEW;
+        return wolfFood(food.isWolfsFavoriteMeat(), food);
+    }
+
+    public static boolean wolfFood(boolean original, ItemFood food) {
+        return original || food == Items.FISH || food == Items.COOKED_FISH || food == Items.RABBIT_STEW;
     }
 
     public static int portalCooldown(int original, Entity entity) {
@@ -39,7 +43,7 @@ public final class FFDBraveryRules {
         return hasProjectilePortalTiming(entity) ? 0 : original;
     }
 
-    private static boolean hasProjectilePortalTiming(Entity entity) {
+    public static boolean hasProjectilePortalTiming(Entity entity) {
         return entity instanceof IProjectile || entity instanceof EntityFishHook
                 || entity instanceof EntityFireball || entity instanceof EntityShulkerBullet;
     }

@@ -14,6 +14,7 @@ import net.minecraft.block.BlockCauldron;
 import net.minecraft.block.BlockFalling;
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.SoundType;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockFaceShape;
@@ -33,6 +34,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
@@ -85,13 +87,17 @@ public class BlockPointedDripstone extends BlockFalling {
     private static final double MAX_HORIZONTAL_OFFSET = BASE_SHAPE.minX;
 
     public BlockPointedDripstone() {
+        this("pointed_dripstone", FFDSounds.POINTED_DRIPSTONE);
+    }
+
+    protected BlockPointedDripstone(String name, SoundType sound) {
         super(Material.ROCK);
-        setRegistryName(FarmerFutureDelight.MODID, "pointed_dripstone");
-        setUnlocalizedName(FarmerFutureDelight.MODID + ".pointed_dripstone");
+        setRegistryName(FarmerFutureDelight.MODID, name);
+        setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
         setCreativeTab(FFDCreativeTab.INSTANCE);
         setHardness(1.5F);
         setResistance(1.0F);
-        setSoundType(FFDSounds.POINTED_DRIPSTONE);
+        setSoundType(sound);
         setTickRandomly(true);
         setLightOpacity(0);
         setHarvestLevel("pickaxe", 0);
@@ -134,7 +140,7 @@ public class BlockPointedDripstone extends BlockFalling {
     }
 
     @Nullable
-    private EnumFacing chooseDirection(IBlockAccess world, BlockPos pos, EnumFacing clickedFace,
+    public EnumFacing chooseDirection(IBlockAccess world, BlockPos pos, EnumFacing clickedFace,
                                        EntityLivingBase placer) {
         EnumFacing preferred = clickedFace.getAxis() == EnumFacing.Axis.Y
                 ? clickedFace
@@ -158,11 +164,11 @@ public class BlockPointedDripstone extends BlockFalling {
                 || canPlaceBlockAt(world, pos);
     }
 
-    private boolean isValidPlacement(IBlockAccess world, BlockPos pos, EnumFacing direction) {
+    protected final boolean isValidPlacement(IBlockAccess world, BlockPos pos, EnumFacing direction) {
         BlockPos supportPos = pos.offset(direction.getOpposite());
         IBlockState support = world.getBlockState(supportPos);
         return support.isSideSolid(world, supportPos, direction)
-                || isPointedWithDirection(support, direction);
+                || isSameSpike(support, direction);
     }
 
     @Override
@@ -197,7 +203,7 @@ public class BlockPointedDripstone extends BlockFalling {
         refreshState(world, pos);
     }
 
-    private void refreshState(World world, BlockPos pos) {
+    public void refreshState(World world, BlockPos pos) {
         IBlockState current = world.getBlockState(pos);
         if (current.getBlock() != this) {
             return;
@@ -210,14 +216,14 @@ public class BlockPointedDripstone extends BlockFalling {
         }
     }
 
-    private Thickness calculateThickness(IBlockAccess world, BlockPos pos,
+    protected final Thickness calculateThickness(IBlockAccess world, BlockPos pos,
                                          EnumFacing direction, boolean mergeOpposingTips) {
         IBlockState inFront = world.getBlockState(pos.offset(direction));
-        if (isPointedWithDirection(inFront, direction.getOpposite())) {
+        if (isSameSpike(inFront, direction.getOpposite())) {
             return mergeOpposingTips || inFront.getValue(THICKNESS) == Thickness.TIP_MERGE
                     ? Thickness.TIP_MERGE : Thickness.TIP;
         }
-        if (!isPointedWithDirection(inFront, direction)) {
+        if (!connectsThickness(inFront, direction)) {
             return Thickness.TIP;
         }
         Thickness frontThickness = inFront.getValue(THICKNESS);
@@ -225,7 +231,11 @@ public class BlockPointedDripstone extends BlockFalling {
             return Thickness.FRUSTUM;
         }
         IBlockState behind = world.getBlockState(pos.offset(direction.getOpposite()));
-        return isPointedWithDirection(behind, direction) ? Thickness.MIDDLE : Thickness.BASE;
+        return connectsThickness(behind, direction) ? Thickness.MIDDLE : Thickness.BASE;
+    }
+
+    protected boolean connectsThickness(IBlockState state, EnumFacing direction) {
+        return isSameSpike(state, direction);
     }
 
     @Override
@@ -243,16 +253,20 @@ public class BlockPointedDripstone extends BlockFalling {
             }
             return;
         }
-        if (isFreeHangingStalactite(state)) {
+        if (transfersFluid() && isFreeHangingStalactite(state)) {
             fillCauldronFromTip(world, pos);
         }
     }
 
-    private void spawnFallingStalactite(World world, BlockPos start) {
+    protected boolean transfersFluid() {
+        return true;
+    }
+
+    protected final void spawnFallingStalactite(World world, BlockPos start) {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(start);
         List<BlockPos> positions = new ArrayList<>();
         List<IBlockState> states = new ArrayList<>();
-        while (isPointedWithDirection(world.getBlockState(cursor), EnumFacing.DOWN)) {
+        while (isSameSpike(world.getBlockState(cursor), EnumFacing.DOWN)) {
             positions.add(cursor.toImmutable());
             states.add(world.getBlockState(cursor));
             cursor.move(EnumFacing.DOWN);
@@ -271,7 +285,8 @@ public class BlockPointedDripstone extends BlockFalling {
             EntityFallingBlock falling = new EntityFallingBlock(world,
                     pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, fallingState);
             falling.fallTime = 1;
-            if (index == size - 1) {
+            if (index == size - 1 && (fallingState.getValue(THICKNESS) == Thickness.TIP
+                    || fallingState.getValue(THICKNESS) == Thickness.TIP_MERGE)) {
                 configureFallingDamage(falling, Math.max(1, size));
             }
             world.spawnEntity(falling);
@@ -281,7 +296,7 @@ public class BlockPointedDripstone extends BlockFalling {
         }
     }
 
-    private static void configureFallingDamage(EntityFallingBlock falling, int size) {
+    public static void configureFallingDamage(EntityFallingBlock falling, int size) {
         NBTTagCompound data = falling.writeToNBT(new NBTTagCompound());
         data.setBoolean("HurtEntities", true);
         data.setFloat("FallHurtAmount", Math.max(6, size));
@@ -308,8 +323,12 @@ public class BlockPointedDripstone extends BlockFalling {
             entityItem.setDefaultPickupDelay();
             world.spawnEntity(entityItem);
         }
-        world.playSound(null, pos, FFDSounds.POINTED_DRIPSTONE_LAND,
+        world.playSound(null, pos, getLandingSound(),
                 SoundCategory.BLOCKS, 2.0F, 1.0F);
+    }
+
+    protected SoundEvent getLandingSound() {
+        return FFDSounds.POINTED_DRIPSTONE_LAND;
     }
 
     @Override
@@ -324,7 +343,7 @@ public class BlockPointedDripstone extends BlockFalling {
         }
     }
 
-    private void maybeScheduleFluidTransfer(World world, BlockPos start, IBlockState state,
+    public void maybeScheduleFluidTransfer(World world, BlockPos start, IBlockState state,
                                             float roll) {
         BlockPos source = start.up(2);
         if (world.getBlockState(source).getBlock() == FFDBlocks.MUD && !world.provider.doesWaterVaporize()) {
@@ -359,7 +378,7 @@ public class BlockPointedDripstone extends BlockFalling {
         world.scheduleUpdate(tip, this, 50 + tip.getY() - cauldron.getY());
     }
 
-    private void fillCauldronFromTip(World world, BlockPos tip) {
+    public void fillCauldronFromTip(World world, BlockPos tip) {
         if (!FFDConfig.modernCauldronFeatures
                 || xy177.farmersfuturedelight.api.WaterloggedBlockApi.isWaterlogged(world, tip)) {
             return;
@@ -399,7 +418,7 @@ public class BlockPointedDripstone extends BlockFalling {
     }
 
     @Nullable
-    private BlockPos findFillableCauldronBelow(World world, BlockPos tip, FluidKind fluid) {
+    public BlockPos findFillableCauldronBelow(World world, BlockPos tip, FluidKind fluid) {
         for (int distance = 1; distance < MAX_DRIP_SEARCH; distance++) {
             BlockPos current = tip.down(distance);
             IBlockState state = world.getBlockState(current);
@@ -422,7 +441,7 @@ public class BlockPointedDripstone extends BlockFalling {
         return null;
     }
 
-    private static boolean canDripThrough(IBlockAccess world, BlockPos pos, IBlockState state) {
+    public static boolean canDripThrough(IBlockAccess world, BlockPos pos, IBlockState state) {
         if (state.getMaterial() == Material.AIR) {
             return true;
         }
@@ -433,15 +452,15 @@ public class BlockPointedDripstone extends BlockFalling {
         return collision == null || !collision.intersects(DRIP_CLEARANCE);
     }
 
-    private FluidKind getFluidAboveStalactite(World world, BlockPos pos) {
+    public FluidKind getFluidAboveStalactite(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
-        if (!isPointedWithDirection(state, EnumFacing.DOWN)) {
+        if (!isSameSpike(state, EnumFacing.DOWN)) {
             return FluidKind.NONE;
         }
         BlockPos cursor = pos;
         for (int distance = 0; distance < MAX_DRIP_SEARCH; distance++) {
             BlockPos above = cursor.up();
-            if (isPointedWithDirection(world.getBlockState(above), EnumFacing.DOWN)) {
+            if (isSameSpike(world.getBlockState(above), EnumFacing.DOWN)) {
                 cursor = above;
                 continue;
             }
@@ -459,8 +478,8 @@ public class BlockPointedDripstone extends BlockFalling {
         return FluidKind.NONE;
     }
 
-    private boolean canGrow(World world, BlockPos start) {
-        if (!FFDModernStoneProvider.get().isDripstoneBlock(world.getBlockState(start.up()))) {
+    public boolean canGrow(World world, BlockPos start) {
+        if (!isGrowthBase(world.getBlockState(start.up()))) {
             return false;
         }
         IBlockState source = world.getBlockState(start.up(2));
@@ -468,13 +487,21 @@ public class BlockPointedDripstone extends BlockFalling {
                 && source.getBlock().getMetaFromState(source) == 0;
     }
 
-    private void growStalactiteOrStalagmite(World world, BlockPos start, IBlockState startState,
+    protected boolean isGrowthBase(IBlockState state) {
+        return FFDModernStoneProvider.get().isDripstoneBlock(state);
+    }
+
+    protected int getMaxGrowthLength() {
+        return MAX_GROWTH_LENGTH;
+    }
+
+    public void growStalactiteOrStalagmite(World world, BlockPos start, IBlockState startState,
                                             Random random) {
         if (!canGrow(world, start)) {
             return;
         }
         BlockPos tip = findTip(world, start, startState.getValue(VERTICAL_DIRECTION),
-                MAX_GROWTH_LENGTH, false);
+                getMaxGrowthLength(), false);
         if (tip == null) {
             return;
         }
@@ -490,7 +517,7 @@ public class BlockPointedDripstone extends BlockFalling {
     }
 
     @Nullable
-    private BlockPos findTip(World world, BlockPos start, EnumFacing direction,
+    protected final BlockPos findTip(World world, BlockPos start, EnumFacing direction,
                              int maxLength, boolean includeMerged) {
         BlockPos cursor = start;
         for (int step = 0; step < maxLength; step++) {
@@ -501,7 +528,7 @@ public class BlockPointedDripstone extends BlockFalling {
                 return cursor;
             }
             BlockPos next = cursor.offset(direction);
-            if (!isPointedWithDirection(world.getBlockState(next), direction)) {
+            if (!isSameSpike(world.getBlockState(next), direction)) {
                 return null;
             }
             cursor = next;
@@ -509,13 +536,13 @@ public class BlockPointedDripstone extends BlockFalling {
         return null;
     }
 
-    private boolean canTipGrow(World world, BlockPos tip, EnumFacing direction) {
+    public boolean canTipGrow(World world, BlockPos tip, EnumFacing direction) {
         IBlockState target = world.getBlockState(tip.offset(direction));
         return target.getMaterial() == Material.AIR
                 || isUnmergedTipWithDirection(target, direction.getOpposite());
     }
 
-    private void grow(World world, BlockPos from, EnumFacing direction) {
+    public void grow(World world, BlockPos from, EnumFacing direction) {
         BlockPos target = from.offset(direction);
         IBlockState existing = world.getBlockState(target);
         if (isUnmergedTipWithDirection(existing, direction.getOpposite())) {
@@ -530,7 +557,7 @@ public class BlockPointedDripstone extends BlockFalling {
         }
     }
 
-    private void growStalagmiteBelow(World world, BlockPos stalactiteTip) {
+    public void growStalagmiteBelow(World world, BlockPos stalactiteTip) {
         for (int distance = 1; distance <= MAX_STALAGMITE_SEARCH; distance++) {
             BlockPos current = stalactiteTip.down(distance);
             IBlockState state = world.getBlockState(current);
@@ -556,14 +583,18 @@ public class BlockPointedDripstone extends BlockFalling {
         }
     }
 
-    private boolean isUnmergedTipWithDirection(IBlockState state, EnumFacing direction) {
-        return isPointedWithDirection(state, direction)
+    public boolean isUnmergedTipWithDirection(IBlockState state, EnumFacing direction) {
+        return isSameSpike(state, direction)
                 && state.getValue(THICKNESS) == Thickness.TIP;
     }
 
-    private static boolean isStalactiteStart(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return isPointedWithDirection(state, EnumFacing.DOWN)
-                && !isPointedWithDirection(world.getBlockState(pos.up()), EnumFacing.DOWN);
+    public boolean isStalactiteStart(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return isSameSpike(state, EnumFacing.DOWN)
+                && !isSameSpike(world.getBlockState(pos.up()), EnumFacing.DOWN);
+    }
+
+    public boolean isSameSpike(IBlockState state, EnumFacing direction) {
+        return state.getBlock() == this && state.getValue(VERTICAL_DIRECTION) == direction;
     }
 
     public static boolean isFreeHangingStalactite(IBlockState state) {
@@ -576,7 +607,7 @@ public class BlockPointedDripstone extends BlockFalling {
                 && state.getValue(VERTICAL_DIRECTION) == direction;
     }
 
-    private void spawnDripParticle(World world, BlockPos tip, FluidKind fluid) {
+    public void spawnDripParticle(World world, BlockPos tip, FluidKind fluid) {
         if (!(world instanceof WorldServer)
                 || xy177.farmersfuturedelight.api.WaterloggedBlockApi.isWaterlogged(world, tip)) {
             return;
@@ -697,13 +728,13 @@ public class BlockPointedDripstone extends BlockFalling {
         return Item.getItemFromBlock(this);
     }
 
-    private static AxisAlignedBB column(double width, double minY, double maxY) {
+    public static AxisAlignedBB column(double width, double minY, double maxY) {
         double inset = (16.0D - width) / 32.0D;
         return new AxisAlignedBB(inset, minY / 16.0D, inset,
                 1.0D - inset, maxY / 16.0D, 1.0D - inset);
     }
 
-    private static double clamp(double value, double min, double max) {
+    public static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }
 

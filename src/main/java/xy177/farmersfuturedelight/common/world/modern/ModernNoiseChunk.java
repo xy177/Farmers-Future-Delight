@@ -53,7 +53,7 @@ public final class ModernNoiseChunk {
         return new Column(localX, localZ);
     }
 
-    private double interpolate(int field, int cellX, int cellY, int cellZ,
+    public double interpolate(int field, int cellX, int cellY, int cellZ,
                                double fractionX, double fractionY, double fractionZ) {
         double[] grid = values[field];
         int first = index(cellX, cellY, cellZ);
@@ -64,11 +64,11 @@ public final class ModernNoiseChunk {
         return lerp(fractionZ, lerp(fractionY, northLow, northHigh), lerp(fractionY, southLow, southHigh));
     }
 
-    private static int index(int gridX, int gridY, int gridZ) {
+    public static int index(int gridX, int gridY, int gridZ) {
         return (gridY * GRID_SIDE + gridZ) * GRID_SIDE + gridX;
     }
 
-    private static double lerp(double amount, double first, double second) {
+    public static double lerp(double amount, double first, double second) {
         return first + amount * (second - first);
     }
 
@@ -111,7 +111,7 @@ public final class ModernNoiseChunk {
                     interpolateColumn(2, fractionY), interpolateColumn(3, fractionY), interpolateColumn(4, fractionY));
         }
 
-        private double interpolateColumn(int field, double fractionY) {
+        public double interpolateColumn(int field, double fractionY) {
             int offset = field * 4;
             return lerp(fractionZ, lerp(fractionY, edges[offset], edges[offset + 1]),
                     lerp(fractionY, edges[offset + 2], edges[offset + 3]));

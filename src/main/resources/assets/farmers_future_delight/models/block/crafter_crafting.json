@@ -1,0 +1,10 @@
+{
+  "parent": "farmers_future_delight:block/crafter_triggered",
+  "textures": {
+    "top": "farmers_future_delight:blocks/crafter_top_crafting",
+    "north": "farmers_future_delight:blocks/crafter_north_crafting",
+    "east": "farmers_future_delight:blocks/crafter_east_crafting",
+    "west": "farmers_future_delight:blocks/crafter_west_crafting",
+    "particle": "farmers_future_delight:blocks/crafter_north_crafting"
+  }
+}

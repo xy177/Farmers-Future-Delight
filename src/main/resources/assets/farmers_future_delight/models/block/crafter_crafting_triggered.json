@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/crafter_crafting",
+  "textures": {
+    "particle": "farmers_future_delight:blocks/crafter_north_crafting"
+  }
+}

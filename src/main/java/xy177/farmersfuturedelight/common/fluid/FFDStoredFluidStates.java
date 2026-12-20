@@ -39,7 +39,7 @@ public final class FFDStoredFluidStates {
 
     private FFDStoredFluidStates() {}
 
-    private static long key(int x, int z) {
+    public static long key(int x, int z) {
         return x & 0xffffffffL | (long) z << 32;
     }
 
@@ -49,7 +49,7 @@ public final class FFDStoredFluidStates {
     }
 
     @Nullable
-    private static synchronized IBlockState getStoredState(IBlockAccess access, BlockPos pos) {
+    public static synchronized IBlockState getStoredState(IBlockAccess access, BlockPos pos) {
         World world = FFDFluidloggedData.resolveWorld(access);
         if (world == null) return null;
         Map<Long, Map<Long, NBTTagCompound>> chunks = DATA.get(world);
@@ -163,7 +163,7 @@ public final class FFDStoredFluidStates {
         return encode(chunks == null ? null : chunks.get(key(x, z)));
     }
 
-    private static NBTTagCompound encode(Map<Long, NBTTagCompound> entries) {
+    public static NBTTagCompound encode(Map<Long, NBTTagCompound> entries) {
         NBTTagList list = new NBTTagList();
         if (entries != null) for (NBTTagCompound entry : entries.values()) list.appendTag(entry.copy());
         NBTTagCompound result = new NBTTagCompound();
@@ -171,7 +171,7 @@ public final class FFDStoredFluidStates {
         return result;
     }
 
-    private static synchronized void read(World world, int x, int z, NBTTagCompound root, boolean replace) {
+    public static synchronized void read(World world, int x, int z, NBTTagCompound root, boolean replace) {
         Map<Long, Map<Long, NBTTagCompound>> chunks = DATA.computeIfAbsent(world, ignored -> new HashMap<>());
         Map<Long, NBTTagCompound> entries = replace ? new LinkedHashMap<>()
                 : chunks.getOrDefault(key(x, z), new LinkedHashMap<>());

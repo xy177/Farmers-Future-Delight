@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/deep_freeze/cube_all",
+  "textures": {
+    "all": "farmers_future_delight:block/packed_ice_bricks"
+  }
+}

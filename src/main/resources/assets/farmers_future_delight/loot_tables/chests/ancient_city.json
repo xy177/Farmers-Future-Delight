@@ -32,10 +32,7 @@
         },
         {"type": "item", "name": "minecraft:lead", "weight": 2},
         {"type": "item", "name": "minecraft:diamond_horse_armor", "weight": 2},
-        {
-          "type": "item", "name": "minecraft:leather", "weight": 2,
-          "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 5}}]
-        },
+        {"type": "item", "name": "minecraft:saddle", "weight": 2},
         {"type": "item", "name": "minecraft:record_13", "weight": 2},
         {"type": "item", "name": "minecraft:record_cat", "weight": 2},
         {
@@ -89,14 +86,14 @@
           "type": "item", "name": "minecraft:iron_leggings", "weight": 3,
           "functions": [{"function": "minecraft:enchant_with_levels", "levels": {"min": 20, "max": 39}, "treasure": true}]
         },
-        {"type": "item", "name": "farmers_future_delight:chiseled_soulshale", "weight": 3},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:chiseled_soulshale", "weight": 3, "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:chiseled_soulshale" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:chiseled_soulshale" }]},
         {
-          "type": "item", "name": "farmers_future_delight:echo_shard", "weight": 4,
-          "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 3}}]
+          "type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:echo_shard", "weight": 4,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:echo_shard" }, {"function": "minecraft:set_count", "count": {"min": 1, "max": 3}}], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:echo_shard" }]
         },
         {
-          "type": "item", "name": "farmers_future_delight:disc_fragment_5", "weight": 4,
-          "functions": [{"function": "minecraft:set_count", "count": {"min": 1, "max": 3}}]
+          "type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:disc_fragment_5", "weight": 4,
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:disc_fragment_5" }, {"function": "minecraft:set_count", "count": {"min": 1, "max": 3}}], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:disc_fragment_5" }]
         },
         {
           "type": "item", "name": "minecraft:potion", "weight": 5,

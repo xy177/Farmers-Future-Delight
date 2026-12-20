@@ -163,7 +163,7 @@ public class EntityCat extends EntityOcelot {
         return super.isSitting();
     }
 
-    private SoundEvent catSound(SoundEvent adult, SoundEvent baby) {
+    public SoundEvent catSound(SoundEvent adult, SoundEvent baby) {
         return isChild() ? baby : dataManager.get(ROYAL_SOUND) ? FFDSounds.royalCatSound(adult) : adult;
     }
 
@@ -206,7 +206,7 @@ public class EntityCat extends EntityOcelot {
         super.playSound(sound, volume, pitch);
     }
 
-    private void playEatingSound() {
+    public void playEatingSound() {
         playSound(catSound(FFDSounds.CAT_EAT, FFDSounds.BABY_CAT_EAT), 1.0F, 1.0F);
     }
 
@@ -312,14 +312,14 @@ public class EntityCat extends EntityOcelot {
                 && ((EntityCat) otherAnimal).isTamed() && super.canMateWith(otherAnimal);
     }
 
-    private static float approach(float value, float target, float step) {
+    public static float approach(float value, float target, float step) {
         if (value < target) {
             return Math.min(target, value + step);
         }
         return Math.max(target, value - step);
     }
 
-    private EnumDyeColor mixCollarColors(EnumDyeColor first, EnumDyeColor second) {
+    public EnumDyeColor mixCollarColors(EnumDyeColor first, EnumDyeColor second) {
         InventoryCrafting inventory = new InventoryCrafting(new Container() {
             @Override
             public boolean canInteractWith(EntityPlayer player) {
@@ -333,7 +333,7 @@ public class EntityCat extends EntityOcelot {
         return mixed == null ? (rand.nextBoolean() ? first : second) : mixed;
     }
 
-    private ItemStack dyeStack(EnumDyeColor color) {
+    public ItemStack dyeStack(EnumDyeColor color) {
         switch (color) {
             case WHITE:
                 return new ItemStack(FFDItems.WHITE_DYE);
@@ -348,7 +348,7 @@ public class EntityCat extends EntityOcelot {
         }
     }
 
-    private EnumDyeColor getDyeColor(ItemStack stack) {
+    public EnumDyeColor getDyeColor(ItemStack stack) {
         if (stack.isEmpty()) {
             return null;
         }
@@ -362,7 +362,7 @@ public class EntityCat extends EntityOcelot {
         return null;
     }
 
-    private boolean isWitchHutPosition() {
+    public boolean isWitchHutPosition() {
         if (!(world instanceof net.minecraft.world.WorldServer)
                 || world.getBiome(getPosition()) != Biomes.SWAMPLAND) {
             return false;

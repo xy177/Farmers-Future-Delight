@@ -131,7 +131,7 @@ public class BlockSweetBerryBush extends BlockBush implements net.minecraft.bloc
                 ? PathNodeType.OPEN : PathNodeType.DAMAGE_OTHER;
     }
 
-    private static boolean isImmuneToBush(Entity entity) {
+    public static boolean isImmuneToBush(Entity entity) {
         if (entity instanceof EntityBee) {
             return true;
         }

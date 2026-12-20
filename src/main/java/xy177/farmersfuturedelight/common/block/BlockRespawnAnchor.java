@@ -122,7 +122,7 @@ public final class BlockRespawnAnchor extends BlockFutureStone {
         return null;
     }
 
-    @Nullable private static net.minecraft.util.math.Vec3d safe(World world, BlockPos pos, boolean checkDangerous) {
+    @Nullable public static net.minecraft.util.math.Vec3d safe(World world, BlockPos pos, boolean checkDangerous) {
         if (checkDangerous && dangerous(world.getBlockState(pos))) return null;
         AxisAlignedBB floor = floor(world, pos);
         AxisAlignedBB below = floor == null ? floor(world, pos.down()) : null;
@@ -141,7 +141,7 @@ public final class BlockRespawnAnchor extends BlockFutureStone {
         return new net.minecraft.util.math.Vec3d(x, y, z);
     }
 
-    @Nullable private static AxisAlignedBB floor(World world, BlockPos pos) {
+    @Nullable public static AxisAlignedBB floor(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         if (state.getBlock().isLadder(state, world, pos, null)
                 || state.getBlock() instanceof net.minecraft.block.BlockTrapDoor
@@ -149,7 +149,7 @@ public final class BlockRespawnAnchor extends BlockFutureStone {
         return state.getCollisionBoundingBox(world, pos);
     }
 
-    private static boolean dangerous(IBlockState state) {
+    public static boolean dangerous(IBlockState state) {
         return state.getMaterial() == Material.LAVA || state.getMaterial() == Material.CACTUS
                 || state.getBlock() == Blocks.FIRE || state.getBlock() == Blocks.MAGMA
                 || state.getBlock() instanceof BlockCampfire;

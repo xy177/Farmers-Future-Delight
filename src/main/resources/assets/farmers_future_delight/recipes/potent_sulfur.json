@@ -1,0 +1,40 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:potent_sulfur" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:sulfur" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "farmers_future_delight:sulfur"
+    },
+    {
+      "item": "farmers_future_delight:sulfur"
+    },
+    {
+      "item": "farmers_future_delight:sulfur"
+    },
+    {
+      "item": "farmers_future_delight:sulfur"
+    },
+    {
+      "item": "farmers_future_delight:sulfur"
+    },
+    {
+      "item": "farmers_future_delight:sulfur"
+    },
+    {
+      "item": "farmers_future_delight:sulfur"
+    },
+    {
+      "item": "farmers_future_delight:sulfur"
+    },
+    {
+      "item": "farmers_future_delight:sulfur"
+    }
+  ],
+  "result": {
+    "item": "farmers_future_delight:potent_sulfur",
+    "count": 1
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "farmers_future_delight:item/wolf_armor",
+    "layer1": "farmers_future_delight:item/wolf_armor_overlay"
+  }
+}

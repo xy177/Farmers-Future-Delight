@@ -134,7 +134,7 @@ public final class CommandData extends FFDServerCommand {
         return Collections.emptyList();
     }
 
-    private static int targetEndIndex(String[] args, int startIndex) {
+    public static int targetEndIndex(String[] args, int startIndex) {
         if (startIndex >= args.length) {
             return -1;
         }
@@ -150,7 +150,7 @@ public final class CommandData extends FFDServerCommand {
         return -1;
     }
 
-    private void executeGet(ICommandSender sender, DataTarget target, String[] args,
+    public void executeGet(ICommandSender sender, DataTarget target, String[] args,
                             int startIndex) throws CommandException {
         if (args.length > startIndex + 2) {
             throw new WrongUsageException("commands.farmers_future_delight.data.usage");
@@ -200,7 +200,7 @@ public final class CommandData extends FFDServerCommand {
                 args.length > startIndex ? getDataResult(values.get(0), pathText) : 1);
     }
 
-    private void executeMerge(ICommandSender sender, DataTarget target, String[] args,
+    public void executeMerge(ICommandSender sender, DataTarget target, String[] args,
                               int startIndex) throws CommandException {
         if (args.length <= startIndex) {
             throw new WrongUsageException("commands.farmers_future_delight.data.usage");
@@ -218,7 +218,7 @@ public final class CommandData extends FFDServerCommand {
         FFDCommandPredicates.recordResult(sender, 1);
     }
 
-    private void executeRemove(ICommandSender sender, DataTarget target, String[] args,
+    public void executeRemove(ICommandSender sender, DataTarget target, String[] args,
                                int startIndex) throws CommandException {
         if (args.length != startIndex + 1) {
             throw new WrongUsageException("commands.farmers_future_delight.data.usage");
@@ -235,7 +235,7 @@ public final class CommandData extends FFDServerCommand {
         FFDCommandPredicates.recordResult(sender, removed);
     }
 
-    private void executeModify(MinecraftServer server, ICommandSender sender, DataTarget target,
+    public void executeModify(MinecraftServer server, ICommandSender sender, DataTarget target,
                                String[] args, int startIndex) throws CommandException {
         if (args.length < startIndex + 3) {
             throw new WrongUsageException("commands.farmers_future_delight.data.usage");
@@ -295,7 +295,7 @@ public final class CommandData extends FFDServerCommand {
         FFDCommandPredicates.recordResult(sender, changed);
     }
 
-    private static List<NBTBase> parseSource(MinecraftServer server, ICommandSender sender,
+    public static List<NBTBase> parseSource(MinecraftServer server, ICommandSender sender,
                                               String[] args, int index)
             throws CommandException {
         if (index >= args.length) {
@@ -321,7 +321,7 @@ public final class CommandData extends FFDServerCommand {
         throw new WrongUsageException("commands.farmers_future_delight.data.usage");
     }
 
-    private static List<NBTBase> parseStringSource(MinecraftServer server, ICommandSender sender,
+    public static List<NBTBase> parseStringSource(MinecraftServer server, ICommandSender sender,
                                                     String[] args, int index)
             throws CommandException {
         ParsedTarget parsed = parseTarget(server, sender, args, index);
@@ -366,7 +366,7 @@ public final class CommandData extends FFDServerCommand {
         return result;
     }
 
-    private static String getStringValue(NBTBase value) throws CommandException {
+    public static String getStringValue(NBTBase value) throws CommandException {
         if (value instanceof NBTTagString) {
             return ((NBTTagString) value).getString();
         }
@@ -377,7 +377,7 @@ public final class CommandData extends FFDServerCommand {
                 value.toString());
     }
 
-    private static int parseSubstringIndex(String value) throws CommandException {
+    public static int parseSubstringIndex(String value) throws CommandException {
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException exception) {
@@ -386,7 +386,7 @@ public final class CommandData extends FFDServerCommand {
         }
     }
 
-    private static ParsedTarget parseTarget(MinecraftServer server, ICommandSender sender,
+    public static ParsedTarget parseTarget(MinecraftServer server, ICommandSender sender,
                                             String[] args, int startIndex)
             throws CommandException {
         if (startIndex >= args.length) {
@@ -463,7 +463,7 @@ public final class CommandData extends FFDServerCommand {
         return new ExecuteStoreTarget(parsed.target, path, type, scale);
     }
 
-    private static TileEntity getBlockEntity(World world, BlockPos position) throws CommandException {
+    public static TileEntity getBlockEntity(World world, BlockPos position) throws CommandException {
         if (!world.isBlockLoaded(position)) {
             throw new CommandException("commands.farmers_future_delight.data.block_unloaded",
                     position.getX(), position.getY(), position.getZ());
@@ -476,7 +476,7 @@ public final class CommandData extends FFDServerCommand {
         return tile;
     }
 
-    private static void preserveTag(NBTTagCompound target, NBTTagCompound original, String key) {
+    public static void preserveTag(NBTTagCompound target, NBTTagCompound original, String key) {
         if (original.hasKey(key)) {
             target.setTag(key, original.getTag(key).copy());
         } else {
@@ -484,7 +484,7 @@ public final class CommandData extends FFDServerCommand {
         }
     }
 
-    private static NBTTagCompound parseCompound(String[] args, int start) throws CommandException {
+    public static NBTTagCompound parseCompound(String[] args, int start) throws CommandException {
         String text = String.join(" ", java.util.Arrays.copyOfRange(args, start, args.length));
         try {
             return JsonToNBT.getTagFromJson(text);
@@ -493,7 +493,7 @@ public final class CommandData extends FFDServerCommand {
         }
     }
 
-    private static NBTBase parseValue(String[] args, int start) throws CommandException {
+    public static NBTBase parseValue(String[] args, int start) throws CommandException {
         String text = String.join(" ", java.util.Arrays.copyOfRange(args, start, args.length));
         try {
             return JsonToNBT.getTagFromJson(text);
@@ -511,7 +511,7 @@ public final class CommandData extends FFDServerCommand {
         }
     }
 
-    private static ResourceLocation parseId(String value) throws CommandException {
+    public static ResourceLocation parseId(String value) throws CommandException {
         try {
             return new ResourceLocation(value);
         } catch (RuntimeException exception) {
@@ -519,7 +519,7 @@ public final class CommandData extends FFDServerCommand {
         }
     }
 
-    private static FFDNbtPath parsePath(String value) throws CommandException {
+    public static FFDNbtPath parsePath(String value) throws CommandException {
         try {
             return FFDNbtPath.parse(value);
         } catch (IllegalArgumentException exception) {
@@ -527,11 +527,11 @@ public final class CommandData extends FFDServerCommand {
         }
     }
 
-    private static boolean isNumeric(NBTBase value) {
+    public static boolean isNumeric(NBTBase value) {
         return value.getId() >= 1 && value.getId() <= 6;
     }
 
-    private static int getDataResult(NBTBase value, String path) throws CommandException {
+    public static int getDataResult(NBTBase value, String path) throws CommandException {
         if (isNumeric(value)) {
             return (int) Math.floor(((NBTPrimitive) value).getDouble());
         }

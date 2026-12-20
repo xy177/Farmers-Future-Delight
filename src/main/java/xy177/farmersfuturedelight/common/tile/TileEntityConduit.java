@@ -80,7 +80,7 @@ public class TileEntityConduit extends TileEntity implements ITickable {
         }
     }
 
-    private boolean scanFrame() {
+    public boolean scanFrame() {
         framePositions.clear();
         if (!world.isAreaLoaded(pos, 2, false)) {
             eyeOpen = false;
@@ -118,11 +118,11 @@ public class TileEntityConduit extends TileEntity implements ITickable {
         return framePositions.size() >= 16;
     }
 
-    private static boolean isFrameBlock(IBlockState state) {
+    public static boolean isFrameBlock(IBlockState state) {
         return FFDConfig.isConduitFrameBlock(state);
     }
 
-    private void applyConduitPower() {
+    public void applyConduitPower() {
         int radius = getEffectRadius();
         double radiusSq = radius * radius;
         AxisAlignedBB area = new AxisAlignedBB(pos).grow(radius);
@@ -134,7 +134,7 @@ public class TileEntityConduit extends TileEntity implements ITickable {
         }
     }
 
-    private void updateTarget() {
+    public void updateTarget() {
         EntityLivingBase previous = target;
         if (!eyeOpen) {
             target = null;
@@ -165,7 +165,7 @@ public class TileEntityConduit extends TileEntity implements ITickable {
         }
     }
 
-    private void resolveClientTarget() {
+    public void resolveClientTarget() {
         if (targetUuid == null) {
             target = null;
         } else if (target == null || !target.getUniqueID().equals(targetUuid)) {
@@ -177,17 +177,17 @@ public class TileEntityConduit extends TileEntity implements ITickable {
     }
 
     @Nullable
-    private EntityLivingBase findTarget(UUID uuid) {
+    public EntityLivingBase findTarget(UUID uuid) {
         List<EntityLivingBase> matches = world.getEntitiesWithinAABB(
                 EntityLivingBase.class, getAttackBox(), entity -> entity.getUniqueID().equals(uuid));
         return matches.size() == 1 ? matches.get(0) : null;
     }
 
-    private AxisAlignedBB getAttackBox() {
+    public AxisAlignedBB getAttackBox() {
         return new AxisAlignedBB(pos).grow(8.0D);
     }
 
-    private void spawnParticles() {
+    public void spawnParticles() {
         Random random = world.rand;
         float bob = MathHelper.sin((tickCount + 35) * 0.1F) / 2.0F + 0.5F;
         bob = (bob * bob + bob) * 0.3F;
@@ -214,14 +214,14 @@ public class TileEntityConduit extends TileEntity implements ITickable {
         }
     }
 
-    private void setActive(boolean active) {
+    public void setActive(boolean active) {
         if (this.active != active && !world.isRemote) {
             playSound(active ? FFDSounds.CONDUIT_ACTIVATE : FFDSounds.CONDUIT_DEACTIVATE);
         }
         this.active = active;
     }
 
-    private void playSound(net.minecraft.util.SoundEvent sound) {
+    public void playSound(net.minecraft.util.SoundEvent sound) {
         world.playSound(null, pos, sound, SoundCategory.BLOCKS, 1.0F, 1.0F);
     }
 

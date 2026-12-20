@@ -1,0 +1,35 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:oxidized_copper_chain" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_oxidized_copper_chain": {
+      "conditions": {
+        "items": [
+          {
+            "item": "farmers_future_delight:oxidized_copper_chain"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "farmers_future_delight:waxed_oxidized_copper_chain_from_honeycomb"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_oxidized_copper_chain"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "farmers_future_delight:waxed_oxidized_copper_chain_from_honeycomb"
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.world.biome;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -53,6 +54,19 @@ public final class FFDVerticalBiome {
                     context -> ((FFDVerticalBiomeGeneration) context).generateDeepDarkSculk())
             .build());
 
+    public static final FFDVerticalBiome SULFUR_CAVES = builtin(VerticalBiomeDefinition
+            .builder(id("sulfur_caves"))
+            .selectionRule(VerticalBiomeClimate.cave().continentalness(-0.19D, 0.55D)
+                    .erosion(0.45D, 1.0D).weirdness(-1.1D, -0.85D).build())
+            .build());
+
+    public static final FFDVerticalBiome ICE_CAVES = builtin(VerticalBiomeDefinition
+            .builder(id("ice_caves"))
+            .selectionRule(VerticalBiomeClimate.cave().temperature(-1.0D, -0.8D)
+                    .humidity(-1.0D, 0.7D).continentalness(-1.05D, -0.19D)
+                    .weirdness(0.5D, 1.1D).build())
+            .build());
+
     private final int id;
     private final VerticalBiomeDefinition definition;
 
@@ -61,22 +75,32 @@ public final class FFDVerticalBiome {
         this.definition = definition;
     }
 
-    private static FFDVerticalBiome empty() {
+    public boolean isEnabledForNaturalGeneration() {
+        if (this == SULFUR_CAVES) return FFDConfig.isContentEnabled("sulfur_caves");
+        if (this == ICE_CAVES) return FFDConfig.isContentEnabled("ice_caves");
+        if (this == DEEP_DARK) return FFDConfig.isCategoryEnabled("wild_update.generation");
+        if (this == LUSH_CAVES || this == DRIPSTONE_CAVES) {
+            return FFDConfig.isCategoryEnabled("caves_and_cliffs.generation");
+        }
+        return true;
+    }
+
+    public static FFDVerticalBiome empty() {
         FFDVerticalBiome result = new FFDVerticalBiome(0, null);
         BY_ID.add(result);
         return result;
     }
 
-    private static ResourceLocation id(String path) {
+    public static ResourceLocation id(String path) {
         return new ResourceLocation("farmers_future_delight", path);
     }
 
-    private static FFDVerticalBiome mountain(String path) {
+    public static FFDVerticalBiome mountain(String path) {
         return builtin(VerticalBiomeDefinition.builder(id(path))
                 .category(VerticalBiomeDefinition.Category.MOUNTAIN).build());
     }
 
-    private static FFDVerticalBiome nether(String path, double temperature, double humidity, double offset) {
+    public static FFDVerticalBiome nether(String path, double temperature, double humidity, double offset) {
         return builtin(VerticalBiomeDefinition.builder(id(path))
                 .category(VerticalBiomeDefinition.Category.NETHER)
                 .selectionRule(sample -> {
@@ -87,7 +111,7 @@ public final class FFDVerticalBiome {
                 }).build());
     }
 
-    private static FFDVerticalBiome builtin(VerticalBiomeDefinition definition) {
+    public static FFDVerticalBiome builtin(VerticalBiomeDefinition definition) {
         VerticalBiomeRegistry.register(definition);
         return byRegistryName(definition.getRegistryName());
     }
@@ -124,6 +148,11 @@ public final class FFDVerticalBiome {
 
     public static synchronized void freeze() {
         frozen = true;
+    }
+
+    public int caveGeneration() {
+        if (this == ICE_CAVES) return 2;
+        return this == SULFUR_CAVES ? 1 : 0;
     }
 
     public int id() {

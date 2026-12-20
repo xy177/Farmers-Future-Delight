@@ -32,7 +32,15 @@ public final class BeeNestTreeGeneration {
 
     public static boolean generateNatural(WorldGenerator generator, World world,
                                            Random random, BlockPos origin) {
-        return generate(generator, world, random, origin, naturalChance(world.getBiome(origin)));
+        Biome biome = world.getBiome(origin);
+        if (world.provider.getDimension() == 0 && WorldGenFallenTree.generate(world, origin, biome)) {
+            return true;
+        }
+        boolean generated = generate(generator, world, random, origin, naturalChance(biome));
+        if (generated && world.provider.getDimension() == 0) {
+            WorldGenSpringPlants.decorateForestTree(world, origin, biome);
+        }
+        return generated;
     }
 
     public static boolean generateSapling(WorldGenerator generator, World world,
@@ -81,12 +89,12 @@ public final class BeeNestTreeGeneration {
         }
     }
 
-    private static boolean enabled(World world) {
+    public static boolean enabled(World world) {
         return !world.isRemote && FFDItems.isBlockRegistered(FFDBlocks.BEE_NEST)
                 && FFDEntities.isLocalBeeEnabled();
     }
 
-    private static float naturalChance(Biome biome) {
+    public static float naturalChance(Biome biome) {
         ResourceLocation id = biome.getRegistryName();
         if (id == null) return 0.0F;
         String path = id.getResourcePath();
@@ -119,7 +127,7 @@ public final class BeeNestTreeGeneration {
             this.world = world;
         }
 
-        private void decorate(Random random, float probability) {
+        public void decorate(Random random, float probability) {
             if (logs.isEmpty() || leaves.stream().noneMatch(
                     pos -> BeeNestLeaves.matches(world.getBlockState(pos)))
                     || random.nextFloat() >= probability) return;

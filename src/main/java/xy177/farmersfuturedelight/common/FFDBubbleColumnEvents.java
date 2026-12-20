@@ -105,7 +105,7 @@ public final class FFDBubbleColumnEvents {
         }
     }
 
-    private static void queue(World world, BlockPos pos) {
+    public static void queue(World world, BlockPos pos) {
         if (!FFDItems.isBlockRegistered(FFDBlocks.BUBBLE_COLUMN)) {
             return;
         }
@@ -114,19 +114,19 @@ public final class FFDBubbleColumnEvents {
         }
     }
 
-    private static boolean isRelevant(IBlockState state) {
+    public static boolean isRelevant(IBlockState state) {
         return state.getBlock() == FFDBlocks.BUBBLE_COLUMN
                 || state.getBlock() == net.minecraft.init.Blocks.SOUL_SAND
                 || state.getBlock() == net.minecraft.init.Blocks.MAGMA
                 || state.getMaterial() == Material.WATER;
     }
 
-    private static boolean isRelevantChange(World world, BlockPos pos, IBlockState state) {
+    public static boolean isRelevantChange(World world, BlockPos pos, IBlockState state) {
         return isRelevant(state) || isRelevant(world.getBlockState(pos.up()))
                 || isRelevant(world.getBlockState(pos.down()));
     }
 
-    private static void tickBoats(World world) {
+    public static void tickBoats(World world) {
         synchronized (BOATS) {
             Iterator<Map.Entry<EntityBoat, BoatState>> iterator = BOATS.entrySet().iterator();
             while (iterator.hasNext()) {
@@ -168,7 +168,7 @@ public final class FFDBubbleColumnEvents {
         }
     }
 
-    private static void applyBoatMotion(EntityBoat boat, boolean drag) {
+    public static void applyBoatMotion(EntityBoat boat, boolean drag) {
         if (drag) {
             boat.motionY -= 0.7D;
             boat.removePassengers();

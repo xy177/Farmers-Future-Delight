@@ -227,7 +227,7 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
         }
     }
 
-    private void updateCursorPage() {
+    public void updateCursorPage() {
         int page = ObfuscationReflectionHelper.getPrivateValue(
                 GuiScreenBook.class, this, "field_146484_x");
         if (page != activePage) {
@@ -242,30 +242,30 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
         ensureCursorVisible(currentPage());
     }
 
-    private String currentPage() {
+    public String currentPage() {
         if (pages == null || activePage < 0 || activePage >= pages.tagCount()) return "";
         return pages.getStringTagAt(activePage);
     }
 
-    private boolean isSigning() {
+    public boolean isSigning() {
         return ObfuscationReflectionHelper.getPrivateValue(
                 GuiScreenBook.class, this, "field_146480_s");
     }
 
-    private boolean hasSelection() {
+    public boolean hasSelection() {
         return cursor != selectionAnchor;
     }
 
-    private String selectedText(String page) {
+    public String selectedText(String page) {
         return page.substring(Math.min(cursor, selectionAnchor), Math.max(cursor, selectionAnchor));
     }
 
-    private void moveCursor(int position, boolean extendSelection) {
+    public void moveCursor(int position, boolean extendSelection) {
         cursor = MathHelper.clamp(position, 0, currentPage().length());
         if (!extendSelection) selectionAnchor = cursor;
     }
 
-    private void replaceSelection(String page, String inserted) {
+    public void replaceSelection(String page, String inserted) {
         int start = Math.min(cursor, selectionAnchor);
         int end = Math.max(cursor, selectionAnchor);
         int remaining = Math.max(0, MAX_PAGE_LENGTH - page.length());
@@ -277,7 +277,7 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
         selectionAnchor = cursor;
     }
 
-    private void insertText(String page, String inserted) {
+    public void insertText(String page, String inserted) {
         StringBuilder filtered = new StringBuilder();
         for (int index = 0; index < inserted.length(); index++) {
             char character = inserted.charAt(index);
@@ -288,14 +288,14 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
         replaceSelection(page, filtered.toString());
     }
 
-    private void setCurrentPage(String value) {
+    public void setCurrentPage(String value) {
         if (activePage < 0 || activePage >= pages.tagCount()) return;
         pages.set(activePage, new NBTTagString(value));
         ObfuscationReflectionHelper.setPrivateValue(GuiScreenBook.class,
                 this, true, "field_146481_r");
     }
 
-    private void moveCursorVertically(String page, int direction, boolean extendSelection) {
+    public void moveCursorVertically(String page, int direction, boolean extendSelection) {
         List<LineSpan> lines = wrappedLines(page);
         LineSpan current = lineForCursor(lines, cursor);
         if (current == null) return;
@@ -307,21 +307,21 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
         moveCursor(Math.min(target.start + column, target.end), extendSelection);
     }
 
-    private int previousWordLength(String page) {
+    public int previousWordLength(String page) {
         int position = cursor;
         while (position > 0 && Character.isWhitespace(page.charAt(position - 1))) position--;
         while (position > 0 && !Character.isWhitespace(page.charAt(position - 1))) position--;
         return cursor - position;
     }
 
-    private int nextWordLength(String page) {
+    public int nextWordLength(String page) {
         int position = cursor;
         while (position < page.length() && !Character.isWhitespace(page.charAt(position))) position++;
         while (position < page.length() && Character.isWhitespace(page.charAt(position))) position++;
         return position - cursor;
     }
 
-    private int lineStart(String page, int position) {
+    public int lineStart(String page, int position) {
         int start = Math.max(page.lastIndexOf('\n', Math.max(0, position - 1)) + 1, 0);
         for (LineSpan line : wrappedLines(page)) {
             if (position >= line.start && position <= line.end) return line.start;
@@ -329,7 +329,7 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
         return start;
     }
 
-    private int lineEnd(String page, int position) {
+    public int lineEnd(String page, int position) {
         for (LineSpan line : wrappedLines(page)) {
             if (position >= line.start && position <= line.end) return line.end;
         }
@@ -337,14 +337,14 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
         return end < 0 ? page.length() : end;
     }
 
-    private boolean isTextPosition(int mouseX, int mouseY) {
+    public boolean isTextPosition(int mouseX, int mouseY) {
         int left = (width - 192) / 2 + TEXT_X;
         int top = 2 + TEXT_Y;
         return mouseX >= left && mouseX <= left + TEXT_WIDTH
                 && mouseY >= top && mouseY <= top + TEXT_HEIGHT;
     }
 
-    private int cursorAtPosition(String page, int mouseX, int mouseY) {
+    public int cursorAtPosition(String page, int mouseX, int mouseY) {
         List<LineSpan> lines = wrappedLines(page);
         int left = (width - 192) / 2 + TEXT_X;
         int top = 2 + TEXT_Y;
@@ -361,14 +361,14 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
         return line.end;
     }
 
-    private LineSpan lineForCursor(List<LineSpan> lines, int position) {
+    public LineSpan lineForCursor(List<LineSpan> lines, int position) {
         for (LineSpan line : lines) {
             if (position >= line.start && position <= line.end) return line;
         }
         return lines.isEmpty() ? null : lines.get(lines.size() - 1);
     }
 
-    private void ensureCursorVisible(String page) {
+    public void ensureCursorVisible(String page) {
         List<LineSpan> lines = wrappedLines(page);
         int visibleLineCount = Math.max(1, TEXT_HEIGHT / fontRenderer.FONT_HEIGHT);
         LineSpan line = lineForCursor(lines, cursor);
@@ -381,7 +381,7 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
         scrollLine = MathHelper.clamp(scrollLine, 0, Math.max(0, lines.size() - visibleLineCount));
     }
 
-    private List<LineSpan> wrappedLines(String page) {
+    public List<LineSpan> wrappedLines(String page) {
         List<LineSpan> lines = new ArrayList<>();
         int start = 0;
         while (start < page.length()) {

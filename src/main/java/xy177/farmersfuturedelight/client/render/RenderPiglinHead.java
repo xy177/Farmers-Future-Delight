@@ -44,7 +44,7 @@ public final class RenderPiglinHead extends TileEntitySpecialRenderer<TileEntity
         GlStateManager.popMatrix();
     }
 
-    private static void draw(ModelPiglin model, float yaw, float animation) {
+    public static void draw(ModelPiglin model, float yaw, float animation) {
         GlStateManager.scale(-1.0F, -1.0F, 1.0F);
         GlStateManager.enableRescaleNormal();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);

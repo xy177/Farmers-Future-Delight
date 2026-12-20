@@ -108,7 +108,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerExtraUtilities() {
+    public static void registerExtraUtilities() {
         try {
             Object machine = invokeStatic(Class.forName(
                     "com.rwtema.extrautils2.api.machine.MachineRegistry"),
@@ -136,7 +136,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static boolean addExtraUtilitiesCrusherRecipe(Object machine, ItemStack raw,
+    public static boolean addExtraUtilitiesCrusherRecipe(Object machine, ItemStack raw,
             List<ItemStack> sources) {
         if (raw.isEmpty() || sources.isEmpty()) {
             return false;
@@ -229,7 +229,7 @@ public final class FFDRawOreCompat {
         return false;
     }
 
-    private static void registerActuallyAdditions() {
+    public static void registerActuallyAdditions() {
         try {
             Class<?> registry = Class.forName(
                     "de.ellpeck.actuallyadditions.mod.recipe.CrusherRecipeRegistry");
@@ -258,7 +258,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static boolean addActuallyAdditionsCrusherRecipe(Method findRecipe, Method addRecipe,
+    public static boolean addActuallyAdditionsCrusherRecipe(Method findRecipe, Method addRecipe,
             ItemStack raw, List<ItemStack> sources) {
         if (raw.isEmpty() || sources.isEmpty()) {
             return false;
@@ -291,7 +291,7 @@ public final class FFDRawOreCompat {
         return false;
     }
 
-    private static void registerIc2() {
+    public static void registerIc2() {
         try {
             Class<?> recipesClass = Class.forName("ic2.api.recipe.Recipes");
             Object macerator = staticField(recipesClass, "macerator");
@@ -332,7 +332,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void addIc2Recipe(Object macerator, Object input, ItemStack output) {
+    public static void addIc2Recipe(Object macerator, Object input, ItemStack output) {
         if (input == null || output.isEmpty()) {
             return;
         }
@@ -340,7 +340,7 @@ public final class FFDRawOreCompat {
                 (Object) new ItemStack[] {output});
     }
 
-    private static void registerIc2BlastFurnace(Class<?> recipesClass, Object inputFactory) {
+    public static void registerIc2BlastFurnace(Class<?> recipesClass, Object inputFactory) {
         if (!FFDItems.isItemRegistered(FFDItems.RAW_IRON)) {
             return;
         }
@@ -364,7 +364,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerMekanism() {
+    public static void registerMekanism() {
         try {
             Class<?> handler = Class.forName("mekanism.common.recipe.RecipeHandler");
             Object gas = null;
@@ -418,13 +418,13 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static boolean isMekanismDissolutionMaterial(String name) {
+    public static boolean isMekanismDissolutionMaterial(String name) {
         return "gold".equals(name) || "iron".equals(name) || "copper".equals(name)
                 || "tin".equals(name) || "lead".equals(name) || "silver".equals(name)
                 || "osmium".equals(name);
     }
 
-    private static void registerMekanismInfuser(Class<?> handler) throws Exception {
+    public static void registerMekanismInfuser(Class<?> handler) throws Exception {
         Class<?> registry = Class.forName("mekanism.api.infuse.InfuseRegistry");
         Item ingotItem = ForgeRegistries.ITEMS.getValue(new ResourceLocation("mekanism", "ingot"));
         Item circuitItem = ForgeRegistries.ITEMS.getValue(
@@ -448,7 +448,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerThermalExpansion() {
+    public static void registerThermalExpansion() {
         try {
             Class<?> pulverizer = Class.forName(
                     "cofh.thermalexpansion.util.managers.machine.PulverizerManager");
@@ -500,7 +500,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerInductionSmelter(Class<?> smelter, int index, ItemStack raw,
+    public static void registerInductionSmelter(Class<?> smelter, int index, ItemStack raw,
                                                   ItemStack refined) {
         if (refined.isEmpty()) {
             return;
@@ -530,7 +530,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static ItemStack firstRefinedByproduct(int index) {
+    public static ItemStack firstRefinedByproduct(int index) {
         String[] products = FFDRawOres.productOreNames(index);
         for (int i = 1; i < products.length; i++) {
             if (products[i].startsWith("dust")) {
@@ -544,7 +544,7 @@ public final class FFDRawOreCompat {
         return ItemStack.EMPTY;
     }
 
-    private static void registerTConstruct() {
+    public static void registerTConstruct() {
         try {
             Class<?> registry = Class.forName("slimeknights.tconstruct.library.TinkerRegistry");
             Class<?> smeltery = Class.forName("slimeknights.tconstruct.smeltery.TinkerSmeltery");
@@ -589,7 +589,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerTinkerMelting(Class<?> registry, ItemStack input, Fluid fluid,
+    public static void registerTinkerMelting(Class<?> registry, ItemStack input, Fluid fluid,
                                               int amount) {
         if (input.isEmpty() || amount <= 0) {
             return;
@@ -617,7 +617,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerEnderIo() {
+    public static void registerEnderIo() {
         try {
             Class<?> managerClass = Class.forName(
                     "crazypants.enderio.base.recipe.sagmill.SagMillRecipeManager");
@@ -684,7 +684,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerGalacticraft() {
+    public static void registerGalacticraft() {
         try {
             Class<?> compressor = Class.forName(
                     "micdoodle8.mods.galacticraft.api.recipe.CompressorRecipes");
@@ -716,7 +716,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerGalaxySpaceRecipe() {
+    public static void registerGalaxySpaceRecipe() {
         if (!Loader.isModLoaded("galaxyspace")
                 || !FFDItems.isRawOreMaterialEnabled("magnesium")) {
             return;
@@ -738,7 +738,7 @@ public final class FFDRawOreCompat {
                 'C', basic, 'D', frame);
     }
 
-    private static void registerAdvancedRocketry() {
+    public static void registerAdvancedRocketry() {
         try {
             Class<?> recipes = Class.forName("zmaster587.libVulpes.recipe.RecipesMachine");
             Object manager = invokeStatic(recipes, "getInstance");
@@ -771,7 +771,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void addLibVulpesRecipe(Object manager, Class<?> machine, ItemStack output,
+    public static void addLibVulpesRecipe(Object manager, Class<?> machine, ItemStack output,
                                            ItemStack input, boolean water, int time, int power) {
         if (manager == null || output.isEmpty() || input.isEmpty()) {
             return;
@@ -782,7 +782,7 @@ public final class FFDRawOreCompat {
         invoke(manager, "addRecipe", machine, output, time, power, inputs);
     }
 
-    private static void registerAdvancedRocketryArcFurnace(Object manager) throws Exception {
+    public static void registerAdvancedRocketryArcFurnace(Object manager) throws Exception {
         Class<?> arcFurnace = Class.forName(
                 "zmaster587.advancedRocketry.tile.multiblock.machine.TileElectricArcFurnace");
         ItemStack titanium = refinedStack("titanium");
@@ -806,7 +806,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerTechguns() {
+    public static void registerTechguns() {
         try {
             Class<?> items = Class.forName("techguns.TGItems");
             Class<?> fluids = Class.forName("techguns.TGFluids");
@@ -829,7 +829,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerTechgunsReaction(Class<?> items, Object acid) throws Exception {
+    public static void registerTechgunsReaction(Class<?> items, Object acid) throws Exception {
         ItemStack rawTitanium = rawStack("titanium");
         ItemStack rawIron = rawStack("iron");
         ItemStack heatRay = copyStack(staticField(items, "RC_HEAT_RAY"), 1);
@@ -855,7 +855,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerThaumcraft() {
+    public static void registerThaumcraft() {
         try {
             Class<?> api = Class.forName("thaumcraft.api.ThaumcraftApi");
             Class<?> aspectHelper = Class.forName("thaumcraft.api.aspects.AspectHelper");
@@ -892,7 +892,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerThaumcraftAspect(Class<?> api, Class<?> aspectHelper,
+    public static void registerThaumcraftAspect(Class<?> api, Class<?> aspectHelper,
                                                   String oreName, ItemStack source) {
         if (source.isEmpty()) {
             return;
@@ -904,7 +904,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerMetallurgy() {
+    public static void registerMetallurgy() {
         try {
             Class<?> recipes = Class.forName("it.hurts.metallurgy_reforged.recipe.CrusherRecipes");
             Object manager = invokeStatic(recipes, "getInstance");
@@ -925,7 +925,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerSakura() {
+    public static void registerSakura() {
         try {
             Item tatara = ForgeRegistries.ITEMS.getValue(new ResourceLocation("sakura", "tatara"));
             Item bambooCharcoal = ForgeRegistries.ITEMS.getValue(
@@ -953,7 +953,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerGregTech() {
+    public static void registerGregTech() {
         try {
             Class<?> maps = Class.forName("gregtech.api.recipes.RecipeMaps");
             Object hammer = staticField(maps, "FORGE_HAMMER_RECIPES");
@@ -978,7 +978,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerGregTechRecipe(Object map, ItemStack input, ItemStack output,
+    public static void registerGregTechRecipe(Object map, ItemStack input, ItemStack output,
                                                String[] products, float[] chances,
                                                boolean byproducts) {
         Object builder = invoke(map, "recipeBuilder");
@@ -1014,7 +1014,7 @@ public final class FFDRawOreCompat {
         invoke(builder, "buildAndRegister");
     }
 
-    private static void registerCroparia() {
+    public static void registerCroparia() {
         for (String name : FFDRawOres.NAMES) {
             if (!FFDItems.isRawOreMaterialEnabled(name)) {
                 continue;
@@ -1041,7 +1041,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerMysticalAgriculture() {
+    public static void registerMysticalAgriculture() {
         for (String name : FFDRawOres.NAMES) {
             if (!FFDItems.isRawOreMaterialEnabled(name)) {
                 continue;
@@ -1073,7 +1073,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerJer() {
+    public static void registerJer() {
         if (!FFDConfig.oresDropRawMaterials) {
             return;
         }
@@ -1116,7 +1116,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomRawOreCompatibility() {
+    public static void registerCustomRawOreCompatibility() {
         if (FFDCustomRawOres.entries().isEmpty()) {
             return;
         }
@@ -1156,7 +1156,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomIc2() {
+    public static void registerCustomIc2() {
         try {
             Class<?> recipesClass = Class.forName("ic2.api.recipe.Recipes");
             Object macerator = staticField(recipesClass, "macerator");
@@ -1179,7 +1179,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomMekanism() {
+    public static void registerCustomMekanism() {
         try {
             Class<?> handler = Class.forName("mekanism.common.recipe.RecipeHandler");
             Object hydrogenChloride = null;
@@ -1215,7 +1215,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomThermalExpansion() {
+    public static void registerCustomThermalExpansion() {
         try {
             Class<?> pulverizer = Class.forName(
                     "cofh.thermalexpansion.util.managers.machine.PulverizerManager");
@@ -1267,7 +1267,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomTConstruct() {
+    public static void registerCustomTConstruct() {
         try {
             Class<?> registry = Class.forName("slimeknights.tconstruct.library.TinkerRegistry");
             for (FFDCustomRawOres.Entry entry : FFDCustomRawOres.entries()) {
@@ -1287,7 +1287,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static Fluid tconstructFluidFor(Class<?> registry,
+    public static Fluid tconstructFluidFor(Class<?> registry,
                                              FFDCustomRawOres.Entry entry) {
         Fluid sourceFluid = null;
         boolean found = false;
@@ -1314,7 +1314,7 @@ public final class FFDRawOreCompat {
         return customFluidFor(entry);
     }
 
-    private static Fluid tconstructMeltingFluid(Class<?> registry, ItemStack stack) {
+    public static Fluid tconstructMeltingFluid(Class<?> registry, ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return null;
         }
@@ -1327,7 +1327,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomEnderIo() {
+    public static void registerCustomEnderIo() {
         try {
             Class<?> managerClass = Class.forName(
                     "crazypants.enderio.base.recipe.sagmill.SagMillRecipeManager");
@@ -1371,7 +1371,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomThaumcraft() {
+    public static void registerCustomThaumcraft() {
         try {
             Class<?> api = Class.forName("thaumcraft.api.ThaumcraftApi");
             Class<?> aspectHelper = Class.forName("thaumcraft.api.aspects.AspectHelper");
@@ -1405,7 +1405,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomMetallurgy() {
+    public static void registerCustomMetallurgy() {
         try {
             Class<?> recipes = Class.forName("it.hurts.metallurgy_reforged.recipe.CrusherRecipes");
             Object manager = invokeStatic(recipes, "getInstance");
@@ -1422,7 +1422,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomGregTech() {
+    public static void registerCustomGregTech() {
         try {
             Class<?> maps = Class.forName("gregtech.api.recipes.RecipeMaps");
             Object hammer = staticField(maps, "FORGE_HAMMER_RECIPES");
@@ -1443,7 +1443,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomGalacticraft() {
+    public static void registerCustomGalacticraft() {
         try {
             Class<?> compressor = Class.forName(
                     "micdoodle8.mods.galacticraft.api.recipe.CompressorRecipes");
@@ -1461,7 +1461,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomAdvancedRocketry() {
+    public static void registerCustomAdvancedRocketry() {
         try {
             Class<?> recipes = Class.forName("zmaster587.libVulpes.recipe.RecipesMachine");
             Object manager = invokeStatic(recipes, "getInstance");
@@ -1490,7 +1490,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static void registerCustomJer() {
+    public static void registerCustomJer() {
         if (!FFDConfig.oresDropRawMaterials) {
             return;
         }
@@ -1525,7 +1525,7 @@ public final class FFDRawOreCompat {
         }
     }
 
-    private static Fluid customFluidFor(FFDCustomRawOres.Entry entry) {
+    public static Fluid customFluidFor(FFDCustomRawOres.Entry entry) {
         String material = entry.material();
         String suffix = entry.refinedSuffix().toLowerCase(java.util.Locale.ROOT);
         String[] names = {material, suffix, "molten_" + material, "molten_" + suffix,
@@ -1539,7 +1539,7 @@ public final class FFDRawOreCompat {
         return null;
     }
 
-    private static ItemStack oreStack(String name, int amount) {
+    public static ItemStack oreStack(String name, int amount) {
         ItemStack stack = FFDCompat.firstOreDictionaryStack(name);
         if (!stack.isEmpty()) {
             stack.setCount(amount);
@@ -1547,7 +1547,7 @@ public final class FFDRawOreCompat {
         return stack;
     }
 
-    private static ItemStack rawStack(String name) {
+    public static ItemStack rawStack(String name) {
         for (int i = 0; i < FFDRawOres.NAMES.length; i++) {
             if (name.equals(FFDRawOres.NAMES[i])) {
                 return FFDItems.effectiveStack(FFDItems.RAW_ORE_ITEMS[i]);
@@ -1556,16 +1556,16 @@ public final class FFDRawOreCompat {
         return ItemStack.EMPTY;
     }
 
-    private static ItemStack registryStack(String namespace, String path) {
+    public static ItemStack registryStack(String namespace, String path) {
         return registryStack(namespace, path, 1, 0);
     }
 
-    private static ItemStack registryStack(String namespace, String path, int amount, int metadata) {
+    public static ItemStack registryStack(String namespace, String path, int amount, int metadata) {
         Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(namespace, path));
         return item == null ? ItemStack.EMPTY : new ItemStack(item, amount, metadata);
     }
 
-    private static ItemStack copyStack(Object value, int amount) {
+    public static ItemStack copyStack(Object value, int amount) {
         if (!(value instanceof ItemStack) || ((ItemStack) value).isEmpty()) {
             return ItemStack.EMPTY;
         }
@@ -1574,7 +1574,7 @@ public final class FFDRawOreCompat {
         return stack;
     }
 
-    private static List<ItemStack> matchingOres(String name) {
+    public static List<ItemStack> matchingOres(String name) {
         List<ItemStack> ores = new ArrayList<>();
         for (String refined : FFDRawOres.refinedOreNames(name)) {
             String suffix = refined.startsWith("ingot")
@@ -1585,7 +1585,7 @@ public final class FFDRawOreCompat {
         return ores;
     }
 
-    private static boolean isDenseOre(ItemStack stack) {
+    public static boolean isDenseOre(ItemStack stack) {
         for (int oreId : OreDictionary.getOreIDs(stack)) {
             if (OreDictionary.getOreName(oreId).endsWith("Dense")) {
                 return true;
@@ -1594,7 +1594,7 @@ public final class FFDRawOreCompat {
         return false;
     }
 
-    private static ItemStack refinedStack(String name) {
+    public static ItemStack refinedStack(String name) {
         if ("iron".equals(name)) {
             return new ItemStack(net.minecraft.init.Items.IRON_INGOT);
         }
@@ -1613,7 +1613,7 @@ public final class FFDRawOreCompat {
         return ItemStack.EMPTY;
     }
 
-    private static ItemStack refinedBlockStack(String name) {
+    public static ItemStack refinedBlockStack(String name) {
         if ("iron".equals(name)) {
             return new ItemStack(Blocks.IRON_BLOCK);
         }
@@ -1634,7 +1634,7 @@ public final class FFDRawOreCompat {
         return ItemStack.EMPTY;
     }
 
-    private static Fluid fluidFor(String name) {
+    public static Fluid fluidFor(String name) {
         for (String candidate : FFDRawOres.fluidNames(name)) {
             Fluid fluid = FluidRegistry.getFluid(candidate);
             if (fluid != null) {
@@ -1644,12 +1644,12 @@ public final class FFDRawOreCompat {
         return null;
     }
 
-    private static Object staticField(Class<?> type, String name) throws ReflectiveOperationException {
+    public static Object staticField(Class<?> type, String name) throws ReflectiveOperationException {
         Field field = type.getField(name);
         return field.get(null);
     }
 
-    private static Object newInstance(Class<?> type, Object... args) {
+    public static Object newInstance(Class<?> type, Object... args) {
         for (java.lang.reflect.Constructor<?> constructor : type.getConstructors()) {
             if (constructor.getParameterTypes().length != args.length
                     || !matches(constructor.getParameterTypes(), args)) {
@@ -1664,7 +1664,7 @@ public final class FFDRawOreCompat {
         return null;
     }
 
-    private static Object enumValue(Class<?> type, String name) {
+    public static Object enumValue(Class<?> type, String name) {
         if (!type.isEnum()) {
             return null;
         }
@@ -1676,11 +1676,11 @@ public final class FFDRawOreCompat {
         return null;
     }
 
-    private static boolean isTrue(Object value) {
+    public static boolean isTrue(Object value) {
         return Boolean.TRUE.equals(value);
     }
 
-    private static Object invokeStatic(Class<?> type, String name, Object... args) {
+    public static Object invokeStatic(Class<?> type, String name, Object... args) {
         for (Method method : type.getMethods()) {
             if (!Modifier.isStatic(method.getModifiers()) || !method.getName().equals(name)
                     || method.getParameterTypes().length != args.length
@@ -1696,7 +1696,7 @@ public final class FFDRawOreCompat {
         return null;
     }
 
-    private static Object invoke(Object target, String name, Object... args) {
+    public static Object invoke(Object target, String name, Object... args) {
         if (target == null) {
             return null;
         }
@@ -1715,7 +1715,7 @@ public final class FFDRawOreCompat {
         return null;
     }
 
-    private static boolean matches(Class<?>[] parameterTypes, Object[] args) {
+    public static boolean matches(Class<?>[] parameterTypes, Object[] args) {
         for (int i = 0; i < parameterTypes.length; i++) {
             if (args[i] == null) {
                 continue;
@@ -1731,7 +1731,7 @@ public final class FFDRawOreCompat {
         return true;
     }
 
-    private static Class<?> primitiveWrapper(Class<?> primitive) {
+    public static Class<?> primitiveWrapper(Class<?> primitive) {
         if (primitive == int.class) {
             return Integer.class;
         }

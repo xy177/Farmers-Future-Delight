@@ -41,7 +41,7 @@ public final class EntityAIVillagerHeroGift extends EntityAIBase {
         return cooldown <= 0;
     }
 
-    private EntityPlayer nearestVisiblePlayer() {
+    public EntityPlayer nearestVisiblePlayer() {
         EntityPlayer nearest = null;
         double distance = 16.0D * 16.0D;
         for (EntityPlayer player : villager.world.playerEntities) {
@@ -54,7 +54,7 @@ public final class EntityAIVillagerHeroGift extends EntityAIBase {
         return nearest;
     }
 
-    private boolean available() {
+    public boolean available() {
         return !villager.isTrading() && !villager.isAIDisabled() && villager.isEntityAlive()
                 && !villager.isRiding() && !FFDVillagerHomes.isSleeping(villager)
                 && !FFDVillagerRoutines.isPanicking(villager);

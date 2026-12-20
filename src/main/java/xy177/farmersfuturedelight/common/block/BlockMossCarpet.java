@@ -46,7 +46,7 @@ public class BlockMossCarpet extends Block {
         }
     }
 
-    private static boolean canStay(World world, BlockPos pos) {
+    public static boolean canStay(World world, BlockPos pos) {
         return !world.isAirBlock(pos.down());
     }
 

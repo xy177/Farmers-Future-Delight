@@ -1,0 +1,8 @@
+{
+  "parent": "farmers_future_delight:block/deep_freeze/slab_top",
+  "textures": {
+    "bottom": "farmers_future_delight:block/packed_ice_bricks",
+    "side": "farmers_future_delight:block/packed_ice_bricks",
+    "top": "farmers_future_delight:block/packed_ice_bricks"
+  }
+}

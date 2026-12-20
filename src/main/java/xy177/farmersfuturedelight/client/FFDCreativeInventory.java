@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,7 +20,6 @@ import net.minecraft.block.BlockBush;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
-import net.minecraft.client.resources.I18n;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -39,6 +39,7 @@ import net.minecraftforge.fluids.UniversalBucket;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
@@ -61,12 +62,16 @@ public final class FFDCreativeInventory {
     private static final String[] WOODS = {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak"};
     private static final String[] COLORS = {"white", "orange", "magenta", "light_blue", "yellow", "lime",
             "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
-    private static final Map<String, List<String>> ORDER = loadOrder("creative_inventory_order.json");
-    private static final Map<String, List<String>> CLASSIC_ORDER = loadOrder("classic_creative_inventory_order.json");
+    private static final Map<String, Map<String, Integer>> RANKS = indexRanks(loadOrder("creative_inventory_order.json"));
+    private static final Map<String, List<String>> GROUPS = indexGroups(RANKS);
+    private static final Map<String, Map<String, Integer>> CLASSIC_RANKS =
+            indexRanks(loadOrder("classic_creative_inventory_order.json"));
     private static final String[] CLASSIC_NAMES = {"building_blocks", "decorations", "redstone", "transportation",
             "misc", "tools", "combat", "food", "brewing"};
     private static FFDDeferredCreativeTab spawnEggs;
     private static boolean gathering;
+    private static boolean initializing;
+    private static List<Entry> initializationSource;
     private static List<CreativeTabs> extraTabsSnapshot = Collections.emptyList();
     private static List<CreativeTabs> firstPageSnapshot = Collections.emptyList();
     private static Map<CreativeTabs, Integer> extraTabIndices = Collections.emptyMap();
@@ -106,10 +111,33 @@ public final class FFDCreativeInventory {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void open(GuiOpenEvent event) {
         if (event.getGui() != null && event.getGui().getClass() == GuiContainerCreative.class) {
-            install();
-            refreshTabSnapshot();
             event.setGui(new GuiModernCreativeInventory(Minecraft.getMinecraft().player));
         }
+    }
+
+    static void initialize(Runnable initializeGui) {
+        initializing = true;
+        try {
+            refreshTabSnapshot();
+            initializeGui.run();
+        } finally {
+            initializationSource = null;
+            initializing = false;
+        }
+    }
+
+    public static void appendSourceItem(Item item, CreativeTabs tab, NonNullList<ItemStack> items) {
+        if (FFDConfig.creativeInventoryMode != FFDConfig.CreativeInventoryMode.MOD_TAB
+                && (tab == FFDCreativeTab.INSTANCE || Arrays.asList(ORIGINALS).contains(tab))) {
+            FFDCreativeInventoryCache.append(item, tab, items);
+        } else {
+            item.getSubItems(tab, items);
+        }
+    }
+
+    @SubscribeEvent
+    public static void saveSourceCache(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) FFDCreativeInventoryCache.save();
     }
 
     public static void afterDisplay(CreativeTabs tab, NonNullList<ItemStack> items) {
@@ -122,23 +150,17 @@ public final class FFDCreativeInventory {
         if (modern()) {
             int category = modernIndex(tab);
             if (category < 0) return;
-            List<Entry> source = collect(true);
-            List<ItemStack> selected = new ArrayList<>();
-            for (Entry entry : source) {
-                String namespace = entry.stack.getItem().getRegistryName().getResourceDomain();
-                List<String> groups = categories(entry.stack);
-                if ("minecraft".equals(namespace) || FarmerFutureDelight.MODID.equals(namespace)) {
-                    if (groups.contains(CATEGORIES[category]) || groups.isEmpty()
-                            && !FarmerFutureDelight.MODID.equals(namespace) && modernDestination(entry.tab) == tab) {
-                        addUnique(selected, entry.stack);
-                    }
-                } else if (displayTab(entry.tab, entry.stack) == tab) {
-                    addUnique(selected, entry.stack);
+            List<Entry> selected = new ArrayList<>();
+            Map<Item, List<ItemStack>> seen = new IdentityHashMap<>();
+            for (Entry entry : modernSource()) {
+                if (belongsToModernTab(entry, tab, CATEGORIES[category]) && rememberUnique(seen, entry.stack)) {
+                    entry.sortRank = rank(entry.id, CATEGORIES[category]);
+                    selected.add(entry);
                 }
             }
-            selected.sort(Comparator.comparingInt(stack -> rank(stack, CATEGORIES[category])));
+            selected.sort(Comparator.comparingInt(entry -> entry.sortRank));
             items.clear();
-            items.addAll(selected);
+            for (Entry entry : selected) items.add(entry.stack);
         } else if (Arrays.asList(ORIGINALS).contains(tab)) {
             List<ItemStack> additions = new ArrayList<>();
             for (Entry entry : collect(false)) if (managed(entry.stack) && classicTab(entry.stack) == tab) additions.add(entry.stack);
@@ -146,7 +168,22 @@ public final class FFDCreativeInventory {
         }
     }
 
-    private static boolean calculateHasItems(CreativeTabs tab) {
+    public static boolean belongsToModernTab(Entry entry, CreativeTabs tab, String category) {
+        if ("minecraft".equals(entry.namespace) || FarmerFutureDelight.MODID.equals(entry.namespace)) {
+            List<String> groups = entry.categories();
+            return groups.contains(category) || groups.isEmpty() && "minecraft".equals(entry.namespace)
+                    && modernDestination(entry.tab) == tab;
+        }
+        return displayTab(entry.tab, entry.stack) == tab;
+    }
+
+    public static List<Entry> modernSource() {
+        if (!initializing) return collect(true);
+        if (initializationSource == null) initializationSource = collect(true);
+        return initializationSource;
+    }
+
+    public static boolean calculateHasItems(CreativeTabs tab) {
         if (tab == null) return false;
         NonNullList<ItemStack> items = NonNullList.create();
         tab.displayAllRelevantItems(items);
@@ -156,12 +193,17 @@ public final class FFDCreativeInventory {
 
     public static void refreshTabSnapshot() {
         install();
+        FFDCreativeInventoryCache.prepare();
         ffdHasItemsSnapshot = calculateHasItems(FFDCreativeTab.INSTANCE);
-        spawnEggsHasItemsSnapshot = modern() && spawnEggs != null && calculateHasItems(spawnEggs);
+        spawnEggsHasItemsSnapshot = modern() && !gathering && modernSource().stream()
+                .anyMatch(entry -> belongsToModernTab(entry, spawnEggs, "spawn_eggs"));
         CreativeTabs[] previousTabs = CreativeTabs.CREATIVE_TAB_ARRAY;
         FFDCreativeTab.INSTANCE.setRegistered(ffdHasItemsSnapshot);
         if (spawnEggs != null) spawnEggs.setRegistered(spawnEggsHasItemsSnapshot);
-        if (previousTabs != CreativeTabs.CREATIVE_TAB_ARRAY) GuiModernCreativeInventory.restoreSelection(previousTabs);
+        if (previousTabs != CreativeTabs.CREATIVE_TAB_ARRAY) {
+            initializationSource = null;
+            GuiModernCreativeInventory.restoreSelection(previousTabs);
+        }
         List<CreativeTabs> firstPage = new ArrayList<>();
         if (modern()) {
             Collections.addAll(firstPage, MODERN_TABS);
@@ -193,7 +235,7 @@ public final class FFDCreativeInventory {
         tabSnapshotGeneration++;
     }
 
-    private static void ensureTabSnapshot() {
+    public static void ensureTabSnapshot() {
         if (!tabSnapshotReady || snapshotMode != FFDConfig.creativeInventoryMode
                 || creativeTabsSnapshot == null || creativeTabsSnapshot.length != CreativeTabs.CREATIVE_TAB_ARRAY.length) {
             refreshTabSnapshot();
@@ -207,13 +249,13 @@ public final class FFDCreativeInventory {
         }
     }
 
-    private static boolean managed(ItemStack stack) {
+    public static boolean managed(ItemStack stack) {
         ResourceLocation id = stack.getItem().getRegistryName();
         return id != null && FarmerFutureDelight.MODID.equals(id.getResourceDomain())
                 || stack.getItem() == Items.ENCHANTED_BOOK;
     }
 
-    private static List<Entry> collect(boolean vanilla) {
+    public static List<Entry> collect(boolean vanilla) {
         List<Entry> result = new ArrayList<>();
         gathering = true;
         try {
@@ -225,16 +267,23 @@ public final class FFDCreativeInventory {
         return result;
     }
 
-    private static void collect(CreativeTabs tab, List<Entry> result) {
+    public static void collect(CreativeTabs tab, List<Entry> result) {
         NonNullList<ItemStack> stacks = NonNullList.create();
         tab.displayAllRelevantItems(stacks);
         for (ItemStack stack : stacks) if (!stack.isEmpty() && stack.getItem().getRegistryName() != null)
             result.add(new Entry(stack, tab));
     }
 
-    private static void addUnique(List<ItemStack> items, ItemStack stack) {
+    public static void addUnique(List<ItemStack> items, ItemStack stack) {
         for (ItemStack existing : items) if (ItemStack.areItemStacksEqual(existing, stack)) return;
         items.add(stack);
+    }
+
+    public static boolean rememberUnique(Map<Item, List<ItemStack>> seen, ItemStack stack) {
+        List<ItemStack> matches = seen.computeIfAbsent(stack.getItem(), item -> new ArrayList<>());
+        for (ItemStack existing : matches) if (ItemStack.areItemStacksEqual(existing, stack)) return false;
+        matches.add(stack);
+        return true;
     }
 
     public static void addOminousBanner(CreativeTabs tab, NonNullList<ItemStack> items) {
@@ -243,13 +292,13 @@ public final class FFDCreativeInventory {
         }
     }
 
-    private static void insertClassic(CreativeTabs tab, NonNullList<ItemStack> items, List<ItemStack> additions) {
-        List<String> order = CLASSIC_ORDER.getOrDefault(CLASSIC_NAMES[Arrays.asList(ORIGINALS).indexOf(tab)], Collections.emptyList());
+    public static void insertClassic(CreativeTabs tab, NonNullList<ItemStack> items, List<ItemStack> additions) {
+        Map<String, Integer> order = CLASSIC_RANKS.get(CLASSIC_NAMES[Arrays.asList(ORIGINALS).indexOf(tab)]);
         additions.sort(Comparator.comparingInt(stack -> classicRank(stack, order)));
+        Map<Item, List<ItemStack>> seen = new IdentityHashMap<>();
+        for (ItemStack stack : items) seen.computeIfAbsent(stack.getItem(), item -> new ArrayList<>()).add(stack);
         for (ItemStack addition : additions) {
-            boolean exists = false;
-            for (ItemStack existing : items) if (ItemStack.areItemStacksEqual(existing, addition)) exists = true;
-            if (exists) continue;
+            if (!rememberUnique(seen, addition)) continue;
             int wanted = classicRank(addition, order);
             if (wanted == Integer.MAX_VALUE) { items.add(addition); continue; }
             int insertion = -1;
@@ -264,12 +313,12 @@ public final class FFDCreativeInventory {
         }
     }
 
-    private static int classicRank(ItemStack stack, List<String> order) {
+    public static int classicRank(ItemStack stack, Map<String, Integer> order) {
         String id = modernId(stack);
         if (id.equals("iron_chain")) id = "chain";
-        int result = order.indexOf(id);
-        if (result < 0 && id.contains("deepslate") && id.endsWith("_ore")) result = order.indexOf("deepslate_iron_ore");
-        if (result < 0 && id.startsWith("raw_")) result = order.indexOf(id.endsWith("_block") ? "raw_iron_block" : "raw_iron");
+        int result = order.getOrDefault(id, -1);
+        if (result < 0 && id.contains("deepslate") && id.endsWith("_ore")) result = order.getOrDefault("deepslate_iron_ore", -1);
+        if (result < 0 && id.startsWith("raw_")) result = order.getOrDefault(id.endsWith("_block") ? "raw_iron_block" : "raw_iron", -1);
         return result < 0 ? Integer.MAX_VALUE : result;
     }
 
@@ -277,9 +326,10 @@ public final class FFDCreativeInventory {
         String id = modernId(stack);
         Item item = stack.getItem();
         if (item == Items.ENCHANTED_BOOK) return CreativeTabs.COMBAT;
+        if (id.equals("ice_ball")) return FFDCreativeTab.INSTANCE;
         String classicId = id.equals("iron_chain") ? "chain" : id;
         for (int index = 0; index < ORIGINALS.length; index++)
-            if (CLASSIC_ORDER.get(CLASSIC_NAMES[index]).contains(classicId)) return ORIGINALS[index];
+            if (CLASSIC_RANKS.get(CLASSIC_NAMES[index]).containsKey(classicId)) return ORIGINALS[index];
         if (item == Items.ENCHANTED_BOOK || item instanceof ItemArmor || item instanceof ItemSword
                 || id.equals("trident") || id.equals("crossbow") || id.endsWith("_horse_armor")) return CreativeTabs.COMBAT;
         if (item instanceof ItemFood || categories(stack).contains("food_and_drinks")) return CreativeTabs.FOOD;
@@ -307,36 +357,37 @@ public final class FFDCreativeInventory {
     }
 
     public static List<String> categories(ItemStack stack) {
-        String shared = sharedCategory(stack);
-        if (shared != null) return Collections.singletonList(shared);
-        String id = modernId(stack);
-        List<String> result = new ArrayList<>();
-        for (Map.Entry<String, List<String>> entry : ORDER.entrySet()) if (entry.getValue().contains(id)) result.add(entry.getKey());
-        if (result.isEmpty() && stack.getItem().getRegistryName() != null
-                && FarmerFutureDelight.MODID.equals(stack.getItem().getRegistryName().getResourceDomain())) {
-            if (id.contains("deepslate") && id.endsWith("_ore") || id.startsWith("raw_") && id.endsWith("_block")) result.add("natural_blocks");
-            else if (id.startsWith("raw_")) result.add("ingredients");
-            else if (id.endsWith("_banner_pattern")) result.add("ingredients");
-            else if (id.equals("goat_horn") || id.equals("brush")) result.add("tools_and_utilities");
-            else if (id.endsWith("_spawn_egg")) result.add("spawn_eggs");
-        }
-        return result;
+        ResourceLocation name = stack.getItem().getRegistryName();
+        return categories(stack, modernId(stack), name == null ? "" : name.getResourceDomain());
     }
 
-    private static String sharedCategory(ItemStack stack) {
+    public static List<String> categories(ItemStack stack, String id, String namespace) {
+        String shared = sharedCategory(stack);
+        if (shared != null) return Collections.singletonList(shared);
+        List<String> groups = GROUPS.get(id);
+        if (groups != null) return groups;
+        if (FarmerFutureDelight.MODID.equals(namespace)) {
+            if (id.contains("deepslate") && id.endsWith("_ore") || id.startsWith("raw_") && id.endsWith("_block")) return Collections.singletonList("natural_blocks");
+            if (id.startsWith("raw_") || id.endsWith("_banner_pattern")) return Collections.singletonList("ingredients");
+            if (id.equals("goat_horn") || id.equals("brush")) return Collections.singletonList("tools_and_utilities");
+            if (id.endsWith("_spawn_egg")) return Collections.singletonList("spawn_eggs");
+        }
+        return Collections.emptyList();
+    }
+
+    public static String sharedCategory(ItemStack stack) {
         Item item = stack.getItem();
         if (item instanceof ItemMonsterPlacer) return "spawn_eggs";
         if (item instanceof ItemBucket || item instanceof UniversalBucket) return "tools_and_utilities";
         return null;
     }
 
-    private static int rank(ItemStack stack, String category) {
-        String id = modernId(stack);
-        List<String> order = ORDER.getOrDefault(category, Collections.emptyList());
-        int result = order.indexOf(id);
+    public static int rank(String id, String category) {
+        Map<String, Integer> order = RANKS.getOrDefault(category, Collections.emptyMap());
+        int result = order.getOrDefault(id, -1);
         if (result >= 0) return result * 2;
-        if (id.contains("deepslate") && id.endsWith("_ore")) result = order.indexOf("deepslate_iron_ore");
-        else if (id.startsWith("raw_")) result = order.indexOf(id.endsWith("_block") ? "raw_iron_block" : "raw_iron");
+        if (id.contains("deepslate") && id.endsWith("_ore")) result = order.getOrDefault("deepslate_iron_ore", -1);
+        else if (id.startsWith("raw_")) result = order.getOrDefault(id.endsWith("_block") ? "raw_iron_block" : "raw_iron", -1);
         return result < 0 ? Integer.MAX_VALUE : result * 2 + 1;
     }
 
@@ -383,7 +434,13 @@ public final class FFDCreativeInventory {
             case "skull": return variant(meta, "skeleton_skull", "wither_skeleton_skull", "zombie_head", "player_head", "creeper_head", "dragon_head");
             case "spawn_egg":
                 ResourceLocation entity = ItemMonsterPlacer.getNamedIdFrom(stack);
-                return entity == null ? "spawn_egg" : entity.getResourcePath().replace("evocation_illager", "evoker").replace("vindication_illager", "vindicator").replace("zombie_pigman", "zombified_piglin") + "_spawn_egg";
+                if (entity == null) return "spawn_egg";
+                if ("minecraft".equals(entity.getResourceDomain())) {
+                    if ("villager_golem".equals(entity.getResourcePath())) return "iron_golem_spawn_egg";
+                    if ("snowman".equals(entity.getResourcePath())) return "snow_golem_spawn_egg";
+                }
+                return entity.getResourcePath().replace("evocation_illager", "evoker")
+                        .replace("vindication_illager", "vindicator").replace("zombie_pigman", "zombified_piglin") + "_spawn_egg";
             case "wooden_door": return "oak_door";
             case "trapdoor": return "oak_trapdoor";
             case "wooden_button": return "oak_button";
@@ -431,7 +488,7 @@ public final class FFDCreativeInventory {
         }
     }
 
-    private static String variant(int meta, String... values) {
+    public static String variant(int meta, String... values) {
         return values[Math.floorMod(meta, values.length)];
     }
 
@@ -441,7 +498,7 @@ public final class FFDCreativeInventory {
         return -1;
     }
 
-    private static CreativeTabs modernDestination(CreativeTabs original) {
+    public static CreativeTabs modernDestination(CreativeTabs original) {
         if (original == CreativeTabs.DECORATIONS) return CreativeTabs.MISC;
         if (original == CreativeTabs.TRANSPORTATION) return CreativeTabs.TOOLS;
         if (original == CreativeTabs.MISC) return CreativeTabs.BREWING;
@@ -538,7 +595,7 @@ public final class FFDCreativeInventory {
                 .toArray(new CreativeTabs[0]);
     }
 
-    private static Map<String, List<String>> loadOrder(String file) {
+    public static Map<String, List<String>> loadOrder(String file) {
         Map<String, List<String>> result = new LinkedHashMap<>();
         try (InputStreamReader reader = new InputStreamReader(FFDCreativeInventory.class.getResourceAsStream(
                 "/assets/farmers_future_delight/" + file), StandardCharsets.UTF_8)) {
@@ -554,13 +611,46 @@ public final class FFDCreativeInventory {
         return result;
     }
 
+    public static Map<String, Map<String, Integer>> indexRanks(Map<String, List<String>> order) {
+        Map<String, Map<String, Integer>> result = new LinkedHashMap<>();
+        for (Map.Entry<String, List<String>> group : order.entrySet()) {
+            Map<String, Integer> ranks = new HashMap<>();
+            List<String> ids = group.getValue();
+            for (int index = 0; index < ids.size(); index++) ranks.putIfAbsent(ids.get(index), index);
+            result.put(group.getKey(), ranks);
+        }
+        return result;
+    }
+
+    public static Map<String, List<String>> indexGroups(Map<String, Map<String, Integer>> ranks) {
+        Map<String, List<String>> result = new HashMap<>();
+        for (Map.Entry<String, Map<String, Integer>> group : ranks.entrySet()) {
+            for (String id : group.getValue().keySet()) {
+                result.computeIfAbsent(id, key -> new ArrayList<>()).add(group.getKey());
+            }
+        }
+        result.replaceAll((id, groups) -> Collections.unmodifiableList(groups));
+        return result;
+    }
+
     private static final class Entry {
         private final ItemStack stack;
         private final CreativeTabs tab;
+        private final String namespace;
+        private final String id;
+        private List<String> categories;
+        private int sortRank;
 
         private Entry(ItemStack stack, CreativeTabs tab) {
             this.stack = stack;
             this.tab = tab;
+            this.namespace = stack.getItem().getRegistryName().getResourceDomain();
+            this.id = modernId(stack);
+        }
+
+        public List<String> categories() {
+            if (categories == null) categories = FFDCreativeInventory.categories(stack, id, namespace);
+            return categories;
         }
     }
 }

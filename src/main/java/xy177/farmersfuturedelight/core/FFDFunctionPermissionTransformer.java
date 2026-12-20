@@ -6,12 +6,10 @@ import org.apache.logging.log4j.Logger;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
-import org.objectweb.asm.tree.InsnList;
-import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
-import org.objectweb.asm.tree.VarInsnNode;
 
 public final class FFDFunctionPermissionTransformer implements IClassTransformer {
     private static final Logger LOGGER = LogManager.getLogger("FFD Function Permission Core");
@@ -37,21 +35,19 @@ public final class FFDFunctionPermissionTransformer implements IClassTransformer
                     || "func_70003_b".equals(method.name))) {
                 continue;
             }
-            InsnList instructions = new InsnList();
-            instructions.add(new VarInsnNode(Opcodes.ILOAD, 1));
-            instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CONFIG_CLASS,
-                    "canScheduledFunctionUseCommand", "(I)Z", false));
-            instructions.add(new InsnNode(Opcodes.IRETURN));
-            method.instructions.clear();
-            method.instructions.add(instructions);
-            method.tryCatchBlocks.clear();
-            method.localVariables = null;
-            method.maxStack = 0;
-            method.maxLocals = 0;
-            patched = true;
+            for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (instruction.getOpcode() != Opcodes.IF_ICMPGT) continue;
+                AbstractInsnNode limit = instruction.getPrevious();
+                while (limit != null && limit.getOpcode() < 0) limit = limit.getPrevious();
+                if (limit == null || limit.getOpcode() != Opcodes.ICONST_2) continue;
+                method.instructions.insert(limit, new MethodInsnNode(Opcodes.INVOKESTATIC, CONFIG_CLASS,
+                        "functionPermissionLimit", "(I)I", false));
+                patched = true;
+                break;
+            }
         }
         if (!patched) {
-            LOGGER.warn("Could not find FunctionManager function permission method in {}", className);
+            LOGGER.warn("Could not find FunctionManager function permission check in {}", className);
             return basicClass;
         }
         ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);

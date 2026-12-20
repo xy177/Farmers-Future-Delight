@@ -1,0 +1,22 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:birch_shelf" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:stripped_birch_log" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "group": "shelf",
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:stripped_birch_log"
+    }
+  },
+  "pattern": [
+    "###",
+    "   ",
+    "###"
+  ],
+  "result": {
+    "item": "farmers_future_delight:birch_shelf",
+    "count": 6
+  }
+}

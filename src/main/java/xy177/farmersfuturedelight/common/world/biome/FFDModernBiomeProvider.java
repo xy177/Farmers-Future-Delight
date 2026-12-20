@@ -187,7 +187,7 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
     }
 
     @Nullable
-    private BlockPos findSpawnBiomePosition(int centerX, int centerZ, int range) {
+    public BlockPos findSpawnBiomePosition(int centerX, int centerZ, int range) {
         final int step = 16;
         for (int radius = 0; radius <= range; radius += step) {
             if (radius == 0) {
@@ -222,7 +222,7 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
     }
 
     @Nullable
-    private BlockPos spawnPosition(int blockX, int blockZ) {
+    public BlockPos spawnPosition(int blockX, int blockZ) {
         FFDModernBiomeResolver.Sample sample = resolver.sampleFuzzy(blockX, blockZ);
         FFDModernBiomeResolver.TerrainRole role = sample.role;
         if (role == FFDModernBiomeResolver.TerrainRole.DEEP_OCEAN
@@ -254,12 +254,12 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
         return legacyProvider.getFixedBiome();
     }
 
-    private Biome resolve(int x, int z) {
+    public Biome resolve(int x, int z) {
         FFDModernBiomeResolver.Sample sample = resolver.sampleFuzzy(x, z);
         return resolver.resolveLegacy(sample, fixedCandidate(sample, x, z));
     }
 
-    private Biome fixedCandidate(FFDModernBiomeResolver.Sample sample, int x, int z) {
+    public Biome fixedCandidate(FFDModernBiomeResolver.Sample sample, int x, int z) {
         if (legacyProvider.isFixedBiome()) {
             Biome fixed = legacyProvider.getFixedBiome();
             if (fixed != null && FFDModernBiomeResolver.isCompatible(sample, fixed)) {
@@ -269,7 +269,7 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
         return candidateSelector.select(sample, sample.sampleX, sample.sampleZ);
     }
 
-    private static long chunkKey(int chunkX, int chunkZ) {
+    public static long chunkKey(int chunkX, int chunkZ) {
         return it.unimi.dsi.fastutil.HashCommon.mix((chunkX & 0xFFFFFFFFL) | (long) chunkZ << 32);
     }
 }

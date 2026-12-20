@@ -130,7 +130,7 @@ public final class FFDSoulFireTransformer implements IClassTransformer {
         return writer.toByteArray();
     }
 
-    private static void addShapeMethod(ClassNode node, String name, String hook,
+    public static void addShapeMethod(ClassNode node, String name, String hook,
                                        String descriptor, int arguments) {
         if (node.methods.stream().anyMatch(method -> method.name.equals(name)
                 && method.desc.equals(descriptor))) return;

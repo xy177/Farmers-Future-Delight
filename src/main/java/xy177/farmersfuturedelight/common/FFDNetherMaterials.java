@@ -47,7 +47,7 @@ public final class FFDNetherMaterials {
         return false;
     }
 
-    private static boolean path(IBlockState state,String name) {
+    public static boolean path(IBlockState state,String name) {
         ResourceLocation id=state.getBlock().getRegistryName();return id!=null&&name.equals(id.getResourcePath());
     }
 

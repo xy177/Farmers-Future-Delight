@@ -192,7 +192,7 @@ public final class FFDModernStoneProvider {
         return deepslate != null && state.getBlock() == deepslate.getBlock();
     }
 
-    private IBlockState deepCopperOre(boolean localDeepslate, boolean localCopper) {
+    public IBlockState deepCopperOre(boolean localDeepslate, boolean localCopper) {
         if (normalCopperOre == null) {
             return null;
         }
@@ -208,7 +208,7 @@ public final class FFDModernStoneProvider {
         return external != null ? external : normalCopperOre();
     }
 
-    private static IBlockState deepOre(Block local, Block fallback, String path) {
+    public static IBlockState deepOre(Block local, Block fallback, String path) {
         if (FFDItems.isBlockRegistered(local)) {
             return local.getDefaultState();
         }
@@ -217,7 +217,7 @@ public final class FFDModernStoneProvider {
         return external != null ? external : fallback.getDefaultState();
     }
 
-    private static Block[] blocksOf(IBlockState... states) {
+    public static Block[] blocksOf(IBlockState... states) {
         Block[] blocks = new Block[states.length];
         int count = 0;
         for (IBlockState state : states) {
@@ -239,7 +239,7 @@ public final class FFDModernStoneProvider {
     }
 
     @Nullable
-    private static IBlockState resolve(FFDConfig.FeatureMode mode, FFDCompat.Feature feature,
+    public static IBlockState resolve(FFDConfig.FeatureMode mode, FFDCompat.Feature feature,
                                        Block local, String... externalPaths) {
         if (mode == FFDConfig.FeatureMode.DISABLED) {
             return null;
@@ -251,7 +251,7 @@ public final class FFDModernStoneProvider {
     }
 
     @Nullable
-    private static IBlockState externalState(FFDConfig.FeatureMode mode,
+    public static IBlockState externalState(FFDConfig.FeatureMode mode,
                                               FFDCompat.Feature feature,
                                               String... paths) {
         return mode == FFDConfig.FeatureMode.AUTO
@@ -311,13 +311,13 @@ public final class FFDModernStoneProvider {
         return null;
     }
 
-    private static String id(@Nullable IBlockState state) {
+    public static String id(@Nullable IBlockState state) {
         return state == null ? "none" : String.valueOf(
                 Block.REGISTRY.getNameForObject(state.getBlock()));
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static IBlockState withProperty(IBlockState state, String name, String value) {
+    public static IBlockState withProperty(IBlockState state, String name, String value) {
         for (IProperty property : state.getPropertyKeys()) {
             if (!name.equals(property.getName())) {
                 continue;

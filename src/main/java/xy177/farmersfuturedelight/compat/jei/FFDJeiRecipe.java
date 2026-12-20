@@ -8,6 +8,7 @@ import mezz.jei.api.ingredients.VanillaTypes;
 import mezz.jei.api.recipe.IRecipeWrapper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.inventory.GuiInventory;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.passive.EntityVillager;
@@ -15,16 +16,20 @@ import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.BannerPattern;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.client.renderer.BannerTextures;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession;
+import xy177.farmersfuturedelight.api.WorkstationRecipes;
 
 public final class FFDJeiRecipe implements IRecipeWrapper {
     final List<List<ItemStack>> inputs = new ArrayList<>();
     final List<List<ItemStack>> outputs = new ArrayList<>();
     final List<String> rows = new ArrayList<>();
     int headerStart = -1;
-    boolean armorTrim;
+    WorkstationRecipes.Recipe trimRecipe;
+    ResourceLocation trimPattern;
+    FFDJeiTrimPreview trimPreview;
     String heading = "";
     BannerPattern bannerPattern;
     VillagerProfession profession;
@@ -55,6 +60,10 @@ public final class FFDJeiRecipe implements IRecipeWrapper {
 
     @Override
     public void drawInfo(Minecraft minecraft, int width, int height, int mouseX, int mouseY) {
+        if (trimPreview != null) {
+            trimPreview.update(Minecraft.getSystemTime(), GuiScreen.isShiftKeyDown());
+            return;
+        }
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         if (cookingProgress != null) cookingProgress.draw(minecraft, 26, height == 44 ? 7 : 17);
         if (bannerPattern != null) {

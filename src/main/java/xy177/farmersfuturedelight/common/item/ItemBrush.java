@@ -96,7 +96,7 @@ public final class ItemBrush extends Item {
     }
 
     @Nullable
-    private static RayTraceResult target(EntityPlayer player) {
+    public static RayTraceResult target(EntityPlayer player) {
         Vec3d eye = player.getPositionEyes(1.0F);
         Vec3d look = player.getLook(1.0F);
         double reach = player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue();
@@ -114,7 +114,7 @@ public final class ItemBrush extends Item {
         return block;
     }
 
-    private static void dust(EntityPlayer player, RayTraceResult hit, IBlockState state) {
+    public static void dust(EntityPlayer player, RayTraceResult hit, IBlockState state) {
         Vec3d look = player.getLook(0.0F);
         EnumFacing side = hit.sideHit;
         double spreadX = look.z;

@@ -71,7 +71,7 @@ public final class FFDMapBanners {
         event.setCanceled(true);
     }
 
-    private static boolean toggle(World world, MapData data, BlockPos pos, TileEntityBanner banner) {
+    public static boolean toggle(World world, MapData data, BlockPos pos, TileEntityBanner banner) {
         if (!(data instanceof FFDMapDecorationData)) {
             return false;
         }
@@ -125,7 +125,7 @@ public final class FFDMapBanners {
         }
     }
 
-    private static boolean trackLimitExceeded(MapData data) {
+    public static boolean trackLimitExceeded(MapData data) {
         int trackedCount = 0;
         for (MapDecoration decoration : data.mapDecorations.values()) {
             if ((decoration instanceof Marker || TRACKED_TYPES.contains(decoration.getType()))
@@ -136,7 +136,7 @@ public final class FFDMapBanners {
         return false;
     }
 
-    private static void put(MapData data, Marker marker) {
+    public static void put(MapData data, Marker marker) {
         FFDMapDecorationData access = (FFDMapDecorationData) data;
         FFDMapBanners banners = access.ffd$getBanners();
         if (banners == null) {
@@ -155,7 +155,7 @@ public final class FFDMapBanners {
         data.mapDecorations.put(decorationKey(marker.key), marker);
     }
 
-    private static void remove(MapData data, BlockPos pos, String key) {
+    public static void remove(MapData data, BlockPos pos, String key) {
         data.mapDecorations.remove(decorationKey(key));
         FFDMapBanners banners = ((FFDMapDecorationData) data).ffd$getBanners();
         if (banners != null) {
@@ -171,14 +171,18 @@ public final class FFDMapBanners {
     }
 
     public static int sampleHeight(Chunk chunk, int localX, int localZ, World world, MapData data) {
+        checkSampledColumn(chunk, localX, localZ, world, data);
+        return chunk.getHeightValue(localX, localZ);
+    }
+
+    public static void checkSampledColumn(Chunk chunk, int localX, int localZ, World world, MapData data) {
         FFDMapBanners banners = ((FFDMapDecorationData) data).ffd$getBanners();
         if (banners != null && !world.isRemote) {
             banners.checkColumn(world, data, (chunk.x << 4) + localX, (chunk.z << 4) + localZ);
         }
-        return chunk.getHeightValue(localX, localZ);
     }
 
-    private void checkColumn(World world, MapData data, int worldX, int worldZ) {
+    public void checkColumn(World world, MapData data, int worldX, int worldZ) {
         long column = ChunkPos.asLong(worldX, worldZ);
         List<Marker> markers = columns.get(column);
         if (markers == null) {
@@ -204,7 +208,7 @@ public final class FFDMapBanners {
         }
     }
 
-    private void removeColumn(MapData data, long column) {
+    public void removeColumn(MapData data, long column) {
         columns.remove(column);
         if (columns.isEmpty()) {
             ((FFDMapDecorationData) data).ffd$setBanners(null);
@@ -226,7 +230,7 @@ public final class FFDMapBanners {
         icons.setTag(BANNERS_KEY, markers);
     }
 
-    private static String decorationKey(String key) {
+    public static String decorationKey(String key) {
         return "ffd:banner:" + key;
     }
 
@@ -246,7 +250,7 @@ public final class FFDMapBanners {
             this.name = name;
         }
 
-        private NBTTagCompound writeIcon(int index) {
+        public NBTTagCompound writeIcon(int index) {
             NBTTagCompound marker = new NBTTagCompound();
             marker.setInteger("Index", index);
             marker.setByte("X", getX());
@@ -263,15 +267,15 @@ public final class FFDMapBanners {
         }
     }
 
-    private static int baseColor(TileEntityBanner banner) {
+    public static int baseColor(TileEntityBanner banner) {
         return ItemBanner.getBaseColor(banner.getItem()).getMetadata();
     }
 
-    private static String name(TileEntityBanner banner) {
+    public static String name(TileEntityBanner banner) {
         return banner.hasCustomName() ? banner.getName() : "";
     }
 
-    private static boolean matches(NBTTagCompound marker, int color, String name) {
+    public static boolean matches(NBTTagCompound marker, int color, String name) {
         return marker.getByte("Color") == color && marker.getString("Name").equals(name);
     }
 }

@@ -103,7 +103,7 @@ public final class FFDRaidCaptains {
         if (leader) equipBanner(entity);
     }
 
-    private static void equipBanner(EntityLiving entity) {
+    public static void equipBanner(EntityLiving entity) {
         entity.setItemStackToSlot(EntityEquipmentSlot.HEAD, createBanner());
         entity.setDropChance(EntityEquipmentSlot.HEAD, 2.0F);
     }
@@ -137,7 +137,7 @@ public final class FFDRaidCaptains {
         return banner;
     }
 
-    private static void addPattern(NBTTagList patterns, String pattern, EnumDyeColor color) {
+    public static void addPattern(NBTTagList patterns, String pattern, EnumDyeColor color) {
         NBTTagCompound entry = new NBTTagCompound();
         entry.setString("Pattern", pattern);
         entry.setInteger("Color", color.getDyeDamage());

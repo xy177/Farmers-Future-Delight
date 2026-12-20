@@ -1,6 +1,5 @@
 package xy177.farmersfuturedelight.client;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -8,6 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -25,6 +25,8 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.model.ModelShield;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.RenderItem;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -55,6 +57,8 @@ import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderTooltipEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.common.config.Configuration;
+import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDConfiguration;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -63,7 +67,9 @@ import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.LogManager;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GL11;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.item.ItemStrawBed;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 @Mod.EventBusSubscriber(value = Side.CLIENT, modid = FarmerFutureDelight.MODID)
@@ -72,31 +78,40 @@ public final class FFDBraveryClient {
     private static final int OPTIONS_BUTTON = 61102;
     private static final long MINUTE = 60_000_000_000L;
     private static final ResourceLocation GLINT = new ResourceLocation("textures/misc/enchanted_item_glint.png");
+    private static final ResourceLocation AIR = new ResourceLocation(FarmerFutureDelight.MODID, "textures/gui/hud/air.png");
+    private static final ResourceLocation AIR_EMPTY = new ResourceLocation(FarmerFutureDelight.MODID,
+            "textures/gui/hud/air_empty.png");
+    private static final ResourceLocation AIR_BURSTING = new ResourceLocation(FarmerFutureDelight.MODID,
+            "textures/gui/hud/air_bursting.png");
     private static long lastInput = System.nanoTime();
     private static Configuration options;
     private static boolean showSplash;
     private static boolean outline;
     private static boolean highContrast;
     private static boolean idleLimit;
+    private static boolean showBraveryOptions;
     private static EntityPlayer dropPlayer;
     private static int dropTime;
     private static int dropCharge;
     private static GuiRecipeBook recipeBook;
     private static IRecipe lastRecipe;
+    private static final Random AIR_JITTER = new Random();
     private static EntityPlayer airPlayer;
-    private static int lastBubbleCount = 10;
+    private static int lastPoppedBubble;
 
     private FFDBraveryClient() {
     }
 
-    private static void loadOptions() {
+    public static void loadOptions() {
         if (options != null) return;
-        options = new Configuration(new File(Minecraft.getMinecraft().mcDataDir, "config/ffd-client.cfg"));
-        options.load();
-        showSplash = options.get("accessibility", "showSplash", true).getBoolean();
-        outline = options.get("accessibility", "visibleBlockOutline", false).getBoolean();
-        highContrast = options.get("accessibility", "highContrastTooltips", false).getBoolean();
-        idleLimit = options.get("video", "limitWhileIdle", true).getBoolean();
+        options = FFDConfig.configuration();
+        if (options == null) return;
+        showSplash = options.get(FFDConfiguration.CLIENT, "showSplash", true).getBoolean();
+        outline = options.get(FFDConfiguration.CLIENT, "visibleBlockOutline", false).getBoolean();
+        highContrast = options.get(FFDConfiguration.CLIENT, "highContrastTooltips", false).getBoolean();
+        idleLimit = options.get(FFDConfiguration.CLIENT, "limitWhileIdle", true).getBoolean();
+        showBraveryOptions = options.get(FFDConfiguration.CLIENT, "showBraveryOptions", false,
+                "在图形设置中显示勇气之袋选项 / Show Bravery Options in Video Settings").getBoolean();
         if (options.hasChanged()) options.save();
     }
 
@@ -135,6 +150,8 @@ public final class FFDBraveryClient {
     @SubscribeEvent
     public static void videoOptions(GuiScreenEvent.InitGuiEvent.Post event) {
         if (!(event.getGui() instanceof GuiVideoSettings)) return;
+        loadOptions();
+        if (!showBraveryOptions) return;
         int middle = event.getGui().width / 2;
         for (GuiButton button : event.getButtonList()) {
             if (button.id != 200) continue;
@@ -186,41 +203,67 @@ public final class FFDBraveryClient {
         event.setCanceled(true);
     }
 
-    private static double interpolate(double from, double to, float fraction) {
+    public static double interpolate(double from, double to, float fraction) {
         return from + (to - from) * fraction;
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void breath(RenderGameOverlayEvent.Pre event) {
         if (event.getType() != RenderGameOverlayEvent.ElementType.AIR) return;
-        Entity view = Minecraft.getMinecraft().getRenderViewEntity();
+        Minecraft minecraft = Minecraft.getMinecraft();
+        Entity view = minecraft.getRenderViewEntity();
         if (!(view instanceof EntityPlayer)) return;
         EntityPlayer player = (EntityPlayer) view;
-        if (airPlayer != player || !player.isInsideOfMaterial(Material.WATER) && player.getAir() >= 300) {
+        boolean underwater = player.isInsideOfMaterial(Material.WATER);
+        if (airPlayer != player || !underwater) {
             airPlayer = player;
-            lastBubbleCount = 10;
+            lastPoppedBubble = 0;
         }
-        if (!player.isInsideOfMaterial(Material.WATER) && player.getAir() >= 300) return;
+        int air = MathHelper.clamp(player.getAir(), 0, 300);
+        if (!underwater && air == 300) return;
         event.setCanceled(true);
-        int air = player.getAir();
-        int full = MathHelper.clamp(MathHelper.ceil(air / 30.0D), 0, 10);
-        if (full < lastBubbleCount) player.playSound(FFDSounds.AIR_BUBBLE_POP, 0.55F, 1.0F);
-        lastBubbleCount = full;
-        int right = event.getResolution().getScaledWidth() / 2 + 90;
+
+        int intact = MathHelper.ceil((air - 2) / 30.0F);
+        int full = MathHelper.ceil(air / 30.0F);
+        int emptyDelay = underwater && air > 0 ? 1 : 0;
+        int emptyStart = MathHelper.ceil((air + emptyDelay) / 30.0F);
+        int emptyCount = 10 - emptyStart;
+        int hudTick = minecraft.ingameGUI.getUpdateCounter();
+        boolean shake = emptyCount == 10 && hudTick % 2 == 0;
+        if (shake) AIR_JITTER.setSeed(hudTick * 312871);
+
+        int right = event.getResolution().getScaledWidth() / 2 + 82;
         int top = event.getResolution().getScaledHeight() - GuiIngameForge.right_height;
-        for (int index = 0; index < 10; index++) {
-            int y = air <= 0 ? top + (int) Math.round(Math.sin((player.ticksExisted - index) * 1.2D)) : top;
-            int x = right - index * 8 - 7;
-            int rim = index < full ? 0xFF86DCE6 : 0xFF52717F;
-            Gui.drawRect(x + 2, y, x + 5, y + 1, rim);
-            Gui.drawRect(x + 2, y + 6, x + 5, y + 7, rim);
-            Gui.drawRect(x, y + 2, x + 2, y + 5, rim);
-            Gui.drawRect(x + 5, y + 2, x + 7, y + 5, rim);
-            if (index < full) {
-                Gui.drawRect(x + 2, y + 1, x + 5, y + 6, 0xFF317C98);
-                Gui.drawRect(x + 2, y + 2, x + 3, y + 3, 0xFFCEF5F2);
+        GlStateManager.enableBlend();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        ResourceLocation bound = null;
+        for (int bubble = 1; bubble <= 10; bubble++) {
+            ResourceLocation sprite;
+            int y = top;
+            if (bubble <= intact) {
+                sprite = AIR;
+            } else if (underwater && intact != full && bubble == full) {
+                sprite = AIR_BURSTING;
+                if (lastPoppedBubble != bubble) {
+                    float volume = 0.5F + 0.1F * Math.max(0, emptyCount - 2);
+                    float pitch = 1.0F + 0.1F * Math.max(0, emptyCount - 4);
+                    player.playSound(FFDSounds.AIR_BUBBLE_POP, volume, pitch);
+                    lastPoppedBubble = bubble;
+                }
+            } else if (bubble > emptyStart) {
+                sprite = AIR_EMPTY;
+                if (shake) y += AIR_JITTER.nextInt(2);
+            } else {
+                continue;
             }
+            if (sprite != bound) {
+                minecraft.getTextureManager().bindTexture(sprite);
+                bound = sprite;
+            }
+            Gui.drawModalRectWithCustomSizedTexture(right - (bubble - 1) * 8, y, 0, 0, 9, 9, 9, 9);
         }
+        minecraft.getTextureManager().bindTexture(Gui.ICONS);
+        GlStateManager.disableBlend();
         GuiIngameForge.right_height += 10;
     }
 
@@ -266,6 +309,33 @@ public final class FFDBraveryClient {
         ModelRenderer arm = right ? model.bipedRightArm : model.bipedLeftArm;
         arm.rotateAngleX = -0.94F + MathHelper.clamp(model.bipedHead.rotateAngleX, -1.40F, 0.44F);
         arm.rotateAngleY = (right ? -0.52F : 0.52F) + MathHelper.clamp(model.bipedHead.rotateAngleY, -0.62F, 0.62F);
+    }
+
+    public static void renderGuiItem(RenderItem renderer, ItemStack stack, IBakedModel model) {
+        if (!(stack.getItem() instanceof ItemStrawBed) || !model.isGui3d()) {
+            BundleClientEvents.renderBundleGuiModel(renderer, stack, model);
+            return;
+        }
+
+        boolean depthEnabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean cullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        GL11.glPushAttrib(GL11.GL_LIGHTING_BIT);
+        try {
+            GlStateManager.enableDepth();
+            GlStateManager.enableCull();
+            GlStateManager.pushMatrix();
+            GlStateManager.loadIdentity();
+            GlStateManager.glLight(GL11.GL_LIGHT0, GL11.GL_POSITION,
+                    RenderHelper.setColorBuffer(-0.9334393F, -0.2626947F, -0.24430015F, 0.0F));
+            GlStateManager.glLight(GL11.GL_LIGHT1, GL11.GL_POSITION,
+                    RenderHelper.setColorBuffer(-0.1035714F, -0.97660685F, 0.18844642F, 0.0F));
+            GlStateManager.popMatrix();
+            renderer.renderItem(stack, model);
+        } finally {
+            GL11.glPopAttrib();
+            if (!cullEnabled) GlStateManager.disableCull();
+            if (!depthEnabled) GlStateManager.disableDepth();
+        }
     }
 
     public static void renderShield(ModelShield model, ItemStack stack) {
@@ -332,7 +402,7 @@ public final class FFDBraveryClient {
         return true;
     }
 
-    private static boolean validSave(Path file) {
+    public static boolean validSave(Path file) {
         if (!Files.isRegularFile(file)) return false;
         try (InputStream in = Files.newInputStream(file)) {
             return CompressedStreamTools.readCompressed(in).hasKey("Data", 10);
@@ -341,7 +411,7 @@ public final class FFDBraveryClient {
         }
     }
 
-    private static void restoreSave(Path main, Path backup) throws IOException {
+    public static void restoreSave(Path main, Path backup) throws IOException {
         if (validSave(main)) return;
         if (!validSave(backup)) throw new IOException("Unreadable world backup " + backup);
         Path staged = Files.createTempFile(main.getParent(), "level-recovery-", ".dat");
@@ -398,17 +468,17 @@ public final class FFDBraveryClient {
             buttonList.add(new GuiButton(200, width / 2 - 103, height - 27, 206, 20, I18n.format("gui.done")));
         }
 
-        private String label(String key, boolean on) {
+        public String label(String key, boolean on) {
             return I18n.format(TEXT + key, I18n.format(on ? "options.on" : "options.off"));
         }
 
         @Override
         protected void actionPerformed(GuiButton button) {
             switch (button.id) {
-                case 0: options.get("accessibility", "showSplash", true).set(showSplash = !showSplash); break;
-                case 1: options.get("accessibility", "visibleBlockOutline", false).set(outline = !outline); break;
-                case 2: options.get("accessibility", "highContrastTooltips", false).set(highContrast = !highContrast); break;
-                case 3: options.get("video", "limitWhileIdle", true).set(idleLimit = !idleLimit); break;
+                case 0: options.get(FFDConfiguration.CLIENT, "showSplash", true).set(showSplash = !showSplash); break;
+                case 1: options.get(FFDConfiguration.CLIENT, "visibleBlockOutline", false).set(outline = !outline); break;
+                case 2: options.get(FFDConfiguration.CLIENT, "highContrastTooltips", false).set(highContrast = !highContrast); break;
+                case 3: options.get(FFDConfiguration.CLIENT, "limitWhileIdle", true).set(idleLimit = !idleLimit); break;
                 default: mc.displayGuiScreen(parent); return;
             }
             options.save();

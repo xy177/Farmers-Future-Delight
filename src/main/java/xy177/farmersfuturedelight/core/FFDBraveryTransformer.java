@@ -97,7 +97,7 @@ final class FFDBraveryTransformer {
         return writer.toByteArray();
     }
 
-    private static void addSpawnerSounds(ClassNode node) {
+    public static void addSpawnerSounds(ClassNode node) {
         String soundType = "Lnet/minecraft/block/SoundType;";
         MethodNode sound = new MethodNode(Opcodes.ACC_PUBLIC, "getSoundType",
                 "(Lnet/minecraft/block/state/IBlockState;" + WORLD + "Lnet/minecraft/util/math/BlockPos;L"
@@ -108,20 +108,24 @@ final class FFDBraveryTransformer {
         node.methods.add(sound);
     }
 
-    private static void patchWolf(ClassNode node) {
+    public static void patchWolf(ClassNode node) {
         for (MethodNode method : node.methods) {
             for (AbstractInsnNode insn : method.instructions.toArray()) {
                 if (!(insn instanceof MethodInsnNode)) continue;
                 MethodInsnNode call = (MethodInsnNode) insn;
                 if ("()Z".equals(call.desc) && ("isWolfsFavoriteMeat".equals(call.name)
                         || "func_77845_h".equals(call.name))) {
-                    method.instructions.set(call, hook("wolfFood", "(Lnet/minecraft/item/ItemFood;)Z"));
+                    method.instructions.insertBefore(call, new InsnNode(Opcodes.DUP));
+                    InsnList result = new InsnList();
+                    result.add(new InsnNode(Opcodes.SWAP));
+                    result.add(hook("wolfFood", "(ZLnet/minecraft/item/ItemFood;)Z"));
+                    method.instructions.insert(call, result);
                 }
             }
         }
     }
 
-    private static void injectReturn(MethodNode method, int opcode, String name, String descriptor, int... locals) {
+    public static void injectReturn(MethodNode method, int opcode, String name, String descriptor, int... locals) {
         for (AbstractInsnNode insn : method.instructions.toArray()) {
             if (insn.getOpcode() != opcode) continue;
             InsnList instructions = new InsnList();
@@ -131,14 +135,14 @@ final class FFDBraveryTransformer {
         }
     }
 
-    private static MethodNode method(ClassNode node, String name, String srg, String descriptor) {
+    public static MethodNode method(ClassNode node, String name, String srg, String descriptor) {
         for (MethodNode method : node.methods) {
             if (method.desc.equals(descriptor) && (name.equals(method.name) || srg.equals(method.name))) return method;
         }
         throw new IllegalStateException("Missing method " + node.name + "." + name + descriptor);
     }
 
-    private static MethodInsnNode hook(String name, String descriptor) {
+    public static MethodInsnNode hook(String name, String descriptor) {
         return new MethodInsnNode(Opcodes.INVOKESTATIC, RULES, name, descriptor, false);
     }
 }

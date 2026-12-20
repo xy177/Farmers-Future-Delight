@@ -95,20 +95,20 @@ public final class FFDImprovedNoise {
                 lerpFloat(alphaY, lerpFloat(alphaX, d001, d101), lerpFloat(alphaX, d011, d111)));
     }
 
-    private static double wrap(double value) {
+    public static double wrap(double value) {
         return value - Math.floor(value / 33554432.0D + 0.5D) * 33554432.0D;
     }
 
-    private static float gradientFloat(int hash, float x, float y, float z) {
+    public static float gradientFloat(int hash, float x, float y, float z) {
         int index = hash & 15;
         return GRADIENT_X[index] * x + GRADIENT_Y[index] * y + GRADIENT_Z[index] * z;
     }
 
-    private static float smoothstepFloat(float value) {
+    public static float smoothstepFloat(float value) {
         return value * value * value * (value * (value * 6.0F - 15.0F) + 10.0F);
     }
 
-    private static float lerpFloat(float amount, float first, float second) {
+    public static float lerpFloat(float amount, float first, float second) {
         return first + amount * (second - first);
     }
 
@@ -130,7 +130,7 @@ public final class FFDImprovedNoise {
         return sampleAndLerp(floorX, floorY, floorZ, localX, localY - adjustedY, localZ, localY);
     }
 
-    private double sampleAndLerp(int x, int y, int z, double localX, double localY, double localZ,
+    public double sampleAndLerp(int x, int y, int z, double localX, double localY, double localZ,
                                  double originalY) {
         int x0 = permutations[x & 255];
         int x1 = permutations[(x + 1) & 255];
@@ -150,28 +150,28 @@ public final class FFDImprovedNoise {
                 d000, d100, d010, d110, d001, d101, d011, d111);
     }
 
-    private static double gradient(int hash, double x, double y, double z) {
+    public static double gradient(int hash, double x, double y, double z) {
         int index = hash & 15;
         return GRADIENT_X[index] * x + GRADIENT_Y[index] * y + GRADIENT_Z[index] * z;
     }
 
-    private static int floor(double value) {
+    public static int floor(double value) {
         return (int) Math.floor(value);
     }
 
-    private static double smoothstep(double value) {
+    public static double smoothstep(double value) {
         return value * value * value * (value * (value * 6.0D - 15.0D) + 10.0D);
     }
 
-    private static double lerp(double amount, double first, double second) {
+    public static double lerp(double amount, double first, double second) {
         return first + amount * (second - first);
     }
 
-    private static double lerp2(double x, double y, double x0y0, double x1y0, double x0y1, double x1y1) {
+    public static double lerp2(double x, double y, double x0y0, double x1y0, double x0y1, double x1y1) {
         return lerp(y, lerp(x, x0y0, x1y0), lerp(x, x0y1, x1y1));
     }
 
-    private static double lerp3(double x, double y, double z, double d000, double d100, double d010, double d110,
+    public static double lerp3(double x, double y, double z, double d000, double d100, double d010, double d110,
                                 double d001, double d101, double d011, double d111) {
         return lerp(z, lerp2(x, y, d000, d100, d010, d110), lerp2(x, y, d001, d101, d011, d111));
     }

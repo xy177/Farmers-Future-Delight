@@ -35,7 +35,7 @@ public final class ModernSectionContents {
         }
     }
 
-    private static Field paletteField() {
+    public static Field paletteField() {
         try {
             return ReflectionHelper.findField(BlockStateContainer.class, "palette", "field_186022_c");
         } catch (RuntimeException failure) {

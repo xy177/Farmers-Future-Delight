@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.entity;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -73,7 +74,8 @@ public final class EntityTadpole extends EntityAbstractFish {
         this.age = MathHelper.clamp(age, 0, GROWTH_TICKS);
     }
 
-    private void growUp() {
+    public void growUp() {
+        if (FFDConfig.frogMode == FFDConfig.FeatureMode.DISABLED) return;
         EntityFrog frog = new EntityFrog(world);
         frog.setLocationAndAngles(posX, posY, posZ, rotationYaw, rotationPitch);
         frog.onInitialSpawn(world.getDifficultyForLocation(frog.getPosition()), null);

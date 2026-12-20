@@ -77,13 +77,13 @@ public final class FFDLegacySmoothStoneSlabMigration {
         }
     }
 
-    private static int legacyPlaceholderId(ResourceLocation name) {
+    public static int legacyPlaceholderId(ResourceLocation name) {
         Block placeholder = ForgeRegistries.BLOCKS.getValue(name);
         return placeholder instanceof BlockAir && name.equals(placeholder.getRegistryName())
                 ? Block.getIdFromBlock(placeholder) : -1;
     }
 
-    private static boolean migrateSection(NBTTagCompound section, ExtendedBlockStorage storage,
+    public static boolean migrateSection(NBTTagCompound section, ExtendedBlockStorage storage,
                                           int halfId, int doubleId) {
         byte[] blocks = section.getByteArray("Blocks");
         if (blocks.length != 4096) {

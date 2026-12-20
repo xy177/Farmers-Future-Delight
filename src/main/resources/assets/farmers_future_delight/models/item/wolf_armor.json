@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "farmers_future_delight:item/wolf_armor"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "farmers_future_delight:dyed": 1
+      },
+      "model": "farmers_future_delight:item/wolf_armor_dyed"
+    }
+  ]
+}

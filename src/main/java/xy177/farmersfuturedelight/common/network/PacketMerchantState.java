@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.common.network;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.IMerchant;
 import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.village.MerchantRecipe;
@@ -11,6 +12,7 @@ import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
+import net.minecraftforge.oredict.OreDictionary;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.registry.FFDModernMerchantRecipe;
 import xy177.farmersfuturedelight.common.registry.FFDModernVillagerTrades;
@@ -38,7 +40,10 @@ public final class PacketMerchantState implements IMessage {
         NBTTagList list = new NBTTagList();
         for (MerchantRecipe recipe : recipes) {
             NBTTagCompound entry = recipe.writeToTags();
-            entry.setTag("buy", recipe.getItemToBuy().writeToNBT(new NBTTagCompound()));
+            entry.setTag("buy", displayPayment(recipe.getItemToBuy()));
+            if (recipe.hasSecondItemToBuy()) {
+                entry.setTag("buyB", displayPayment(recipe.getSecondItemToBuy()));
+            }
             entry.setInteger("ffdBaseCost", recipe instanceof FFDModernMerchantRecipe
                     ? ((FFDModernMerchantRecipe) recipe).getBaseCost().getCount() : recipe.getItemToBuy().getCount());
             entry.setInteger("ffdExperience", recipe instanceof FFDModernMerchantRecipe
@@ -46,6 +51,14 @@ public final class PacketMerchantState implements IMessage {
             list.appendTag(entry);
         }
         offers.setTag("Recipes", list);
+    }
+
+    public static NBTTagCompound displayPayment(ItemStack payment) {
+        NBTTagCompound tag = payment.writeToNBT(new NBTTagCompound());
+        if (payment.getMetadata() == OreDictionary.WILDCARD_VALUE) {
+            tag.setShort("Damage", (short) 0);
+        }
+        return tag;
     }
 
     public int getWindowId() {

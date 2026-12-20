@@ -61,7 +61,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
         MapGenStructureIO.registerStructureComponent(Piece.class, "FFDRuinedPortalPiece");
     }
 
-    private static boolean enabled(World world) {
+    public static boolean enabled(World world) {
         return FFDConfig.ruinedPortalMode != FFDConfig.FeatureMode.DISABLED
                 && world instanceof WorldServer && world.getWorldInfo().isMapFeaturesEnabled()
                 && (NetherGeneration.isModern(world) || NetherApiCompat.isWorld(world) || FFDModernStructures.supported(world));
@@ -156,7 +156,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
                     bounds.minZ, bounds.maxX, FFDHeightHooks.maxYExclusive(world) - 1, bounds.maxZ));
         }
 
-        private static Site selectSite(World world, Biome biome, Random random) {
+        public static Site selectSite(World world, Biome biome, Random random) {
             if (world.provider.getDimension() == -1) return Site.NETHER;
             if (BiomeDictionary.hasType(biome, BiomeDictionary.Type.OCEAN)) return Site.OCEAN;
             if (BiomeDictionary.hasType(biome, BiomeDictionary.Type.SWAMP)) return Site.SWAMP;
@@ -169,7 +169,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
             return random.nextFloat() >= .5F ? Site.LAND : mountain ? Site.MOUNTAIN : Site.UNDERGROUND;
         }
 
-        private static int existingNetherHeight(WorldServer world, Random random, StructureBoundingBox box, int minimum) {
+        public static int existingNetherHeight(WorldServer world, Random random, StructureBoundingBox box, int minimum) {
             int height = random.nextFloat() < .5F ? inclusive(random, 27, 29) : inclusive(random, 29, 100);
             for (; height > minimum; height--) {
                 int supported = 0;
@@ -182,7 +182,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
             return height;
         }
 
-        private static int height(WorldServer world, Random random, Site site, StructureBoundingBox box) {
+        public static int height(WorldServer world, Random random, Site site, StructureBoundingBox box) {
             int minimum = FFDHeightHooks.minY(world) + 15;
             BlockPos center = center(box);
             if (site == Site.NETHER) {
@@ -250,7 +250,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
             updateBounds();
         }
 
-        private void updateBounds() {
+        public void updateBounds() {
             frame = templateBounds(origin, template.getSize(), rotation, mirror);
             BlockPos center = center(frame);
             int radius = SPREAD.length;
@@ -301,7 +301,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
             return true;
         }
 
-        private IBlockState age(IBlockState state, Random random) {
+        public IBlockState age(IBlockState state, Random random) {
             if (state.getBlock() == Blocks.GOLD_BLOCK && random.nextFloat() < .3F) return Blocks.AIR.getDefaultState();
             if (state.getBlock() == Blocks.NETHERRACK && !cold && random.nextFloat() < .07F) return Blocks.MAGMA.getDefaultState();
             if (state.getBlock() == Blocks.OBSIDIAN && random.nextFloat() < .15F) return material(FFDBlocks.CRYING_OBSIDIAN, state);
@@ -353,22 +353,22 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
             return state;
         }
 
-        private static IBlockState decor(String name, IBlockState fallback) {
+        public static IBlockState decor(String name, IBlockState fallback) {
             try { return FFDJigsawPlacement.parseFinalState("farmers_future_delight:" + name); }
             catch (IllegalArgumentException exception) { return fallback; }
         }
 
-        private static IBlockState randomStair(IBlockState state, Random random) {
+        public static IBlockState randomStair(IBlockState state, Random random) {
             return state.withProperty(BlockStairs.FACING, EnumFacing.HORIZONTALS[random.nextInt(4)])
                     .withProperty(BlockStairs.HALF, random.nextBoolean() ? BlockStairs.EnumHalf.TOP : BlockStairs.EnumHalf.BOTTOM);
         }
 
-        private static IBlockState copyStair(IBlockState original, IBlockState replacement) {
+        public static IBlockState copyStair(IBlockState original, IBlockState replacement) {
             return replacement.withProperty(BlockStairs.FACING, original.getValue(BlockStairs.FACING))
                     .withProperty(BlockStairs.HALF, original.getValue(BlockStairs.HALF));
         }
 
-        private void spread(World world, StructureBoundingBox bounds) {
+        public void spread(World world, StructureBoundingBox bounds) {
             BlockPos center = center(frame);
             int offset = new Random(seed).nextInt(Math.max(1, 8 - (frame.getXSize() + frame.getZSize()) / 4));
             for (int blockX = Math.max(bounds.minX, boundingBox.minX); blockX <= Math.min(bounds.maxX, boundingBox.maxX); blockX++) {
@@ -403,63 +403,63 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
             }
         }
 
-        private BlockPos findSurface(World world, BlockPos base) {
+        public BlockPos findSurface(World world, BlockPos base) {
             int height = site.floor() ? world.getTopSolidOrLiquidBlock(base).getY() : world.getHeight(base).getY();
             return new BlockPos(base.getX(), height - 1, base.getZ());
         }
 
-        private void drip(World world, Random random, BlockPos start) {
+        public void drip(World world, Random random, BlockPos start) {
             placeGround(world, random, start);
             for (int depth = 1; depth <= 8 && random.nextFloat() < .5F; depth++) placeGround(world, random, start.down(depth));
         }
 
-        private void placeGround(World world, Random random, BlockPos position) {
+        public void placeGround(World world, Random random, BlockPos position) {
             if (position.getY() >= FFDHeightHooks.minY(world) && replaceable(world.getBlockState(position))) {
                 world.setBlockState(position, (!cold && random.nextFloat() < .07F ? Blocks.MAGMA : Blocks.NETHERRACK).getDefaultState(), 2);
             }
         }
 
-        private boolean replaceable(IBlockState state) {
+        public boolean replaceable(IBlockState state) {
             return state.getBlock() != Blocks.AIR && state.getBlock() != Blocks.OBSIDIAN
                     && state.getBlock() != FFDBlocks.CRYING_OBSIDIAN && !protectedBlock(state)
                     && (site == Site.NETHER || state.getMaterial() != Material.LAVA);
         }
 
-        private void leaves(World world, BlockPos position) {
+        public void leaves(World world, BlockPos position) {
             if (world.isAirBlock(position)) world.setBlockState(position, Blocks.LEAVES.getStateFromMeta(7)
                     .withProperty(BlockLeaves.CHECK_DECAY, false), 2);
         }
 
-        private long positionSeed(BlockPos position) {
+        public long positionSeed(BlockPos position) {
             long mixed = (long) (position.getX() * 3129871) ^ (long) position.getZ() * 116129781L ^ position.getY();
             return seed ^ (mixed * mixed * 42317861L + mixed * 11L);
         }
     }
 
-    private static boolean protectedBlock(IBlockState state) {
+    public static boolean protectedBlock(IBlockState state) {
         return state.getBlock() == Blocks.BEDROCK || state.getBlock() == Blocks.MOB_SPAWNER
                 || state.getBlock() == Blocks.CHEST || state.getBlock() == Blocks.END_PORTAL_FRAME;
     }
 
-    private static IBlockState material(net.minecraft.block.Block block, IBlockState fallback) {
+    public static IBlockState material(net.minecraft.block.Block block, IBlockState fallback) {
         IBlockState state = FFDItems.effectiveBlockState(block);
         return state == null ? fallback : state;
     }
 
-    private static int inclusive(Random random, int low, int high) {
+    public static int inclusive(Random random, int low, int high) {
         return low < high ? low + random.nextInt(high - low + 1) : high;
     }
 
-    private static Template load(TemplateManager manager, String name) {
+    public static Template load(TemplateManager manager, String name) {
         return FFDJigsawPlacement.readTemplate(manager, new ResourceLocation(FarmerFutureDelight.MODID, "ruined_portal/" + name));
     }
 
-    private static StructureBoundingBox templateBounds(BlockPos origin, BlockPos size, Rotation rotation, Mirror mirror) {
+    public static StructureBoundingBox templateBounds(BlockPos origin, BlockPos size, Rotation rotation, Mirror mirror) {
         PlacementSettings settings = new PlacementSettings().setRotation(rotation).setMirror(mirror);
         return new StructureBoundingBox(origin, origin.add(Template.transformedBlockPos(settings, size.add(-1, -1, -1))));
     }
 
-    private static BlockPos center(StructureBoundingBox box) {
+    public static BlockPos center(StructureBoundingBox box) {
         return new BlockPos(box.minX + box.getXSize() / 2, box.minY + box.getYSize() / 2, box.minZ + box.getZSize() / 2);
     }
 }

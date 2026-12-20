@@ -23,6 +23,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.block.BlockRespawnAnchor;
+import xy177.farmersfuturedelight.common.block.BlockStrawBed;
 import xy177.farmersfuturedelight.common.registry.FFDVillagerHomes;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
@@ -94,7 +95,8 @@ public final class FFDBedHooks {
                 && FFDVillagerHomes.wakeSleepingVillager(player.world, pos)) {
             return EntityPlayer.SleepResult.OTHER_PROBLEM;
         }
-        if (!FFDConfig.modernBedSpawn || !isVanillaBed(player, pos)
+        boolean straw = isStrawBed(player, pos);
+        if ((!straw && (!FFDConfig.modernBedSpawn || !isVanillaBed(player, pos)))
                 || !player.world.provider.isSurfaceWorld()) {
             return result;
         }
@@ -110,6 +112,7 @@ public final class FFDBedHooks {
                     "farmers_future_delight.bed.obstructed"), true);
             return EntityPlayer.SleepResult.OTHER_PROBLEM;
         }
+        if (straw) return null;
         BlockPos previous = player.getBedLocation(player.dimension);
         boolean forced = player.isSpawnForced(player.dimension);
         player.setSpawnPoint(pos, false);
@@ -121,36 +124,61 @@ public final class FFDBedHooks {
     }
 
     public static boolean bedInRange(boolean original, EntityPlayer player, BlockPos pos) {
-        return FFDConfig.modernBedSpawn && isVanillaBed(player, pos) ? reachable(player, pos,
+        return isStrawBed(player, pos) || FFDConfig.modernBedSpawn && isVanillaBed(player, pos) ? reachable(player, pos,
                 player.world.getBlockState(pos).getValue(BlockHorizontal.FACING)) : original;
     }
 
     public static AxisAlignedBB monsterBounds(AxisAlignedBB original,
             EntityPlayer player, BlockPos pos) {
-        return FFDConfig.modernBedSpawn && isVanillaBed(player, pos)
+        return isStrawBed(player, pos) || FFDConfig.modernBedSpawn && isVanillaBed(player, pos)
                 ? original.offset(0.5D, 0.0D, 0.5D) : original;
     }
 
     public static boolean noMonsters(List<?> monsters, EntityPlayer player, BlockPos pos) {
-        return monsters.isEmpty() || FFDConfig.modernBedSpawn
-                && isVanillaBed(player, pos) && player.capabilities.isCreativeMode;
+        return noMonsters(monsters.isEmpty(), player, pos);
     }
 
-    private static boolean isVanillaBed(EntityPlayer player, BlockPos pos) {
+    public static boolean noMonsters(boolean empty, EntityPlayer player, BlockPos pos) {
+        return empty || player.capabilities.isCreativeMode
+                && (isStrawBed(player, pos) || FFDConfig.modernBedSpawn && isVanillaBed(player, pos));
+    }
+
+    public static float sleepHeight(float original, EntityPlayer player, BlockPos pos) {
+        return isStrawBed(player, pos) ? 0.375F : original;
+    }
+
+    public static void setSleepingSpawn(EntityPlayer player, BlockPos pos, boolean forced) {
+        if (!isStrawBed(player, pos)) player.setSpawnPoint(pos, forced);
+    }
+
+    public static void finishWake(EntityPlayer player) {
+        BlockPos pos = player.bedLocation;
+        if (!player.world.isRemote && isStrawBed(player, pos)) {
+            IBlockState state = player.world.getBlockState(pos);
+            ((BlockStrawBed) state.getBlock()).destroy(player.world, pos, state);
+        }
+    }
+
+    public static boolean isStrawBed(EntityPlayer player, BlockPos pos) {
+        return pos != null && player.world.isBlockLoaded(pos)
+                && player.world.getBlockState(pos).getBlock() instanceof BlockStrawBed;
+    }
+
+    public static boolean isVanillaBed(EntityPlayer player, BlockPos pos) {
         return player.world.isBlockLoaded(pos) && player.world.getBlockState(pos).getBlock() == Blocks.BED;
     }
 
-    private static boolean reachable(EntityPlayer player, BlockPos pos, EnumFacing facing) {
+    public static boolean reachable(EntityPlayer player, BlockPos pos, EnumFacing facing) {
         return inRange(player, pos) || facing != null && inRange(player, pos.offset(facing.getOpposite()));
     }
 
-    private static boolean inRange(EntityPlayer player, BlockPos pos) {
+    public static boolean inRange(EntityPlayer player, BlockPos pos) {
         return Math.abs(player.posX - pos.getX() - 0.5D) <= 3.0D
                 && Math.abs(player.posY - pos.getY()) <= 2.0D
                 && Math.abs(player.posZ - pos.getZ() - 0.5D) <= 3.0D;
     }
 
-    private static boolean obstructed(EntityPlayer player, BlockPos pos) {
+    public static boolean obstructed(EntityPlayer player, BlockPos pos) {
         IBlockState state = player.world.getBlockState(pos);
         if (state.getMaterial() == Material.GLASS || state.getBlock() instanceof BlockLeaves) {
             return false;

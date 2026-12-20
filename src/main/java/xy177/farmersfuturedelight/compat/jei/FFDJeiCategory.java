@@ -1,7 +1,5 @@
 package xy177.farmersfuturedelight.compat.jei;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import mezz.jei.api.IGuiHelper;
 import mezz.jei.api.gui.IDrawable;
@@ -26,15 +24,17 @@ public final class FFDJeiCategory implements IRecipeCategory<FFDJeiRecipe> {
     private final IGuiHelper helper;
     private final mezz.jei.api.gui.IDrawableStatic progressTexture;
     private final IDrawableAnimated flame;
+    private final boolean smithing;
 
     FFDJeiCategory(IGuiHelper helper, String name, ItemStack machine) {
         this.name = name;
         this.helper = helper;
+        smithing = FFDJeiPlugin.SMITHING.equals(name) || FFDJeiPlugin.ARMOR_TRIMS.equals(name);
         int width = "trades".equals(name) ? 180 : "composting".equals(name) ? 120
-                : "smithing".equals(name) ? 108
+                : smithing ? 108
                 : "loom".equals(name) || "professions".equals(name) ? 144 : 82;
         int height = "trades".equals(name) ? 118 : "professions".equals(name) ? 60
-                : "composting".equals(name) ? 18 : "smithing".equals(name) ? 28
+                : "composting".equals(name) ? 18 : smithing ? 28
                 : "stonecutting".equals(name) ? 34 : "campfire_cooking".equals(name) ? 44
                 : "loom".equals(name) ? 60 : 54;
         background = helper.createBlankDrawable(width, height);
@@ -54,6 +54,10 @@ public final class FFDJeiCategory implements IRecipeCategory<FFDJeiRecipe> {
 
     @Override
     public String getTitle() {
+        if (smithing && FFDJeiPlugin.SMITHING.equals(name)
+                && xy177.farmersfuturedelight.common.FFDConfig.separateSmithingTrimRecipes) {
+            return I18n.format("jei.farmers_future_delight.smithing_transform");
+        }
         return I18n.format("jei.farmers_future_delight." + name.toLowerCase(Locale.ROOT));
     }
 
@@ -72,15 +76,15 @@ public final class FFDJeiCategory implements IRecipeCategory<FFDJeiRecipe> {
         return icon;
     }
 
-    private boolean isCooking() {
+    public boolean isCooking() {
         return "smoking".equals(name) || "blasting".equals(name) || "campfire_cooking".equals(name);
     }
 
     @Override
     public void drawExtras(Minecraft minecraft) {
         if (!"trades".equals(name) && !"composting".equals(name) && !"professions".equals(name)) {
-            int arrowX = "smithing".equals(name) ? 60 : "loom".equals(name) ? 53 : 26;
-            int arrowY = "smithing".equals(name) ? 6 : "campfire_cooking".equals(name) ? 7
+            int arrowX = smithing ? 60 : "loom".equals(name) ? 53 : 26;
+            int arrowY = smithing ? 6 : "campfire_cooking".equals(name) ? 7
                     : "stonecutting".equals(name) ? 9 : "loom".equals(name) ? 23 : 17;
             arrow.draw(minecraft, arrowX, arrowY);
             if (isCooking()) {
@@ -98,17 +102,15 @@ public final class FFDJeiCategory implements IRecipeCategory<FFDJeiRecipe> {
                     Math.max(1, recipe.processingTime), IDrawableAnimated.StartDirection.LEFT, false);
         }
         IGuiItemStackGroup stacks = layout.getItemStacks();
-        List<ItemStack> focusedBases = new ArrayList<>();
-        List<ItemStack> focusedOutputs = new ArrayList<>();
-        if (recipe.armorTrim && layout.getFocus() != null && layout.getFocus().getValue() instanceof ItemStack) {
-            ItemStack focused = (ItemStack) layout.getFocus().getValue();
-            for (int index = 0; index < recipe.inputs.get(1).size(); index++) {
-                ItemStack base = recipe.inputs.get(1).get(index);
-                if (base.getItem() == focused.getItem()) {
-                    focusedBases.add(base);
-                    focusedOutputs.add(recipe.outputs.get(0).get(index));
-                }
+        if (recipe.trimRecipe != null) {
+            for (int index = 0; index < recipe.inputs.size(); index++) {
+                stacks.init(index, true, index * 18, 5);
+                stacks.setBackground(index, slot);
             }
+            stacks.init(3, false, 90, 5);
+            stacks.setBackground(3, slot);
+            recipe.trimPreview = new FFDJeiTrimPreview(stacks, recipe, Minecraft.getSystemTime());
+            return;
         }
         int inputCount = recipe.inputs.size();
         for (int index = 0; index < inputCount; index++) {
@@ -118,7 +120,7 @@ public final class FFDJeiCategory implements IRecipeCategory<FFDJeiRecipe> {
                 boolean header = recipe.headerStart >= 0 && index >= recipe.headerStart;
                 x = header ? 4 + (index - recipe.headerStart) * 20 : index % 2 == 0 ? 4 : 29;
                 y = header ? 0 : 22 + index / 2 * 23;
-            } else if ("smithing".equals(name)) {
+            } else if (smithing) {
                 x = index * 18;
                 y = 5;
             } else {
@@ -128,20 +130,18 @@ public final class FFDJeiCategory implements IRecipeCategory<FFDJeiRecipe> {
             }
             stacks.init(index, true, x, y);
             stacks.setBackground(index, slot);
-            stacks.set(index, index == 1 && !focusedBases.isEmpty() ? focusedBases
-                    : ingredients.getInputs(VanillaTypes.ITEM).get(index));
+            stacks.set(index, ingredients.getInputs(VanillaTypes.ITEM).get(index));
         }
         for (int index = 0; index < recipe.outputs.size(); index++) {
             if ("loom".equals(name)) continue;
             int x = "trades".equals(name) ? 95 : "professions".equals(name) ? 102
-                    : "smithing".equals(name) ? 90 : 60;
+                    : smithing ? 90 : 60;
             int y = "trades".equals(name) ? 22 + index * 23 : "professions".equals(name) ? 29
-                    : "smithing".equals(name) ? 5
+                    : smithing ? 5
                     : "campfire_cooking".equals(name) || "stonecutting".equals(name) ? 8 : 18;
             stacks.init(inputCount + index, false, x, y);
             stacks.setBackground(inputCount + index, slot);
-            stacks.set(inputCount + index, !focusedOutputs.isEmpty() ? focusedOutputs
-                    : ingredients.getOutputs(VanillaTypes.ITEM).get(index));
+            stacks.set(inputCount + index, ingredients.getOutputs(VanillaTypes.ITEM).get(index));
         }
     }
 }

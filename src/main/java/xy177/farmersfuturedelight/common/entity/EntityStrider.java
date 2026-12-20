@@ -46,13 +46,12 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
-public final class EntityStrider extends EntityAnimal implements net.minecraftforge.common.IShearable {
-    private static final DataParameter<Boolean> SADDLED = EntityDataManager.createKey(EntityStrider.class, DataSerializers.BOOLEAN);
+public final class EntityStrider extends EntityAnimal {
+    private static final DataParameter<ItemStack> SADDLE = EntityDataManager.createKey(EntityStrider.class, DataSerializers.ITEM_STACK);
     private static final DataParameter<Boolean> COLD = EntityDataManager.createKey(EntityStrider.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Integer> BOOST_TIME = EntityDataManager.createKey(EntityStrider.class, DataSerializers.VARINT);
     private static final AttributeModifier COLD_SPEED = new AttributeModifier(
             UUID.fromString("96d4e5bf-502d-4b07-b0f7-c8683ef4adef"), "Strider cold movement", -0.34D, 1).setSaved(false);
-    private ItemStack saddle = ItemStack.EMPTY;
     private boolean boosting;
     private int boostTicks;
     private int boostDuration;
@@ -71,7 +70,7 @@ public final class EntityStrider extends EntityAnimal implements net.minecraftfo
     @Override
     protected void entityInit() {
         super.entityInit();
-        dataManager.register(SADDLED, false);
+        dataManager.register(SADDLE, ItemStack.EMPTY);
         dataManager.register(COLD, false);
         dataManager.register(BOOST_TIME, 0);
     }
@@ -138,32 +137,19 @@ public final class EntityStrider extends EntityAnimal implements net.minecraftfo
         else if (!cold) movement.removeModifier(COLD_SPEED);
     }
 
-    public boolean isSaddled() { return dataManager.get(SADDLED); }
+    public boolean isSaddled() { return !dataManager.get(SADDLE).isEmpty(); }
 
     public void equipSaddle(ItemStack stack) {
-        saddle = stack.copy();
+        ItemStack saddle = stack.copy();
         if (!saddle.isEmpty()) saddle.setCount(1);
-        dataManager.set(SADDLED, !saddle.isEmpty());
+        dataManager.set(SADDLE, saddle);
         if (!saddle.isEmpty()) playSound(FFDSounds.STRIDER_SADDLE, 0.5F, 1.0F);
     }
 
     public ItemStack removeSaddle() {
-        ItemStack previous = saddle;
-        saddle = ItemStack.EMPTY;
-        dataManager.set(SADDLED, false);
+        ItemStack previous = dataManager.get(SADDLE);
+        dataManager.set(SADDLE, ItemStack.EMPTY);
         return previous;
-    }
-
-    @Override
-    public boolean isShearable(ItemStack tool, IBlockAccess blocks, BlockPos pos) {
-        return isSaddled() && !isBeingRidden() && !net.minecraft.enchantment.EnchantmentHelper.hasBindingCurse(saddle);
-    }
-
-    @Override
-    public java.util.List<ItemStack> onSheared(ItemStack tool, IBlockAccess blocks, BlockPos pos, int fortune) {
-        if (world.isRemote || !isShearable(tool, blocks, pos)) return java.util.Collections.emptyList();
-        playSound(net.minecraft.init.SoundEvents.ENTITY_SHEEP_SHEAR, 1.0F, 1.0F);
-        return java.util.Collections.singletonList(removeSaddle());
     }
 
     @Override
@@ -224,7 +210,7 @@ public final class EntityStrider extends EntityAnimal implements net.minecraftfo
                 || isSteeringItem(((EntityPlayer) passenger).getHeldItemOffhand()));
     }
 
-    private static boolean isSteeringItem(ItemStack stack) {
+    public static boolean isSteeringItem(ItemStack stack) {
         ItemStack rod = FFDItems.effectiveStack(FFDItems.WARPED_FUNGUS_ON_A_STICK);
         return !stack.isEmpty() && !rod.isEmpty() && stack.getItem() == rod.getItem();
     }
@@ -236,12 +222,18 @@ public final class EntityStrider extends EntityAnimal implements net.minecraftfo
     @Override
     protected boolean canFitPassenger(Entity passenger) { return !isBeingRidden() && !areEyesInLava(); }
 
-    private boolean areEyesInLava() { return world.getBlockState(new BlockPos(posX, posY + getEyeHeight(), posZ)).getMaterial() == Material.LAVA; }
+    public boolean areEyesInLava() { return world.getBlockState(new BlockPos(posX, posY + getEyeHeight(), posZ)).getMaterial() == Material.LAVA; }
 
     @Override
     public double getMountedYOffset() {
-        return (isChild() ? 0.65625D : 1.275D) + (isBeingRidden() ? 0.12D * MathHelper.cos(limbSwing * 1.5F)
+        return (isChild() ? 0.65625D : height) + (world.isRemote ? 0.12D * MathHelper.cos(limbSwing * 1.5F)
                 * 2.0D * Math.min(0.25F, limbSwingAmount) : 0.0D);
+    }
+
+    @Override
+    public void updatePassenger(Entity passenger) {
+        if (isPassenger(passenger)) passenger.setPosition(posX,
+                posY + getMountedYOffset() + FFDRidingAttachments.riderOffset(passenger), posZ);
     }
 
     @Override
@@ -262,7 +254,7 @@ public final class EntityStrider extends EntityAnimal implements net.minecraftfo
         } else travelStrider(strafe, vertical, forward);
     }
 
-    private void travelStrider(float strafe, float vertical, float forward) {
+    public void travelStrider(float strafe, float vertical, float forward) {
         if (!isInLava()) { super.travel(strafe, vertical, forward); return; }
         if (isServerWorld() || canPassengerSteer()) {
             moveRelative(strafe, vertical, forward, getAIMoveSpeed());
@@ -294,6 +286,13 @@ public final class EntityStrider extends EntityAnimal implements net.minecraftfo
     @Override
     public boolean processInteract(EntityPlayer player, EnumHand hand) {
         ItemStack held = player.getHeldItem(hand);
+        if (held.getItem() == Items.SHEARS && !player.isSneaking() && !isBeingRidden()
+                && FFDMountEquipment.canShear(player, dataManager.get(SADDLE))) {
+            if (!world.isRemote) {
+                FFDMountEquipment.finishShearing(this, player, held, removeSaddle(), FFDSounds.SADDLE_UNEQUIP);
+            }
+            return true;
+        }
         boolean food = isBreedingItem(held);
         if (!food && isSaddled() && !isBeingRidden() && !player.isSneaking()) {
             if (!world.isRemote) player.startRiding(this);
@@ -354,7 +353,7 @@ public final class EntityStrider extends EntityAnimal implements net.minecraftfo
     @Override
     protected void dropEquipment(boolean recentlyHit, int looting) {
         super.dropEquipment(recentlyHit, looting);
-        if (!saddle.isEmpty()) entityDropItem(removeSaddle(), 0.0F);
+        if (isSaddled()) entityDropItem(removeSaddle(), 0.0F);
     }
 
     @Override
@@ -372,15 +371,16 @@ public final class EntityStrider extends EntityAnimal implements net.minecraftfo
     public void writeEntityToNBT(NBTTagCompound compound) {
         super.writeEntityToNBT(compound);
         compound.setBoolean("Saddle", isSaddled()); compound.setBoolean("Suffocating", isCold());
-        if (!saddle.isEmpty()) compound.setTag("SaddleItem", saddle.writeToNBT(new NBTTagCompound()));
+        if (isSaddled()) compound.setTag("SaddleItem", dataManager.get(SADDLE).writeToNBT(new NBTTagCompound()));
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound compound) {
         super.readEntityFromNBT(compound);
-        saddle = compound.hasKey("SaddleItem", 10) ? new ItemStack(compound.getCompoundTag("SaddleItem"))
+        ItemStack saddle = compound.hasKey("SaddleItem", 10) ? new ItemStack(compound.getCompoundTag("SaddleItem"))
                 : compound.getBoolean("Saddle") ? new ItemStack(Items.SADDLE) : ItemStack.EMPTY;
-        dataManager.set(SADDLED, !saddle.isEmpty()); setCold(compound.getBoolean("Suffocating"));
+        dataManager.set(SADDLE, saddle);
+        setCold(compound.getBoolean("Suffocating"));
     }
 
     private static final class SpawnData implements IEntityLivingData { }

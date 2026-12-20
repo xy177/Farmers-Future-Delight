@@ -44,9 +44,16 @@ public final class FFDFutureMcRecipes {
         }
     }
 
-    private static int registerStonecutterRecipes(RecipeApi api)
+    public static int registerStonecutterRecipes(RecipeApi api)
             throws ReflectiveOperationException {
         int added = 0;
+        for (net.minecraft.item.EnumDyeColor color : net.minecraft.item.EnumDyeColor.values()) {
+            ItemStack input = new ItemStack(Blocks.CONCRETE, 1, color.getMetadata());
+            added += api.add(input, new ItemStack(
+                    xy177.farmersfuturedelight.common.registry.FFDCampingContent.concreteStairs(color)));
+            added += api.add(input, new ItemStack(
+                    xy177.farmersfuturedelight.common.registry.FFDCampingContent.concreteSlab(color), 2));
+        }
         if (FFDItems.isPrismarineDecorEnabled()) {
             for (int index = 0; index < FFDItems.PRISMARINE_STAIR_ITEMS.length; index++) {
                 ItemStack input = new ItemStack(Blocks.PRISMARINE, 1, index);
@@ -111,7 +118,7 @@ public final class FFDFutureMcRecipes {
         return added;
     }
 
-    private static int addDeepslateConversions(RecipeApi api, Item input, int firstFamily,
+    public static int addDeepslateConversions(RecipeApi api, Item input, int firstFamily,
                                                 Item[] blocks, Item[] stairs,
                                                 Item[] slabs, Item[] walls)
             throws ReflectiveOperationException {
@@ -137,7 +144,7 @@ public final class FFDFutureMcRecipes {
         return added;
     }
 
-    private static int addCopperConversions(RecipeApi api, Item[] blocks, Item[] cut,
+    public static int addCopperConversions(RecipeApi api, Item[] blocks, Item[] cut,
                                              Item[] stairs, Item[] slabs)
             throws ReflectiveOperationException {
         int added = 0;
@@ -163,7 +170,7 @@ public final class FFDFutureMcRecipes {
         return added;
     }
 
-    private static int registerBlastFurnaceRecipes(RecipeApi api)
+    public static int registerBlastFurnaceRecipes(RecipeApi api)
             throws ReflectiveOperationException {
         int added = 0;
         if (FFDItems.isDeepslateEnabled()) {
@@ -200,7 +207,7 @@ public final class FFDFutureMcRecipes {
         return added;
     }
 
-    private static int addIfLocalOutput(RecipeApi api, Item input, Item output, int count)
+    public static int addIfLocalOutput(RecipeApi api, Item input, Item output, int count)
             throws ReflectiveOperationException {
         if (!FFDItems.isItemRegistered(output)) {
             return 0;
@@ -208,7 +215,7 @@ public final class FFDFutureMcRecipes {
         return addEffectiveInput(api, input, new ItemStack(output, count));
     }
 
-    private static int addEffectiveInput(RecipeApi api, Item input, ItemStack output)
+    public static int addEffectiveInput(RecipeApi api, Item input, ItemStack output)
             throws ReflectiveOperationException {
         ItemStack effectiveInput = FFDItems.effectiveStack(input);
         return effectiveInput.isEmpty() ? 0 : api.add(effectiveInput, output);
@@ -230,7 +237,7 @@ public final class FFDFutureMcRecipes {
             this.getOutput = getOutput;
         }
 
-        private static RecipeApi open(String recipeClassName) throws ReflectiveOperationException {
+        public static RecipeApi open(String recipeClassName) throws ReflectiveOperationException {
             Class<?> recipeClass = Class.forName(recipeClassName);
             Class<?> simpleRecipeClass = Class.forName("thedarkcolour.futuremc.recipe.SimpleRecipe");
             Object instance = recipeClass.getField("INSTANCE").get(null);
@@ -241,7 +248,7 @@ public final class FFDFutureMcRecipes {
                     simpleRecipeClass.getMethod("getOutput"));
         }
 
-        private int add(ItemStack input, ItemStack output) throws ReflectiveOperationException {
+        public int add(ItemStack input, ItemStack output) throws ReflectiveOperationException {
             List<?> recipes = (List<?>) getRecipes.invoke(instance);
             for (Object recipe : recipes) {
                 if (Boolean.TRUE.equals(isSameRecipe.invoke(recipe, input, output))) {

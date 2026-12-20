@@ -72,7 +72,7 @@ public class WorldGenHugeFungus extends WorldGenerator {
         return true;
     }
 
-    private void placeStem(World world, Random random, BlockPos origin, int height, boolean huge) {
+    public void placeStem(World world, Random random, BlockPos origin, int height, boolean huge) {
         IBlockState stem = blocks().stem(warped);
         int radius = huge ? 1 : 0;
         BlockPos.MutableBlockPos stemPos = new BlockPos.MutableBlockPos();
@@ -91,7 +91,7 @@ public class WorldGenHugeFungus extends WorldGenerator {
         }
     }
 
-    private void placeHat(World world, Random random, BlockPos origin, int height, boolean huge) {
+    public void placeHat(World world, Random random, BlockPos origin, int height, boolean huge) {
         IBlockState wart = blocks().wart(warped);
         IBlockState shroomlight = blocks().shroomlight();
         boolean placeVines = !warped;
@@ -139,7 +139,7 @@ public class WorldGenHugeFungus extends WorldGenerator {
         }
     }
 
-    private void placeHatBlock(World world, Random random, BlockPos pos, IBlockState wart,
+    public void placeHatBlock(World world, Random random, BlockPos pos, IBlockState wart,
                                IBlockState shroomlight, float shroomlightChance,
                                float wartChance, float vineChance) {
         if (random.nextFloat() < shroomlightChance) {
@@ -152,7 +152,7 @@ public class WorldGenHugeFungus extends WorldGenerator {
         }
     }
 
-    private void placeHatDropBlock(World world, Random random, BlockPos pos,
+    public void placeHatDropBlock(World world, Random random, BlockPos pos,
                                    IBlockState wart, boolean placeVines) {
         if (getBlockState(world, pos.down()).getBlock() == wart.getBlock()) {
             place(world, pos, wart);
@@ -164,7 +164,7 @@ public class WorldGenHugeFungus extends WorldGenerator {
         }
     }
 
-    private void tryPlaceWeepingVines(World world, Random random, BlockPos hatPos) {
+    public void tryPlaceWeepingVines(World world, Random random, BlockPos hatPos) {
         BlockPos start = hatPos.down();
         IBlockState startState = getBlockState(world, start);
         if (!startState.getBlock().isAir(startState, world, start)) {
@@ -178,7 +178,7 @@ public class WorldGenHugeFungus extends WorldGenerator {
                 planted ? 2 : WORLDGEN_FLAGS);
     }
 
-    private boolean isReplaceable(World world, BlockPos pos, boolean includePlants) {
+    public boolean isReplaceable(World world, BlockPos pos, boolean includePlants) {
         if (FFDHeightHooks.isOutsideBuildHeight(world, pos)) {
             return false;
         }
@@ -195,7 +195,7 @@ public class WorldGenHugeFungus extends WorldGenerator {
                 || state.getBlock() instanceof BlockNetherPlant;
     }
 
-    private IBlockState getBlockState(World world, BlockPos pos) {
+    public IBlockState getBlockState(World world, BlockPos pos) {
         if (world != cachedWorld || cachedChunks == null) {
             return world.getBlockState(pos);
         }
@@ -203,7 +203,7 @@ public class WorldGenHugeFungus extends WorldGenerator {
         return FFDHeightHooks.getBlockState(chunk, pos.getX(), pos.getY(), pos.getZ());
     }
 
-    private void place(World world, BlockPos pos, IBlockState state) {
+    public void place(World world, BlockPos pos, IBlockState state) {
         if (planted && !world.isAirBlock(pos) && !world.isAirBlock(pos.down())) {
             world.destroyBlock(pos, true);
         }
@@ -233,7 +233,7 @@ public class WorldGenHugeFungus extends WorldGenerator {
         cachedLight = null;
     }
 
-    private Chunk getChunk(World world, BlockPos pos) {
+    public Chunk getChunk(World world, BlockPos pos) {
         if (world != cachedWorld || cachedChunks == null) {
             cachedWorld = world;
             cachedChunks = new HashMap<Long, Chunk>();
@@ -252,7 +252,7 @@ public class WorldGenHugeFungus extends WorldGenerator {
         return chunk;
     }
 
-    private static FFDNetherBlockProvider blocks() {
+    public static FFDNetherBlockProvider blocks() {
         return FFDNetherBlockProvider.get();
     }
 }

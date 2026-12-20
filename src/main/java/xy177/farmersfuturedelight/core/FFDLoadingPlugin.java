@@ -45,7 +45,7 @@ public final class FFDLoadingPlugin implements IFMLLoadingPlugin {
         });
     }
 
-    private static String[] missingTransformers(String[] names) {
+    public static String[] missingTransformers(String[] names) {
         List<String> missing = new ArrayList<>();
         for (String name : names) {
             boolean registered = false;

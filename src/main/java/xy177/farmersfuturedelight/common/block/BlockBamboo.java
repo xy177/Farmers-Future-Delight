@@ -151,7 +151,7 @@ public class BlockBamboo extends Block implements IGrowable {
         }
     }
 
-    private int count(IBlockAccess world, BlockPos pos, EnumFacing direction) {
+    public int count(IBlockAccess world, BlockPos pos, EnumFacing direction) {
         int height = 0;
         while (height < 16 && world.getBlockState(pos.offset(direction, height + 1)).getBlock() == this) {
             height++;
@@ -159,7 +159,7 @@ public class BlockBamboo extends Block implements IGrowable {
         return height;
     }
 
-    private void growBamboo(World world, BlockPos pos, IBlockState state, Random random, int height) {
+    public void growBamboo(World world, BlockPos pos, IBlockState state, Random random, int height) {
         IBlockState below = world.getBlockState(pos.down());
         IBlockState twoBelow = world.getBlockState(pos.down(2));
         Leaves leaves = Leaves.NONE;

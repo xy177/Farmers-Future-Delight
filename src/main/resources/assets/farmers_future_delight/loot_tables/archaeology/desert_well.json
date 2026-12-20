@@ -6,15 +6,15 @@
       "entries": [
         {
           "type": "item",
-          "name": "farmers_future_delight:arms_up_pottery_sherd",
+          "name": "minecraft:stick",
           "weight": 2,
-          "entryName": "find_0"
+          "entryName": "find_0", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:arms_up_pottery_sherd" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:arms_up_pottery_sherd" }]
         },
         {
           "type": "item",
-          "name": "farmers_future_delight:brewer_pottery_sherd",
+          "name": "minecraft:stick",
           "weight": 2,
-          "entryName": "find_1"
+          "entryName": "find_1", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:brewer_pottery_sherd" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:brewer_pottery_sherd" }]
         },
         {
           "type": "item",

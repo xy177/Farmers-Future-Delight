@@ -47,7 +47,7 @@ public final class CommandStorageApi {
         return Collections.unmodifiableSet(new HashSet<>(getData(server.worlds[0]).values.getKeySet()));
     }
 
-    private static StorageData getData(WorldServer world) {
+    public static StorageData getData(WorldServer world) {
         MapStorage storage = world.getPerWorldStorage();
         StorageData data = (StorageData) storage.getOrLoadData(StorageData.class, DATA_NAME);
         if (data == null) {

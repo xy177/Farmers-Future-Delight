@@ -158,7 +158,7 @@ public final class RaidEventConfiguration {
         return GSON.toJson(entry);
     }
 
-    private static JsonObject serializeWaves(Map<EnumDifficulty, List<Wave>> difficulties) {
+    public static JsonObject serializeWaves(Map<EnumDifficulty, List<Wave>> difficulties) {
         JsonObject result = new JsonObject();
         for (Map.Entry<EnumDifficulty, List<Wave>> difficulty : difficulties.entrySet()) {
             JsonArray waves = new JsonArray();
@@ -174,7 +174,7 @@ public final class RaidEventConfiguration {
         return result;
     }
 
-    private static JsonObject serializeParticipant(Participant source) {
+    public static JsonObject serializeParticipant(Participant source) {
         JsonObject participant = new JsonObject();
         participant.addProperty("entity", source.getEntity().toString());
         participant.addProperty("count", source.getCount());
@@ -186,7 +186,7 @@ public final class RaidEventConfiguration {
         return participant;
     }
 
-    private static JsonArray serializeRewards(List<Reward> sources) {
+    public static JsonArray serializeRewards(List<Reward> sources) {
         JsonArray rewards = new JsonArray();
         for (Reward source : sources) {
             JsonObject reward = new JsonObject();
@@ -208,7 +208,7 @@ public final class RaidEventConfiguration {
         return rewards;
     }
 
-    private static void loadPlayerConfiguration() {
+    public static void loadPlayerConfiguration() {
         JsonArray events;
         try {
             JsonObject root = object(parseJson(readFile(directory.resolve("events.json"))), "configuration");
@@ -237,7 +237,7 @@ public final class RaidEventConfiguration {
         }
     }
 
-    private static RaidEventDefinition definition(JsonObject entry) {
+    public static RaidEventDefinition definition(JsonObject entry) {
         fields(entry, "id", "trigger", "radius", "timing", "bossBar", "waves", "bonusWaves",
                 "bonusOmenLevel", "victoryRewards", "defeatRewards", "scriptRules");
         RaidEventDefinition.Builder builder = RaidEventDefinition.builder(identifier(entry, "id"));
@@ -278,7 +278,7 @@ public final class RaidEventConfiguration {
         return builder.build();
     }
 
-    private static void waves(RaidEventDefinition.Builder builder, JsonObject difficulties, boolean bonus) {
+    public static void waves(RaidEventDefinition.Builder builder, JsonObject difficulties, boolean bonus) {
         fields(difficulties, "easy", "normal", "hard");
         for (Map.Entry<String, JsonElement> difficulty : difficulties.entrySet()) {
             List<Wave> waves = new ArrayList<>();
@@ -298,7 +298,7 @@ public final class RaidEventConfiguration {
         }
     }
 
-    private static Participant participant(JsonObject value, int depth) {
+    public static Participant participant(JsonObject value, int depth) {
         if (depth > RaidEventDefinition.MAX_PASSENGER_DEPTH) throw new IllegalArgumentException("Passenger tree is too deep");
         fields(value, "entity", "count", "leader", "nbt", "passengers");
         List<Participant> passengers = new ArrayList<>();
@@ -309,7 +309,7 @@ public final class RaidEventConfiguration {
                 value.has("leader") && bool(value, "leader"), nbt(value), passengers);
     }
 
-    private static List<Reward> rewards(JsonArray values) {
+    public static List<Reward> rewards(JsonArray values) {
         List<Reward> rewards = new ArrayList<>();
         for (JsonElement value : values) {
             JsonObject reward = object(value, "reward");
@@ -342,7 +342,7 @@ public final class RaidEventConfiguration {
         return rewards;
     }
 
-    private static NBTTagCompound nbt(JsonObject value) {
+    public static NBTTagCompound nbt(JsonObject value) {
         if (!value.has("nbt")) return new NBTTagCompound();
         try {
             return JsonToNBT.getTagFromJson(string(value, "nbt"));
@@ -351,47 +351,47 @@ public final class RaidEventConfiguration {
         }
     }
 
-    private static ResourceLocation identifier(JsonObject object, String key) {
+    public static ResourceLocation identifier(JsonObject object, String key) {
         return RaidEventDefinition.identifier(string(object, key));
     }
 
-    private static JsonElement required(JsonObject object, String key) {
+    public static JsonElement required(JsonObject object, String key) {
         JsonElement value = object.get(key);
         if (value == null || value.isJsonNull()) throw new IllegalArgumentException("Missing " + key);
         return value;
     }
 
-    private static JsonObject object(JsonElement value, String name) {
+    public static JsonObject object(JsonElement value, String name) {
         if (value == null || !value.isJsonObject()) throw new IllegalArgumentException(name + " must be an object");
         return value.getAsJsonObject();
     }
 
-    private static JsonArray array(JsonObject object, String key, boolean mandatory) {
+    public static JsonArray array(JsonObject object, String key, boolean mandatory) {
         if (!mandatory && !object.has(key)) return new JsonArray();
         JsonElement value = required(object, key);
         if (!value.isJsonArray()) throw new IllegalArgumentException(key + " must be an array");
         return value.getAsJsonArray();
     }
 
-    private static String string(JsonObject object, String key) { return string(required(object, key), key); }
+    public static String string(JsonObject object, String key) { return string(required(object, key), key); }
 
-    private static String string(JsonElement value, String name) {
+    public static String string(JsonElement value, String name) {
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
             throw new IllegalArgumentException(name + " must be a string");
         }
         return value.getAsString();
     }
 
-    private static int integer(JsonObject object, String key) { return integer(required(object, key), key); }
+    public static int integer(JsonObject object, String key) { return integer(required(object, key), key); }
 
-    private static int integer(JsonElement value, String name) {
+    public static int integer(JsonElement value, String name) {
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
             throw new IllegalArgumentException(name + " must be an integer");
         }
         return new BigDecimal(value.getAsString()).intValueExact();
     }
 
-    private static boolean bool(JsonObject object, String key) {
+    public static boolean bool(JsonObject object, String key) {
         JsonElement value = required(object, key);
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
             throw new IllegalArgumentException(key + " must be a boolean");
@@ -399,14 +399,14 @@ public final class RaidEventConfiguration {
         return value.getAsBoolean();
     }
 
-    private static void fields(JsonObject object, String... names) {
+    public static void fields(JsonObject object, String... names) {
         Set<String> allowed = new HashSet<>(Arrays.asList(names));
         for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
             if (!allowed.contains(entry.getKey())) throw new IllegalArgumentException("Unknown field " + entry.getKey());
         }
     }
 
-    private static JsonElement parseJson(String text) {
+    public static JsonElement parseJson(String text) {
         if (text == null || text.length() > MAX_JSON_CHARACTERS) throw new IllegalArgumentException("JSON is too large");
         try (JsonReader reader = new JsonReader(new StringReader(text))) {
             reader.setLenient(false);
@@ -418,7 +418,7 @@ public final class RaidEventConfiguration {
         }
     }
 
-    private static JsonElement readJson(JsonReader reader, int depth) throws IOException {
+    public static JsonElement readJson(JsonReader reader, int depth) throws IOException {
         if (depth > 64) throw new IllegalArgumentException("JSON nesting is too deep");
         switch (reader.peek()) {
             case BEGIN_OBJECT:
@@ -454,7 +454,7 @@ public final class RaidEventConfiguration {
         }
     }
 
-    private static String readFile(Path path) throws IOException {
+    public static String readFile(Path path) throws IOException {
         StringBuilder result = new StringBuilder();
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             char[] buffer = new char[4096];
@@ -467,7 +467,7 @@ public final class RaidEventConfiguration {
         return result.toString();
     }
 
-    private static void createIfMissing(Path path, String text) throws IOException {
+    public static void createIfMissing(Path path, String text) throws IOException {
         try {
             Files.write(path, text.getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE_NEW);
         } catch (FileAlreadyExistsException exception) {
@@ -475,7 +475,7 @@ public final class RaidEventConfiguration {
         }
     }
 
-    private static String example() {
+    public static String example() {
         return String.join("\n",
                 "{\"events\":[{",
                 "\"id\":\"example:night_watch\",",

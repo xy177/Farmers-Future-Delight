@@ -38,7 +38,7 @@ public final class ItemPinkPetals extends ItemBlock {
                 || super.canPlaceBlockOnSide(world, pos, side, player, stack);
     }
 
-    private boolean canStack(IBlockState state) {
+    public boolean canStack(IBlockState state) {
         return state.getBlock() == block && state.getValue(BlockPinkPetals.AMOUNT) < 4;
     }
 }

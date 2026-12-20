@@ -64,7 +64,7 @@ public final class TileEntityBrushable extends TileEntity {
         return false;
     }
 
-    private void unpackLoot(WorldServer server, EntityPlayer player) {
+    public void unpackLoot(WorldServer server, EntityPlayer player) {
         ResourceLocation table = lootTable;
         if (table == null) return;
         Random random = lootSeed == 0L ? server.rand : new Random(lootSeed);
@@ -80,7 +80,7 @@ public final class TileEntityBrushable extends TileEntity {
         }
     }
 
-    private void finish(WorldServer server, BlockSuspiciousSediment block, IBlockState state) {
+    public void finish(WorldServer server, BlockSuspiciousSediment block, IBlockState state) {
         if (!item.isEmpty()) {
             BlockPos exit = pos.offset(face == null ? EnumFacing.UP : face);
             ItemStack drop = item.splitStack(10 + server.rand.nextInt(21));
@@ -116,7 +116,7 @@ public final class TileEntityBrushable extends TileEntity {
         if (strokes != 0) world.scheduleUpdate(pos, state.getBlock(), 2);
     }
 
-    private boolean updateDust(IBlockState state) {
+    public boolean updateDust(IBlockState state) {
         int dusted = strokes == 0 ? 0 : strokes < 3 ? 1 : strokes < 6 ? 2 : 3;
         if (state.getValue(BlockSuspiciousSediment.DUSTED) != dusted) {
             return world.setBlockState(pos, state.withProperty(BlockSuspiciousSediment.DUSTED, dusted), 3);

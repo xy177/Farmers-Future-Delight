@@ -16,7 +16,6 @@ import net.minecraft.world.DimensionType;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
-import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.Event;
@@ -25,6 +24,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.apache.logging.log4j.LogManager;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDConfiguration;
 import xy177.farmersfuturedelight.common.world.modern.ModernProtoChunk;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
@@ -44,24 +44,16 @@ public final class DeepCaves {
     private DeepCaves() { }
 
     public static void register(File configDirectory) {
-        File directory = new File(new File(configDirectory, FarmerFutureDelight.MODID), "deep_caves");
-        Configuration enabledConfig = new Configuration(new File(directory, "enabled.cfg"));
-        boolean enabled = enabledConfig.getBoolean("enabled", Configuration.CATEGORY_GENERAL, true,
-                "启用深洞维度。客户端和服务端使用相同值，重启后生效。\n"
-                        + "Enable the Deep Caves dimension. Use the same value on the client and server. Restart to apply.");
-        bedrockEntryEnabled = enabledConfig.getBoolean("bedrockEntryEnabled", Configuration.CATEGORY_GENERAL, true,
-                "潜行右击主世界底层基岩可进入深洞。重启后生效。\n"
-                        + "Allow players to enter the Deep Caves by sneak-right-clicking bottom Overworld bedrock. Restart to apply.");
-        if (enabledConfig.hasChanged()) enabledConfig.save();
-
-        Configuration worldTypesConfig = new Configuration(new File(directory, "world_types.cfg"));
-        String scope = worldTypesConfig.getString("scope", Configuration.CATEGORY_GENERAL, NON_CAVES_AND_CLIFFS,
-                "深洞入口适用的主世界类型。NON_CAVES_AND_CLIFFS 仅非洞穴与山崖，ALL 全部世界类型。重启后生效。\n"
-                        + "Overworld types eligible for Deep Caves entry. NON_CAVES_AND_CLIFFS allows all types "
-                        + "except Caves & Cliffs. ALL allows every Overworld type. Restart to apply.",
-                new String[] { NON_CAVES_AND_CLIFFS, ALL_WORLD_TYPES });
+        FFDConfiguration config = FFDConfig.configuration();
+        String category = FFDConfiguration.DEEP_CAVES;
+        boolean enabled = config.getBoolean("deepCavesEnabled", category, true,
+                "启用深洞维度。客户端和服务端使用相同值，重启后生效。");
+        bedrockEntryEnabled = config.getBoolean("deepCavesBedrockEntry", category, true,
+                "潜行右击主世界底层基岩可进入深洞。重启后生效。");
+        String scope = config.getString("deepCavesEntryScope", category, NON_CAVES_AND_CLIFFS,
+                "深洞入口适用的主世界类型。", new String[]{NON_CAVES_AND_CLIFFS, ALL_WORLD_TYPES});
         allowAllWorldTypes = ALL_WORLD_TYPES.equals(scope);
-        if (worldTypesConfig.hasChanged()) worldTypesConfig.save();
+        if (config.hasChanged()) config.save();
 
         if (!enabled) return;
         int id = FFDConfig.deepCavesDimensionId;
@@ -112,7 +104,7 @@ public final class DeepCaves {
         }
     }
 
-    private static boolean transfer(EntityPlayerMP player, BlockPos clicked, boolean returning) {
+    public static boolean transfer(EntityPlayerMP player, BlockPos clicked, boolean returning) {
         MinecraftServer server = player.getServerWorld().getMinecraftServer();
         int targetId = returning ? 0 : dimensionType.getId();
         WorldServer target = server.getWorld(targetId);
@@ -166,7 +158,7 @@ public final class DeepCaves {
     }
 
     @Nullable
-    private static BlockPos findLanding(WorldServer world, BlockPos origin, int radius, int bottom, int top) {
+    public static BlockPos findLanding(WorldServer world, BlockPos origin, int radius, int bottom, int top) {
         BlockPos best = null;
         int bestDistance = Integer.MAX_VALUE;
         BlockPos.MutableBlockPos feet = new BlockPos.MutableBlockPos();
@@ -194,7 +186,7 @@ public final class DeepCaves {
         return best;
     }
 
-    private static boolean safeFloor(World world, BlockPos pos) {
+    public static boolean safeFloor(World world, BlockPos pos) {
         net.minecraft.block.state.IBlockState floor = world.getBlockState(pos);
         return floor.isSideSolid(world, pos, EnumFacing.UP) && floor.getBlock() != Blocks.MAGMA
                 && floor.getBlock() != Blocks.CACTUS;

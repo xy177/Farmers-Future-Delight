@@ -35,7 +35,7 @@ public final class BeePollinationTargets {
         return false;
     }
 
-    private static void reloadIfNeeded() {
+    public static void reloadIfNeeded() {
         String[] configured = FFDConfig.beeAdditionalPollinationTargets;
         configured = configured == null ? new String[0] : configured;
         if (Arrays.equals(loadedEntries, configured)) {
@@ -59,7 +59,7 @@ public final class BeePollinationTargets {
         }
     }
 
-    private static Target parse(String configured) {
+    public static Target parse(String configured) {
         String entry = configured == null ? "" : configured.trim();
         if (entry.isEmpty()) {
             return null;
@@ -120,7 +120,7 @@ public final class BeePollinationTargets {
         }
     }
 
-    private static IProperty<?> findProperty(Block block, String name) {
+    public static IProperty<?> findProperty(Block block, String name) {
         for (IProperty<?> property : block.getBlockState().getProperties()) {
             if (property.getName().equals(name)) {
                 return property;
@@ -130,7 +130,7 @@ public final class BeePollinationTargets {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static Comparable<?> parsePropertyValue(IProperty<?> property, String value) {
+    public static Comparable<?> parsePropertyValue(IProperty<?> property, String value) {
         return (Comparable<?>) ((IProperty) property).parseValue(value).orNull();
     }
 
@@ -146,7 +146,7 @@ public final class BeePollinationTargets {
             this.properties = properties;
         }
 
-        private boolean matches(IBlockState state) {
+        public boolean matches(IBlockState state) {
             if (state.getBlock() != block) {
                 return false;
             }

@@ -82,7 +82,7 @@ public final class CustomRawOreModelLoader implements ICustomModelLoader {
         }
     }
 
-    private ResourceLocation texture(FFDCustomRawOres.Entry entry, boolean block) {
+    public ResourceLocation texture(FFDCustomRawOres.Entry entry, boolean block) {
         if (hasSpecificTexture(entry, block)) {
             return new ResourceLocation(FarmerFutureDelight.MODID,
                     (block ? "block/custom_raw_ore_blocks/" : "item/custom_raw_ores/")
@@ -92,13 +92,13 @@ public final class CustomRawOreModelLoader implements ICustomModelLoader {
                 block ? "block/custom_raw_ore_block_base" : "item/custom_raw_ore_base");
     }
 
-    private ResourceLocation textureFile(FFDCustomRawOres.Entry entry, boolean block) {
+    public ResourceLocation textureFile(FFDCustomRawOres.Entry entry, boolean block) {
         return new ResourceLocation(FarmerFutureDelight.MODID,
                 (block ? "textures/block/custom_raw_ore_blocks/"
                         : "textures/item/custom_raw_ores/") + entry.material() + ".png");
     }
 
-    private int deriveColor(FFDCustomRawOres.Entry entry) {
+    public int deriveColor(FFDCustomRawOres.Entry entry) {
         ItemStack output = entry.resolveSmeltResult();
         if (output.isEmpty()) {
             return 0xFFFFFF;
@@ -130,7 +130,7 @@ public final class CustomRawOreModelLoader implements ICustomModelLoader {
                 | blue / representatives;
     }
 
-    private void collect(Map<Integer, Bucket> colors, List<BakedQuad> quads,
+    public void collect(Map<Integer, Bucket> colors, List<BakedQuad> quads,
                          ItemStack stack, Minecraft minecraft) {
         for (BakedQuad quad : quads) {
             TextureAtlasSprite sprite = quad.getSprite();
@@ -167,26 +167,26 @@ public final class CustomRawOreModelLoader implements ICustomModelLoader {
         private long green;
         private long blue;
 
-        private void add(int red, int green, int blue) {
+        public void add(int red, int green, int blue) {
             count++;
             this.red += red;
             this.green += green;
             this.blue += blue;
         }
 
-        private int count() {
+        public int count() {
             return count;
         }
 
-        private int red() {
+        public int red() {
             return (int) (red / count);
         }
 
-        private int green() {
+        public int green() {
             return (int) (green / count);
         }
 
-        private int blue() {
+        public int blue() {
             return (int) (blue / count);
         }
     }

@@ -101,7 +101,7 @@ public final class EntityAIPillagerPatrol extends EntityAIBase {
                 -500 + entity.getRNG().nextInt(1000)));
     }
 
-    private static void setPatrolling(EntityLiving entity, boolean active) {
+    public static void setPatrolling(EntityLiving entity, boolean active) {
         if (entity instanceof EntityPillager) ((EntityPillager) entity).setPatrolling(active);
         else {
             NBTTagCompound data = entity.getEntityData().getCompoundTag(PATROL_TAG);

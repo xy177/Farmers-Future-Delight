@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "farmers_future_delight:brittle_ice_0"
+    },
+    "age=1": {
+      "model": "farmers_future_delight:brittle_ice_1"
+    },
+    "age=2": {
+      "model": "farmers_future_delight:brittle_ice_2"
+    },
+    "age=3": {
+      "model": "farmers_future_delight:brittle_ice_3"
+    }
+  }
+}

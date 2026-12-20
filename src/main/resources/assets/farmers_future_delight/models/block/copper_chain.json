@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/template_copper_chain",
+  "textures": {
+    "texture": "farmers_future_delight:blocks/copper_chain"
+  }
+}

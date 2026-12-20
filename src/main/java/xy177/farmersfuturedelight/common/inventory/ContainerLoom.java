@@ -84,7 +84,7 @@ public class ContainerLoom extends ContainerWorkstation {
         return layerLimit;
     }
 
-    private static boolean isPatternInput(ItemStack stack) {
+    public static boolean isPatternInput(ItemStack stack) {
         return stack.getItem() instanceof ItemBannerPattern
                 || !FFDBannerPatterns.ingredientPatterns(stack).isEmpty();
     }
@@ -242,7 +242,7 @@ public class ContainerLoom extends ContainerWorkstation {
         }
     }
 
-    private void refresh() {
+    public void refresh() {
         BannerPattern previous = selectedIndex >= 0 && selectedIndex < selectablePatterns.size()
                 ? selectablePatterns.get(selectedIndex) : null;
         selectablePatterns = new ArrayList<>();
@@ -265,7 +265,7 @@ public class ContainerLoom extends ContainerWorkstation {
         updateResult();
     }
 
-    private void updateResult() {
+    public void updateResult() {
         ItemStack banner = inputs.getStackInSlot(0);
         ItemStack dye = inputs.getStackInSlot(1);
         EnumDyeColor color = dyeColor(dye);
@@ -291,7 +291,7 @@ public class ContainerLoom extends ContainerWorkstation {
         output.setInventorySlotContents(0, result);
     }
 
-    private static EnumDyeColor dyeColor(ItemStack stack) {
+    public static EnumDyeColor dyeColor(ItemStack stack) {
         if (stack.isEmpty()) {
             return null;
         }

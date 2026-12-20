@@ -22,6 +22,7 @@ import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerCareer;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.world.biome.FFDBiomeCompatibility;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDVillagerTypes {
@@ -79,10 +80,12 @@ public final class FFDVillagerTypes {
     }
 
     public static String byBiome(World world, BlockPos position) {
-        return byBiome(world.getBiome(position));
+        Biome biome = world.getBiome(position);
+        return byBiome(FFDBiomeCompatibility.getBiomeForSurfaceVariant(world, position, biome));
     }
 
     public static String byBiome(Biome biome) {
+        if (biome == FFDBiomes.MANGROVE_SWAMP) return "swamp";
         if (biome == FFDBiomes.GROVE || biome == FFDBiomes.SNOWY_SLOPES
                 || biome == FFDBiomes.JAGGED_PEAKS || biome == FFDBiomes.FROZEN_PEAKS
                 || biome == FFDBiomes.FROZEN_OCEAN || biome == FFDBiomes.DEEP_FROZEN_OCEAN) return "snow";

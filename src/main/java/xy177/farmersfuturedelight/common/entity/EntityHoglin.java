@@ -128,7 +128,7 @@ public class EntityHoglin extends EntityAnimal implements IMob {
         });
     }
 
-    private boolean canChooseTarget(@Nullable EntityLivingBase target) {
+    public boolean canChooseTarget(@Nullable EntityLivingBase target) {
         if (target == null || !target.isEntityAlive() || target == this) return false;
         if (target instanceof EntityPlayer && (world.getDifficulty() == EnumDifficulty.PEACEFUL
                 || ((EntityPlayer) target).isCreative()
@@ -206,7 +206,7 @@ public class EntityHoglin extends EntityAnimal implements IMob {
         return !isZoglin() && !isChild() && !cannotBeHunted;
     }
 
-    private void findRepellent() {
+    public void findRepellent() {
         nearestRepellent = null;
         double closest = Double.MAX_VALUE;
         BlockPos center = new BlockPos(this);
@@ -226,7 +226,7 @@ public class EntityHoglin extends EntityAnimal implements IMob {
         }
     }
 
-    private void finishConversion() {
+    public void finishConversion() {
         EntityEntry entry = ForgeRegistries.ENTITIES.getValue(FFDEntities.ZOGLIN_ID);
         if (entry == null && FFDConfig.zoglinMode == FFDConfig.FeatureMode.AUTO) {
             entry = FFDCompat.getExternalEntityEntry(FFDCompat.Feature.ZOGLIN, "zoglin");
@@ -292,12 +292,12 @@ public class EntityHoglin extends EntityAnimal implements IMob {
         return hit;
     }
 
-    private static boolean isPiglin(Entity entity) {
+    public static boolean isPiglin(Entity entity) {
         ResourceLocation id = EntityList.getKey(entity);
         return id != null && "piglin".equals(id.getResourcePath());
     }
 
-    private void throwTarget(EntityLivingBase target) {
+    public void throwTarget(EntityLivingBase target) {
         double power = 1.0D - target.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE)
                 .getAttributeValue();
         if (power <= 0.0D) return;

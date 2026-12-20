@@ -19,6 +19,7 @@ import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.registry.FFDSulfurContent;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeSampler;
@@ -144,7 +145,7 @@ public final class FFDModernSurfaceRules {
         }
     }
 
-    private void applyFrozenOceanTerrain(Chunk chunk, SurfaceStateReader stateReader,
+    public void applyFrozenOceanTerrain(Chunk chunk, SurfaceStateReader stateReader,
                                          FFDBiomeTerrainBridge terrainBridge, int[] heights,
                                          int startX, int startZ) {
         double[] surfaceNoise = legacySurfaceNoise.getRegion(null, startX, startZ,
@@ -207,7 +208,7 @@ public final class FFDModernSurfaceRules {
         }
     }
 
-    private Rule parseRule(JsonElement element) {
+    public Rule parseRule(JsonElement element) {
         if (element.isJsonPrimitive()) {
             return ruleReference(element.getAsString());
         }
@@ -236,7 +237,7 @@ public final class FFDModernSurfaceRules {
                 return context -> condition.test(context) ? nested.apply(context) : null;
             }
             case "block": {
-                IBlockState state = resolveBlockState(json.getAsJsonObject("result_state"));
+                IBlockState state = resolveBlockState(json.get("result_state"));
                 return state == null ? NO_RULE : context -> state;
             }
             case "bandlands":
@@ -246,7 +247,7 @@ public final class FFDModernSurfaceRules {
         }
     }
 
-    private Condition parseCondition(JsonElement element) {
+    public Condition parseCondition(JsonElement element) {
         if (element.isJsonPrimitive()) {
             return conditionReference(element.getAsString());
         }
@@ -342,11 +343,8 @@ public final class FFDModernSurfaceRules {
         }
     }
 
-    private Rule ruleReference(String id) {
+    public Rule ruleReference(String id) {
         String normalized = normalizeId(id);
-        if (normalized.contains("sulfur")) {
-            return NO_RULE;
-        }
         if ("minecraft:overworld/biome_surface/default".equals(normalized)) {
             return context -> context.stoneDepthAbove == 1 && context.notUnderwater()
                     ? context.defaultTopState() : context.defaultFillerState();
@@ -363,7 +361,7 @@ public final class FFDModernSurfaceRules {
         return parsed;
     }
 
-    private Condition conditionReference(String id) {
+    public Condition conditionReference(String id) {
         String normalized = normalizeId(id);
         Condition cached = conditions.get(normalized);
         if (cached != null) {
@@ -375,8 +373,9 @@ public final class FFDModernSurfaceRules {
     }
 
     @Nullable
-    private IBlockState resolveBlockState(JsonObject json) {
-        String id = normalizeId(json.get("Name").getAsString());
+    public IBlockState resolveBlockState(JsonElement json) {
+        String id = normalizeId(json.isJsonPrimitive() ? json.getAsString()
+                : json.getAsJsonObject().get("Name").getAsString());
         IBlockState cached = blockStates.get(id);
         if (cached != null) {
             return cached;
@@ -454,7 +453,7 @@ public final class FFDModernSurfaceRules {
                                 "calcite");
                 break;
             case "mud":
-                state = FFDBlocks.MUD.getDefaultState();
+                state = FFDConfig.isContentEnabled("mud") ? FFDBlocks.MUD.getDefaultState() : null;
                 break;
             case "powder_snow":
                 state = FFDItems.isBlockRegistered(FFDBlocks.POWDER_SNOW)
@@ -463,8 +462,10 @@ public final class FFDModernSurfaceRules {
                                 "powder_snow");
                 break;
             case "sulfur":
+                state = FFDConfig.isContentEnabled("sulfur") ? FFDSulfurContent.SULFUR.getDefaultState() : null;
+                break;
             case "cinnabar":
-                state = null;
+                state = FFDConfig.isContentEnabled("cinnabar") ? FFDSulfurContent.CINNABAR.getDefaultState() : null;
                 break;
             default:
                 state = registryState(id);
@@ -476,7 +477,7 @@ public final class FFDModernSurfaceRules {
         return state;
     }
 
-    private boolean isDeepslateAt(int x, int y, int z) {
+    public boolean isDeepslateAt(int x, int y, int z) {
         int minimum = FFDConfig.deepslateTransitionMinY;
         int maximum = FFDConfig.deepslateTransitionMaxY;
         if (y <= minimum) {
@@ -489,7 +490,7 @@ public final class FFDModernSurfaceRules {
         return deepslateRandom.at(x, y, z).nextFloat() < probability;
     }
 
-    private boolean isSurfaceBase(IBlockState state) {
+    public boolean isSurfaceBase(IBlockState state) {
         if (state.getBlock() == Blocks.STONE) {
             return true;
         }
@@ -497,7 +498,7 @@ public final class FFDModernSurfaceRules {
     }
 
     @Nullable
-    private static IBlockState optionalState(String... ids) {
+    public static IBlockState optionalState(String... ids) {
         for (String id : ids) {
             IBlockState state = registryState(id);
             if (state != null) {
@@ -508,19 +509,19 @@ public final class FFDModernSurfaceRules {
     }
 
     @Nullable
-    private static IBlockState registryState(String id) {
+    public static IBlockState registryState(String id) {
         ResourceLocation key = new ResourceLocation(id);
         Block block = Block.REGISTRY.getObject(key);
         ResourceLocation registered = Block.REGISTRY.getNameForObject(block);
         return key.equals(registered) ? block.getDefaultState() : null;
     }
 
-    private IBlockState band(int x, int y, int z) {
+    public IBlockState band(int x, int y, int z) {
         int offset = (int) Math.round(data.sampleNoise("minecraft:clay_bands_offset", x, 0, z) * 4.0D);
         return clayBands[Math.floorMod(y + offset, clayBands.length)];
     }
 
-    private static IBlockState[] generateClayBands(FFDXoroshiroRandom random) {
+    public static IBlockState[] generateClayBands(FFDXoroshiroRandom random) {
         IBlockState terracotta = Blocks.HARDENED_CLAY.getDefaultState();
         IBlockState[] bands = new IBlockState[192];
         Arrays.fill(bands, terracotta);
@@ -547,7 +548,7 @@ public final class FFDModernSurfaceRules {
         return bands;
     }
 
-    private static void makeBands(FFDXoroshiroRandom random, IBlockState[] bands,
+    public static void makeBands(FFDXoroshiroRandom random, IBlockState[] bands,
                                   int baseWidth, IBlockState state) {
         int count = 6 + random.nextInt(10);
         for (int i = 0; i < count; i++) {
@@ -559,11 +560,11 @@ public final class FFDModernSurfaceRules {
         }
     }
 
-    private static IBlockState dyedTerracotta(int metadata) {
+    public static IBlockState dyedTerracotta(int metadata) {
         return Blocks.STAINED_HARDENED_CLAY.getStateFromMeta(metadata);
     }
 
-    private int resolveAnchor(JsonObject anchor) {
+    public int resolveAnchor(JsonObject anchor) {
         if (anchor.has("absolute")) {
             return anchor.get("absolute").getAsInt();
         }
@@ -577,7 +578,7 @@ public final class FFDModernSurfaceRules {
         throw new IllegalArgumentException("Unsupported vertical anchor: " + anchor);
     }
 
-    private JsonElement loadJson(String path) {
+    public JsonElement loadJson(String path) {
         String resource = RESOURCE_ROOT + path;
         try (InputStream stream = FFDModernSurfaceRules.class.getResourceAsStream(resource)) {
             if (stream == null) {
@@ -590,7 +591,7 @@ public final class FFDModernSurfaceRules {
         }
     }
 
-    private static int[] worldSurfaceHeights(SurfaceStateReader stateReader) {
+    public static int[] worldSurfaceHeights(SurfaceStateReader stateReader) {
         int[] heights = new int[256];
         int maxY = FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT - 1;
         for (int localX = 0; localX < 16; localX++) {
@@ -608,7 +609,7 @@ public final class FFDModernSurfaceRules {
         return heights;
     }
 
-    private void setDirect(Chunk chunk, int localX, int y, int localZ, IBlockState state) {
+    public void setDirect(Chunk chunk, int localX, int y, int localZ, IBlockState state) {
         int storageIndex = FFDHeightHooks.storageIndex(y, world);
         ExtendedBlockStorage[] storage = chunk.getBlockStorageArray();
         if (storageIndex < 0 || storageIndex >= storage.length) {
@@ -638,7 +639,7 @@ public final class FFDModernSurfaceRules {
             }
         }
 
-        private IBlockState get(int localX, int y, int localZ) {
+        public IBlockState get(int localX, int y, int localZ) {
             int logicalSection = (y - FFDModernWorldgenData.MIN_Y) >> 4;
             if (logicalSection < 0 || logicalSection >= sections.length) {
                 return Blocks.AIR.getDefaultState();
@@ -650,11 +651,11 @@ public final class FFDModernSurfaceRules {
         }
     }
 
-    private static boolean isAir(IBlockState state) {
+    public static boolean isAir(IBlockState state) {
         return state == null || state.getBlock() == Blocks.AIR;
     }
 
-    private static boolean isFluid(IBlockState state) {
+    public static boolean isFluid(IBlockState state) {
         if (state == null) {
             return false;
         }
@@ -663,19 +664,19 @@ public final class FFDModernSurfaceRules {
                 || block == Blocks.LAVA || block == Blocks.FLOWING_LAVA;
     }
 
-    private static boolean isStoneLike(IBlockState state) {
+    public static boolean isStoneLike(IBlockState state) {
         return !isAir(state) && !isFluid(state);
     }
 
-    private static int index(int localX, int localZ) {
+    public static int index(int localX, int localZ) {
         return localX + (localZ << 4);
     }
 
-    private static String normalizeId(String id) {
+    public static String normalizeId(String id) {
         return id.indexOf(':') >= 0 ? id : "minecraft:" + id;
     }
 
-    private static String pathOf(String id) {
+    public static String pathOf(String id) {
         int separator = id.indexOf(':');
         return separator >= 0 ? id.substring(separator + 1) : id;
     }
@@ -735,7 +736,7 @@ public final class FFDModernSurfaceRules {
             verticalBiomeSource = this::rawVerticalBiome;
         }
 
-        private void updateXZ(int localX, int localZ) {
+        public void updateXZ(int localX, int localZ) {
             this.localX = localX;
             this.localZ = localZ;
             blockX = startX + localX;
@@ -753,7 +754,7 @@ public final class FFDModernSurfaceRules {
             minSurfaceLevel = interpolatedPreliminarySurface(blockX, blockZ) + surfaceDepth - 8;
         }
 
-        private void updateY(int stoneDepthAbove, int stoneDepthBelow, int waterHeight, int blockY) {
+        public void updateY(int stoneDepthAbove, int stoneDepthBelow, int waterHeight, int blockY) {
             this.stoneDepthAbove = stoneDepthAbove;
             this.stoneDepthBelow = stoneDepthBelow;
             this.waterHeight = waterHeight;
@@ -762,7 +763,7 @@ public final class FFDModernSurfaceRules {
             noise3d.clear();
         }
 
-        private FFDVerticalBiome sampledVerticalBiome() {
+        public FFDVerticalBiome sampledVerticalBiome() {
             if (verticalBiome == null) {
                 verticalBiome = FFDVerticalBiomeZoomer.getBiome(
                         biomeZoomSeed, blockX, blockY, blockZ, verticalBiomeSource);
@@ -770,7 +771,7 @@ public final class FFDModernSurfaceRules {
             return verticalBiome;
         }
 
-        private FFDVerticalBiome rawVerticalBiome(int quartX, int quartY, int quartZ) {
+        public FFDVerticalBiome rawVerticalBiome(int quartX, int quartY, int quartZ) {
             int chunkX = Math.floorDiv(quartX, FFDVerticalBiomeData.CELLS_X);
             int chunkZ = Math.floorDiv(quartZ, FFDVerticalBiomeData.CELLS_Z);
             long key = chunkKey(chunkX, chunkZ);
@@ -784,7 +785,7 @@ public final class FFDModernSurfaceRules {
                     quartZ * FFDVerticalBiomeData.CELL_SIZE);
         }
 
-        private int interpolatedPreliminarySurface(int x, int z) {
+        public int interpolatedPreliminarySurface(int x, int z) {
             int cellX = x >> 4;
             int cellZ = z >> 4;
             if (cellX != preliminarySurfaceCellX || cellZ != preliminarySurfaceCellZ) {
@@ -804,7 +805,7 @@ public final class FFDModernSurfaceRules {
             return (int) Math.floor(lerp(fractionZ, north, south));
         }
 
-        private double noise(String id, boolean is3d) {
+        public double noise(String id, boolean is3d) {
             Map<String, Double> cache = is3d ? noise3d : noise2d;
             Double value = cache.get(id);
             if (value == null) {
@@ -814,21 +815,21 @@ public final class FFDModernSurfaceRules {
             return value;
         }
 
-        private boolean notUnderwater() {
+        public boolean notUnderwater() {
             return waterHeight == Integer.MIN_VALUE || blockY >= waterHeight - 1;
         }
 
-        private IBlockState defaultTopState() {
+        public IBlockState defaultTopState() {
             return sampledVerticalBiome() == FFDVerticalBiome.MEADOW
                     ? Blocks.GRASS.getDefaultState() : biome.topBlock;
         }
 
-        private IBlockState defaultFillerState() {
+        public IBlockState defaultFillerState() {
             return sampledVerticalBiome() == FFDVerticalBiome.MEADOW
                     ? Blocks.DIRT.getDefaultState() : biome.fillerBlock;
         }
 
-        private boolean isSteep() {
+        public boolean isSteep() {
             int north = heights[index(localX, Math.max(localZ - 1, 0))];
             int south = heights[index(localX, Math.min(localZ + 1, 15))];
             if (south >= north + 4) {
@@ -839,7 +840,7 @@ public final class FFDModernSurfaceRules {
             return west >= east + 4;
         }
 
-        private boolean matchesAnyBiome(Set<String> targets) {
+        public boolean matchesAnyBiome(Set<String> targets) {
             for (String target : targets) {
                 if (matchesBiome(target)) {
                     return true;
@@ -848,10 +849,7 @@ public final class FFDModernSurfaceRules {
             return false;
         }
 
-        private boolean matchesBiome(String target) {
-            if (target.contains("sulfur")) {
-                return false;
-            }
+        public boolean matchesBiome(String target) {
             FFDVerticalBiome targetBiome = verticalBiome(target);
             if (targetBiome != null) {
                 return sampledVerticalBiome() == targetBiome;
@@ -868,7 +866,7 @@ public final class FFDModernSurfaceRules {
         }
 
         @Nullable
-        private FFDVerticalBiome verticalBiome(String target) {
+        public FFDVerticalBiome verticalBiome(String target) {
             if (!target.startsWith("minecraft:")) {
                 return null;
             }
@@ -877,6 +875,10 @@ public final class FFDModernSurfaceRules {
                     return FFDVerticalBiome.LUSH_CAVES;
                 case "dripstone_caves":
                     return FFDVerticalBiome.DRIPSTONE_CAVES;
+                case "sulfur_caves":
+                    return FFDVerticalBiome.SULFUR_CAVES;
+                case "ice_caves":
+                    return FFDVerticalBiome.ICE_CAVES;
                 case "meadow":
                     return FFDVerticalBiome.MEADOW;
                 case "grove":
@@ -895,11 +897,11 @@ public final class FFDModernSurfaceRules {
         }
     }
 
-    private static double lerp(double amount, double first, double second) {
+    public static double lerp(double amount, double first, double second) {
         return first + amount * (second - first);
     }
 
-    private static long chunkKey(int chunkX, int chunkZ) {
+    public static long chunkKey(int chunkX, int chunkZ) {
         return chunkX & 0xFFFFFFFFL | (long) chunkZ << 32;
     }
 }

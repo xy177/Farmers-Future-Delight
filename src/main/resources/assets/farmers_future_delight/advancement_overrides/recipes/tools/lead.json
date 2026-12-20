@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_string": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {"items": [{"item": "minecraft:string"}]}
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {"recipe": "minecraft:lead"}
+    }
+  },
+  "requirements": [["has_the_recipe", "has_string"]],
+  "rewards": {"recipes": ["minecraft:lead"]}
+}

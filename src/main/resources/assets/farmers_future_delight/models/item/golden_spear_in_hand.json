@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:item/spear_in_hand",
+  "textures": {
+    "layer0": "farmers_future_delight:item/golden_spear_in_hand"
+  }
+}

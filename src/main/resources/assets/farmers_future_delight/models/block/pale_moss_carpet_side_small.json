@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/mossy_carpet_side",
+  "textures": {
+    "side": "farmers_future_delight:blocks/pale_moss_carpet_side_small"
+  }
+}

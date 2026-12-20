@@ -1,0 +1,27 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:armadillo_scute" }
+  ],
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "description": {
+      "translate": "advancements.adventure.brush_armadillo.description"
+    },
+    "icon": {
+      "item": "farmers_future_delight:armadillo_scute"
+    },
+    "title": {
+      "translate": "advancements.adventure.brush_armadillo.title"
+    }
+  },
+  "criteria": {
+    "brush_armadillo": {
+      "trigger": "farmers_future_delight:brush_armadillo"
+    }
+  },
+  "requirements": [
+    [
+      "brush_armadillo"
+    ]
+  ]
+}

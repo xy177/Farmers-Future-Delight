@@ -134,7 +134,7 @@ public class TileEntityBarrel extends TileEntityLockableLoot {
         }
     }
 
-    private void setOpeners(int count) {
+    public void setOpeners(int count) {
         IBlockState state = world.getBlockState(pos);
         if (!(state.getBlock() instanceof BlockBarrel)) {
             return;
@@ -147,7 +147,7 @@ public class TileEntityBarrel extends TileEntityLockableLoot {
         openers = count;
     }
 
-    private void playSound(IBlockState state, SoundEvent sound) {
+    public void playSound(IBlockState state, SoundEvent sound) {
         EnumFacing direction = state.getValue(BlockBarrel.FACING);
         world.playSound(null, pos.getX() + 0.5D + direction.getFrontOffsetX() * 0.5D,
                 pos.getY() + 0.5D + direction.getFrontOffsetY() * 0.5D,

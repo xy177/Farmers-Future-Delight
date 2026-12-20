@@ -39,12 +39,12 @@ public final class FFDArmorTrims {
     private static final Ingredient ARMOR = new Ingredient(0) {
         @Override
         public boolean apply(@Nullable ItemStack stack) {
-            return ArmorTrims.getArmor(stack) != null;
+            return ArmorTrims.canApplyTrim(stack);
         }
 
         @Override
         public ItemStack[] getMatchingStacks() {
-            return ArmorTrims.getArmorItems().stream().map(ItemStack::new).toArray(ItemStack[]::new);
+            return ArmorTrims.getTrimmableArmorStacks().toArray(new ItemStack[0]);
         }
 
         @Override
@@ -88,6 +88,8 @@ public final class FFDArmorTrims {
         Template silence = template("silence", "cobbled_deepslate", "ancient_city");
         template("raiser", "terracotta", "trail_ruins_rare");
         template("host", "terracotta", "trail_ruins_rare");
+        template("bolt", "copper_block", "trial_chambers");
+        template("flow", "breeze_rod", "trial_chambers");
 
         chest(sentry, 3, 2, "pillager_outpost");
         chest(dune, 6, 2, "desert_pyramid");
@@ -107,13 +109,13 @@ public final class FFDArmorTrims {
     private FFDArmorTrims() {
     }
 
-    private static Template template(String pattern, String copyBase, String source) {
+    public static Template template(String pattern, String copyBase, String source) {
         Template template = new Template(new ItemArmorTrimTemplate(pattern), copyBase, source);
         TEMPLATES.put(template.item.pattern, template);
         return template;
     }
 
-    private static void chest(Template template, int empty, int count, String... tables) {
+    public static void chest(Template template, int empty, int count, String... tables) {
         for (String table : tables) {
             LOOT.put("chests/" + table, new LootPoolSpec(empty, new LootChoice(template, 1, count)));
         }
@@ -133,21 +135,38 @@ public final class FFDArmorTrims {
                 && recipe.getIngredients().get(1) == ARMOR && recipe.getIngredients().get(2) == MATERIAL;
     }
 
+    public static boolean isTrimTemplate(ItemStack stack) {
+        for (WorkstationRecipes.Recipe recipe : WorkstationRecipes.getRecipes(WorkstationRecipes.Type.SMITHING)) {
+            if (isTrimRecipe(recipe) && recipe.getIngredients().get(0).apply(stack)) return true;
+        }
+        return false;
+    }
+
     public static void addCopyRecipes(List<IRecipe> recipes) {
         for (Template template : TEMPLATES.values()) {
             ItemStack base = FFDModernItemLookup.resolve("minecraft:" + template.copyBase);
             if (base.isEmpty()) continue;
+            Object copyBase = "bolt".equals(template.item.pattern.getResourcePath())
+                    ? Ingredient.fromStacks(base, FFDModernItemLookup.resolve("minecraft:waxed_copper_block")) : base;
             recipes.add(new ShapedOreRecipe(null, new ItemStack(template.item, 2),
-                    "#S#", "#C#", "###", '#', Items.DIAMOND, 'S', template.item, 'C', base)
+                    "#S#", "#C#", "###", '#', Items.DIAMOND, 'S', template.item, 'C', copyBase)
                     .setMirrored(false).setRegistryName(template.item.getRegistryName()));
         }
     }
 
     public static void registerInputs() {
         if (inputsRegistered) return;
+        for (Template template : TEMPLATES.values()) {
+            ResourceLocation pattern = template.item.pattern;
+            ArmorTrims.registerPattern(pattern, template.translationKey(),
+                    new ResourceLocation(MOD, "textures/trims/entity/humanoid/" + pattern.getResourcePath() + ".png"),
+                    new ResourceLocation(MOD, "textures/trims/entity/humanoid_leggings/" + pattern.getResourcePath() + ".png"));
+        }
         armor(null, Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS,
                 Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS,
                 FFDItems.TURTLE_HELMET);
+        armor("copper", FFDCopperEquipment.HELMET, FFDCopperEquipment.CHESTPLATE,
+                FFDCopperEquipment.LEGGINGS, FFDCopperEquipment.BOOTS);
         armor("iron", Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS);
         armor("gold", Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS);
         armor("diamond", Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS);
@@ -155,7 +174,7 @@ public final class FFDArmorTrims {
                 FFDItems.NETHERITE_LEGGINGS, FFDItems.NETHERITE_BOOTS);
 
         material("amethyst", FFDItems.effectiveStack(FFDItems.AMETHYST_SHARD), "gemAmethyst", 0x9A5CC6, false);
-        material("copper", FFDItems.effectiveStack(FFDItems.COPPER_INGOT), "ingotCopper", 0xB4684D, false);
+        material("copper", FFDItems.effectiveStack(FFDItems.COPPER_INGOT), "ingotCopper", 0xB4684D, true);
         material("diamond", new ItemStack(Items.DIAMOND), "gemDiamond", 0x6EECD2, true);
         material("emerald", new ItemStack(Items.EMERALD), "gemEmerald", 0x11A036, false);
         material("gold", new ItemStack(Items.GOLD_INGOT), "ingotGold", 0xDEB12D, true);
@@ -164,6 +183,9 @@ public final class FFDArmorTrims {
         material("netherite", FFDItems.effectiveStack(FFDItems.NETHERITE_INGOT), "ingotNetherite", 0x625859, true);
         material("quartz", new ItemStack(Items.QUARTZ), "gemQuartz", 0xE3D4C4, false);
         material("redstone", new ItemStack(Items.REDSTONE), "dustRedstone", 0x971607, false);
+        ArmorTrims.registerMaterial(new ResourceLocation("minecraft", "resin"),
+                Ingredient.fromStacks(new ItemStack(FFDItems.RESIN_BRICK)), "trim_material." + MOD + ".resin",
+                0xFC7812, new ResourceLocation(MOD, "textures/palettes/trim/resin.png"), null);
         inputsRegistered = true;
     }
 
@@ -172,16 +194,26 @@ public final class FFDArmorTrims {
         for (Template template : TEMPLATES.values()) {
             ResourceLocation id = template.recipeId();
             if (WorkstationRecipes.get(WorkstationRecipes.Type.SMITHING, id) != null) continue;
-            WorkstationRecipes.register(WorkstationRecipes.Type.SMITHING, id,
-                    Arrays.asList(Ingredient.fromItem(template.item), ARMOR, MATERIAL), inputs -> {
-                        ArmorTrims.Material material = ArmorTrims.findMaterial(inputs.get(2));
-                        return material == null ? ItemStack.EMPTY
-                                : ArmorTrims.apply(inputs.get(1), template.item.pattern, material.id);
-                    }, 1, 0.0F);
+            registerTrimRecipe(id, template.item.pattern, Ingredient.fromItem(template.item));
         }
     }
 
-    private static void armor(@Nullable String material, Item... items) {
+    static void registerCustomPattern(ResourceLocation id, Ingredient template, String translationKey,
+                                      ResourceLocation humanoid, ResourceLocation leggings) {
+        if (template == Ingredient.EMPTY) throw new IllegalArgumentException("Empty trim template " + id);
+        ArmorTrims.registerPattern(id, translationKey, humanoid, leggings);
+        registerTrimRecipe(id, id, template);
+    }
+
+    public static void registerTrimRecipe(ResourceLocation id, ResourceLocation pattern, Ingredient template) {
+        WorkstationRecipes.register(WorkstationRecipes.Type.SMITHING, id, Arrays.asList(template, ARMOR, MATERIAL),
+                inputs -> {
+                    ArmorTrims.Material material = ArmorTrims.findMaterial(inputs.get(2));
+                    return material == null ? ItemStack.EMPTY : ArmorTrims.apply(inputs.get(1), pattern, material.id);
+                }, 1, 0.0F);
+    }
+
+    public static void armor(@Nullable String material, Item... items) {
         ResourceLocation id = material == null ? null : new ResourceLocation("minecraft", material);
         for (Item item : items) {
             if (FFDItems.isItemRegistered(item)) {
@@ -190,7 +222,7 @@ public final class FFDArmorTrims {
         }
     }
 
-    private static void material(String name, ItemStack stack, String ore, int color, boolean darker) {
+    public static void material(String name, ItemStack stack, String ore, int color, boolean darker) {
         Ingredient dictionary = new OreIngredient(ore);
         Ingredient input = stack.isEmpty() ? dictionary : trimMaterialIngredient(stack, dictionary);
         String path = "textures/palettes/trim/" + name;
@@ -199,7 +231,7 @@ public final class FFDArmorTrims {
                 darker ? new ResourceLocation(MOD, path + "_darker.png") : null);
     }
 
-    private static Ingredient trimMaterialIngredient(ItemStack stack, Ingredient dictionary) {
+    public static Ingredient trimMaterialIngredient(ItemStack stack, Ingredient dictionary) {
         Ingredient base = Ingredient.fromStacks(stack);
         return new Ingredient(0) {
             @Override

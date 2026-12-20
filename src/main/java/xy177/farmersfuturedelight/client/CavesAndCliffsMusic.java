@@ -34,7 +34,7 @@ public final class CavesAndCliffsMusic {
         addToPool(handler, SoundEvents.MUSIC_MENU, music);
     }
 
-    private static void addToPool(SoundHandler handler, net.minecraft.util.SoundEvent event,
+    public static void addToPool(SoundHandler handler, net.minecraft.util.SoundEvent event,
                                   SoundEventAccessor music) {
         SoundEventAccessor pool = handler.getAccessor(event.getSoundName());
         if (pool != null) {

@@ -42,7 +42,7 @@ public class RenderConduit extends TileEntitySpecialRenderer<TileEntityConduit> 
         GlStateManager.popMatrix();
     }
 
-    private void renderShell(TileEntityConduit tile, double x, double y, double z,
+    public void renderShell(TileEntityConduit tile, double x, double y, double z,
                              float partialTicks) {
         bindTexture(BASE);
         GlStateManager.pushMatrix();
@@ -52,7 +52,7 @@ public class RenderConduit extends TileEntitySpecialRenderer<TileEntityConduit> 
         GlStateManager.popMatrix();
     }
 
-    private void renderActive(TileEntityConduit tile, double x, double y, double z,
+    public void renderActive(TileEntityConduit tile, double x, double y, double z,
                               float partialTicks) {
         float time = tile.getTickCount() + partialTicks;
         float rotation = tile.getActiveRotation(partialTicks) * 57.295776F;
@@ -88,7 +88,7 @@ public class RenderConduit extends TileEntitySpecialRenderer<TileEntityConduit> 
         GlStateManager.enableCull();
     }
 
-    private void renderWind(double x, double y, double z, int direction, boolean mirrored) {
+    public void renderWind(double x, double y, double z, int direction, boolean mirrored) {
         GlStateManager.pushMatrix();
         GlStateManager.translate(x + 0.5D, y + 0.5D, z + 0.5D);
         if (mirrored) {
@@ -105,7 +105,7 @@ public class RenderConduit extends TileEntitySpecialRenderer<TileEntityConduit> 
         GlStateManager.popMatrix();
     }
 
-    private static ResourceLocation texture(String name) {
+    public static ResourceLocation texture(String name) {
         return new ResourceLocation(FarmerFutureDelight.MODID,
                 "textures/entity/conduit/" + name + ".png");
     }
@@ -175,7 +175,7 @@ public class RenderConduit extends TileEntitySpecialRenderer<TileEntityConduit> 
             }
         }
 
-        private void setFrame(int frame) {
+        public void setFrame(int frame) {
             this.frame = frame;
         }
 

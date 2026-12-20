@@ -108,7 +108,7 @@ public class EntityAIFoxEatBerries extends EntityAIBase {
         }
     }
 
-    private void harvest() {
+    public void harvest() {
         IBlockState state = fox.world.getBlockState(target);
         if (fox.world.isRemote || state.getBlock() != FFDBlocks.SWEET_BERRY_BUSH
                 || state.getValue(BlockSweetBerryBush.AGE) < 2

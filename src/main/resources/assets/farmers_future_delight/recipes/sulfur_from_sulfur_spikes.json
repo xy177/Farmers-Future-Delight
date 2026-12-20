@@ -1,0 +1,20 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:sulfur" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:sulfur_spike" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:sulfur_spike"
+    }
+  },
+  "result": {
+    "item": "farmers_future_delight:sulfur",
+    "count": 1
+  }
+}

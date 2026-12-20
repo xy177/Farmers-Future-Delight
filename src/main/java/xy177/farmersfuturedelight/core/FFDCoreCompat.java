@@ -14,6 +14,7 @@ public final class FFDCoreCompat {
     private static final boolean CAVE_BIOMES_API_PRESENT = detect(CAVE_BIOMES_HEIGHT_API);
     private static final boolean DEPTHS_UPDATE_HEIGHT_CORE_PRESENT = detect(DEPTHS_UPDATE_HEIGHT_API);
     private static final boolean CAVES_NOT_CLIFFS_PRESENT = detect(CAVES_NOT_CLIFFS_CORE);
+    private static Boolean actiniumRenderEvents;
     static boolean gnetumSpyglassHookInstalled;
 
     private FFDCoreCompat() {
@@ -37,6 +38,23 @@ public final class FFDCoreCompat {
 
     static boolean isGnetumPresent() {
         return detect("me/decce/gnetum/Gnetum.class");
+    }
+
+    static boolean hasActiniumIrisMixins() {
+        return detect("mixins.actinium.iris.json");
+    }
+
+    public static synchronized boolean hasActiniumRenderEvents() {
+        if (actiniumRenderEvents == null) {
+            String api = "com/dhj/actinium/api/client/";
+            actiniumRenderEvents = detect(api + "FogSetupEvent.class") && detect(api + "LightmapUpdateEvent.class");
+        }
+        return actiniumRenderEvents;
+    }
+
+    static boolean usesNativeActiniumHeight(String className) {
+        return className.startsWith("com.dhj.actinium.")
+                && detect("com/dhj/actinium/world/WorldHeight.class");
     }
 
     static boolean hasBetterEndLakePopulationMixin() {
@@ -118,7 +136,7 @@ public final class FFDCoreCompat {
         }
     }
 
-    private static boolean detect(String resource) {
+    public static boolean detect(String resource) {
         try {
             return Launch.classLoader != null && Launch.classLoader.getResource(resource) != null;
         } catch (Throwable ignored) {

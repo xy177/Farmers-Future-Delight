@@ -54,7 +54,7 @@ public final class FFDVillagerRestocking {
         return state(villager).getBoolean("enabled");
     }
 
-    private static boolean supportsOffers(EntityVillager villager) {
+    public static boolean supportsOffers(EntityVillager villager) {
         return villager.getClass() == EntityVillager.class && !villager.world.isRemote
                 && !FFDProfessionWorkstations.isProfessionUnassigned(villager)
                 && villager.getProfessionForge() != null
@@ -70,7 +70,7 @@ public final class FFDVillagerRestocking {
         return Math.max(0, state(villager).getInteger("experience"));
     }
 
-    private static NBTTagCompound state(EntityVillager villager) {
+    public static NBTTagCompound state(EntityVillager villager) {
         return villager.getEntityData().getCompoundTag(STATE_TAG);
     }
 
@@ -79,7 +79,7 @@ public final class FFDVillagerRestocking {
     }
 
     @Nullable
-    private static MerchantRecipeList currentOffers(EntityVillager villager) {
+    public static MerchantRecipeList currentOffers(EntityVillager villager) {
         return ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class, villager, "field_70963_i");
     }
 
@@ -171,7 +171,7 @@ public final class FFDVillagerRestocking {
         if (recipes != null && shouldRestock(villager, recipes)) restock(villager, recipes);
     }
 
-    private static boolean shouldRestock(EntityVillager villager, MerchantRecipeList recipes) {
+    public static boolean shouldRestock(EntityVillager villager, MerchantRecipeList recipes) {
         NBTTagCompound data = state(villager);
         long gameTime = villager.world.getTotalWorldTime();
         long lastRestock = data.getLong("lastRestock");
@@ -200,13 +200,13 @@ public final class FFDVillagerRestocking {
         return false;
     }
 
-    private static void updateDemand(MerchantRecipeList recipes) {
+    public static void updateDemand(MerchantRecipeList recipes) {
         for (MerchantRecipe recipe : recipes) {
             if (recipe instanceof FFDModernMerchantRecipe) ((FFDModernMerchantRecipe) recipe).updateDemand();
         }
     }
 
-    private static void restock(EntityVillager villager, MerchantRecipeList recipes) {
+    public static void restock(EntityVillager villager, MerchantRecipeList recipes) {
         updateDemand(recipes);
         for (MerchantRecipe recipe : recipes) {
             if (recipe instanceof FFDModernMerchantRecipe) ((FFDModernMerchantRecipe) recipe).resetUses();
@@ -228,7 +228,7 @@ public final class FFDVillagerRestocking {
         resendOffers(villager, recipes);
     }
 
-    private static void resendOffers(EntityVillager villager, MerchantRecipeList recipes) {
+    public static void resendOffers(EntityVillager villager, MerchantRecipeList recipes) {
         if (!(villager.getCustomer() instanceof EntityPlayerMP)) return;
         EntityPlayerMP player = (EntityPlayerMP) villager.getCustomer();
         if (!(player.openContainer instanceof ContainerMerchant)) return;

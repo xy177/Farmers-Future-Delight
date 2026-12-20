@@ -62,7 +62,7 @@ public class ItemSpyglass extends Item {
         }
     }
 
-    private static void playStopSound(World world, EntityLivingBase entity) {
+    public static void playStopSound(World world, EntityLivingBase entity) {
         if (!world.isRemote) {
             world.playSound(null, entity.getPosition(), FFDSounds.SPYGLASS_STOP_USING,
                     SoundCategory.PLAYERS, 1.0F, 1.0F);

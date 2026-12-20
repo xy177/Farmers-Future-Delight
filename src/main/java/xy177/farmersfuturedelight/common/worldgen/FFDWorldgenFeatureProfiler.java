@@ -49,7 +49,7 @@ final class FFDWorldgenFeatureProfiler {
     private static final int GLOW_LICHEN_STAGE = 0;
     private static final int CEILING_MOSS_STAGE = 2;
 
-    private static void appendAccess(StringBuilder result, int stage, String name) {
+    public static void appendAccess(StringBuilder result, int stage, String name) {
         int offset = stage * ACCESS_COUNTERS;
         result.append(' ').append(name).append("_target_reads=")
                 .append(VEGETATION_ACCESS[offset])

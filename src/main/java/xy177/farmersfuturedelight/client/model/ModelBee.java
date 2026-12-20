@@ -64,7 +64,7 @@ public class ModelBee extends ModelBase {
         backLeg = leg(2.0F);
     }
 
-    private ModelRenderer leg(float z) {
+    public ModelRenderer leg(float z) {
         ModelRenderer leg = new ModelRenderer(this, 26, z < 0.0F ? 1 : z > 0.0F ? 5 : 3);
         leg.setRotationPoint(1.5F, 3.0F, z);
         leg.addBox(-5.0F, 0.0F, 0.0F, 7, 2, 0, 0.0F);
@@ -127,7 +127,7 @@ public class ModelBee extends ModelBase {
         body.rotateAngleX = lerpRotation(rollAmount, body.rotateAngleX, 3.0915928F);
     }
 
-    private static float lerpRotation(float amount, float start, float end) {
+    public static float lerpRotation(float amount, float start, float end) {
         float difference = (end - start) % ((float) Math.PI * 2.0F);
         if (difference < -(float) Math.PI) {
             difference += (float) Math.PI * 2.0F;

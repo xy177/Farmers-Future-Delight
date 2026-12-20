@@ -1,0 +1,258 @@
+[
+  {
+    "id": "minecraft:chiseled_copper_from_copper_block_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:copper_block",
+    "result": {
+      "id": "farmers_future_delight:chiseled_copper",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:chiseled_copper_from_cut_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:cut_copper",
+    "result": {
+      "id": "farmers_future_delight:chiseled_copper"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:copper_grate_from_copper_block_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:copper_block",
+    "result": {
+      "id": "farmers_future_delight:copper_grate",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:exposed_chiseled_copper_from_exposed_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:exposed_copper",
+    "result": {
+      "id": "farmers_future_delight:exposed_chiseled_copper",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:exposed_chiseled_copper_from_exposed_cut_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:exposed_cut_copper",
+    "result": {
+      "id": "farmers_future_delight:exposed_chiseled_copper"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:exposed_copper_grate_from_exposed_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:exposed_copper",
+    "result": {
+      "id": "farmers_future_delight:exposed_copper_grate",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:oxidized_chiseled_copper_from_oxidized_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:oxidized_copper",
+    "result": {
+      "id": "farmers_future_delight:oxidized_chiseled_copper",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:oxidized_chiseled_copper_from_oxidized_cut_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:oxidized_cut_copper",
+    "result": {
+      "id": "farmers_future_delight:oxidized_chiseled_copper"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:oxidized_copper_grate_from_oxidized_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:oxidized_copper",
+    "result": {
+      "id": "farmers_future_delight:oxidized_copper_grate",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_chiseled_copper_from_waxed_copper_block_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_copper_block",
+    "result": {
+      "id": "farmers_future_delight:waxed_chiseled_copper",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_chiseled_copper_from_waxed_cut_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_cut_copper",
+    "result": {
+      "id": "farmers_future_delight:waxed_chiseled_copper"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_copper_grate_from_waxed_copper_block_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_copper_block",
+    "result": {
+      "id": "farmers_future_delight:waxed_copper_grate",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_exposed_copper",
+    "result": {
+      "id": "farmers_future_delight:waxed_exposed_chiseled_copper",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_cut_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_exposed_cut_copper",
+    "result": {
+      "id": "farmers_future_delight:waxed_exposed_chiseled_copper"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_exposed_copper_grate_from_waxed_exposed_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_exposed_copper",
+    "result": {
+      "id": "farmers_future_delight:waxed_exposed_copper_grate",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_oxidized_copper",
+    "result": {
+      "id": "farmers_future_delight:waxed_oxidized_chiseled_copper",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_cut_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_oxidized_cut_copper",
+    "result": {
+      "id": "farmers_future_delight:waxed_oxidized_chiseled_copper"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_oxidized_copper_grate_from_waxed_oxidized_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_oxidized_copper",
+    "result": {
+      "id": "farmers_future_delight:waxed_oxidized_copper_grate",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_weathered_copper",
+    "result": {
+      "id": "farmers_future_delight:waxed_weathered_chiseled_copper",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_cut_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_weathered_cut_copper",
+    "result": {
+      "id": "farmers_future_delight:waxed_weathered_chiseled_copper"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:waxed_weathered_copper_grate_from_waxed_weathered_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:waxed_weathered_copper",
+    "result": {
+      "id": "farmers_future_delight:waxed_weathered_copper_grate",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:weathered_chiseled_copper_from_weathered_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:weathered_copper",
+    "result": {
+      "id": "farmers_future_delight:weathered_chiseled_copper",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:weathered_chiseled_copper_from_weathered_cut_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:weathered_cut_copper",
+    "result": {
+      "id": "farmers_future_delight:weathered_chiseled_copper"
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:weathered_copper_grate_from_weathered_copper_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:weathered_copper",
+    "result": {
+      "id": "farmers_future_delight:weathered_copper_grate",
+      "count": 4
+    },
+    "processingTime": 1,
+    "experience": 0
+  }
+]

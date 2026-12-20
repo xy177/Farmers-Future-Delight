@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:item/handheld_mace",
+  "textures": {
+    "layer0": "farmers_future_delight:item/mace"
+  }
+}

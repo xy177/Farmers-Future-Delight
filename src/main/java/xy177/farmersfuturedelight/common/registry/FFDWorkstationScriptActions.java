@@ -89,7 +89,7 @@ final class FFDWorkstationScriptActions {
         });
     }
 
-    private static ItemStack sample(Ingredient ingredient, Ingredient selector) {
+    public static ItemStack sample(Ingredient ingredient, Ingredient selector) {
         if (ingredient == Ingredient.EMPTY) return ItemStack.EMPTY;
         List<ItemStack> candidates = new ArrayList<>(Arrays.asList(ingredient.getMatchingStacks()));
         if (selector != null) candidates.addAll(Arrays.asList(selector.getMatchingStacks()));

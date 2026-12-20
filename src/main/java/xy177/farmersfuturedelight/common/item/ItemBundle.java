@@ -71,7 +71,7 @@ public final class ItemBundle extends Item {
         return stacks;
     }
 
-    private static void saveContents(ItemStack bundle, List<ItemStack> stacks, int selected) {
+    public static void saveContents(ItemStack bundle, List<ItemStack> stacks, int selected) {
         NBTTagCompound tag = bundle.getTagCompound();
         if (stacks.isEmpty()) {
             if (tag != null) {
@@ -91,26 +91,26 @@ public final class ItemBundle extends Item {
         setSelection(tag, selected);
     }
 
-    private static double unitWeight(ItemStack stack) {
+    public static double unitWeight(ItemStack stack) {
         if (isBundle(stack)) return 4.0 + weight(contents(stack));
         NBTTagCompound blockData = stack.getSubCompound("BlockEntityTag");
         if (blockData != null && blockData.getTagList("Bees", 10).tagCount() > 0) return CAPACITY;
         return (double) CAPACITY / MathHelper.clamp(stack.getMaxStackSize(), 1, CAPACITY);
     }
 
-    private static double weight(List<ItemStack> stacks) {
+    public static double weight(List<ItemStack> stacks) {
         double total = 0;
         for (ItemStack stack : stacks) total += unitWeight(stack) * stack.getCount();
         return total;
     }
 
-    private static int insertable(List<ItemStack> stacks, ItemStack stack) {
+    public static int insertable(List<ItemStack> stacks, ItemStack stack) {
         if (stack.isEmpty() || Block.getBlockFromItem(stack.getItem()) instanceof BlockShulkerBox) return 0;
         return MathHelper.clamp(MathHelper.floor((CAPACITY - weight(stacks) + ROUNDING) / unitWeight(stack)),
                 0, stack.getCount());
     }
 
-    private static void insert(ItemStack bundle, List<ItemStack> stacks, ItemStack stack, int count) {
+    public static void insert(ItemStack bundle, List<ItemStack> stacks, ItemStack stack, int count) {
         int selection = selected(bundle, stacks.size());
         for (int index = 0; index < stacks.size(); index++) {
             ItemStack stored = stacks.get(index);
@@ -128,7 +128,7 @@ public final class ItemBundle extends Item {
         saveContents(bundle, stacks, selection);
     }
 
-    private static ItemStack remove(ItemStack bundle, List<ItemStack> stacks, int index, int count) {
+    public static ItemStack remove(ItemStack bundle, List<ItemStack> stacks, int index, int count) {
         ItemStack stored = stacks.get(index);
         ItemStack extracted = stored.splitStack(count);
         stacks.remove(index);
@@ -176,12 +176,12 @@ public final class ItemBundle extends Item {
         return true;
     }
 
-    private static void setSelection(NBTTagCompound tag, int index) {
+    public static void setSelection(NBTTagCompound tag, int index) {
         if (index < 0) tag.removeTag(SELECTION);
         else tag.setInteger(SELECTION, index);
     }
 
-    private static int selectedOrFirst(ItemStack bundle, int size) {
+    public static int selectedOrFirst(ItemStack bundle, int size) {
         int selected = selected(bundle, size);
         return selected < 0 ? 0 : selected;
     }
@@ -260,7 +260,7 @@ public final class ItemBundle extends Item {
         return null;
     }
 
-    private static void playSound(EntityPlayer player, SoundEvent sound) {
+    public static void playSound(EntityPlayer player, SoundEvent sound) {
         if (!player.world.isRemote) {
             boolean transfer = sound != FFDSounds.BUNDLE_INSERT_FAIL;
             player.world.playSound(null, player.posX, player.posY, player.posZ, sound, SoundCategory.PLAYERS,

@@ -200,7 +200,7 @@ public final class FFDLushCaveBlockProvider {
     }
 
     @Nullable
-    private static IBlockState resolve(FFDConfig.FeatureMode mode, FFDCompat.Feature feature,
+    public static IBlockState resolve(FFDConfig.FeatureMode mode, FFDCompat.Feature feature,
                                        Block local, String... externalPaths) {
         if (mode == FFDConfig.FeatureMode.DISABLED) {
             return null;
@@ -212,24 +212,24 @@ public final class FFDLushCaveBlockProvider {
     }
 
     @Nullable
-    private static IBlockState externalState(FFDConfig.FeatureMode mode,
+    public static IBlockState externalState(FFDConfig.FeatureMode mode,
                                               FFDCompat.Feature feature,
                                               String... paths) {
         return mode == FFDConfig.FeatureMode.AUTO
                 ? FFDCompat.getExternalBlockState(feature, paths) : null;
     }
 
-    private static boolean isRegistered(Block block) {
+    public static boolean isRegistered(Block block) {
         return block.getRegistryName() != null
                 && ForgeRegistries.BLOCKS.getValue(block.getRegistryName()) == block;
     }
 
-    private static boolean matches(IBlockState state, @Nullable IBlockState target) {
+    public static boolean matches(IBlockState state, @Nullable IBlockState target) {
         return target != null && state.getBlock() == target.getBlock();
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static IBlockState withProperty(@Nullable IBlockState state, String name,
+    public static IBlockState withProperty(@Nullable IBlockState state, String name,
                                             String value) {
         if (state == null) {
             return null;
@@ -247,7 +247,7 @@ public final class FFDLushCaveBlockProvider {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static IBlockState withLargestIntegerProperty(IBlockState state, String name) {
+    public static IBlockState withLargestIntegerProperty(IBlockState state, String name) {
         for (IProperty property : state.getPropertyKeys()) {
             if (!name.equals(property.getName())) {
                 continue;

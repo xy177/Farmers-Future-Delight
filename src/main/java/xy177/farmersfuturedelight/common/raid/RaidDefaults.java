@@ -60,7 +60,7 @@ final class RaidDefaults {
         return definition;
     }
 
-    private static ResourceLocation resolve(boolean local, FFDConfig.FeatureMode mode, ResourceLocation localId,
+    public static ResourceLocation resolve(boolean local, FFDConfig.FeatureMode mode, ResourceLocation localId,
                                             FFDCompat.Feature feature, String path) {
         EntityEntry entry = local ? ForgeRegistries.ENTITIES.getValue(localId)
                 : mode == FFDConfig.FeatureMode.AUTO ? FFDCompat.getExternalEntityEntry(feature, path) : null;
@@ -68,7 +68,7 @@ final class RaidDefaults {
                 ? entry.getRegistryName() : null;
     }
 
-    private static RaidEventDefinition create() {
+    public static RaidEventDefinition create() {
         RaidEventDefinition.Builder builder = RaidEventDefinition.builder(ID)
                 .trigger(new Trigger(OMEN, Collections.emptyList(), Collections.emptyList(), true, 1, 5))
                 .radius(96.0D).timing(new Timing(300, 300, 40, 600, 48000))
@@ -96,7 +96,7 @@ final class RaidDefaults {
                 && sameWaves(candidate.getBonusWaves(difficulty), defaults.getBonusWaves(difficulty));
     }
 
-    private static boolean sameWaves(List<Wave> first, List<Wave> second) {
+    public static boolean sameWaves(List<Wave> first, List<Wave> second) {
         if (first.size() != second.size()) return false;
         for (int waveIndex = 0; waveIndex < first.size(); waveIndex++) {
             List<Participant> firstParticipants = first.get(waveIndex).getParticipants();
@@ -106,7 +106,7 @@ final class RaidDefaults {
         return true;
     }
 
-    private static boolean sameParticipants(List<Participant> first, List<Participant> second) {
+    public static boolean sameParticipants(List<Participant> first, List<Participant> second) {
         if (first.size() != second.size()) return false;
         for (int participantIndex = 0; participantIndex < first.size(); participantIndex++) {
             Participant left = first.get(participantIndex);
@@ -140,11 +140,11 @@ final class RaidDefaults {
         return new Wave(participants);
     }
 
-    private static Participant participant(ResourceLocation type, boolean leader, List<Participant> passengers) {
+    public static Participant participant(ResourceLocation type, boolean leader, List<Participant> passengers) {
         return new Participant(type, 1, leader, new NBTTagCompound(), passengers);
     }
 
-    private static int additional(int type, EnumDifficulty difficulty, int wave, boolean bonus, Random random) {
+    public static int additional(int type, EnumDifficulty difficulty, int wave, boolean bonus, Random random) {
         if (type == 3) return difficulty != EnumDifficulty.EASY && wave > 2 && wave != 4 ? random.nextInt(2) : 0;
         if (type == 1) return 0;
         int maximum;

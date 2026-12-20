@@ -34,14 +34,17 @@ public final class FFDLegacyWall {
         return block == Blocks.COBBLESTONE_WALL || block.getClass() == BlockFutureWall.class;
     }
 
-    private static boolean isVanillaPane(Block block) {
+    public static boolean isVanillaPane(Block block) {
         return block == Blocks.GLASS_PANE || block == Blocks.STAINED_GLASS_PANE || block == Blocks.IRON_BARS;
     }
 
     public static boolean connects(boolean original, Block block, IBlockAccess world, BlockPos pos,
                                    EnumFacing direction) {
         if (original || !direction.getAxis().isHorizontal()) return original;
-        if (isLegacyWall(block)) return isVanillaPane(world.getBlockState(pos.offset(direction)).getBlock());
+        if (isLegacyWall(block)) {
+            Block adjacent = world.getBlockState(pos.offset(direction)).getBlock();
+            return isVanillaPane(adjacent) || adjacent instanceof BlockCopperBars;
+        }
         return isVanillaPane(block) && isLegacyWall(world.getBlockState(pos.offset(direction)).getBlock());
     }
 
@@ -81,7 +84,7 @@ public final class FFDLegacyWall {
         return layout;
     }
 
-    private static int connectShape(IBlockState actual, List<AxisAlignedBB> support, boolean postAbove,
+    public static int connectShape(IBlockState actual, List<AxisAlignedBB> support, boolean postAbove,
                                     Block above) {
         int layout = 0;
         for (EnumFacing side : EnumFacing.HORIZONTALS) {
@@ -106,7 +109,7 @@ public final class FFDLegacyWall {
         return layout;
     }
 
-    private static PropertyBool property(EnumFacing side) {
+    public static PropertyBool property(EnumFacing side) {
         switch (side) {
             case NORTH: return BlockWall.NORTH;
             case EAST: return BlockWall.EAST;

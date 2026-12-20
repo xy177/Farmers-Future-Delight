@@ -48,7 +48,7 @@ public final class FFDRawOres {
             {"dustCinnabar", "dustArsenic", "itemCinnabar", "dustGold"},
             {"dustCerulean"}, {"dustMoonstone"}, {"dustOctine"}, {"dustSyrmorite"},
             {"quicksilver", "itemCinnabar"},
-            {"dustVulcanite"}, {"dustChasmium"}, {"dustRosegold"}
+            {"dustVulcanite"}, {"dustChasmium"}, {"dustRoseGold"}
     };
 
     private static final float[][] PRODUCT_CHANCES = {
@@ -121,7 +121,7 @@ public final class FFDRawOres {
             return new String[] {"ingotChromium", "ingotChrome"};
         }
         if ("rosegold".equals(name)) {
-            return new String[] {"ingotRosegold", "ingotRoseGold"};
+            return new String[] {"ingotRoseGold", "ingotRosegold"};
         }
         if ("cinnabar".equals(name)) {
             return new String[] {"ingotCinnabar", "quicksilver", "itemCinnabar"};
@@ -155,7 +155,7 @@ public final class FFDRawOres {
             return new String[] {"liquidsyrmorite", "syrmorite", "molten_syrmorite"};
         }
         if ("rosegold".equals(name)) {
-            return new String[] {"rosegold", "rose_gold", "molten_rosegold", "molten_rose_gold"};
+            return new String[] {"rose_gold", "molten_rose_gold", "rosegold", "molten_rosegold"};
         }
         return new String[] {name, "molten_" + name, "molten" + name};
     }

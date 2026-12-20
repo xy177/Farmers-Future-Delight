@@ -31,7 +31,7 @@ public final class FFDWorldgenFluidUpdates {
         queueChunk(world, pos.getX() >> 4, pos.getZ() >> 4);
     }
 
-    private static synchronized void queueChunk(World world, int x, int z) {
+    public static synchronized void queueChunk(World world, int x, int z) {
         if (world.isRemote || !FFDHeightHooks.isExtended(world)) {
             return;
         }
@@ -93,7 +93,7 @@ public final class FFDWorldgenFluidUpdates {
         }
     }
 
-    private static synchronized Long poll(World world) {
+    public static synchronized Long poll(World world) {
         LinkedHashSet<Long> pending = PENDING.get(world);
         if (pending == null || pending.isEmpty()) {
             return null;
@@ -107,7 +107,7 @@ public final class FFDWorldgenFluidUpdates {
         return key;
     }
 
-    private static void resume(Chunk chunk) {
+    public static void resume(Chunk chunk) {
         World world = chunk.getWorld();
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {

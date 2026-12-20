@@ -77,7 +77,7 @@ public class ContainerStonecutter extends ContainerWorkstation {
         return stonecutter;
     }
 
-    private void refreshResult() {
+    public void refreshResult() {
         if (!stonecutter.getWorld().isRemote) {
             output.setInventorySlotContents(0, stonecutter.getSelectedResult());
         }
@@ -150,7 +150,7 @@ public class ContainerStonecutter extends ContainerWorkstation {
         return original;
     }
 
-    private boolean canFitOutput(ItemStack output) {
+    public boolean canFitOutput(ItemStack output) {
         int remaining = output.getCount();
         for (int index = 2; index < 38; index++) {
             ItemStack existing = inventorySlots.get(index).getStack();

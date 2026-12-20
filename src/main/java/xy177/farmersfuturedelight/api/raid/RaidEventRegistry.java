@@ -50,7 +50,7 @@ public final class RaidEventRegistry {
 
     public static Map<ResourceLocation, RaidEventDefinition> snapshot() { return definitions; }
 
-    private static void validateReferences(RaidEventDefinition definition) {
+    public static void validateReferences(RaidEventDefinition definition) {
         if (definition.getScriptRules() != null) definition.getScriptRules().validateReferences(definition);
         for (java.util.List<Wave> waves : definition.getWaves().values()) validateWaves(waves);
         for (java.util.List<Wave> waves : definition.getBonusWaves().values()) validateWaves(waves);
@@ -63,13 +63,13 @@ public final class RaidEventRegistry {
         for (Reward reward : definition.getDefeatRewards()) validateReward(reward);
     }
 
-    private static void validateWaves(java.util.List<Wave> waves) {
+    public static void validateWaves(java.util.List<Wave> waves) {
         for (Wave wave : waves) {
             for (Participant participant : wave.getParticipants()) validateParticipant(participant);
         }
     }
 
-    private static void validateParticipant(Participant participant) {
+    public static void validateParticipant(Participant participant) {
         EntityEntry entry = ForgeRegistries.ENTITIES.getValue(participant.getEntity());
         if (entry == null || entry.getEntityClass() == null
                 || !EntityLiving.class.isAssignableFrom(entry.getEntityClass())) {
@@ -78,7 +78,7 @@ public final class RaidEventRegistry {
         for (Participant passenger : participant.getPassengers()) validateParticipant(passenger);
     }
 
-    private static void validateReward(Reward reward) {
+    public static void validateReward(Reward reward) {
         if (reward.getType() == Reward.Type.ITEM) {
             Item item = ForgeRegistries.ITEMS.getValue(reward.getId());
             if (item == null || item == Items.AIR) throw new IllegalArgumentException("Unknown reward item " + reward.getId());

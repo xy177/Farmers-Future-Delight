@@ -57,7 +57,7 @@ public final class ParticleBubbleColumnUp extends Particle {
         }
     }
 
-    private boolean isInWater() {
+    public boolean isInWater() {
         IBlockState state = world.getBlockState(new BlockPos(posX, posY, posZ));
         return state.getMaterial() == Material.WATER || WaterloggedBlockApi.containsWater(state);
     }

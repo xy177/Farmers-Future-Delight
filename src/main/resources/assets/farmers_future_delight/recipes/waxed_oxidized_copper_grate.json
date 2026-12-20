@@ -1,0 +1,22 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:waxed_oxidized_copper" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:waxed_oxidized_copper_grate" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "group": "waxed_oxidized_copper_grate",
+  "key": {
+    "M": {
+      "item": "farmers_future_delight:waxed_oxidized_copper"
+    }
+  },
+  "pattern": [
+    " M ",
+    "M M",
+    " M "
+  ],
+  "result": {
+    "count": 4,
+    "item": "farmers_future_delight:waxed_oxidized_copper_grate"
+  }
+}

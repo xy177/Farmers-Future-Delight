@@ -1,0 +1,18 @@
+{
+  "conditions": [
+    {"type": "farmers_future_delight:feature_enabled", "feature": "saddle_crafting"}
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_leather": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {"items": [{"item": "minecraft:leather"}]}
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {"recipe": "farmers_future_delight:saddle"}
+    }
+  },
+  "requirements": [["has_the_recipe", "has_leather"]],
+  "rewards": {"recipes": ["farmers_future_delight:saddle"]}
+}

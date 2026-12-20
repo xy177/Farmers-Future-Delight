@@ -28,7 +28,7 @@ public class ModelCod extends ModelBase {
         topFin = part(20, -6, 0.0F, -1.0F, -1.0F, 0, 1, 6, 0.0F, 20.0F, 0.0F);
     }
 
-    private ModelRenderer part(int u, int v, float x, float y, float z, int width, int height,
+    public ModelRenderer part(int u, int v, float x, float y, float z, int width, int height,
                                int depth, float pivotX, float pivotY, float pivotZ) {
         ModelRenderer part = new ModelRenderer(this, u, v);
         part.addBox(x, y, z, width, height, depth);

@@ -58,7 +58,7 @@ public final class FFDWallTransformer implements IClassTransformer {
         return writer.toByteArray();
     }
 
-    private static void patchRenderUpdates(ClassNode node) {
+    public static void patchRenderUpdates(ClassNode node) {
         MethodNode notify = find(node, "notifyBlockUpdate", "func_184376_a",
                 "(" + WORLD + POS + STATE + STATE + "I)V");
         InsnList hook = load(0, 1, 2);
@@ -67,7 +67,7 @@ public final class FFDWallTransformer implements IClassTransformer {
         notify.instructions.insert(hook);
     }
 
-    private static void patchConnections(ClassNode node, String methodName) {
+    public static void patchConnections(ClassNode node, String methodName) {
         MethodNode method = find(node, methodName, methodName, "(" + ACCESS + POS + FACING + ")Z");
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (instruction.getOpcode() != Opcodes.IRETURN) continue;
@@ -78,7 +78,7 @@ public final class FFDWallTransformer implements IClassTransformer {
         }
     }
 
-    private static void patchWallShape(ClassNode node) {
+    public static void patchWallShape(ClassNode node) {
         String bounds = "(" + STATE + ACCESS + POS + ")" + BOX;
         MethodNode outline = find(node, "getBoundingBox", "func_185496_a", bounds);
         MethodNode collision = find(node, "getCollisionBoundingBox", "func_180646_a", bounds);
@@ -117,7 +117,7 @@ public final class FFDWallTransformer implements IClassTransformer {
         node.methods.add(rayTrace);
     }
 
-    private static void addBoundsHook(MethodNode method, boolean collision) {
+    public static void addBoundsHook(MethodNode method, boolean collision) {
         InsnList hook = load(0);
         hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "isLegacyWall",
                 "(Lnet/minecraft/block/Block;)Z", false));
@@ -133,7 +133,7 @@ public final class FFDWallTransformer implements IClassTransformer {
         method.instructions.insert(hook);
     }
 
-    private static void patchRenderer(ClassNode node) {
+    public static void patchRenderer(ClassNode node) {
         MethodNode render = find(node, "renderBlock", "func_175018_a",
                 "(" + STATE + POS + ACCESS + "Lnet/minecraft/client/renderer/BufferBuilder;)Z");
         for (AbstractInsnNode instruction : render.instructions.toArray()) {
@@ -150,14 +150,14 @@ public final class FFDWallTransformer implements IClassTransformer {
         throw new IllegalStateException("Missing world block model selection in " + node.name);
     }
 
-    private static MethodNode find(ClassNode node, String mcp, String srg, String descriptor) {
+    public static MethodNode find(ClassNode node, String mcp, String srg, String descriptor) {
         for (MethodNode method : node.methods) {
             if ((mcp.equals(method.name) || srg.equals(method.name)) && descriptor.equals(method.desc)) return method;
         }
         throw new IllegalStateException("Missing " + mcp + " in " + node.name);
     }
 
-    private static InsnList load(int... variables) {
+    public static InsnList load(int... variables) {
         InsnList instructions = new InsnList();
         for (int variable : variables) instructions.add(new VarInsnNode(Opcodes.ALOAD, variable));
         return instructions;

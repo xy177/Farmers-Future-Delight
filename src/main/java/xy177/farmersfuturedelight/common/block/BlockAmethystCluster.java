@@ -146,7 +146,7 @@ public class BlockAmethystCluster extends BlockAmethyst implements IWaterloggabl
         return canAttach(world, pos, side);
     }
 
-    private static boolean canAttach(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+    public static boolean canAttach(IBlockAccess world, BlockPos pos, EnumFacing facing) {
         BlockPos support = pos.offset(facing.getOpposite());
         return world.getBlockState(support).isSideSolid(world, support, facing);
     }

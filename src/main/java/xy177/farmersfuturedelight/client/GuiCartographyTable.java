@@ -54,7 +54,7 @@ public class GuiCartographyTable extends GuiContainer {
         drawMapPreview();
     }
 
-    private void drawMapPreview() {
+    public void drawMapPreview() {
         MapData mapData = table.getMapData();
         ItemStack additional = table.getStackInSlot(1);
         int operation = table.getOperation();
@@ -80,7 +80,7 @@ public class GuiCartographyTable extends GuiContainer {
         }
     }
 
-    private void drawMap(MapData mapData, int x, int y, float scale) {
+    public void drawMap(MapData mapData, int x, int y, float scale) {
         if (mapData == null) return;
         GlStateManager.pushMatrix();
         GlStateManager.translate(guiLeft + x, guiTop + y, 0.0F);
@@ -91,14 +91,14 @@ public class GuiCartographyTable extends GuiContainer {
         GlStateManager.popMatrix();
     }
 
-    private void drawSprite(ResourceLocation texture, int x, int y, int width, int height) {
+    public void drawSprite(ResourceLocation texture, int x, int y, int width, int height) {
         mc.getTextureManager().bindTexture(texture);
         drawModalRectWithCustomSizedTexture(guiLeft + x, guiTop + y, 0, 0,
                 width, height, width, height);
         mc.getTextureManager().bindTexture(BACKGROUND);
     }
 
-    private static ResourceLocation sprite(String path) {
+    public static ResourceLocation sprite(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID,
                 "textures/gui/sprites/container/" + path + ".png");
     }

@@ -74,7 +74,7 @@ public final class FFDVillagerReputation {
         return result;
     }
 
-    private static NBTTagCompound gossip(EntityVillager villager) {
+    public static NBTTagCompound gossip(EntityVillager villager) {
         return villager.getEntityData().getCompoundTag(GOSSIP_TAG);
     }
 
@@ -145,7 +145,7 @@ public final class FFDVillagerReputation {
         }
     }
 
-    private static void transfer(EntityVillager destination, EntityVillager source) {
+    public static void transfer(EntityVillager destination, EntityVillager source) {
         NBTTagCompound original = gossip(source);
         List<Entry> entries = new ArrayList<>();
         int total = 0;

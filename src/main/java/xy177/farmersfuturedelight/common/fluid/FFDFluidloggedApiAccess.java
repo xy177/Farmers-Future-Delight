@@ -48,7 +48,7 @@ public final class FFDFluidloggedApiAccess {
         }
     }
 
-    private static synchronized void initialize() {
+    public static synchronized void initialize() {
         if (initialized) return;
         if (Loader.isModLoaded("fluidlogged_api")) {
             try {

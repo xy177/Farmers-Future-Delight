@@ -53,7 +53,7 @@ public final class FFDWorldCreation {
         return rules;
     }
 
-    private static boolean enabled(GuiScreen screen) {
+    public static boolean enabled(GuiScreen screen) {
         return FFDConfig.modernCreateWorldScreen && screen.getClass() == GuiCreateWorld.class;
     }
 
@@ -70,11 +70,11 @@ public final class FFDWorldCreation {
         layout(screen, state);
     }
 
-    private static <T> T get(GuiCreateWorld screen, String name) {
+    public static <T> T get(GuiCreateWorld screen, String name) {
         return ObfuscationReflectionHelper.getPrivateValue(GuiCreateWorld.class, screen, name);
     }
 
-    private static void layout(GuiCreateWorld screen, State state) {
+    public static void layout(GuiCreateWorld screen, State state) {
         try { MORE.invoke(screen, state.tab != 0); }
         catch (ReflectiveOperationException ex) { throw new IllegalStateException(ex); }
         GuiTextField name = get(screen, "field_146333_g"), seed = get(screen, "field_146335_h");
@@ -209,7 +209,7 @@ public final class FFDWorldCreation {
         return true;
     }
 
-    private static void drawInput(GuiTextField input) {
+    public static void drawInput(GuiTextField input) {
         if (!input.getVisible()) return;
         widget(input.isFocused() ? "text_field_highlighted" : "text_field",
                 input.x, input.y, input.width, input.height, 200, 20, 1, 1, 1, 1);
@@ -229,14 +229,14 @@ public final class FFDWorldCreation {
         }
     }
 
-    private static void tile(String texture, int x, int y, int width, int height, int tileWidth, int tileHeight) {
+    public static void tile(String texture, int x, int y, int width, int height, int tileWidth, int tileHeight) {
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, 0);
         FFDModernMenus.tile(texture, 0, 0, width, height, tileWidth, tileHeight);
         GlStateManager.popMatrix();
     }
 
-    private static void drawButton(GuiButton button, String text, int mouseX, int mouseY) {
+    public static void drawButton(GuiButton button, String text, int mouseX, int mouseY) {
         boolean hover = mouseX >= button.x && mouseX < button.x + button.width
                 && mouseY >= button.y && mouseY < button.y + button.height;
         String texture = !button.enabled ? "button_disabled" : hover ? "button_highlighted" : "button";
@@ -247,7 +247,7 @@ public final class FFDWorldCreation {
                 button.enabled ? 0xFFFFFF : 0xA0A0A0);
     }
 
-    private static void widget(String texture, int x, int y, int width, int height,
+    public static void widget(String texture, int x, int y, int width, int height,
                                int sourceWidth, int sourceHeight, int left, int top, int right, int bottom) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(new ResourceLocation(FarmerFutureDelight.MODID,
                 "textures/gui/create_world/" + texture + ".png"));

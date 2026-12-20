@@ -15,7 +15,7 @@ final class FFDNetherUpdateTransformer {
     private FFDNetherUpdateTransformer() {
     }
 
-    private static InsnList list(AbstractInsnNode... instructions) {
+    public static InsnList list(AbstractInsnNode... instructions) {
         InsnList result = new InsnList();
         for (AbstractInsnNode instruction : instructions) result.add(instruction);
         return result;

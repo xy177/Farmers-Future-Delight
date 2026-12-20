@@ -123,7 +123,7 @@ public final class FFDWorkstationLifecycle {
         FFDVillagerTypes.sync(villager);
     }
 
-    private static void findWorkstation(EntityVillager villager) {
+    public static void findWorkstation(EntityVillager villager) {
         World world = villager.world;
         BlockPos origin = villager.getPosition();
         List<BlockPos> chestCandidates = new ArrayList<>();
@@ -168,12 +168,12 @@ public final class FFDWorkstationLifecycle {
         }
     }
 
-    private static boolean tryBind(EntityVillager villager, BlockPos position, IBlockState state,
+    public static boolean tryBind(EntityVillager villager, BlockPos position, IBlockState state,
                                     int population, int chestFallbackPopulation) {
         return tryBind(villager, position, state);
     }
 
-    private static boolean tryBind(EntityVillager villager, BlockPos position, IBlockState state) {
+    public static boolean tryBind(EntityVillager villager, BlockPos position, IBlockState state) {
         FFDProfessionWorkstations.WorkstationMapping mapping =
                 FFDProfessionWorkstations.isProfessionUnassigned(villager)
                         ? FFDProfessionWorkstations.getOrChooseBinding(villager, position, state, villager.getRNG())
@@ -208,7 +208,7 @@ public final class FFDWorkstationLifecycle {
         return null;
     }
 
-    private static boolean reachesWorkstation(@Nullable Path path, BlockPos position) {
+    public static boolean reachesWorkstation(@Nullable Path path, BlockPos position) {
         if (path == null || path.getFinalPathPoint() == null) return false;
         net.minecraft.pathfinding.PathPoint end = path.getFinalPathPoint();
         double offsetX = end.x + 0.5D - (position.getX() + 0.5D);
@@ -217,12 +217,12 @@ public final class FFDWorkstationLifecycle {
         return offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ < 1.73D * 1.73D;
     }
 
-    private static boolean isClaimedByOther(EntityVillager villager, BlockPos position) {
+    public static boolean isClaimedByOther(EntityVillager villager, BlockPos position) {
         return workstationData(villager.world).isClaimedByOther(position,
                 villager.getUniqueID());
     }
 
-    private static FFDWorkstationData workstationData(World world) {
+    public static FFDWorkstationData workstationData(World world) {
         return FFDWorkstationData.get((net.minecraft.world.WorldServer) world);
     }
 
@@ -255,7 +255,7 @@ public final class FFDWorkstationLifecycle {
                 && binding.getString("career").equals(mapping.getCareer());
     }
 
-    private static void storeWorkstation(EntityVillager villager, BlockPos position,
+    public static void storeWorkstation(EntityVillager villager, BlockPos position,
                                          FFDProfessionWorkstations.WorkstationMapping mapping, boolean pending) {
         boolean newlyBound = !pending && !position.equals(getWorkstation(villager));
         NBTTagCompound site = new NBTTagCompound();
@@ -297,7 +297,7 @@ public final class FFDWorkstationLifecycle {
         return false;
     }
 
-    private static void loseWorkstation(EntityVillager villager) {
+    public static void loseWorkstation(EntityVillager villager) {
         boolean bound = getWorkstation(villager) != null;
         clearWorkstation(villager);
         if (bound && villager.isEntityAlive()

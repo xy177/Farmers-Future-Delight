@@ -1,5 +1,7 @@
 package xy177.farmersfuturedelight.common.entity;
 
+import java.util.Collections;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -34,11 +36,12 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.vibration.FFDVibrations;
 
-public final class EntityCamel extends AbstractHorse {
+public class EntityCamel extends AbstractHorse {
     private static final DataParameter<Integer> POSE = EntityDataManager.createKey(EntityCamel.class, DataSerializers.VARINT);
     private static final DataParameter<Boolean> DASHING = EntityDataManager.createKey(EntityCamel.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Integer> DASH_END = EntityDataManager.createKey(EntityCamel.class, DataSerializers.VARINT);
@@ -93,7 +96,7 @@ public final class EntityCamel extends AbstractHorse {
         tasks.addTask(0, new EntityAISwimming(this));
         tasks.addTask(1, new EntityAIPanic(this, 2.0D));
         tasks.addTask(2, new EntityAIMate(this, 1.0D, EntityCamel.class));
-        tasks.addTask(3, new EntityAITempt(this, 2.5D, Item.getItemFromBlock(Blocks.CACTUS), false));
+        tasks.addTask(3, new EntityAITempt(this, 2.5D, getFoodItem(), false));
         tasks.addTask(4, new EntityAIFollowParent(this, 2.5D));
         tasks.addTask(5, new EntityAIWanderAvoidWater(this, 2.0D));
         tasks.addTask(6, new EntityAIWatchClosest(this, EntityPlayer.class, 6.0F));
@@ -116,9 +119,13 @@ public final class EntityCamel extends AbstractHorse {
         return false;
     }
 
+    protected Item getFoodItem() { return Item.getItemFromBlock(Blocks.CACTUS); }
+
+    protected boolean canBreedFromFood() { return true; }
+
     @Override
     public boolean isBreedingItem(ItemStack stack) {
-        return stack.getItem() == Item.getItemFromBlock(Blocks.CACTUS);
+        return stack.getItem() == getFoodItem();
     }
 
     @Override
@@ -135,19 +142,20 @@ public final class EntityCamel extends AbstractHorse {
     @Override
     public boolean processInteract(EntityPlayer player, EnumHand hand) {
         ItemStack held = player.getHeldItem(hand);
+        if (held.getItem() == Items.SPAWN_EGG) return super.processInteract(player, hand);
         if (player.isSneaking() && !isChild()) {
             openGUI(player);
             return true;
         }
         if (isBreedingItem(held)) {
             boolean heal = getHealth() < getMaxHealth();
-            boolean breed = !isChild() && getGrowingAge() == 0 && !isInLove();
+            boolean breed = canBreedFromFood() && !isChild() && getGrowingAge() == 0 && !isInLove();
             if (!heal && !breed && !isChild()) return false;
             if (!world.isRemote) {
                 if (heal) heal(2.0F);
                 if (breed) setInLove(player);
                 if (isChild()) ageUp((int) (-getGrowingAge() * 0.005F), true);
-                playSound(FFDSounds.CAMEL_EAT, 1.0F, getSoundPitch());
+                playSound(getEatingSound(), 1.0F, getSoundPitch());
                 FFDVibrations.emit(world, FFDVibrations.Event.EAT, getPosition(), this, null);
                 if (!player.capabilities.isCreativeMode) held.shrink(1);
             }
@@ -171,10 +179,10 @@ public final class EntityCamel extends AbstractHorse {
     public void onInventoryChanged(IInventory inventory) {
         boolean saddled = isHorseSaddled();
         updateHorseSlots();
-        if (!world.isRemote && !saddled && isHorseSaddled()) playSound(FFDSounds.CAMEL_SADDLE, 1.0F, 1.0F);
+        if (!world.isRemote && !saddled && isHorseSaddled()) playSound(getSaddleSound(), 1.0F, 1.0F);
     }
 
-    private boolean canFitPassenger() {
+    public boolean canFitPassenger() {
         return !isChild() && getPassengers().size() < 2 && !isInWater();
     }
 
@@ -192,12 +200,12 @@ public final class EntityCamel extends AbstractHorse {
         return pose == 0 ? STAND_TICKS : Math.max(0, poseElapsed(pose));
     }
 
-    private int poseElapsed(int pose) {
+    public int poseElapsed(int pose) {
         int elapsed = ((int) world.getTotalWorldTime() - (pose >>> 1)) & Integer.MAX_VALUE;
         return elapsed > 0x3FFFFFFF ? elapsed + Integer.MIN_VALUE : elapsed;
     }
 
-    private void updatePoseAnimation() {
+    public void updatePoseAnimation() {
         int pose = dataManager.get(POSE);
         PoseAnimation next = PoseAnimation.NONE;
         if (pose != 0) {
@@ -220,25 +228,25 @@ public final class EntityCamel extends AbstractHorse {
 
     public float getPoseAnimationTicks(float age) { return age - poseAnimationStart; }
 
-    private boolean isChangingPose() {
+    public boolean isChangingPose() {
         return getPoseTicks() < (isSitting() ? SIT_TICKS : STAND_TICKS);
     }
 
-    private boolean refusesMovement() {
+    public boolean refusesMovement() {
         return isSitting() || isChangingPose();
     }
 
-    private void changePose(boolean sit, boolean instantly) {
+    public void changePose(boolean sit, boolean instantly) {
         if (sit == isSitting() && !instantly) return;
         int tick = (int) world.getTotalWorldTime();
         dataManager.set(POSE, instantly && !sit ? 0 : (tick << 1) | (sit ? 1 : 0));
         setScaleForAge(isChild());
         if (sit) getNavigator().clearPath();
         if (!world.isRemote) FFDVibrations.emit(world, FFDVibrations.Event.ENTITY_ACTION, getPosition(), this, null);
-        if (!instantly) playSound(sit ? FFDSounds.CAMEL_SIT : FFDSounds.CAMEL_STAND, 1.0F, 1.0F);
+        if (!instantly) playSound(sit ? getSitSound() : getStandSound(), 1.0F, 1.0F);
     }
 
-    private boolean canStand() {
+    public boolean canStand() {
         return world.getCollisionBoxes(this, getEntityBoundingBox().expand(0.0D,
                 standingHeight() - height, 0.0D)).isEmpty();
     }
@@ -270,7 +278,7 @@ public final class EntityCamel extends AbstractHorse {
             }
             if (cooldown == 0 && dataManager.get(DASH_END) != 0) {
                 dataManager.set(DASH_END, 0);
-                playSound(FFDSounds.CAMEL_DASH_READY, 1.0F, 1.0F);
+                playSound(getDashReadySound(), 1.0F, 1.0F);
             }
         }
         super.onLivingUpdate();
@@ -298,6 +306,24 @@ public final class EntityCamel extends AbstractHorse {
         return refusesMovement() || super.isMovementBlocked();
     }
 
+    @Nullable
+    @Override
+    public Entity getControllingPassenger() {
+        Entity front = super.getControllingPassenger();
+        return isHorseSaddled() && front instanceof EntityPlayer ? front : null;
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        boolean keepFront = !world.isRemote && !isHorseSaddled() && passenger instanceof EntityPlayer
+                && super.getControllingPassenger() instanceof EntityPlayer;
+        super.addPassenger(passenger);
+        if (keepFront) {
+            List<Entity> passengers = ObfuscationReflectionHelper.getPrivateValue(Entity.class, this, "field_184244_h");
+            if (passengers.get(0) == passenger) Collections.swap(passengers, 0, 1);
+        }
+    }
+
     @Override
     public boolean canBeSteered() {
         return !refusesMovement() && getControllingPassenger() instanceof EntityPlayer;
@@ -318,16 +344,16 @@ public final class EntityCamel extends AbstractHorse {
         if (!world.isRemote && canStartDash()) {
             dataManager.set(DASH_END, (int) world.getTotalWorldTime() + DASH_COOLDOWN);
             dataManager.set(DASHING, true);
-            playSound(FFDSounds.CAMEL_DASH, 1.0F, 1.0F);
+            playSound(getDashSound(), 1.0F, 1.0F);
             FFDVibrations.emit(world, FFDVibrations.Event.ENTITY_ACTION, getPosition(), this, null);
         }
     }
 
-    private boolean canStartDash() {
+    public boolean canStartDash() {
         return canJump() && onGround && getDashCooldown() == 0;
     }
 
-    private static float dashPower(int strength) {
+    public static float dashPower(int strength) {
         return strength >= 90 ? 1.0F : 0.4F + 0.4F * Math.max(0, strength) / 90.0F;
     }
 
@@ -368,11 +394,16 @@ public final class EntityCamel extends AbstractHorse {
         double offset = front ? 0.5D : -0.7D;
         if (getPassengers().size() > 1 && passenger instanceof EntityAnimal) offset += 0.2D;
         float yaw = rotationYaw * ((float) Math.PI / 180.0F);
+        double riderOffset = getRiderOffset(passenger);
         passenger.setPosition(posX - MathHelper.sin(yaw) * offset,
-                posY + passengerHeight(front) + passenger.getYOffset(), posZ + MathHelper.cos(yaw) * offset);
+                posY + passengerHeight(front) + riderOffset, posZ + MathHelper.cos(yaw) * offset);
     }
 
-    private double passengerHeight(boolean front) {
+    protected double getRiderOffset(Entity passenger) {
+        return FFDRidingAttachments.riderOffset(passenger);
+    }
+
+    public double passengerHeight(boolean front) {
         double standing = standingHeight() - 0.375D;
         boolean sitting = isSitting();
         int elapsed = getPoseTicks();
@@ -388,7 +419,7 @@ public final class EntityCamel extends AbstractHorse {
                 : middle + (end - middle) * (elapsed - halfway) / (duration - halfway);
     }
 
-    private float standingHeight() {
+    public float standingHeight() {
         return isChild() ? 1.4F : ADULT_HEIGHT;
     }
 
@@ -427,6 +458,13 @@ public final class EntityCamel extends AbstractHorse {
     public float getStrideAmount(float partial) {
         return previousStrideAmount + (strideAmount - previousStrideAmount) * partial;
     }
+
+    protected SoundEvent getEatingSound() { return FFDSounds.CAMEL_EAT; }
+    protected SoundEvent getSaddleSound() { return FFDSounds.CAMEL_SADDLE; }
+    protected SoundEvent getSitSound() { return FFDSounds.CAMEL_SIT; }
+    protected SoundEvent getStandSound() { return FFDSounds.CAMEL_STAND; }
+    protected SoundEvent getDashReadySound() { return FFDSounds.CAMEL_DASH_READY; }
+    protected SoundEvent getDashSound() { return FFDSounds.CAMEL_DASH; }
 
     @Override
     protected SoundEvent getAmbientSound() { return FFDSounds.CAMEL_AMBIENT; }

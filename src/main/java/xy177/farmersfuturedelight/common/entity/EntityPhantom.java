@@ -259,7 +259,7 @@ public class EntityPhantom extends EntityMob {
                 * 57.2957763671875D), -90.0F, 90.0F);
     }
 
-    private void updatePhantomSizeInfo() {
+    public void updatePhantomSizeInfo() {
         float scale = 1.0F + 0.15F * getPhantomSize();
         setSize(BASE_WIDTH * scale, BASE_HEIGHT * scale);
         if (getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE) != null) {
@@ -268,7 +268,7 @@ public class EntityPhantom extends EntityMob {
         }
     }
 
-    private void burnInDaylight() {
+    public void burnInDaylight() {
         if (!isEntityAlive() || !world.provider.hasSkyLight() || !world.isDaytime()) {
             return;
         }
@@ -293,7 +293,7 @@ public class EntityPhantom extends EntityMob {
         }
     }
 
-    private boolean canAttackTarget(EntityLivingBase target, double range) {
+    public boolean canAttackTarget(EntityLivingBase target, double range) {
         if (target == null || target == this || !target.isEntityAlive()
                 || isOnSameTeam(target) || !canEntityBeSeen(target)) {
             return false;
@@ -372,14 +372,14 @@ public class EntityPhantom extends EntityMob {
             phantom.motionZ += (targetZ - phantom.motionZ) * 0.2D;
         }
 
-        private static float approach(float current, float target, float step) {
+        public static float approach(float current, float target, float step) {
             if (current < target) {
                 return Math.min(current + step, target);
             }
             return Math.max(current - step, target);
         }
 
-        private static float approachDegrees(float current, float target, float step) {
+        public static float approachDegrees(float current, float target, float step) {
             return approach(current, current + MathHelper.wrapDegrees(target - current), step);
         }
     }
@@ -456,7 +456,7 @@ public class EntityPhantom extends EntityMob {
             }
         }
 
-        private void setAnchorAboveTarget() {
+        public void setAnchorAboveTarget() {
             EntityLivingBase target = phantom.getAttackTarget();
             if (target == null || phantom.anchorPoint == null) {
                 return;
@@ -587,7 +587,7 @@ public class EntityPhantom extends EntityMob {
             }
         }
 
-        private void selectNext() {
+        public void selectNext() {
             if (phantom.anchorPoint == null) {
                 phantom.anchorPoint = phantom.getPosition();
             }

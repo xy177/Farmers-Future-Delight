@@ -84,10 +84,10 @@ public final class FFDChatScreen extends GuiChat {
         }
         if (keyCode == Keyboard.KEY_UP) {
             getSentHistory(-1);
-            autocomplete.requestUpdate();
+            autocomplete.clear();
         } else if (keyCode == Keyboard.KEY_DOWN) {
             getSentHistory(1);
-            autocomplete.requestUpdate();
+            autocomplete.clear();
         } else if (keyCode == Keyboard.KEY_PRIOR) {
             mc.ingameGUI.getChatGUI().scroll(mc.ingameGUI.getChatGUI().getLineCount() - 1);
         } else if (keyCode == Keyboard.KEY_NEXT) {
@@ -100,13 +100,13 @@ public final class FFDChatScreen extends GuiChat {
         }
     }
 
-    private static String getInitialText(GuiChat source) {
+    public static String getInitialText(GuiChat source) {
         Minecraft minecraft = Minecraft.getMinecraft();
         if (minecraft.currentScreen == null && minecraft.gameSettings.keyBindCommand.isKeyDown()) {
             return "/";
         }
         String text = ReflectionHelper.getPrivateValue(GuiChat.class, source,
-                "defaultInputFieldText", "field_146410_g");
+                "defaultInputFieldText", "field_146409_v");
         return text == null ? "" : text;
     }
 }

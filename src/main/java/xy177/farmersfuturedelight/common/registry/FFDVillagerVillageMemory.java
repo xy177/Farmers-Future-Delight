@@ -43,7 +43,7 @@ public final class FFDVillagerVillageMemory {
         villager.detachHome();
     }
 
-    private static NBTTagCompound nearbyVillage(EntityVillager villager) {
+    public static NBTTagCompound nearbyVillage(EntityVillager villager) {
         WorldServer world = (WorldServer) villager.world;
         NBTTagCompound memory = new NBTTagCompound();
         memory.setInteger("dimension", villager.dimension);
@@ -67,7 +67,7 @@ public final class FFDVillagerVillageMemory {
         return village == null && sections.tagCount() == 0 ? null : memory;
     }
 
-    private static double distanceSq(EntityVillager villager, NBTTagCompound memory) {
+    public static double distanceSq(EntityVillager villager, NBTTagCompound memory) {
         double distance = Double.POSITIVE_INFINITY;
         if (memory.hasKey("legacyCenter", 99)) {
             BlockPos center = BlockPos.fromLong(memory.getLong("legacyCenter"));
@@ -83,14 +83,14 @@ public final class FFDVillagerVillageMemory {
         return distance;
     }
 
-    private static double sectionDistanceSq(EntityVillager villager, BlockPos section) {
+    public static double sectionDistanceSq(EntityVillager villager, BlockPos section) {
         double offsetX = outside(villager.posX, (section.getX() - 1) * 16.0D, (section.getX() + 2) * 16.0D);
         double offsetY = outside(villager.posY, (section.getY() - 1) * 16.0D, (section.getY() + 2) * 16.0D);
         double offsetZ = outside(villager.posZ, (section.getZ() - 1) * 16.0D, (section.getZ() + 2) * 16.0D);
         return offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ;
     }
 
-    private static double outside(double value, double min, double max) {
+    public static double outside(double value, double min, double max) {
         return Math.max(0.0D, Math.max(min - value, value - max));
     }
 }

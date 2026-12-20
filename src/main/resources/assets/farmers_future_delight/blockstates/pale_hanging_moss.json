@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "tip=false": {
+      "model": "farmers_future_delight:pale_hanging_moss"
+    },
+    "tip=true": {
+      "model": "farmers_future_delight:pale_hanging_moss_tip"
+    }
+  }
+}

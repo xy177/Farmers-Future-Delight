@@ -56,7 +56,7 @@ public final class AquaAcrobaticsWaterCompat {
         }
     }
 
-    private static boolean contains(List<String> colors, String registryName) {
+    public static boolean contains(List<String> colors, String registryName) {
         String prefix = registryName + ",";
         for (String color : colors) {
             if (color != null && color.startsWith(prefix)) {
@@ -66,7 +66,7 @@ public final class AquaAcrobaticsWaterCompat {
         return false;
     }
 
-    private static boolean resolve() {
+    public static boolean resolve() {
         if (!FFDConfig.isAquaAcrobaticsCompatibilityEnabled()) {
             return false;
         }

@@ -20,6 +20,7 @@ import net.minecraft.util.math.MathHelper;
 import org.lwjgl.opengl.GL11;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.block.BlockDecoratedPot;
+import xy177.farmersfuturedelight.common.registry.FFDPotterySherds;
 import xy177.farmersfuturedelight.common.tile.TileEntityDecoratedPot;
 
 public final class RenderDecoratedPot extends TileEntitySpecialRenderer<TileEntityDecoratedPot> {
@@ -44,7 +45,7 @@ public final class RenderDecoratedPot extends TileEntitySpecialRenderer<TileEnti
         }
     }
 
-    private static void tilt(float progress, boolean success) {
+    public static void tilt(float progress, boolean success) {
         if (progress >= 1.0F) return;
         float degreesPerRadian = 180.0F / (float) Math.PI;
         float phase = progress * (float) Math.PI;
@@ -58,7 +59,7 @@ public final class RenderDecoratedPot extends TileEntitySpecialRenderer<TileEnti
         }
     }
 
-    private static void drawPot(List<ItemStack> patterns) {
+    public static void drawPot(List<ItemStack> patterns) {
         drawPanel(patterns.get(TileEntityDecoratedPot.FRONT), 0.0F);
         drawPanel(patterns.get(TileEntityDecoratedPot.BACK), 180.0F);
         drawPanel(patterns.get(TileEntityDecoratedPot.LEFT), -90.0F);
@@ -75,7 +76,7 @@ public final class RenderDecoratedPot extends TileEntitySpecialRenderer<TileEnti
         }
     }
 
-    private static void drawPanel(ItemStack pattern, float angle) {
+    public static void drawPanel(ItemStack pattern, float angle) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(patternTexture(pattern));
         GlStateManager.pushMatrix();
         try {
@@ -93,7 +94,7 @@ public final class RenderDecoratedPot extends TileEntitySpecialRenderer<TileEnti
         }
     }
 
-    private static void drawLids() {
+    public static void drawLids() {
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
         buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_NORMAL);
@@ -108,8 +109,10 @@ public final class RenderDecoratedPot extends TileEntitySpecialRenderer<TileEnti
         tessellator.draw();
     }
 
-    private static ResourceLocation patternTexture(ItemStack stack) {
+    public static ResourceLocation patternTexture(ItemStack stack) {
         if (stack.isEmpty()) return BLANK;
+        ResourceLocation external = FFDPotterySherds.getPatternTexture(stack.getItem());
+        if (external != null) return external;
         return PATTERNS.computeIfAbsent(stack.getItem(), item -> {
             ResourceLocation id = item.getRegistryName();
             String ending = "_pottery_sherd";
@@ -120,7 +123,7 @@ public final class RenderDecoratedPot extends TileEntitySpecialRenderer<TileEnti
         });
     }
 
-    private static ResourceLocation texture(String name) {
+    public static ResourceLocation texture(String name) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/entity/decorated_pot/" + name + ".png");
     }
 
@@ -135,7 +138,7 @@ public final class RenderDecoratedPot extends TileEntitySpecialRenderer<TileEnti
             rim.addBox(-3.0F, -1.0F, -3.0F, 6, 1, 6, 0.2F);
         }
 
-        private void render() {
+        public void render() {
             rim.render(1 / 16.0F);
         }
     }

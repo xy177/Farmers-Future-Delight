@@ -125,7 +125,7 @@ public final class FFDMooshroomEvents {
         mooshroom.playSound(FFDSounds.MOOSHROOM_EAT, 2.0F, 1.0F);
     }
 
-    private static void spawnMooshroomParticles(WorldServer world, EntityMooshroom mooshroom,
+    public static void spawnMooshroomParticles(WorldServer world, EntityMooshroom mooshroom,
                                                 EnumParticleTypes type, int count, int color) {
         for (int i = 0; i < count; i++) {
             double x = mooshroom.posX + mooshroom.getRNG().nextDouble() / 2.0D;
@@ -141,7 +141,7 @@ public final class FFDMooshroomEvents {
         }
     }
 
-    private static void giveStew(EntityPlayer player, net.minecraft.util.EnumHand hand,
+    public static void giveStew(EntityPlayer player, net.minecraft.util.EnumHand hand,
                                  ItemStack bowl, ItemStack stew) {
         if (player.capabilities.isCreativeMode) {
             if (!player.inventory.addItemStackToInventory(stew)) {

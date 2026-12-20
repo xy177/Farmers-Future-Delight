@@ -123,7 +123,7 @@ public final class FFDModernBiomeResolver {
         return sample.fallbackBiome();
     }
 
-    private static Biome resolveTaigaVariant(Sample sample, Biome candidate) {
+    public static Biome resolveTaigaVariant(Sample sample, Biome candidate) {
         boolean giant = candidate == Biomes.REDWOOD_TAIGA
                 || candidate == Biomes.REDWOOD_TAIGA_HILLS
                 || candidate == Biomes.MUTATED_REDWOOD_TAIGA
@@ -154,7 +154,7 @@ public final class FFDModernBiomeResolver {
         }
     }
 
-    private static boolean isIceAndFireGlacier(Biome biome) {
+    public static boolean isIceAndFireGlacier(Biome biome) {
         if (biome == null || biome.getRegistryName() == null) {
             return false;
         }
@@ -178,9 +178,6 @@ public final class FFDModernBiomeResolver {
         }
         if ("minecraft:beach".equals(normalized)) {
             return sample.biome == ModernBiome.BEACH;
-        }
-        if ("minecraft:swamp".equals(normalized) || "minecraft:mangrove_swamp".equals(normalized)) {
-            return sample.role == TerrainRole.SWAMP;
         }
         return false;
     }
@@ -260,7 +257,7 @@ public final class FFDModernBiomeResolver {
         return Math.abs(candidateTemperature - modernTemperature) <= 1;
     }
 
-    private boolean isValidCoast(int x, int z, ModernBiome biome) {
+    public boolean isValidCoast(int x, int z, ModernBiome biome) {
         int maximumSurface = FFDModernWorldgenData.SEA_LEVEL
                 + (biome == ModernBiome.STONY_SHORE ? 20 : 8);
         if (data.preliminarySurfaceLevel(x, z) > maximumSurface) {
@@ -275,7 +272,7 @@ public final class FFDModernBiomeResolver {
         return false;
     }
 
-    private static TerrainRole roleFor(ModernBiome biome) {
+    public static TerrainRole roleFor(ModernBiome biome) {
         if (biome == ModernBiome.MUSHROOM_FIELDS) {
             return TerrainRole.MUSHROOM;
         }
@@ -331,7 +328,7 @@ public final class FFDModernBiomeResolver {
         return temperature < 1.5F ? 3 : 4;
     }
 
-    private static int index(double value, double[] thresholds) {
+    public static int index(double value, double[] thresholds) {
         for (int i = 0; i < thresholds.length; i++) {
             if (value < thresholds[i]) {
                 return i;
@@ -340,7 +337,7 @@ public final class FFDModernBiomeResolver {
         return thresholds.length;
     }
 
-    private static long key(int x, int z) {
+    public static long key(int x, int z) {
         return it.unimi.dsi.fastutil.HashCommon.mix((x & 0xFFFFFFFFL) | (long) z << 32);
     }
 

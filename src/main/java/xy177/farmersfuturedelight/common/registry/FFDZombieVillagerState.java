@@ -168,7 +168,7 @@ public final class FFDZombieVillagerState {
                 && isModernProfession(state.getString("profession"));
     }
 
-    private static boolean isModernProfession(String profession) {
+    public static boolean isModernProfession(String profession) {
         switch (profession) {
             case "none":
             case "nitwit":
@@ -189,12 +189,12 @@ public final class FFDZombieVillagerState {
         }
     }
 
-    private static String professionId(VillagerProfession profession) {
+    public static String professionId(VillagerProfession profession) {
         return profession == null || profession.getRegistryName() == null ? ""
                 : profession.getRegistryName().toString();
     }
 
-    private static boolean isSupportedProfession(VillagerProfession profession) {
+    public static boolean isSupportedProfession(VillagerProfession profession) {
         if (profession == null || profession.getClass() != VillagerProfession.class) return false;
         switch (professionId(profession)) {
             case "minecraft:farmer":
@@ -208,24 +208,24 @@ public final class FFDZombieVillagerState {
         }
     }
 
-    private static int chooseCareer(VillagerProfession profession, int career, boolean unassigned,
+    public static int chooseCareer(VillagerProfession profession, int career, boolean unassigned,
                                     Random random) {
         if (career > 0 || unassigned || !isSupportedProfession(profession)
                 || "minecraft:nitwit".equals(professionId(profession)) || careers(profession).isEmpty()) return career;
         return profession.getRandomCareer(random) + 1;
     }
 
-    private static List<VillagerCareer> careers(VillagerProfession profession) {
+    public static List<VillagerCareer> careers(VillagerProfession profession) {
         if (profession == null) return Collections.emptyList();
         return ObfuscationReflectionHelper.getPrivateValue(VillagerProfession.class, profession, "careers");
     }
 
-    private static String careerName(VillagerProfession profession, int career) {
+    public static String careerName(VillagerProfession profession, int career) {
         List<VillagerCareer> careers = careers(profession);
         return career <= 0 || career > careers.size() ? "" : careers.get(career - 1).getName();
     }
 
-    private static String modernProfession(VillagerProfession profession, int index, String career,
+    public static String modernProfession(VillagerProfession profession, int index, String career,
                                            boolean unassigned) {
         if (!isSupportedProfession(profession)) return null;
         if (unassigned) return "none";

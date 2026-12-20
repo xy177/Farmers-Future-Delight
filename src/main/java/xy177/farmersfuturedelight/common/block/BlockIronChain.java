@@ -40,9 +40,13 @@ public class BlockIronChain extends Block implements IWaterloggableBlock {
             9.5D / 16.0D, 9.5D / 16.0D, 1.0D);
 
     public BlockIronChain() {
+        this("iron_chain");
+    }
+
+    protected BlockIronChain(String name) {
         super(Material.IRON);
-        setRegistryName(FarmerFutureDelight.MODID, "iron_chain");
-        setUnlocalizedName(FarmerFutureDelight.MODID + ".iron_chain");
+        setRegistryName(FarmerFutureDelight.MODID, name);
+        setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
         setCreativeTab(FFDCreativeTab.INSTANCE);
         setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.Y)
                 .withProperty(WATERLOGGED, false));

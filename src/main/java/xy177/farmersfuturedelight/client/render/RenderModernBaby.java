@@ -5,8 +5,10 @@ import java.util.Map;
 import java.util.List;
 import java.util.EnumMap;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.Render;
@@ -29,6 +31,7 @@ import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
@@ -49,25 +52,64 @@ import xy177.farmersfuturedelight.client.model.ModelModernBaby;
 import xy177.farmersfuturedelight.client.model.ModelModernBabyArmor;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.entity.FFDMooshroomData;
+import xy177.farmersfuturedelight.common.entity.FFDSpringAnimals;
+import xy177.farmersfuturedelight.common.entity.FFDWolfVariants;
+import xy177.farmersfuturedelight.common.entity.EntityFrostbite;
+import xy177.farmersfuturedelight.common.entity.FFDSpringAnimals.Climate;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class RenderModernBaby extends RenderLiving<EntityLiving> {
     private static final Map<String, RenderModernBaby> RENDERERS = new HashMap<>();
     private final String kind;
     private final ModelModernBaby babyModel;
+    private final boolean springStock;
     private final FFDRenderLayerBridge<EntityLiving> externalLayers = new FFDRenderLayerBridge<>();
 
-    private RenderModernBaby(RenderManager manager, String kind) {
-        super(manager, new ModelModernBaby(kind), "rabbit_adult".equals(kind) ? 0.3F : 0.25F);
+    private RenderModernBaby(RenderManager manager, String kind, String stockModel, boolean young, boolean modernYoung) {
+        super(manager, stockModel == null ? new ModelModernBaby(kind) : stockModel(kind, stockModel, young),
+                "rabbit_adult".equals(kind) ? 0.3F : stockModel == null ? 0.25F
+                        : ("chicken".equals(kind) ? 0.3F : 0.7F) * (young ? 0.5F : 1.0F));
         this.kind = kind;
         babyModel = (ModelModernBaby) mainModel;
-        if ("sheep".equals(kind)) addLayer(new BabyOverlay(this, "sheep/sheep_wool_baby", new ModelModernBaby("sheep_wool")));
-        if ("wolf".equals(kind)) addLayer(new BabyOverlay(this, "wolf/wolf_collar_baby", babyModel));
+        springStock = stockModel != null;
+        if ("sheep".equals(kind)) {
+            String wool = stockModel + "_wool";
+            addLayer(new StockOverlay(stockModel(kind, wool, young),
+                    young && modernYoung ? "sheep/sheep_wool_baby" : "sheep/sheep_wool", false));
+            if (!modernYoung) {
+                addLayer(new StockOverlay(stockModel(kind, wool + "_undercoat", young),
+                        "sheep/sheep_wool_undercoat", true));
+            }
+        } else if ("pig".equals(kind) && !modernYoung) {
+            addLayer(new StockOverlay(stockModel(kind, young ? "pig_baby_saddle" : "pig_saddle", young),
+                    "equipment/pig_saddle/saddle", false));
+        } else if ("mooshroom".equals(kind) && !young) {
+            addLayer(new StockMushrooms());
+        }
+        if ("wolf".equals(kind)) addLayer(new WolfCollar());
         if ("zombie".equals(kind) || "zombie_pigman".equals(kind)) {
             addLayer(new BabyEquipment());
             addLayer(new BabyArmor());
             addLayer(new LayerElytra(this));
         }
+    }
+
+    public static ModelModernBaby stockModel(String kind, String name, boolean young) {
+        return new ModelModernBaby(kind, "spring/" + name, young ? 4.5F : 9.0F);
+    }
+
+    static RenderModernBaby zombieRenderer(RenderManager manager) {
+        return new RenderModernBaby(manager, "zombie", null, true, true);
+    }
+
+    public static String stockModelName(String kind, Climate climate, boolean young, boolean modernYoung) {
+        String prefix = "";
+        if ("cow".equals(kind) && climate != Climate.TEMPERATE) {
+            prefix = climate.name + "_";
+        } else if (!modernYoung && climate == Climate.COLD && ("pig".equals(kind) || "chicken".equals(kind))) {
+            prefix = "cold_";
+        }
+        return (modernYoung ? "modern_" : "") + prefix + kind + (young ? "_baby" : "");
     }
 
     public static String modelKind(EntityLiving entity) {
@@ -95,25 +137,39 @@ public final class RenderModernBaby extends RenderLiving<EntityLiving> {
             RenderModernOcelot.renderOcelot(event);
             return;
         }
-        if ((!adultRabbit && (!FFDConfig.modernBabyModels || !event.getEntity().isChild()))
-                || !(event.getEntity() instanceof EntityLiving)
+        if (!(event.getEntity() instanceof EntityLiving)
                 || event.getRenderer() instanceof RenderModernBaby
                 || !event.getRenderer().getClass().getName().startsWith("net.minecraft.client.renderer.entity.")) return;
         EntityLiving entity = (EntityLiving) event.getEntity();
+        if (entity.getClass() == EntityPigZombie.class
+                && net.minecraftforge.fml.common.Loader.isModLoaded("mobends")
+                && xy177.farmersfuturedelight.common.FFDPiglinEvents.modernZombified()) {
+            RenderPiglin.renderCompatibleZombified(event);
+            return;
+        }
         String kind = modelKind(entity);
         if (kind == null) return;
+        if (entity.getClass() == EntityMooshroom.class) kind = "mooshroom";
+        boolean stock = "cow".equals(kind) || "mooshroom".equals(kind) || "sheep".equals(kind)
+                || "pig".equals(kind) || "chicken".equals(kind);
+        boolean young = entity.isChild();
+        boolean modernYoung = young && FFDConfig.modernBabyModels;
+        if (!stock && !adultRabbit && !modernYoung) return;
         List<LayerRenderer<?>> layers = ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class,
                 event.getRenderer(), "field_177097_h");
         for (LayerRenderer<?> layer : layers) {
             String name = layer.getClass().getName();
             if (!name.startsWith("net.minecraft.client.renderer.entity.")
                     && layer.getClass() != LayerLeatherHorseArmor.class
+                    && layer.getClass() != LayerWolfArmor.class
                     && !FFDRenderLayerBridge.supports(layer)) return;
         }
-        RenderModernBaby renderer = RENDERERS.get(kind);
+        String model = stock ? stockModelName(kind, FFDSpringAnimals.variant(entity), young, modernYoung) : null;
+        String key = stock ? "spring/" + model : kind;
+        RenderModernBaby renderer = RENDERERS.get(key);
         if (renderer == null) {
-            renderer = new RenderModernBaby(Minecraft.getMinecraft().getRenderManager(), kind);
-            RENDERERS.put(kind, renderer);
+            renderer = new RenderModernBaby(Minecraft.getMinecraft().getRenderManager(), kind, model, young, modernYoung);
+            RENDERERS.put(key, renderer);
         }
         if (entity instanceof EntityZombie) {
             for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
@@ -163,11 +219,9 @@ public final class RenderModernBaby extends RenderLiving<EntityLiving> {
     @Override
     protected ResourceLocation getEntityTexture(EntityLiving entity) {
         String path;
-        if (entity instanceof EntityMooshroom) {
-            path = "cow/mooshroom_" + (FFDMooshroomData.isBrown((EntityMooshroom) entity) ? "brown" : "red") + "_baby";
-        } else if (entity instanceof EntityWolf) {
-            EntityWolf wolf = (EntityWolf) entity;
-            path = "wolf/" + (wolf.isTamed() ? "wolf_tame_baby" : wolf.isAngry() ? "wolf_angry_baby" : "wolf_baby");
+        if (springStock) return stockTexture(entity);
+        if (entity instanceof EntityWolf) {
+            return FFDWolfVariants.texture((EntityWolf) entity, true);
         } else if (entity instanceof EntityRabbit) {
             EntityRabbit rabbit = (EntityRabbit) entity;
             String[] variants = {"brown", "white", "black", "white_splotched", "gold", "salt"};
@@ -188,16 +242,24 @@ public final class RenderModernBaby extends RenderLiving<EntityLiving> {
             path = "llama/llama_" + variants[MathHelper.clamp(((EntityLlama) entity).getVariant(), 0, 3)] + "_baby";
         } else if (entity instanceof EntityPigZombie) path = "piglin/zombified_piglin_baby";
         else if (entity instanceof EntityHusk) path = "zombie/husk_baby";
+        else if (entity instanceof EntityFrostbite) path = "zombie/frostbite_baby";
         else if (entity instanceof EntityZombie) path = "zombie/zombie_baby";
-        else if ("cow".equals(kind)) path = "cow/cow_temperate_baby";
-        else if ("pig".equals(kind)) path = "pig/pig_temperate_baby";
-        else if ("chicken".equals(kind)) path = "chicken/chicken_temperate_baby";
-        else if ("polar_bear".equals(kind)) path = "bear/polarbear_baby";
-        else path = "sheep/sheep_baby";
+        else path = "bear/polarbear_baby";
         return texture(path);
     }
 
-    private static ResourceLocation texture(String path) {
+    public ResourceLocation stockTexture(EntityLiving entity) {
+        boolean modernYoung = entity.isChild() && FFDConfig.modernBabyModels;
+        if (entity instanceof EntityMooshroom) {
+            String color = FFDMooshroomData.isBrown((EntityMooshroom) entity) ? "brown" : "red";
+            return texture("cow/" + (modernYoung ? "mooshroom_" + color + "_baby" : color + "_mooshroom"));
+        }
+        if (entity instanceof EntitySheep) return texture(modernYoung ? "sheep/sheep_baby" : "sheep/sheep");
+        String climate = FFDSpringAnimals.variant(entity).name;
+        return texture(kind + "/" + (modernYoung ? kind + "_" + climate + "_baby" : climate + "_" + kind));
+    }
+
+    public static ResourceLocation texture(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/entity/" + path + ".png");
     }
 
@@ -258,7 +320,7 @@ public final class RenderModernBaby extends RenderLiving<EntityLiving> {
             GlStateManager.popMatrix();
         }
 
-        private void renderHeld(EntityLiving entity, ItemStack stack, EnumHandSide hand, float scale) {
+        public void renderHeld(EntityLiving entity, ItemStack stack, EnumHandSide hand, float scale) {
             if (stack.isEmpty()) return;
             GlStateManager.pushMatrix();
             babyModel.postRenderArm(scale, hand);
@@ -277,42 +339,114 @@ public final class RenderModernBaby extends RenderLiving<EntityLiving> {
         }
     }
 
-    private static final class BabyOverlay implements LayerRenderer<EntityLiving> {
-        private final RenderModernBaby renderer;
-        private final ResourceLocation texture;
+    private final class StockOverlay implements LayerRenderer<EntityLiving> {
         private final ModelModernBaby model;
+        private final ResourceLocation overlay;
+        private final boolean undercoat;
 
-        private BabyOverlay(RenderModernBaby renderer, String texture, ModelModernBaby model) {
-            this.renderer = renderer;
-            this.texture = texture(texture);
+        private StockOverlay(ModelModernBaby model, String path, boolean undercoat) {
             this.model = model;
+            overlay = texture(path);
+            this.undercoat = undercoat;
         }
 
         @Override
         public void doRenderLayer(EntityLiving entity, float swing, float amount, float partial, float age, float yaw, float pitch, float scale) {
             if (entity.isInvisible()) return;
-            float[] color;
             if (entity instanceof EntitySheep) {
                 EntitySheep sheep = (EntitySheep) entity;
-                if (sheep.getSheared()) return;
-                if ("jeb_".equals(sheep.getCustomNameTag())) {
-                    int cycle = sheep.ticksExisted / 25 + sheep.getEntityId();
-                    float blend = (sheep.ticksExisted % 25 + partial) / 25.0F;
-                    float[] first = EntitySheep.getDyeRgb(EnumDyeColor.byMetadata(cycle % 16));
-                    float[] second = EntitySheep.getDyeRgb(EnumDyeColor.byMetadata((cycle + 1) % 16));
-                    color = new float[]{first[0] * (1 - blend) + second[0] * blend,
-                            first[1] * (1 - blend) + second[1] * blend, first[2] * (1 - blend) + second[2] * blend};
-                } else color = EntitySheep.getDyeRgb(sheep.getFleeceColor());
-            } else {
-                EntityWolf wolf = (EntityWolf) entity;
-                if (!wolf.isTamed()) return;
-                color = wolf.getCollarColor().getColorComponentValues();
+                boolean rainbow = "jeb_".equals(sheep.getCustomNameTag());
+                if (undercoat ? !rainbow && sheep.getFleeceColor() == EnumDyeColor.WHITE : sheep.getSheared()) return;
+                colorWool(sheep, rainbow, partial);
+            } else if (!((EntityPig) entity).getSaddled()) {
+                return;
             }
-            renderer.bindTexture(texture);
-            GlStateManager.color(color[0], color[1], color[2], 1.0F);
-            model.setModelAttributes(renderer.mainModel);
+            bindTexture(overlay);
+            model.setModelAttributes(mainModel);
             model.setLivingAnimations(entity, swing, amount, partial);
             model.render(entity, swing, amount, age, yaw, pitch, scale);
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        }
+
+        @Override
+        public boolean shouldCombineTextures() {
+            return true;
+        }
+    }
+
+    public static void colorWool(EntitySheep sheep, boolean rainbow, float partial) {
+        if (rainbow) {
+            int cycle = sheep.ticksExisted / 25 + sheep.getEntityId();
+            int first = woolColor(EnumDyeColor.byMetadata(cycle & 15));
+            int next = woolColor(EnumDyeColor.byMetadata((cycle + 1) & 15));
+            float blend = (sheep.ticksExisted % 25 + partial) / 25.0F;
+            GlStateManager.color(woolChannel(first, next, blend, 16), woolChannel(first, next, blend, 8),
+                    woolChannel(first, next, blend, 0), 1.0F);
+        } else {
+            int color = woolColor(sheep.getFleeceColor());
+            GlStateManager.color((color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F,
+                    (color & 255) / 255.0F, 1.0F);
+        }
+    }
+
+    public static int woolColor(EnumDyeColor dye) {
+        if (dye == EnumDyeColor.WHITE) return 0xE6E6E6;
+        int color = dye.getColorValue();
+        return (color >> 16 & 255) * 3 / 4 << 16 | (color >> 8 & 255) * 3 / 4 << 8 | (color & 255) * 3 / 4;
+    }
+
+    public static float woolChannel(int first, int next, float blend, int shift) {
+        int start = first >> shift & 255;
+        int end = next >> shift & 255;
+        return MathHelper.floor(start + blend * (end - start)) / 255.0F;
+    }
+
+    private final class StockMushrooms implements LayerRenderer<EntityLiving> {
+        @Override
+        public void doRenderLayer(EntityLiving entity, float swing, float amount, float partial, float age, float yaw, float pitch, float scale) {
+            if (entity.isInvisible()) return;
+            IBlockState mushroom = (FFDMooshroomData.isBrown((EntityMooshroom) entity)
+                    ? Blocks.BROWN_MUSHROOM : Blocks.RED_MUSHROOM).getDefaultState();
+            bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(0.2F, -0.35F, 0.5F);
+            draw(mushroom, -48.0F);
+            GlStateManager.rotate(42.0F, 0.0F, 1.0F, 0.0F);
+            GlStateManager.translate(0.1F, 0.0F, -0.6F);
+            draw(mushroom, -48.0F);
+            GlStateManager.popMatrix();
+            GlStateManager.pushMatrix();
+            babyModel.part("head").postRender(scale);
+            GlStateManager.translate(0.0F, -0.7F, -0.2F);
+            draw(mushroom, -78.0F);
+            GlStateManager.popMatrix();
+        }
+
+        public void draw(IBlockState mushroom, float yaw) {
+            GlStateManager.pushMatrix();
+            GlStateManager.rotate(yaw, 0.0F, 1.0F, 0.0F);
+            GlStateManager.scale(-1.0F, -1.0F, 1.0F);
+            GlStateManager.translate(-0.5F, -0.5F, -0.5F);
+            Minecraft.getMinecraft().getBlockRendererDispatcher().renderBlockBrightness(mushroom, 1.0F);
+            GlStateManager.popMatrix();
+        }
+
+        @Override
+        public boolean shouldCombineTextures() {
+            return true;
+        }
+    }
+
+    private final class WolfCollar implements LayerRenderer<EntityLiving> {
+        @Override
+        public void doRenderLayer(EntityLiving entity, float swing, float amount, float partial, float age, float yaw, float pitch, float scale) {
+            EntityWolf wolf = (EntityWolf) entity;
+            if (wolf.isInvisible() || !wolf.isTamed()) return;
+            float[] color = wolf.getCollarColor().getColorComponentValues();
+            bindTexture(texture("wolf/wolf_collar_baby"));
+            GlStateManager.color(color[0], color[1], color[2], 1.0F);
+            babyModel.setLivingAnimations(entity, swing, amount, partial);
+            babyModel.render(entity, swing, amount, age, yaw, pitch, scale);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         }
 

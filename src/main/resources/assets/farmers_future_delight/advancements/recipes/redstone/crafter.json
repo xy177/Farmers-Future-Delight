@@ -1,0 +1,35 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:crafter" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_dropper": {
+      "conditions": {
+        "items": [
+          {
+            "item": "minecraft:dropper"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "farmers_future_delight:crafter"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_dropper"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "farmers_future_delight:crafter"
+    ]
+  }
+}

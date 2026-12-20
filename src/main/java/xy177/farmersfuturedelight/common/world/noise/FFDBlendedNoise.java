@@ -72,7 +72,7 @@ public final class FFDBlendedNoise {
         return clampedLerp(blend, minValue / 512.0D, maxValue / 512.0D) / 128.0D;
     }
 
-    private static double clampedLerp(double amount, double first, double second) {
+    public static double clampedLerp(double amount, double first, double second) {
         if (amount <= 0.0D) {
             return first;
         }

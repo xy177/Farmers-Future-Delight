@@ -1,0 +1,31 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:mace" }
+  ],
+  "parent": "minecraft:adventure/root",
+  "criteria": {
+    "overoverkill": {
+      "trigger": "farmers_future_delight:overoverkill"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.adventure.overoverkill.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "item": "farmers_future_delight:mace"
+    },
+    "title": {
+      "translate": "advancements.adventure.overoverkill.title"
+    }
+  },
+  "requirements": [
+    [
+      "overoverkill"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

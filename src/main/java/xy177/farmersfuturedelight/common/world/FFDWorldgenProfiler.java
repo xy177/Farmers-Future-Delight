@@ -84,7 +84,7 @@ final class FFDWorldgenProfiler {
         caveSurfaceWrites += writes;
     }
 
-    private static long millis(long nanos) {
+    public static long millis(long nanos) {
         return nanos / 1_000_000L;
     }
 }

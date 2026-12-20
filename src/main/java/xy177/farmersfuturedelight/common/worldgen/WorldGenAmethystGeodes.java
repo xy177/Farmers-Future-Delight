@@ -98,7 +98,7 @@ public final class WorldGenAmethystGeodes {
         }
     }
 
-    private void place(BlockPos origin, Random random, Access access,
+    public void place(BlockPos origin, Random random, Access access,
                        boolean validatePoints, long sourceKey) {
         int pointCount = between(random, FFDConfig.amethystGeodeDistributionMin,
                 FFDConfig.amethystGeodeDistributionMax);
@@ -221,7 +221,7 @@ public final class WorldGenAmethystGeodes {
         commit(access, staged, openedCracks);
     }
 
-    private GeodeShape legacyShape(long sourceKey, BlockPos origin, List<Point> points,
+    public GeodeShape legacyShape(long sourceKey, BlockPos origin, List<Point> points,
                                    List<BlockPos> crackPoints, double basaltLayer) {
         GeodeShape shape = legacyShapes.get(sourceKey);
         if (shape != null && shape.matches(origin, points, crackPoints, basaltLayer)) {
@@ -249,7 +249,7 @@ public final class WorldGenAmethystGeodes {
         return shape;
     }
 
-    private static void commit(Access access, Map<BlockPos, IBlockState> staged,
+    public static void commit(Access access, Map<BlockPos, IBlockState> staged,
                                Set<BlockPos> openedCracks) {
         for (Map.Entry<BlockPos, IBlockState> entry : staged.entrySet()) {
             BlockPos pos = entry.getKey();
@@ -276,26 +276,26 @@ public final class WorldGenAmethystGeodes {
         }
     }
 
-    private static void stage(Access access, Map<BlockPos, IBlockState> staged,
+    public static void stage(Access access, Map<BlockPos, IBlockState> staged,
                               BlockPos pos, IBlockState state) {
         if (canReplace(stateAt(access, staged, pos))) {
             staged.put(pos, state);
         }
     }
 
-    private static IBlockState stateAt(Access access, Map<BlockPos, IBlockState> staged,
+    public static IBlockState stateAt(Access access, Map<BlockPos, IBlockState> staged,
                                        BlockPos pos) {
         IBlockState state = staged.get(pos);
         return state == null ? access.getState(pos) : state;
     }
 
-    private static boolean canReplace(IBlockState state) {
+    public static boolean canReplace(IBlockState state) {
         Block block = state.getBlock();
         return block != Blocks.BEDROCK && block != Blocks.MOB_SPAWNER
                 && block != Blocks.CHEST && block != Blocks.END_PORTAL_FRAME;
     }
 
-    private static boolean isInvalid(IBlockState state) {
+    public static boolean isInvalid(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.AIR || block == Blocks.BEDROCK
                 || block == Blocks.WATER || block == Blocks.FLOWING_WATER
@@ -303,24 +303,24 @@ public final class WorldGenAmethystGeodes {
                 || block == Blocks.ICE || block == Blocks.PACKED_ICE;
     }
 
-    private static boolean canClusterGrowAt(IBlockState state) {
+    public static boolean canClusterGrowAt(IBlockState state) {
         return state.getBlock() == Blocks.AIR || isSourceWater(state);
     }
 
-    private static boolean isSourceWater(IBlockState state) {
+    public static boolean isSourceWater(IBlockState state) {
         Block block = state.getBlock();
         return (block == Blocks.WATER || block == Blocks.FLOWING_WATER)
                 && state.getPropertyKeys().contains(BlockLiquid.LEVEL)
                 && state.getValue(BlockLiquid.LEVEL) == 0;
     }
 
-    private static boolean isFluid(IBlockState state) {
+    public static boolean isFluid(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.WATER || block == Blocks.FLOWING_WATER
                 || block == Blocks.LAVA || block == Blocks.FLOWING_LAVA;
     }
 
-    private static double potential(BlockPos pos, List<Point> points, double noise) {
+    public static double potential(BlockPos pos, List<Point> points, double noise) {
         double sum = 0.0D;
         for (Point point : points) {
             double dx = pos.getX() - point.pos.getX();
@@ -331,7 +331,7 @@ public final class WorldGenAmethystGeodes {
         return sum;
     }
 
-    private static double potential(BlockPos pos, List<BlockPos> points, int offset, double noise) {
+    public static double potential(BlockPos pos, List<BlockPos> points, int offset, double noise) {
         double sum = 0.0D;
         for (BlockPos point : points) {
             double dx = pos.getX() - point.getX();
@@ -342,22 +342,22 @@ public final class WorldGenAmethystGeodes {
         return sum;
     }
 
-    private static void addCrackPoints(List<BlockPos> points, BlockPos origin, int x, int z) {
+    public static void addCrackPoints(List<BlockPos> points, BlockPos origin, int x, int z) {
         points.add(origin.add(x, 7, z));
         points.add(origin.add(x, 5, z));
         points.add(origin.add(x, 1, z));
     }
 
-    private IBlockState crystal(int index) {
+    public IBlockState crystal(int index) {
         return crystals[index];
     }
 
-    private boolean hasRequiredBlocks() {
+    public boolean hasRequiredBlocks() {
         return amethystBlock != null && buddingAmethyst != null
                 && calcite != null && smoothBasalt != null;
     }
 
-    private static IBlockState resolve(Block local, String path) {
+    public static IBlockState resolve(Block local, String path) {
         if (FFDConfig.amethystMode == FFDConfig.FeatureMode.DISABLED) {
             return null;
         }
@@ -368,7 +368,7 @@ public final class WorldGenAmethystGeodes {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static IBlockState withProperty(IBlockState state, String name, String value) {
+    public static IBlockState withProperty(IBlockState state, String name, String value) {
         for (IProperty property : state.getPropertyKeys()) {
             if (!name.equals(property.getName())) {
                 continue;
@@ -381,7 +381,7 @@ public final class WorldGenAmethystGeodes {
         return state;
     }
 
-    private static boolean isWaterlogged(IBlockState state) {
+    public static boolean isWaterlogged(IBlockState state) {
         if (BlockAmethystCluster.isWaterlogged(state)) {
             return true;
         }
@@ -394,20 +394,20 @@ public final class WorldGenAmethystGeodes {
         return false;
     }
 
-    private Random randomForChunk(int chunkX, int chunkZ) {
+    public Random randomForChunk(int chunkX, int chunkZ) {
         long seed = ((long) chunkX * xSeed + (long) chunkZ * zSeed) ^ worldSeed ^ FEATURE_SALT;
         return new Random(seed);
     }
 
-    private static int between(Random random, int min, int max) {
+    public static int between(Random random, int min, int max) {
         return min + random.nextInt(max - min + 1);
     }
 
-    private static long odd(long value) {
+    public static long odd(long value) {
         return value / 2L * 2L + 1L;
     }
 
-    private static double inverseSqrt(double value) {
+    public static double inverseSqrt(double value) {
         return 1.0D / Math.sqrt(value);
     }
 
@@ -449,7 +449,7 @@ public final class WorldGenAmethystGeodes {
             this.cracks = cracks;
         }
 
-        private boolean matches(BlockPos candidateOrigin, List<Point> candidatePoints,
+        public boolean matches(BlockPos candidateOrigin, List<Point> candidatePoints,
                                 List<BlockPos> candidateCracks, double candidateBasaltLayer) {
             if (!origin.equals(candidateOrigin) || basaltLayer != candidateBasaltLayer
                     || points.size() != candidatePoints.size()

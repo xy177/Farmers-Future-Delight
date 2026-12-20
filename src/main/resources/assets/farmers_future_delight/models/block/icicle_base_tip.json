@@ -1,0 +1,8 @@
+{
+  "parent": "farmers_future_delight:block/template_icicle_base",
+  "textures": {
+    "cross": "farmers_future_delight:block/icicle_tip",
+    "side": "farmers_future_delight:block/icicle_side",
+    "top": "farmers_future_delight:block/icicle_top"
+  }
+}

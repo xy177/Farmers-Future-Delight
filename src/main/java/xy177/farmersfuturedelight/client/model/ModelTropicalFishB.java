@@ -36,7 +36,7 @@ public class ModelTropicalFishB extends ModelBase {
                 0.0F, 22.0F, -3.0F);
     }
 
-    private ModelRenderer part(int u, int v, float x, float y, float z, int width, int height,
+    public ModelRenderer part(int u, int v, float x, float y, float z, int width, int height,
                                int depth, float scale, float pivotX, float pivotY, float pivotZ) {
         ModelRenderer part = new ModelRenderer(this, u, v);
         part.addBox(x, y, z, width, height, depth, scale);

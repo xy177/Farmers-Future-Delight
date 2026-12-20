@@ -47,6 +47,8 @@ public final class FFDFeatureConditionFactory implements IConditionFactory {
                         && FFDItems.isItemRegistered(FFDItems.WARPED_FUNGUS_ON_A_STICK);
             case "piglin":
                 return FFDEntities::isLocalPiglinEnabled;
+            case "saddle_crafting":
+                return () -> xy177.farmersfuturedelight.common.FFDConfig.modernSaddleCrafting;
             case "modern_nether":
                 return () -> xy177.farmersfuturedelight.common.FFDConfig.modernNetherGenerationMode
                         != xy177.farmersfuturedelight.common.FFDConfig.FeatureMode.DISABLED;

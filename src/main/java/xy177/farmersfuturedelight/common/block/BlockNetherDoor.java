@@ -31,7 +31,11 @@ public class BlockNetherDoor extends BlockDoor {
     }
 
     public BlockNetherDoor(String name, SoundType sound, SoundEvent openSound, SoundEvent closeSound) {
-        super(Material.WOOD);
+        this(name, Material.WOOD, sound, openSound, closeSound);
+    }
+
+    protected BlockNetherDoor(String name, Material material, SoundType sound, SoundEvent openSound, SoundEvent closeSound) {
+        super(material);
         this.openSound = openSound;
         this.closeSound = closeSound;
         setRegistryName(FarmerFutureDelight.MODID, name);
@@ -135,12 +139,12 @@ public class BlockNetherDoor extends BlockDoor {
         return new ItemStack(getDoorItem());
     }
 
-    private Item getDoorItem() {
+    public Item getDoorItem() {
         Item item = Item.REGISTRY.getObject(getRegistryName());
         return item == null ? Items.AIR : item;
     }
 
-    private void playDoorSound(EntityPlayer player, World world, BlockPos pos, boolean open) {
+    public void playDoorSound(EntityPlayer player, World world, BlockPos pos, boolean open) {
         world.playSound(player, pos, open ? openSound : closeSound,
                 SoundCategory.BLOCKS, 1.0F, world.rand.nextFloat() * 0.1F + 0.9F);
     }

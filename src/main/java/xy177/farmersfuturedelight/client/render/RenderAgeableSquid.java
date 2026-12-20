@@ -4,6 +4,7 @@ import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderSquid;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntitySquid;
 import net.minecraft.util.ResourceLocation;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
@@ -23,8 +24,12 @@ public class RenderAgeableSquid extends RenderSquid {
     @Override
     public void doRender(EntitySquid entity, double x, double y, double z, float entityYaw,
                          float partialTicks) {
-        mainModel = entity.isChild() ? babyModel : adultModel;
+        mainModel = modelFor(entity);
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
+    }
+
+    public ModelBase modelFor(EntityLivingBase entity) {
+        return entity.isChild() ? babyModel : adultModel;
     }
 
     @Override

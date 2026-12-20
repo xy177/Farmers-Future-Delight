@@ -29,7 +29,7 @@ public class RenderTraderLlama extends RenderLlama {
         addLayer(new TraderDecorLayer());
     }
 
-    private static ResourceLocation babyTexture(String variant) {
+    public static ResourceLocation babyTexture(String variant) {
         return new ResourceLocation("farmers_future_delight", "textures/entity/llama_" + variant + "_baby.png");
     }
 
@@ -46,7 +46,7 @@ public class RenderTraderLlama extends RenderLlama {
                 : super.getEntityTexture(entity);
     }
 
-    private static boolean modernBaby(EntityLlama entity) {
+    public static boolean modernBaby(EntityLlama entity) {
         return entity.isChild() && xy177.farmersfuturedelight.common.FFDConfig.modernBabyModels;
     }
 

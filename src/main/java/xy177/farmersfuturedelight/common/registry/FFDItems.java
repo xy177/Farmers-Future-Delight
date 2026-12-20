@@ -11,10 +11,13 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
+import xy177.farmersfuturedelight.common.block.BlockHangingSign;
 import xy177.farmersfuturedelight.common.block.BlockWoodStandingSign;
 import xy177.farmersfuturedelight.common.block.BlockWoodWallSign;
 import net.minecraft.item.Item.ToolMaterial;
 import xy177.farmersfuturedelight.common.item.ItemScaffolding;
+import xy177.farmersfuturedelight.common.item.ItemSpear;
+import xy177.farmersfuturedelight.common.item.ItemNautilusArmor;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemDoor;
 import net.minecraft.item.ItemSlab;
@@ -46,7 +49,6 @@ import xy177.farmersfuturedelight.common.item.ItemGlowInkSac;
 import xy177.farmersfuturedelight.common.item.ItemGlowItemFrame;
 import xy177.farmersfuturedelight.common.item.ItemGoatHorn;
 import xy177.farmersfuturedelight.common.item.ItemBrush;
-import xy177.farmersfuturedelight.common.item.ItemVanillaSpawnEgg;
 import xy177.farmersfuturedelight.common.item.ItemDecoratedPot;
 import xy177.farmersfuturedelight.common.item.ItemHeartOfTheSea;
 import xy177.farmersfuturedelight.common.item.ItemHoneyBottle;
@@ -235,6 +237,22 @@ public final class FFDItems {
     public static final Item TINTED_GLASS = blockItem(FFDBlocks.TINTED_GLASS);
     public static final Item DRIPSTONE_BLOCK = blockItem(FFDBlocks.DRIPSTONE_BLOCK);
     public static final Item POINTED_DRIPSTONE = blockItem(FFDBlocks.POINTED_DRIPSTONE);
+    public static final Item ICE_CRYSTAL = blockItem(FFDBlocks.ICE_CRYSTAL);
+    public static final Item ICICLE = blockItem(FFDBlocks.ICICLE);
+    public static final Item BRITTLE_ICE = blockItem(FFDBlocks.BRITTLE_ICE);
+    public static final Item ICE_BALL = new xy177.farmersfuturedelight.common.item.ItemIceBall();
+    public static final Item WIND_CHARGE = new xy177.farmersfuturedelight.common.item.ItemWindCharge();
+    public static final Item MACE = new xy177.farmersfuturedelight.common.item.ItemMace();
+    public static final ItemSpear[] SPEARS = Stream.of(ItemSpear.Tier.values())
+            .map(ItemSpear::new).toArray(ItemSpear[]::new);
+    public static final Item BREEZE_ROD = new Item().setRegistryName(FarmerFutureDelight.MODID, "breeze_rod")
+            .setUnlocalizedName(FarmerFutureDelight.MODID + ".breeze_rod").setCreativeTab(FFDCreativeTab.INSTANCE);
+    public static final Item MUSIC_DISC_FLURRY = new ItemMusicDisc("flurry", FFDSounds.MUSIC_DISC_FLURRY);
+    public static final Item MUSIC_DISC_LAVA_CHICKEN = new ItemMusicDisc("lava_chicken", FFDSounds.MUSIC_DISC_LAVA_CHICKEN);
+    public static final Item MUSIC_DISC_TEARS = new ItemMusicDisc("tears", FFDSounds.MUSIC_DISC_TEARS);
+    public static final Item MUSIC_DISC_CREATOR = new ItemMusicDisc("creator", FFDSounds.MUSIC_DISC_CREATOR);
+    public static final Item MUSIC_DISC_CREATOR_MUSIC_BOX = new ItemMusicDisc("creator_music_box", FFDSounds.MUSIC_DISC_CREATOR_MUSIC_BOX);
+    public static final Item MUSIC_DISC_PRECIPICE = new ItemMusicDisc("precipice", FFDSounds.MUSIC_DISC_PRECIPICE);
     public static final Item IRON_CHAIN = blockItem(FFDBlocks.IRON_CHAIN);
     public static final Item LANTERN = blockItem(FFDBlocks.LANTERN);
     public static final Item SMOKER = blockItem(FFDBlocks.SMOKER);
@@ -247,6 +265,16 @@ public final class FFDItems {
     public static final Item SOUL_CAMPFIRE = blockItem(FFDBlocks.SOUL_CAMPFIRE);
     public static final Item COMPOSTER = blockItem(FFDBlocks.COMPOSTER);
     public static final Item STONECUTTER = blockItem(FFDBlocks.STONECUTTER);
+    public static final Item CRAFTER = blockItem(FFDBlocks.CRAFTER);
+    public static final Item HEAVY_CORE = blockItem(FFDBlocks.HEAVY_CORE);
+    public static final Item TRIAL_SPAWNER = blockItem(FFDBlocks.TRIAL_SPAWNER);
+    public static final Item VAULT = blockItem(FFDBlocks.VAULT);
+    public static final Item TRIAL_KEY = new Item().setRegistryName(FarmerFutureDelight.MODID, "trial_key")
+            .setUnlocalizedName(FarmerFutureDelight.MODID + ".trial_key").setCreativeTab(FFDCreativeTab.INSTANCE);
+    public static final Item OMINOUS_TRIAL_KEY = new Item().setRegistryName(FarmerFutureDelight.MODID, "ominous_trial_key")
+            .setUnlocalizedName(FarmerFutureDelight.MODID + ".ominous_trial_key").setCreativeTab(FFDCreativeTab.INSTANCE);
+    public static final Item DRIED_GHAST = blockItem(FFDBlocks.DRIED_GHAST);
+    public static final Item[] HARNESSES = createHarnesses();
     public static final Item GRINDSTONE = blockItem(FFDBlocks.GRINDSTONE);
     public static final Item CARTOGRAPHY_TABLE = blockItem(FFDBlocks.CARTOGRAPHY_TABLE);
     public static final Item LOOM = blockItem(FFDBlocks.LOOM);
@@ -261,6 +289,8 @@ public final class FFDItems {
     public static final Item MOJANG_BANNER_PATTERN = bannerPatternItem("mojang_banner_pattern", BannerPattern.MOJANG);
     public static final Item GLOBE_BANNER_PATTERN = bannerPatternItem("globe_banner_pattern", FFDBannerPatterns.GLOBE);
     public static final Item PIGLIN_BANNER_PATTERN = bannerPatternItem("piglin_banner_pattern", FFDBannerPatterns.PIGLIN);
+    public static final Item FLOW_BANNER_PATTERN = bannerPatternItem("flow_banner_pattern", FFDBannerPatterns.FLOW);
+    public static final Item GUSTER_BANNER_PATTERN = bannerPatternItem("guster_banner_pattern", FFDBannerPatterns.GUSTER);
     public static final Item FIELD_MASONED_BANNER_PATTERN = bannerPatternItem("field_masoned_banner_pattern", BannerPattern.BRICKS);
     public static final Item BORDURE_INDENTED_BANNER_PATTERN = bannerPatternItem("bordure_indented_banner_pattern", BannerPattern.CURLY_BORDER);
     public static final Item CORNFLOWER = flowerItem(FFDBlocks.CORNFLOWER, FFDBlocks.POTTED_CORNFLOWER);
@@ -337,15 +367,9 @@ public final class FFDItems {
     public static final Item PITCHER_POD = seedItem("pitcher_pod", FFDBlocks.PITCHER_CROP);
     public static final Item BRUSH = new ItemBrush().setRegistryName(FarmerFutureDelight.MODID, "brush")
             .setUnlocalizedName(FarmerFutureDelight.MODID + ".brush").setCreativeTab(FFDCreativeTab.INSTANCE);
-    public static final ItemVanillaSpawnEgg[] VANILLA_SPAWN_EGGS = {
-            new ItemVanillaSpawnEgg("iron_golem", "villager_golem", true),
-            new ItemVanillaSpawnEgg("snow_golem", "snowman", true),
-            new ItemVanillaSpawnEgg("ender_dragon", "ender_dragon", false),
-            new ItemVanillaSpawnEgg("wither", "wither", false)
-    };
     public static final Item[] POTTERY_SHERDS = Stream.of("angler", "archer", "arms_up", "blade", "brewer",
             "burn", "danger", "explorer", "friend", "heart", "heartbreak", "howl", "miner", "mourner",
-            "plenty", "prize", "sheaf", "shelter", "skull", "snort")
+            "plenty", "prize", "sheaf", "shelter", "skull", "snort", "flow", "guster", "scrape")
             .map(pattern -> simpleItem(pattern + "_pottery_sherd")).toArray(Item[]::new);
     public static final Item FROGSPAWN = blockItem(FFDBlocks.FROGSPAWN);
     public static final Item SCULK = blockItem(FFDBlocks.SCULK);
@@ -377,6 +401,57 @@ public final class FFDItems {
     public static final Item CHERRY_SIGN = woodSignItem(FFDBlocks.CHERRY_SIGN, FFDBlocks.CHERRY_WALL_SIGN);
     public static final Item CHERRY_SAPLING = flowerItem(FFDBlocks.CHERRY_SAPLING, FFDBlocks.POTTED_CHERRY_SAPLING);
     public static final Item CHERRY_LEAVES = blockItem(FFDBlocks.CHERRY_LEAVES);
+    public static final Item PALE_OAK_LOG = blockItem(FFDBlocks.PALE_OAK_LOG);
+    public static final Item PALE_OAK_WOOD = blockItem(FFDBlocks.PALE_OAK_WOOD);
+    public static final Item STRIPPED_PALE_OAK_LOG = blockItem(FFDBlocks.STRIPPED_PALE_OAK_LOG);
+    public static final Item STRIPPED_PALE_OAK_WOOD = blockItem(FFDBlocks.STRIPPED_PALE_OAK_WOOD);
+    public static final Item PALE_OAK_PLANKS = blockItem(FFDBlocks.PALE_OAK_PLANKS);
+    public static final Item PALE_OAK_STAIRS = blockItem(FFDBlocks.PALE_OAK_STAIRS, 300);
+    public static final Item PALE_OAK_SLAB = slabItem(FFDBlocks.PALE_OAK_SLAB, FFDBlocks.PALE_OAK_DOUBLE_SLAB, 150);
+    public static final Item PALE_OAK_FENCE = blockItem(FFDBlocks.PALE_OAK_FENCE, 300);
+    public static final Item PALE_OAK_FENCE_GATE = blockItem(FFDBlocks.PALE_OAK_FENCE_GATE, 300);
+    public static final Item PALE_OAK_DOOR = doorItem(FFDBlocks.PALE_OAK_DOOR, 200);
+    public static final Item PALE_OAK_TRAPDOOR = blockItem(FFDBlocks.PALE_OAK_TRAPDOOR, 300);
+    public static final Item PALE_OAK_BUTTON = blockItem(FFDBlocks.PALE_OAK_BUTTON, 100);
+    public static final Item PALE_OAK_PRESSURE_PLATE = blockItem(FFDBlocks.PALE_OAK_PRESSURE_PLATE, 300);
+    public static final Item PALE_OAK_SIGN = woodSignItem(FFDBlocks.PALE_OAK_SIGN, FFDBlocks.PALE_OAK_WALL_SIGN);
+    public static final Item PALE_OAK_SAPLING = flowerItem(FFDBlocks.PALE_OAK_SAPLING, FFDBlocks.POTTED_PALE_OAK_SAPLING);
+    public static final Item PALE_OAK_LEAVES = blockItem(FFDBlocks.PALE_OAK_LEAVES);
+    public static final Item CREAKING_HEART = blockItem(FFDBlocks.CREAKING_HEART);
+    public static final Item RESIN_CLUMP = blockItem(FFDBlocks.RESIN_CLUMP);
+    public static final Item RESIN_BLOCK = blockItem(FFDBlocks.RESIN_BLOCK);
+    public static final Item RESIN_BRICKS = blockItem(FFDBlocks.RESIN_BRICKS);
+    public static final Item CHISELED_RESIN_BRICKS = blockItem(FFDBlocks.CHISELED_RESIN_BRICKS);
+    public static final Item RESIN_BRICK_STAIRS = blockItem(FFDBlocks.RESIN_BRICK_STAIRS);
+    public static final Item RESIN_BRICK_SLAB = slabItem(FFDBlocks.RESIN_BRICK_SLAB, FFDBlocks.RESIN_BRICK_DOUBLE_SLAB);
+    public static final Item RESIN_BRICK_WALL = blockItem(FFDBlocks.RESIN_BRICK_WALL);
+    public static final Item RESIN_BRICK = new Item().setRegistryName(FarmerFutureDelight.MODID, "resin_brick")
+            .setUnlocalizedName(FarmerFutureDelight.MODID + ".resin_brick").setCreativeTab(FFDCreativeTab.INSTANCE);
+    public static final Item PALE_MOSS_BLOCK = blockItem(FFDBlocks.PALE_MOSS_BLOCK);
+    public static final Item PALE_MOSS_CARPET = blockItem(FFDBlocks.PALE_MOSS_CARPET);
+    public static final Item PALE_HANGING_MOSS = blockItem(FFDBlocks.PALE_HANGING_MOSS);
+    public static final Item OPEN_EYEBLOSSOM = flowerItem(FFDBlocks.OPEN_EYEBLOSSOM, FFDBlocks.POTTED_OPEN_EYEBLOSSOM);
+    public static final Item CLOSED_EYEBLOSSOM = flowerItem(FFDBlocks.CLOSED_EYEBLOSSOM, FFDBlocks.POTTED_CLOSED_EYEBLOSSOM);
+    public static final Item POPLAR_LOG = blockItem(FFDBlocks.POPLAR_LOG);
+    public static final Item POPLAR_WOOD = blockItem(FFDBlocks.POPLAR_WOOD);
+    public static final Item STRIPPED_POPLAR_LOG = blockItem(FFDBlocks.STRIPPED_POPLAR_LOG);
+    public static final Item STRIPPED_POPLAR_WOOD = blockItem(FFDBlocks.STRIPPED_POPLAR_WOOD);
+    public static final Item POPLAR_PLANKS = blockItem(FFDBlocks.POPLAR_PLANKS);
+    public static final Item POPLAR_STAIRS = blockItem(FFDBlocks.POPLAR_STAIRS, 300);
+    public static final Item POPLAR_SLAB = slabItem(FFDBlocks.POPLAR_SLAB, FFDBlocks.POPLAR_DOUBLE_SLAB, 150);
+    public static final Item POPLAR_FENCE = blockItem(FFDBlocks.POPLAR_FENCE, 300);
+    public static final Item POPLAR_FENCE_GATE = blockItem(FFDBlocks.POPLAR_FENCE_GATE, 300);
+    public static final Item POPLAR_DOOR = doorItem(FFDBlocks.POPLAR_DOOR, 200);
+    public static final Item POPLAR_TRAPDOOR = blockItem(FFDBlocks.POPLAR_TRAPDOOR, 300);
+    public static final Item POPLAR_BUTTON = blockItem(FFDBlocks.POPLAR_BUTTON, 100);
+    public static final Item POPLAR_PRESSURE_PLATE = blockItem(FFDBlocks.POPLAR_PRESSURE_PLATE, 300);
+    public static final Item POPLAR_SIGN = woodSignItem(FFDBlocks.POPLAR_SIGN, FFDBlocks.POPLAR_WALL_SIGN);
+    public static final Item POPLAR_SAPLING = flowerItem(FFDBlocks.POPLAR_SAPLING, FFDBlocks.POTTED_POPLAR_SAPLING);
+    public static final Item RED_SHRUB = blockItem(FFDBlocks.RED_SHRUB);
+    public static final Item SHELF_MUSHROOM = blockItem(FFDBlocks.SHELF_MUSHROOM);
+    public static final Item RED_POPLAR_LEAVES = blockItem(FFDBlocks.RED_POPLAR_LEAVES);
+    public static final Item ORANGE_POPLAR_LEAVES = blockItem(FFDBlocks.ORANGE_POPLAR_LEAVES);
+    public static final Item YELLOW_POPLAR_LEAVES = blockItem(FFDBlocks.YELLOW_POPLAR_LEAVES);
     public static final Item MANGROVE_LOG = blockItem(FFDBlocks.MANGROVE_LOG);
     public static final Item MANGROVE_WOOD = blockItem(FFDBlocks.MANGROVE_WOOD);
     public static final Item STRIPPED_MANGROVE_LOG = blockItem(FFDBlocks.STRIPPED_MANGROVE_LOG);
@@ -414,6 +489,19 @@ public final class FFDItems {
     public static final Item PINK_PETALS = rememberBlockItem(
             new xy177.farmersfuturedelight.common.item.ItemPinkPetals(FFDBlocks.PINK_PETALS)
                     .setCreativeTab(FFDCreativeTab.INSTANCE), FFDBlocks.PINK_PETALS);
+    public static final Item WILDFLOWERS = segmentedPlantItem(FFDBlocks.WILDFLOWERS, 0);
+    public static final Item LEAF_LITTER = segmentedPlantItem(FFDBlocks.LEAF_LITTER, 100);
+    public static final Item BUSH = blockItem(FFDBlocks.BUSH);
+    public static final Item SHORT_DRY_GRASS = blockItem(FFDBlocks.SHORT_DRY_GRASS);
+    public static final Item TALL_DRY_GRASS = blockItem(FFDBlocks.TALL_DRY_GRASS);
+    public static final Item CACTUS_FLOWER = blockItem(FFDBlocks.CACTUS_FLOWER);
+    public static final Item FIREFLY_BUSH = blockItem(FFDBlocks.FIREFLY_BUSH);
+    public static final xy177.farmersfuturedelight.common.item.ItemColoredEgg BLUE_EGG =
+            new xy177.farmersfuturedelight.common.item.ItemColoredEgg("blue_egg",
+                    xy177.farmersfuturedelight.common.entity.FFDSpringAnimals.Climate.COLD);
+    public static final xy177.farmersfuturedelight.common.item.ItemColoredEgg BROWN_EGG =
+            new xy177.farmersfuturedelight.common.item.ItemColoredEgg("brown_egg",
+                    xy177.farmersfuturedelight.common.entity.FFDSpringAnimals.Climate.WARM);
     public static final Item PACKED_MUD = blockItem(FFDBlocks.PACKED_MUD);
     public static final Item MUD_BRICKS = blockItem(FFDBlocks.MUD_BRICKS);
     public static final Item MUD_BRICK_STAIRS = blockItem(FFDBlocks.MUD_BRICK_STAIRS);
@@ -553,6 +641,19 @@ public final class FFDItems {
     public static final Item[] PRISMARINE_SLAB_ITEMS = slabItems(
             FFDBlocks.PRISMARINE_SLABS, FFDBlocks.PRISMARINE_DOUBLE_SLABS);
     public static final Item NAUTILUS_SHELL = simpleItem("nautilus_shell");
+    public static final ItemNautilusArmor COPPER_NAUTILUS_ARMOR = new ItemNautilusArmor("copper", "copper", 4, 0.0F, 0.0F);
+    public static final ItemNautilusArmor IRON_NAUTILUS_ARMOR = new ItemNautilusArmor("iron", "iron", 5, 0.0F, 0.0F);
+    public static final ItemNautilusArmor GOLDEN_NAUTILUS_ARMOR = new ItemNautilusArmor("golden", "gold", 7, 0.0F, 0.0F);
+    public static final ItemNautilusArmor DIAMOND_NAUTILUS_ARMOR = new ItemNautilusArmor("diamond", "diamond", 11, 2.0F, 0.0F);
+    public static final ItemNautilusArmor NETHERITE_NAUTILUS_ARMOR = new ItemNautilusArmor.Netherite();
+    public static final ItemNautilusArmor[] NAUTILUS_ARMOR = {
+            COPPER_NAUTILUS_ARMOR, IRON_NAUTILUS_ARMOR, GOLDEN_NAUTILUS_ARMOR,
+            DIAMOND_NAUTILUS_ARMOR, NETHERITE_NAUTILUS_ARMOR
+    };
+    public static final Item ARMADILLO_SCUTE = simpleItem("armadillo_scute");
+    public static final Item WOLF_ARMOR = new xy177.farmersfuturedelight.common.item.ItemWolfArmor()
+            .setRegistryName(FarmerFutureDelight.MODID, "wolf_armor")
+            .setUnlocalizedName(FarmerFutureDelight.MODID + ".wolf_armor");
     public static final Item HEART_OF_THE_SEA = new ItemHeartOfTheSea()
             .setRegistryName(FarmerFutureDelight.MODID, "heart_of_the_sea")
             .setUnlocalizedName(FarmerFutureDelight.MODID + ".heart_of_the_sea")
@@ -900,7 +1001,7 @@ public final class FFDItems {
         return FFDCompat.isEnabled(FFDConfig.lanternMode, FFDCompat.Feature.LANTERN);
     }
 
-    private static Item flowerItem(Block flower, Block pot) {
+    public static Item flowerItem(Block flower, Block pot) {
         Item item = new ItemNetherPlant(flower, pot).setRegistryName(flower.getRegistryName())
                 .setUnlocalizedName(flower.getUnlocalizedName().substring(5))
                 .setCreativeTab(FFDCreativeTab.INSTANCE);
@@ -909,7 +1010,7 @@ public final class FFDItems {
         return item;
     }
 
-    private static Item seedItem(String name, Block crop) {
+    public static Item seedItem(String name, Block crop) {
         return new net.minecraft.item.ItemSeeds(crop, Blocks.FARMLAND)
                 .setRegistryName(FarmerFutureDelight.MODID, name)
                 .setUnlocalizedName(FarmerFutureDelight.MODID + "." + name)
@@ -970,8 +1071,30 @@ public final class FFDItems {
         return FFDCompat.isEnabled(FFDConfig.warpedWoodMode, FFDCompat.Feature.WARPED_WOOD);
     }
 
+    public static boolean isDisabledModernStrippedWood(Block block) {
+        return FFDConfig.strippedWoodMode == FFDConfig.FeatureMode.DISABLED
+                && oneOf(block, FFDBlocks.STRIPPED_CHERRY_LOG, FFDBlocks.STRIPPED_CHERRY_WOOD,
+                        FFDBlocks.STRIPPED_PALE_OAK_LOG, FFDBlocks.STRIPPED_PALE_OAK_WOOD,
+                        FFDBlocks.STRIPPED_POPLAR_LOG, FFDBlocks.STRIPPED_POPLAR_WOOD,
+                FFDBlocks.STRIPPED_MANGROVE_LOG, FFDBlocks.STRIPPED_MANGROVE_WOOD, FFDBlocks.STRIPPED_BAMBOO_BLOCK,
+                FFDBlocks.STRIPPED_CRIMSON_STEM, FFDBlocks.STRIPPED_CRIMSON_HYPHAE,
+                FFDBlocks.STRIPPED_WARPED_STEM, FFDBlocks.STRIPPED_WARPED_HYPHAE);
+    }
+
+    public static boolean isConfiguredContent(net.minecraftforge.registries.IForgeRegistryEntry<?> entry) {
+        ResourceLocation id = entry.getRegistryName();
+        if (id == null || !FarmerFutureDelight.MODID.equals(id.getResourceDomain())) return true;
+        String path = id.getResourcePath();
+        if (!FFDConfig.isContentEnabled(path)) return false;
+        if (path.endsWith("_bucket")) {
+            return FFDConfig.isContentEnabled(path.substring(0, path.length() - "_bucket".length()));
+        }
+        return true;
+    }
+
     public static boolean shouldRegisterBlock(Block block) {
         if (block.getRegistryName() != null) LOCAL_BLOCKS_BY_NAME.put(block.getRegistryName(), block);
+        if (isDisabledModernStrippedWood(block)) return false;
         if (block == FFDBlocks.BAMBOO_SAPLING && !shouldRegisterBlock(FFDBlocks.BAMBOO)) {
             return false;
         }
@@ -985,6 +1108,7 @@ public final class FFDItems {
     }
 
     public static boolean shouldRegisterItem(Item item) {
+        if (isDisabledModernStrippedWood(LOCAL_ITEM_BLOCKS.get(item))) return false;
         String rawOreMaterial = rawOreMaterial(item);
         if (rawOreMaterial != null && !isRawOreMaterialEnabled(rawOreMaterial)) {
             return false;
@@ -1004,7 +1128,7 @@ public final class FFDItems {
         for (Item sherd : POTTERY_SHERDS) {
             if (item == sherd) return true;
         }
-        return false;
+        return FFDPotterySherds.getPatternTexture(item) != null;
     }
 
     public static boolean isItemRegistered(Item item) {
@@ -1024,6 +1148,7 @@ public final class FFDItems {
     }
 
     public static ItemStack effectiveStack(Item local) {
+        if (!isConfiguredContent(local)) return ItemStack.EMPTY;
         String rawOreMaterial = rawOreMaterial(local);
         if (rawOreMaterial != null && !FFDConfig.isRawOreMaterialEnabled(rawOreMaterial)) {
             return ItemStack.EMPTY;
@@ -1054,7 +1179,7 @@ public final class FFDItems {
         for (Block candidate : com.google.common.collect.Iterables.concat(
                 java.util.Arrays.asList(FFDBlocks.WOOD_WALL_SIGNS),
                 java.util.Arrays.asList(FFDBlocks.CRIMSON_WALL_SIGN, FFDBlocks.WARPED_WALL_SIGN,
-                        FFDBlocks.CHERRY_WALL_SIGN))) {
+                        FFDBlocks.CHERRY_WALL_SIGN, FFDBlocks.PALE_OAK_WALL_SIGN, FFDBlocks.POPLAR_WALL_SIGN))) {
             if (name.equals(candidate.getRegistryName())) return candidate;
         }
         return null;
@@ -1066,6 +1191,7 @@ public final class FFDItems {
     }
 
     public static IBlockState effectiveBlockState(Block local) {
+        if (!isConfiguredContent(local)) return null;
         String rawOreMaterial = rawOreMaterial(local);
         if (rawOreMaterial != null && !FFDConfig.isRawOreMaterialEnabled(rawOreMaterial)) {
             return null;
@@ -1094,7 +1220,7 @@ public final class FFDItems {
         return stack;
     }
 
-    private static FeatureBinding blockBinding(Block block) {
+    public static FeatureBinding blockBinding(Block block) {
         if (block == FFDBlocks.SOUL_CAMPFIRE) {
             return binding(FFDConfig.soulCampfireMode, FFDCompat.Feature.SOUL_FIRE);
         }
@@ -1326,7 +1452,7 @@ public final class FFDItems {
         return null;
     }
 
-    private static FeatureBinding itemBinding(Item item) {
+    public static FeatureBinding itemBinding(Item item) {
         if (item == WARPED_FUNGUS_ON_A_STICK) return binding(FFDConfig.striderMode, FFDCompat.Feature.STRIDER);
         if (arrayContains(item, NETHERITE_ITEMS)) {
             return binding(FFDConfig.netheriteMode, FFDCompat.Feature.NETHERITE);
@@ -1428,7 +1554,7 @@ public final class FFDItems {
         return null;
     }
 
-    private static boolean isDeepslateBlock(Block block) {
+    public static boolean isDeepslateBlock(Block block) {
         return oneOf(block, FFDBlocks.DEEPSLATE, FFDBlocks.COBBLED_DEEPSLATE,
                 FFDBlocks.POLISHED_DEEPSLATE, FFDBlocks.DEEPSLATE_BRICKS,
                 FFDBlocks.CRACKED_DEEPSLATE_BRICKS, FFDBlocks.DEEPSLATE_TILES,
@@ -1448,11 +1574,11 @@ public final class FFDItems {
                 FFDBlocks.DEEPSLATE_EMERALD_ORE);
     }
 
-    private static boolean isRawOreBlock(Block block) {
+    public static boolean isRawOreBlock(Block block) {
         return arrayContains(block, FFDBlocks.RAW_ORE_BLOCKS);
     }
 
-    private static String rawOreMaterial(Block block) {
+    public static String rawOreMaterial(Block block) {
         for (int i = 0; i < FFDBlocks.RAW_ORE_BLOCKS.length; i++) {
             if (FFDBlocks.RAW_ORE_BLOCKS[i] == block) {
                 return FFDRawOres.NAMES[i];
@@ -1461,7 +1587,7 @@ public final class FFDItems {
         return null;
     }
 
-    private static String rawOreMaterial(Item item) {
+    public static String rawOreMaterial(Item item) {
         for (int i = 0; i < RAW_ORE_ITEMS.length; i++) {
             if (RAW_ORE_ITEMS[i] == item || RAW_ORE_BLOCK_ITEMS[i] == item) {
                 return FFDRawOres.NAMES[i];
@@ -1470,7 +1596,7 @@ public final class FFDItems {
         return null;
     }
 
-    private static String[] rawBlockAliases(Block block) {
+    public static String[] rawBlockAliases(Block block) {
         if (block == null) {
             return new String[0];
         }
@@ -1482,7 +1608,7 @@ public final class FFDItems {
         return new String[0];
     }
 
-    private static String[] contentPaths(Item local) {
+    public static String[] contentPaths(Item local) {
         if (local == null || local.getRegistryName() == null) {
             return new String[0];
         }
@@ -1490,7 +1616,7 @@ public final class FFDItems {
                 rawBlockAliases(LOCAL_ITEM_BLOCKS.get(local)));
     }
 
-    private static String[] contentPaths(Block local) {
+    public static String[] contentPaths(Block local) {
         if (local == null || local.getRegistryName() == null) {
             return new String[0];
         }
@@ -1498,14 +1624,14 @@ public final class FFDItems {
                 rawBlockAliases(local));
     }
 
-    private static String[] concat(String[] first, String[] second) {
+    public static String[] concat(String[] first, String[] second) {
         String[] result = new String[first.length + second.length];
         System.arraycopy(first, 0, result, 0, first.length);
         System.arraycopy(second, 0, result, first.length, second.length);
         return result;
     }
 
-    private static boolean isCopperBlock(Block block) {
+    public static boolean isCopperBlock(Block block) {
         return block == FFDBlocks.COPPER_ORE || block == FFDBlocks.DEEPSLATE_COPPER_ORE
                 || block == FFDBlocks.RAW_COPPER_BLOCK
                 || arrayContains(block, FFDBlocks.COPPER_BLOCKS)
@@ -1522,7 +1648,17 @@ public final class FFDItems {
                 || arrayContains(block, FFDBlocks.WAXED_LIGHTNING_RODS);
     }
 
-    private static boolean isCrimsonWoodBlock(Block block) {
+    public static boolean isNonFlammableNetherWood(Block block) {
+        if (block instanceof BlockHangingSign) {
+            return ((BlockHangingSign) block).isNetherWood();
+        }
+        return block == FFDBlocks.CRIMSON_TRAPDOOR_WATERLOGGED
+                || block == FFDBlocks.WARPED_TRAPDOOR_WATERLOGGED
+                || isCrimsonWoodBlock(block)
+                || (block != FFDBlocks.WARPED_WART_BLOCK && isWarpedWoodBlock(block));
+    }
+
+    public static boolean isCrimsonWoodBlock(Block block) {
         return oneOf(block, FFDBlocks.CRIMSON_STEM, FFDBlocks.STRIPPED_CRIMSON_STEM,
                 FFDBlocks.CRIMSON_HYPHAE, FFDBlocks.STRIPPED_CRIMSON_HYPHAE,
                 FFDBlocks.CRIMSON_PLANKS,
@@ -1533,7 +1669,7 @@ public final class FFDItems {
                 FFDBlocks.CRIMSON_PRESSURE_PLATE, FFDBlocks.CRIMSON_SIGN, FFDBlocks.CRIMSON_WALL_SIGN);
     }
 
-    private static boolean isWarpedWoodBlock(Block block) {
+    public static boolean isWarpedWoodBlock(Block block) {
         return oneOf(block, FFDBlocks.WARPED_STEM, FFDBlocks.STRIPPED_WARPED_STEM,
                 FFDBlocks.WARPED_HYPHAE, FFDBlocks.STRIPPED_WARPED_HYPHAE,
                 FFDBlocks.WARPED_WART_BLOCK, FFDBlocks.WARPED_PLANKS,
@@ -1544,7 +1680,7 @@ public final class FFDItems {
                 FFDBlocks.WARPED_PRESSURE_PLATE, FFDBlocks.WARPED_SIGN, FFDBlocks.WARPED_WALL_SIGN);
     }
 
-    private static boolean oneOf(Object target, Object... values) {
+    public static boolean oneOf(Object target, Object... values) {
         for (Object value : values) {
             if (target == value) {
                 return true;
@@ -1553,11 +1689,11 @@ public final class FFDItems {
         return false;
     }
 
-    private static boolean arrayContains(Object target, Object[] values) {
+    public static boolean arrayContains(Object target, Object[] values) {
         return oneOf(target, values);
     }
 
-    private static FFDConfig.FeatureMode combinedMode(FFDConfig.FeatureMode first,
+    public static FFDConfig.FeatureMode combinedMode(FFDConfig.FeatureMode first,
                                                       FFDConfig.FeatureMode second) {
         if (first == FFDConfig.FeatureMode.ENABLED || second == FFDConfig.FeatureMode.ENABLED) {
             return FFDConfig.FeatureMode.ENABLED;
@@ -1568,7 +1704,7 @@ public final class FFDItems {
         return FFDConfig.FeatureMode.DISABLED;
     }
 
-    private static FeatureBinding binding(FFDConfig.FeatureMode mode,
+    public static FeatureBinding binding(FFDConfig.FeatureMode mode,
                                           FFDCompat.Feature feature) {
         return new FeatureBinding(mode, feature);
     }
@@ -1587,7 +1723,13 @@ public final class FFDItems {
         return blockItem(block, 0);
     }
 
-    private static ItemBlock blockItem(Block block, int burnTime) {
+    public static Item segmentedPlantItem(xy177.farmersfuturedelight.common.block.BlockSegmentedPlant block,
+                                           int burnTime) {
+        return rememberBlockItem(new xy177.farmersfuturedelight.common.item.ItemSegmentedPlant(block, burnTime)
+                .setCreativeTab(FFDCreativeTab.INSTANCE), block);
+    }
+
+    static ItemBlock blockItem(Block block, int burnTime) {
         ItemBlock item = new ItemBlock(block) {
             @Override
             public boolean placeBlockAt(ItemStack stack, EntityPlayer player, World world,
@@ -1631,30 +1773,39 @@ public final class FFDItems {
         return rememberBlockItem(item, block);
     }
 
-    private static Item simpleItem(String name) {
+    public static Item[] createHarnesses() {
+        Item[] items = new Item[16];
+        for (EnumDyeColor color : EnumDyeColor.values()) {
+            String name = color == EnumDyeColor.SILVER ? "light_gray" : color.getName();
+            items[color.getMetadata()] = simpleItem(name + "_harness");
+        }
+        return items;
+    }
+
+    public static Item simpleItem(String name) {
         return new Item()
                 .setRegistryName(FarmerFutureDelight.MODID, name)
                 .setUnlocalizedName(FarmerFutureDelight.MODID + "." + name)
                 .setCreativeTab(FFDCreativeTab.INSTANCE);
     }
 
-    private static Item netheriteComponent(String name) {
+    public static Item netheriteComponent(String name) {
         return netheriteGear(new ItemNetheriteComponent(), name);
     }
 
-    private static Item netheriteGear(Item item, String name) {
+    public static Item netheriteGear(Item item, String name) {
         item.setRegistryName(FarmerFutureDelight.MODID, name);
         item.setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
         item.setCreativeTab(FFDCreativeTab.INSTANCE);
         return item;
     }
 
-    private static Item netheriteArmor(net.minecraft.inventory.EntityEquipmentSlot slot,
+    public static Item netheriteArmor(net.minecraft.inventory.EntityEquipmentSlot slot,
                                        String name) {
         return netheriteGear(new ItemNetheriteArmor(NETHERITE_ARMOR_MATERIAL, slot), name);
     }
 
-    private static Item netheriteBlockItem(Block block) {
+    public static Item netheriteBlockItem(Block block) {
         Item item = new ItemNetheriteBlock(block);
         item.setRegistryName(block.getRegistryName());
         item.setUnlocalizedName(FarmerFutureDelight.MODID + "."
@@ -1662,21 +1813,21 @@ public final class FFDItems {
         return rememberBlockItem(item, block);
     }
 
-    private static Item dyeItem(String name, EnumDyeColor color) {
+    public static Item dyeItem(String name, EnumDyeColor color) {
         return new ItemModernDye(color)
                 .setRegistryName(FarmerFutureDelight.MODID, name)
                 .setUnlocalizedName(FarmerFutureDelight.MODID + "." + name)
                 .setCreativeTab(FFDCreativeTab.INSTANCE);
     }
 
-    private static Item bannerPatternItem(String name, BannerPattern pattern) {
+    public static Item bannerPatternItem(String name, BannerPattern pattern) {
         return new ItemBannerPattern(pattern)
                 .setRegistryName(FarmerFutureDelight.MODID, name)
                 .setUnlocalizedName(FarmerFutureDelight.MODID + "." + name)
                 .setCreativeTab(FFDCreativeTab.INSTANCE);
     }
 
-    private static Item fishBucket(String entityPath) {
+    public static Item fishBucket(String entityPath) {
         String name = entityPath + "_bucket";
         return new ItemFishBucket(entityPath)
                 .setRegistryName(FarmerFutureDelight.MODID, name)
@@ -1684,7 +1835,7 @@ public final class FFDItems {
                 .setCreativeTab(FFDCreativeTab.INSTANCE);
     }
 
-    private static Item[] blockItems(Block[] blocks) {
+    public static Item[] blockItems(Block[] blocks) {
         Item[] items = new Item[blocks.length];
         for (int i = 0; i < blocks.length; i++) {
             items[i] = blockItem(blocks[i]);
@@ -1692,7 +1843,7 @@ public final class FFDItems {
         return items;
     }
 
-    private static Item[] coralFanItems(
+    public static Item[] coralFanItems(
             xy177.farmersfuturedelight.common.block.BlockCoralPlant[] floorFans,
             xy177.farmersfuturedelight.common.block.BlockCoralWallFan[] wallFans) {
         Item[] items = new Item[floorFans.length];
@@ -1707,7 +1858,7 @@ public final class FFDItems {
         return items;
     }
 
-    private static Item[] woodSignItems() {
+    public static Item[] woodSignItems() {
         Item[] items = new Item[FFDBlocks.WOOD_SIGN_NAMES.length];
         for (int i = 0; i < items.length; i++) {
             items[i] = woodSignItem(FFDBlocks.WOOD_STANDING_SIGNS[i], FFDBlocks.WOOD_WALL_SIGNS[i]);
@@ -1715,7 +1866,7 @@ public final class FFDItems {
         return items;
     }
 
-    private static Item[] hangingSignItems() {
+    public static Item[] hangingSignItems() {
         Item[] items = new Item[FFDBlocks.HANGING_SIGN_NAMES.length];
         for (int index = 0; index < items.length; index++) {
             items[index] = rememberBlockItem(new xy177.farmersfuturedelight.common.item.ItemHangingSign(
@@ -1726,7 +1877,7 @@ public final class FFDItems {
         return items;
     }
 
-    private static Item woodSignItem(BlockWoodStandingSign standing, BlockWoodWallSign wall) {
+    public static Item woodSignItem(BlockWoodStandingSign standing, BlockWoodWallSign wall) {
         ItemWoodSign item = new ItemWoodSign(standing, wall);
         item.setRegistryName(standing.getRegistryName());
         item.setUnlocalizedName(FarmerFutureDelight.MODID + "." + standing.getWoodName() + "_sign");
@@ -1734,7 +1885,7 @@ public final class FFDItems {
         return rememberBlockItem(item, standing);
     }
 
-    private static Item[] rawOreItems() {
+    public static Item[] rawOreItems() {
         Item[] items = new Item[FFDRawOres.NAMES.length];
         items[0] = RAW_GOLD;
         items[1] = RAW_IRON;
@@ -1745,7 +1896,7 @@ public final class FFDItems {
         return items;
     }
 
-    private static Item[] rawOreBlockItems() {
+    public static Item[] rawOreBlockItems() {
         Item[] items = new Item[FFDRawOres.NAMES.length];
         items[0] = RAW_GOLD_BLOCK;
         items[1] = RAW_IRON_BLOCK;
@@ -1756,7 +1907,7 @@ public final class FFDItems {
         return items;
     }
 
-    private static Item[] candleItems(xy177.farmersfuturedelight.common.block.BlockCandle[] blocks) {
+    public static Item[] candleItems(xy177.farmersfuturedelight.common.block.BlockCandle[] blocks) {
         Item[] items = new Item[blocks.length];
         for (int i = 0; i < blocks.length; i++) {
             ItemCandle item = new ItemCandle(blocks[i]);
@@ -1769,7 +1920,7 @@ public final class FFDItems {
         return items;
     }
 
-    private static Item[] slabItems(net.minecraft.block.BlockSlab[] slabs,
+    public static Item[] slabItems(net.minecraft.block.BlockSlab[] slabs,
                                     net.minecraft.block.BlockSlab[] doubleSlabs) {
         Item[] items = new Item[slabs.length];
         for (int i = 0; i < slabs.length; i++) {
@@ -1778,7 +1929,7 @@ public final class FFDItems {
         return items;
     }
 
-    private static ItemNetherPlant netherPlantItem(Block block, Block pottedBlock) {
+    public static ItemNetherPlant netherPlantItem(Block block, Block pottedBlock) {
         ItemNetherPlant item = new ItemNetherPlant(block, pottedBlock);
         item.setRegistryName(block.getRegistryName());
         item.setUnlocalizedName(FarmerFutureDelight.MODID + "."
@@ -1787,7 +1938,7 @@ public final class FFDItems {
         return rememberBlockItem(item, block);
     }
 
-    private static ItemNetherVine netherVineItem(
+    public static ItemNetherVine netherVineItem(
             xy177.farmersfuturedelight.common.block.BlockNetherVine block) {
         ItemNetherVine item = new ItemNetherVine(block);
         item.setRegistryName(block.getRegistryName());
@@ -1801,7 +1952,7 @@ public final class FFDItems {
         return slabItem(slab, doubleSlab, 0);
     }
 
-    private static ItemSlab slabItem(net.minecraft.block.BlockSlab slab, net.minecraft.block.BlockSlab doubleSlab,
+    public static ItemSlab slabItem(net.minecraft.block.BlockSlab slab, net.minecraft.block.BlockSlab doubleSlab,
                                     int burnTime) {
         ItemSlab item = new ItemSlab(slab, slab, doubleSlab) {
             @Override
@@ -1815,11 +1966,11 @@ public final class FFDItems {
         return rememberBlockItem(item, slab);
     }
 
-    private static ItemDoor doorItem(Block door) {
+    static ItemDoor doorItem(Block door) {
         return doorItem(door, 0);
     }
 
-    private static ItemDoor doorItem(Block door, int burnTime) {
+    public static ItemDoor doorItem(Block door, int burnTime) {
         ItemDoor item = new ItemDoor(door) {
             @Override
             public int getItemBurnTime(ItemStack stack) {
@@ -1832,7 +1983,7 @@ public final class FFDItems {
         return rememberBlockItem(item, door);
     }
 
-    private static <T extends Item> T rememberBlockItem(T item, Block block) {
+    public static <T extends Item> T rememberBlockItem(T item, Block block) {
         LOCAL_ITEM_BLOCKS.put(item, block);
         LOCAL_BLOCK_ITEMS_BY_NAME.put(item.getRegistryName(), item);
         return item;

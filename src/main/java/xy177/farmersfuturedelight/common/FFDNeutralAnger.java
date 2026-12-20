@@ -40,14 +40,14 @@ public final class FFDNeutralAnger {
     private FFDNeutralAnger() {
     }
 
-    private static boolean supported(EntityLivingBase entity) {
+    public static boolean supported(EntityLivingBase entity) {
         return entity instanceof EntityPigZombie && FFDPiglinEvents.modernZombified()
                 || entity instanceof EntityEnderman || entity instanceof EntityPolarBear
                 || entity instanceof EntityIronGolem || entity instanceof EntityBee
                 || entity instanceof EntityWolf && !((EntityWolf) entity).isTamed();
     }
 
-    private static NBTTagCompound data(EntityLiving entity) {
+    public static NBTTagCompound data(EntityLiving entity) {
         NBTTagCompound root = entity.getEntityData();
         if (!root.hasKey(DATA, 10)) root.setTag(DATA, new NBTTagCompound());
         return root.getCompoundTag(DATA);
@@ -73,7 +73,7 @@ public final class FFDNeutralAnger {
         }
     }
 
-    private static void state(EntityLiving entity, int time, UUID target) {
+    public static void state(EntityLiving entity, int time, UUID target) {
         time = Math.max(0, time);
         try {
             if (entity instanceof EntityPigZombie) {
@@ -94,7 +94,7 @@ public final class FFDNeutralAnger {
         }
     }
 
-    private static boolean rule(EntityLiving entity, String name) {
+    public static boolean rule(EntityLiving entity, String name) {
         FFDPortingGameRules.ensure(entity.world.getGameRules());
         return entity.world.getGameRules().getBoolean(name);
     }
@@ -105,7 +105,7 @@ public final class FFDNeutralAnger {
                 && rule(entity, FFDPortingGameRules.UNIVERSAL_ANGER);
     }
 
-    private static boolean validPlayer(EntityLiving entity, EntityPlayer player) {
+    public static boolean validPlayer(EntityLiving entity, EntityPlayer player) {
         return player.isEntityAlive() && !player.isSpectator()
                 && !player.capabilities.isCreativeMode
                 && entity.world.getDifficulty() != EnumDifficulty.PEACEFUL
@@ -113,7 +113,7 @@ public final class FFDNeutralAnger {
                     || !((EntityIronGolem) entity).isPlayerCreated());
     }
 
-    private static void attackTarget(EntityLiving entity, EntityLivingBase target) {
+    public static void attackTarget(EntityLiving entity, EntityLivingBase target) {
         boolean previous = UPDATING.get();
         UPDATING.set(true);
         try {
@@ -149,7 +149,7 @@ public final class FFDNeutralAnger {
         }
     }
 
-    private static void makeUniversal(EntityLiving entity) {
+    public static void makeUniversal(EntityLiving entity) {
         attackTarget(entity, null);
         data(entity).setBoolean("Universal", true);
         state(entity, 400 + entity.getRNG().nextInt(400), null);

@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.common.item;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.EnumRarity;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -19,6 +20,11 @@ import xy177.farmersfuturedelight.common.tile.TileEntityPiglinHead;
 public final class ItemPiglinHead extends ItemBlock {
     public ItemPiglinHead(BlockPiglinHead block) {
         super(block);
+    }
+
+    @Override
+    public EnumRarity getRarity(ItemStack stack) {
+        return EnumRarity.UNCOMMON;
     }
 
     @Override

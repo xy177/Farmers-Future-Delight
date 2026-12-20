@@ -177,7 +177,7 @@ public final class BlockDecoratedPot extends BlockContainer implements IWaterlog
         if (world.getBlockState(pos).getBlock() == this) WaterloggedBlockApi.restoreFluid(world, pos, state, 3);
     }
 
-    private static boolean shatters(ItemStack tool) {
+    public static boolean shatters(ItemStack tool) {
         Item item = tool.getItem();
         return (item instanceof ItemTool || item instanceof ItemSword || item instanceof ItemHoe || FFDItems.isTridentStack(tool))
                 && EnchantmentHelper.getEnchantmentLevel(Enchantments.SILK_TOUCH, tool) == 0;

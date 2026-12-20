@@ -63,7 +63,7 @@ public final class FFDDownloadTerrainScreen extends GuiDownloadTerrain {
         }
     }
 
-    private static boolean isPlayerSectionReady(Minecraft minecraft) {
+    public static boolean isPlayerSectionReady(Minecraft minecraft) {
         if (minecraft.world == null || minecraft.player == null) return false;
         BlockPos position = minecraft.player.getPosition();
         if (FFDHeightHooks.isOutsideBuildHeight(minecraft.world, position)

@@ -23,6 +23,18 @@ public final class FFDHorseSoundTransformer {
         ClassNode node = new ClassNode();
         new ClassReader(bytes).accept(node, 0);
         for (MethodNode method : node.methods) {
+            if (("updateHorseSlots".equals(method.name) || "func_110232_cE".equals(method.name))
+                    && "()V".equals(method.desc)) {
+                for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                    if (instruction.getOpcode() != Opcodes.RETURN) continue;
+                    InsnList update = new InsnList();
+                    update.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    update.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/common/entity/FFDHorseSounds", "updateArmorAttributes",
+                            "(Lnet/minecraft/entity/passive/EntityHorse;)V", false));
+                    method.instructions.insertBefore(instruction, update);
+                }
+            }
             if (!("onInventoryChanged".equals(method.name) || "func_76316_a".equals(method.name))
                     || !"(Lnet/minecraft/inventory/IInventory;)V".equals(method.desc)) continue;
             String getter = "func_76316_a".equals(method.name) ? "func_184783_dl" : "getHorseArmorType";
@@ -69,7 +81,7 @@ public final class FFDHorseSoundTransformer {
                 InsnList guard = new InsnList();
                 guard.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 guard.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
-                        "xy177/farmersfuturedelight/common/entity/FFDHorseSounds", "skipSpawnAmbientAnimation",
+                        "xy177/farmersfuturedelight/common/entity/FFDHorseSounds", "skipLegacyAmbientAnimation",
                         "(Lnet/minecraft/entity/passive/AbstractHorse;)Z", false));
                 guard.add(new JumpInsnNode(Opcodes.IFEQ, original));
                 guard.add(new InsnNode(Opcodes.ACONST_NULL));

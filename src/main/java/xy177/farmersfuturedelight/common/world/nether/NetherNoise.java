@@ -85,26 +85,26 @@ public strictfp final class NetherNoise {
         }
     }
 
-    private static float plane(float[] values, int cellX, int cellY, int cellZ, float alphaX, float alphaZ) {
+    public static float plane(float[] values, int cellX, int cellY, int cellZ, float alphaX, float alphaZ) {
         return lerp(alphaX,
                 lerp(alphaZ, values[index(cellX, cellY, cellZ)], values[index(cellX, cellY, cellZ + 1)]),
                 lerp(alphaZ, values[index(cellX + 1, cellY, cellZ)], values[index(cellX + 1, cellY, cellZ + 1)]));
     }
 
-    private static float squeeze(float value) {
+    public static float squeeze(float value) {
         float clamped = Math.max(-1.0F, Math.min(1.0F, value));
         return clamped / 2.0F - clamped * clamped * clamped / 24.0F;
     }
 
-    private static int index(int cellX, int cellY, int cellZ) {
+    public static int index(int cellX, int cellY, int cellZ) {
         return (cellZ * 5 + cellX) * 17 + cellY;
     }
 
-    private static float clamp(float value) {
+    public static float clamp(float value) {
         return Math.max(0, Math.min(1, value));
     }
 
-    private static float lerp(float alpha, float first, float second) {
+    public static float lerp(float alpha, float first, float second) {
         return first + alpha * (second - first);
     }
 
@@ -130,7 +130,7 @@ public strictfp final class NetherNoise {
             }
         }
 
-        private float sample(double blockX, double blockY, double blockZ) {
+        public float sample(double blockX, double blockY, double blockZ) {
             float value = 0;
             for (int octave = 0; octave < levels.length; octave++) {
                 double frequency = frequencies[octave];
@@ -166,7 +166,7 @@ public strictfp final class NetherNoise {
             }
         }
 
-        private float sample(double blockX, double blockY, double blockZ) {
+        public float sample(double blockX, double blockY, double blockZ) {
             float value = 0;
             for (int index = 0; index < levels.length; index++) {
                 double frequency = Math.pow(2, -7 + (index & 1));

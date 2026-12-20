@@ -158,8 +158,9 @@ public final class FFDClientHeightHooks {
                 ? WaterloggedBlockApi.getExtendedState(state, world, pos) : state;
     }
 
-    public static IBlockAccess modeledLiquidRenderAccess(IBlockAccess world, IBlockState state) {
+    public static IBlockAccess modeledLiquidRenderAccess(IBlockAccess world, IBlockState state, BlockPos pos) {
         return state.getBlock() instanceof BlockLiquid && state.getRenderType() == EnumBlockRenderType.MODEL
+                && (!Loader.isModLoaded("fluidlogged_api") || WaterloggedBlockApi.isWaterlogged(world, pos))
                 ? new LiquidRenderAccess(world) : world;
     }
 
@@ -181,7 +182,7 @@ public final class FFDClientHeightHooks {
         return !world.getBlockState(above).doesSideBlockRendering(world, above, EnumFacing.DOWN);
     }
 
-    private static Fluid containedFluid(IBlockState state) {
+    public static Fluid containedFluid(IBlockState state) {
         if (state instanceof IExtendedBlockState) {
             String name = ((IExtendedBlockState) state)
                     .getValue(xy177.farmersfuturedelight.common.block.WaterloggedPlantFluid
@@ -239,7 +240,7 @@ public final class FFDClientHeightHooks {
         return alias >= 0 ? alias : mappedId;
     }
 
-    private static int getSeaPickleShaderAlias(boolean waterlogged) {
+    public static int getSeaPickleShaderAlias(boolean waterlogged) {
         Object pack = getActiveShaderPack();
         if (!shaderAliasesResolved || shaderAliasPack != pack) {
             synchronized (SHADER_ALIAS_LOCK) {
@@ -259,7 +260,7 @@ public final class FFDClientHeightHooks {
         return waterlogged ? shaderWaterloggedSeaPickleAlias : shaderDrySeaPickleAlias;
     }
 
-    private static Object getActiveShaderPack() {
+    public static Object getActiveShaderPack() {
         try {
             Class<?> shaders = Class.forName("net.optifine.shaders.Shaders", false,
                     FFDClientHeightHooks.class.getClassLoader());
@@ -270,7 +271,7 @@ public final class FFDClientHeightHooks {
         }
     }
 
-    private static int[] readSeaPickleShaderAliases(Object pack) {
+    public static int[] readSeaPickleShaderAliases(Object pack) {
         int[] aliases = {-1, -1};
         if (pack == null) {
             return aliases;
@@ -293,7 +294,7 @@ public final class FFDClientHeightHooks {
         return aliases;
     }
 
-    private static int findSeaPickleShaderAlias(Properties properties, boolean waterlogged) {
+    public static int findSeaPickleShaderAlias(Properties properties, boolean waterlogged) {
         int genericAlias = -1;
         String stateProperty = "waterlogged=" + waterlogged;
         for (String propertyName : properties.stringPropertyNames()) {
@@ -461,6 +462,13 @@ public final class FFDClientHeightHooks {
     public static void markBlockRangeForRenderUpdate(World world, RenderGlobal renderGlobal,
             ViewFrustum viewFrustum,
             int x1, int y1, int z1, int x2, int y2, int z2) {
+        if (world != null && FFDHeightHooks.usesEndFlashLight(world) && !world.provider.hasSkyLight()) {
+            EndFlashLighting.invalidate(world, x1, z1, x2, z2);
+            ((FFDRenderGlobalAccess) renderGlobal).ffd$markBlocksForUpdate(
+                    x1 - 15, Math.max(FFDHeightHooks.minY(world), y1 - 15), z1 - 15,
+                    x2 + 15, Math.min(FFDHeightHooks.maxYInclusive(world), y2 + 15), z2 + 15, false);
+            return;
+        }
         if (FFDHeightHooks.isExtended(world) && viewFrustum != null
                 && !hasExtendedVerticalSections(viewFrustum)) {
             renderGlobal.loadRenderers();
@@ -512,7 +520,7 @@ public final class FFDClientHeightHooks {
                 ? FFDHeightHooks.maxYInclusive(world) : original;
     }
 
-    private static boolean hasExtendedVerticalSections(ViewFrustum viewFrustum) {
+    public static boolean hasExtendedVerticalSections(ViewFrustum viewFrustum) {
         FFDViewFrustumAccess access = (FFDViewFrustumAccess) viewFrustum;
         RenderChunk bottom = access.ffd$getRenderChunk(new BlockPos(0, FFDHeightHooks.MIN_Y, 0));
         RenderChunk top = access.ffd$getRenderChunk(
@@ -628,12 +636,12 @@ public final class FFDClientHeightHooks {
         return NOTHIRIUM_BUFFER_PERMITS.availablePermits();
     }
 
-    private static boolean isExtendedHeightWorld(World world) {
+    public static boolean isExtendedHeightWorld(World world) {
         return world != null && FFDHeightHooks.sectionCount(world)
                 > FFDHeightHooks.LEGACY_SECTION_COUNT;
     }
 
-    private static int defaultNothiriumBufferPermits() {
+    public static int defaultNothiriumBufferPermits() {
         int workers = Math.max(Runtime.getRuntime().availableProcessors() - 2, 1);
         return Math.max(2, Math.min(workers, 8));
     }

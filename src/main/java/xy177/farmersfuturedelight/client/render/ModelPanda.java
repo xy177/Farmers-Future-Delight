@@ -48,7 +48,7 @@ public class ModelPanda extends ModelBase {
         leftFrontLeg = createLeg(true, true);
     }
 
-    private ModelRenderer createLeg(boolean left, boolean front) {
+    public ModelRenderer createLeg(boolean left, boolean front) {
         ModelRenderer leg = new ModelRenderer(this, baby ? left ? 12 : 0 : 40,
                 baby ? front ? 29 : 34 : 0);
         if (baby) {
@@ -172,7 +172,7 @@ public class ModelPanda extends ModelBase {
         }
     }
 
-    private static float lerp(float amount, float start, float end) {
+    public static float lerp(float amount, float start, float end) {
         return start + (end - start) * amount;
     }
 }

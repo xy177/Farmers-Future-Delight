@@ -188,6 +188,10 @@ public final class FFDCustomStrippedWoods {
     }
 
     public static String invalidReason(Block block, IBlockState state) {
+        return invalidReason(block, state, true);
+    }
+
+    private static String invalidReason(Block block, IBlockState state, boolean requireBlockItem) {
         if (block == null || state == null) {
             return "missing block or state";
         }
@@ -210,9 +214,11 @@ public final class FFDCustomStrippedWoods {
         if (name.getResourcePath().toLowerCase(Locale.ROOT).contains("stripped")) {
             return "already appears to be stripped wood";
         }
-        Item item = Item.getItemFromBlock(block);
-        if (item == null || item == Items.AIR) {
-            return "missing block item";
+        if (requireBlockItem) {
+            Item item = Item.getItemFromBlock(block);
+            if (item == null || item == Items.AIR) {
+                return "missing block item";
+            }
         }
         return null;
     }
@@ -229,16 +235,16 @@ public final class FFDCustomStrippedWoods {
         return EnumFacing.Axis.Y;
     }
 
-    private static boolean hasAxis(IBlockState state) {
+    public static boolean hasAxis(IBlockState state) {
         return state.getPropertyKeys().contains(BlockRotatedPillar.AXIS)
                 || state.getPropertyKeys().contains(BlockLog.LOG_AXIS);
     }
 
-    private static boolean isAxisProperty(IProperty<?> property) {
+    public static boolean isAxisProperty(IProperty<?> property) {
         return property == BlockRotatedPillar.AXIS || property == BlockLog.LOG_AXIS;
     }
 
-    private static int variantIndex(List<IBlockState> states, IBlockState candidate) {
+    public static int variantIndex(List<IBlockState> states, IBlockState candidate) {
         for (int index = 0; index < states.size(); index++) {
             if (sameWoodVariant(states.get(index), candidate)) {
                 return index;
@@ -247,7 +253,7 @@ public final class FFDCustomStrippedWoods {
         return -1;
     }
 
-    private static boolean sameWoodVariant(IBlockState first, IBlockState second) {
+    public static boolean sameWoodVariant(IBlockState first, IBlockState second) {
         if (first.getBlock() != second.getBlock()) {
             return false;
         }
@@ -272,7 +278,7 @@ public final class FFDCustomStrippedWoods {
         return true;
     }
 
-    private static void loadFile(File file) {
+    public static void loadFile(File file) {
         try (Reader reader = new InputStreamReader(new FileInputStream(file),
                 StandardCharsets.UTF_8)) {
             JsonElement root = new JsonParser().parse(reader);
@@ -303,7 +309,7 @@ public final class FFDCustomStrippedWoods {
         }
     }
 
-    private static String requiredString(JsonObject json, String name) {
+    public static String requiredString(JsonObject json, String name) {
         JsonElement value = json.get(name);
         if (value == null || !value.isJsonPrimitive()
                 || !value.getAsJsonPrimitive().isString()
@@ -313,7 +319,7 @@ public final class FFDCustomStrippedWoods {
         return value.getAsString();
     }
 
-    private static List<Selector> optionalSelectors(JsonObject json, String name) {
+    public static List<Selector> optionalSelectors(JsonObject json, String name) {
         JsonElement value = json.get(name);
         if (value == null || value.isJsonNull()) {
             return Collections.emptyList();
@@ -338,7 +344,7 @@ public final class FFDCustomStrippedWoods {
         return Collections.unmodifiableList(selectors);
     }
 
-    private static Integer optionalColor(JsonObject json) {
+    public static Integer optionalColor(JsonObject json) {
         JsonElement value = json.get("color");
         if (value == null || value.isJsonNull()) {
             return null;
@@ -356,7 +362,7 @@ public final class FFDCustomStrippedWoods {
         return Integer.parseInt(text.substring(1), 16);
     }
 
-    private static Map<String, String> languageMap(JsonElement value) {
+    public static Map<String, String> languageMap(JsonElement value) {
         if (value == null || value.isJsonNull()) {
             return Collections.emptyMap();
         }
@@ -375,7 +381,7 @@ public final class FFDCustomStrippedWoods {
         return Collections.unmodifiableMap(result);
     }
 
-    private static void createExampleFile() {
+    public static void createExampleFile() {
         File file = new File(directory, "_example.json");
         if (file.exists()) {
             return;
@@ -438,7 +444,7 @@ public final class FFDCustomStrippedWoods {
             this.woodItem = woodBlock == null ? null : new CustomItemBlock(this, woodBlock, true);
         }
 
-        private void prepare(IForgeRegistry<Block> registry) {
+        public void prepare(IForgeRegistry<Block> registry) {
             if (prepared) {
                 return;
             }
@@ -453,7 +459,7 @@ public final class FFDCustomStrippedWoods {
             }
         }
 
-        private boolean resolveSources(IForgeRegistry<Block> registry, List<Selector> selectors,
+        public boolean resolveSources(IForgeRegistry<Block> registry, List<Selector> selectors,
                                        List<Block> resolved, String kind) {
             boolean validSelectors = true;
             for (Selector selector : selectors) {
@@ -464,7 +470,7 @@ public final class FFDCustomStrippedWoods {
                     validSelectors = false;
                     continue;
                 }
-                String reason = selector.invalidReason(block);
+                String reason = selector.invalidReason(block, false);
                 if (reason != null) {
                     LOGGER.error("Custom stripped wood {} {} source {} is invalid: {}",
                             material, kind, selector.blockName, reason);
@@ -519,7 +525,7 @@ public final class FFDCustomStrippedWoods {
                     || matches(state, woodSources, sourceWoods));
         }
 
-        private boolean matches(IBlockState state, List<Selector> selectors, List<Block> sources) {
+        public boolean matches(IBlockState state, List<Selector> selectors, List<Block> sources) {
             for (int index = 0; index < selectors.size() && index < sources.size(); index++) {
                 if (selectors.get(index).matches(state, sources.get(index))) {
                     return true;
@@ -654,20 +660,24 @@ public final class FFDCustomStrippedWoods {
             return block.getStateFromMeta(metadata());
         }
 
-        private String invalidReason(Block block) {
+        public String invalidReason(Block block) {
+            return invalidReason(block, true);
+        }
+
+        private String invalidReason(Block block, boolean requireBlockItem) {
             if (metadata < 0) {
                 if (block.getBlockState().getValidStates().isEmpty()) {
                     return "block has no valid states";
                 }
                 for (IBlockState state : block.getBlockState().getValidStates()) {
-                    String reason = FFDCustomStrippedWoods.invalidReason(block, state);
+                    String reason = FFDCustomStrippedWoods.invalidReason(block, state, requireBlockItem);
                     if (reason != null) {
                         return reason;
                     }
                 }
                 return null;
             }
-            return FFDCustomStrippedWoods.invalidReason(block, state(block));
+            return FFDCustomStrippedWoods.invalidReason(block, state(block), requireBlockItem);
         }
 
         public String text() {

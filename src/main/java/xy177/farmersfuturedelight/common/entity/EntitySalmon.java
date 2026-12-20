@@ -97,7 +97,7 @@ public class EntitySalmon extends EntitySchoolingFish {
         return getVariant().scale;
     }
 
-    private void updateSize() {
+    public void updateSize() {
         float scale = getSalmonScale();
         setSize(0.7F * scale, 0.4F * scale);
     }

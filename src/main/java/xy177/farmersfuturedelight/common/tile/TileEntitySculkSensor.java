@@ -131,7 +131,7 @@ public final class TileEntitySculkSensor extends TileEntity implements ITickable
         }
     }
 
-    private void activate(Signal signal, long now) {
+    public void activate(Signal signal, long now) {
         IBlockState state = world.getBlockState(pos);
         if (!(state.getBlock() instanceof BlockSculkSensor) || state.getValue(BlockSculkSensor.PHASE) != Phase.INACTIVE) return;
         frequency = signal.frequency;
@@ -151,7 +151,7 @@ public final class TileEntitySculkSensor extends TileEntity implements ITickable
         }
     }
 
-    private void advancePhase(long now) {
+    public void advancePhase(long now) {
         IBlockState state = world.getBlockState(pos);
         phaseEnd = 0;
         if (!(state.getBlock() instanceof BlockSculkSensor)) return;
@@ -166,12 +166,12 @@ public final class TileEntitySculkSensor extends TileEntity implements ITickable
         markDirty();
     }
 
-    private void changePhase(IBlockState state, Phase phase) {
+    public void changePhase(IBlockState state, Phase phase) {
         world.setBlockState(pos, state.withProperty(BlockSculkSensor.PHASE, phase), 3);
         world.notifyNeighborsOfStateChange(pos.down(), state.getBlock(), false);
     }
 
-    private void playIfDry(SoundEvent sound) {
+    public void playIfDry(SoundEvent sound) {
         if (!WaterloggedBlockApi.isWaterlogged(world, pos)) {
             world.playSound(null, pos, sound, SoundCategory.BLOCKS, 1.0F, 0.8F + world.rand.nextFloat() * 0.2F);
         }
@@ -217,7 +217,7 @@ public final class TileEntitySculkSensor extends TileEntity implements ITickable
             this.tick = tick;
         }
 
-        private NBTTagCompound write() {
+        public NBTTagCompound write() {
             NBTTagCompound tag = new NBTTagCompound();
             tag.setInteger("Frequency", frequency);
             tag.setDouble("X", origin.x);
@@ -230,7 +230,7 @@ public final class TileEntitySculkSensor extends TileEntity implements ITickable
         }
 
         @Nullable
-        private static Signal read(NBTTagCompound tag) {
+        public static Signal read(NBTTagCompound tag) {
             int frequency = tag.getInteger("Frequency");
             if (frequency < 1 || frequency > 15) return null;
             return new Signal(frequency, new Vec3d(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")),

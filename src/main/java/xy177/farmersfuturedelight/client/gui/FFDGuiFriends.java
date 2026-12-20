@@ -62,7 +62,7 @@ public final class FFDGuiFriends extends GuiScreen {
 
     public GuiScreen previous() { return parent; }
 
-    private static String text(String key, Object... args) { return FFDFriendsWidgets.text(key, args); }
+    public static String text(String key, Object... args) { return FFDFriendsWidgets.text(key, args); }
 
     @Override
     public void initGui() {
@@ -93,7 +93,7 @@ public final class FFDGuiFriends extends GuiScreen {
         client.refresh();
     }
 
-    private List<ITextComponent> linkedText(String key) {
+    public List<ITextComponent> linkedText(String key) {
         ITextComponent link = new TextComponentTranslation("ffd.friends.vanilla.gui.friends.empty_state.link")
                 .setStyle(new Style().setColor(TextFormatting.GRAY).setUnderlined(true).setClickEvent(new ClickEvent(
                         ClickEvent.Action.OPEN_URL, "https://aka.ms/MinecraftJavaXboxPrivacyAndSafety")));
@@ -105,7 +105,7 @@ public final class FFDGuiFriends extends GuiScreen {
         return GuiUtilRenderComponents.splitText(message, panelWidth - 16, fontRenderer, false, true);
     }
 
-    private void rebuild() {
+    public void rebuild() {
         version = client.revision();
         rows.clear();
         rowsHeight = 0;
@@ -127,12 +127,12 @@ public final class FFDGuiFriends extends GuiScreen {
         pendingTab.displayString = text("gui.friends.requests_count", data.incoming.size());
     }
 
-    private void addRow(FFDFriendsService.Friend friend, int kind) {
+    public void addRow(FFDFriendsService.Friend friend, int kind) {
         rows.add(new Row(friend, kind, rowsHeight));
         rowsHeight += 28;
     }
 
-    private int order(UUID id) {
+    public int order(UUID id) {
         String state = client.presence().getOrDefault(id, "OFFLINE");
         switch (state) {
             case "PLAYING_HOSTED_SERVER": return 0;
@@ -144,12 +144,12 @@ public final class FFDGuiFriends extends GuiScreen {
         }
     }
 
-    private int contentHeight() {
+    public int contentHeight() {
         if (rows.isEmpty()) return (tab == 0 ? 56 : 0) + emptyLines.size() * 9;
         return rowsHeight + (tab == 0 ? footerLines.size() * 9 : 0);
     }
 
-    private int maxScroll() {
+    public int maxScroll() {
         if (!client.ready() || !client.data().enabled || client.error() != null) return 0;
         return Math.max(0, contentHeight() - (bottom - listTop));
     }
@@ -161,7 +161,7 @@ public final class FFDGuiFriends extends GuiScreen {
         updateScreenState();
     }
 
-    private boolean validName() {
+    public boolean validName() {
         String value = name.getText();
         if (!value.matches("[A-Za-z0-9_]{1,16}") || value.equalsIgnoreCase(mc.getSession().getUsername())) return false;
         for (FFDFriendsService.Friend friend : client.data().friends) if (friend.name.equalsIgnoreCase(value)) return false;
@@ -217,14 +217,14 @@ public final class FFDGuiFriends extends GuiScreen {
         GlStateManager.color(1, 1, 1, 1);
     }
 
-    private void centeredText(String message, int y, int color) {
+    public void centeredText(String message, int y, int color) {
         for (String line : fontRenderer.listFormattedStringToWidth(message, panelWidth - 24)) {
             drawCenteredString(fontRenderer, line, width / 2, y, color);
             y += 9;
         }
     }
 
-    private void updateScreenState() {
+    public void updateScreenState() {
         boolean enabled = client.ready() && client.data().enabled && client.error() == null;
         name.setVisible(tab == 0);
         name.setEnabled(enabled && !client.busy());
@@ -236,7 +236,7 @@ public final class FFDGuiFriends extends GuiScreen {
         ((FFDFriendsWidgets.Tab) pendingTab).selected = tab == 1;
     }
 
-    private void drawList(int mouseX, int mouseY, float partialTicks) {
+    public void drawList(int mouseX, int mouseY, float partialTicks) {
         scissor.clear();
         GL11.glGetInteger(GL11.GL_SCISSOR_BOX, scissor);
         boolean previous = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
@@ -298,7 +298,7 @@ public final class FFDGuiFriends extends GuiScreen {
         }
     }
 
-    private void drawEmpty() {
+    public void drawEmpty() {
         int content = contentHeight();
         int y = listTop + Math.max(0, (bottom - listTop - content) / 2) - scroll;
         if (tab == 0) {
@@ -308,7 +308,7 @@ public final class FFDGuiFriends extends GuiScreen {
         drawLinkedLines(emptyLines, y);
     }
 
-    private void drawLinkedLines(List<ITextComponent> lines, int y) {
+    public void drawLinkedLines(List<ITextComponent> lines, int y) {
         for (ITextComponent line : lines) {
             String value = line.getFormattedText();
             fontRenderer.drawStringWithShadow(value, left + (panelWidth - fontRenderer.getStringWidth(value)) / 2, y, 0xA0A0A0);
@@ -316,7 +316,7 @@ public final class FFDGuiFriends extends GuiScreen {
         }
     }
 
-    private ITextComponent linkedAt(int x, int y) {
+    public ITextComponent linkedAt(int x, int y) {
         if (y < listTop || y >= bottom) return null;
         List<ITextComponent> lines;
         int firstY;
@@ -341,7 +341,7 @@ public final class FFDGuiFriends extends GuiScreen {
         return null;
     }
 
-    private void avatar(FFDFriendsService.Friend friend, int x, int y) {
+    public void avatar(FFDFriendsService.Friend friend, int x, int y) {
         mc.getTextureManager().bindTexture(FFDFriendsSkins.skin(friend));
         GlStateManager.color(1, 1, 1, 1);
         GlStateManager.enableBlend();
@@ -349,7 +349,7 @@ public final class FFDGuiFriends extends GuiScreen {
         Gui.drawScaledCustomSizeModalRect(x, y, 40, 8, 8, 8, 24, 24, 64, 64);
     }
 
-    private void selectTab(int value) {
+    public void selectTab(int value) {
         tab = value;
         scroll = selected = 0;
         name.setFocused(false);
@@ -396,7 +396,7 @@ public final class FFDGuiFriends extends GuiScreen {
         }
     }
 
-    private void perform(Row row, boolean accept) {
+    public void perform(Row row, boolean accept) {
         if (!client.canAct()) return;
         UUID selectedAccount = client.account();
         if (row.kind == 0) mc.displayGuiScreen(new GuiYesNo((yes, id) -> {
@@ -417,12 +417,12 @@ public final class FFDGuiFriends extends GuiScreen {
             scroll = Math.max(0, Math.min(maxScroll(), scroll - Integer.signum(delta) * 10));
     }
 
-    private int thumbHeight() {
+    public int thumbHeight() {
         int available = bottom - listTop;
         return Math.max(1, Math.min(available - 8, Math.max(32, available * available / Math.max(1, contentHeight()))));
     }
 
-    private void drag(int y) {
+    public void drag(int y) {
         int thumb = thumbHeight();
         scroll = Math.max(0, Math.min(maxScroll(),
                 (y - listTop - thumb / 2) * maxScroll() / Math.max(1, bottom - listTop - thumb)));

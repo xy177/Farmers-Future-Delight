@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "farmers_future_delight:oxidized_copper_lantern"
+    },
+    "hanging=true": {
+      "model": "farmers_future_delight:oxidized_copper_lantern_hanging"
+    }
+  }
+}

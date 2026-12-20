@@ -1,0 +1,46 @@
+[
+  {
+    "id": "minecraft:resin_brick_stairs_from_resin_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:resin_bricks",
+    "result": {
+      "id": "farmers_future_delight:resin_brick_stairs",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:resin_brick_slab_from_resin_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:resin_bricks",
+    "result": {
+      "id": "farmers_future_delight:resin_brick_slab",
+      "count": 2
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:resin_brick_wall_from_resin_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:resin_bricks",
+    "result": {
+      "id": "farmers_future_delight:resin_brick_wall",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  },
+  {
+    "id": "minecraft:chiseled_resin_bricks_from_resin_bricks_stonecutting",
+    "type": "stonecutting",
+    "ingredient": "farmers_future_delight:resin_bricks",
+    "result": {
+      "id": "farmers_future_delight:chiseled_resin_bricks",
+      "count": 1
+    },
+    "processingTime": 1,
+    "experience": 0
+  }
+]

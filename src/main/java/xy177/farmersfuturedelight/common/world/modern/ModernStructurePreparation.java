@@ -95,7 +95,7 @@ public final class ModernStructurePreparation {
             worker.start();
         }
 
-        private ChunkPos[] calculate(FFDModernBiomeProvider provider, long seed) {
+        public ChunkPos[] calculate(FFDModernBiomeProvider provider, long seed) {
             ChunkPos[] coordinates = new ChunkPos[count];
             Random random = new Random(seed);
             double angle = random.nextDouble() * Math.PI * 2.0D;

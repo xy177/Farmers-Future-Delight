@@ -50,7 +50,7 @@ public final class FFDVillagerBedIndex implements IWorldEventListener {
         return index.chunks.computeIfAbsent(ChunkPos.asLong(chunk.x, chunk.z), ignored -> scan(chunk));
     }
 
-    private static Set<BlockPos> scan(Chunk chunk) {
+    public static Set<BlockPos> scan(Chunk chunk) {
         Set<BlockPos> beds = new HashSet<>();
         for (ExtendedBlockStorage section : chunk.getBlockStorageArray()) {
             if (section == null || section.isEmpty() || !mayContainBeds(section.getData())) continue;
@@ -68,7 +68,7 @@ public final class FFDVillagerBedIndex implements IWorldEventListener {
         return beds;
     }
 
-    private static boolean mayContainBeds(BlockStateContainer states) {
+    public static boolean mayContainBeds(BlockStateContainer states) {
         try {
             IBlockStatePalette palette = (IBlockStatePalette) PALETTE.get(states);
             if (palette instanceof BlockStatePaletteRegistry) return true;

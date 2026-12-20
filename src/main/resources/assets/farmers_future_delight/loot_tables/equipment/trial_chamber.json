@@ -1,0 +1,28 @@
+{
+  "pools": [
+    {
+      "name": "pool_0",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "loot_table",
+          "name": "farmers_future_delight:equipment/trial_chamber_chainmail",
+          "entryName": "entry_0",
+          "weight": 4
+        },
+        {
+          "type": "loot_table",
+          "name": "farmers_future_delight:equipment/trial_chamber_iron",
+          "entryName": "entry_1",
+          "weight": 2
+        },
+        {
+          "type": "loot_table",
+          "name": "farmers_future_delight:equipment/trial_chamber_diamond",
+          "entryName": "entry_2",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

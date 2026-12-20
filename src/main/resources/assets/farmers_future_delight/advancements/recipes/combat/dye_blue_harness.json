@@ -1,0 +1,51 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:black_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:blue_dye" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:blue_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:brown_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:cyan_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:gray_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:green_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:light_blue_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:light_gray_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:lime_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:magenta_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:orange_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:pink_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:purple_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:red_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:white_harness" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:yellow_harness" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_needed_dye": {
+      "conditions": {
+        "items": [
+          {
+            "item": "farmers_future_delight:blue_dye"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "farmers_future_delight:dye_blue_harness"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_needed_dye"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "farmers_future_delight:dye_blue_harness"
+    ]
+  }
+}

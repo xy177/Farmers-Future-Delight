@@ -24,7 +24,7 @@ public final class FFDLegacyNormalNoise {
         return (firstValue + secondValue) * VALUE_FACTOR;
     }
 
-    private static FFDImprovedNoise octave(long positionalSeed) {
+    public static FFDImprovedNoise octave(long positionalSeed) {
         return new FFDImprovedNoise(new Random(positionalSeed ^ OCTAVE_HASH));
     }
 }

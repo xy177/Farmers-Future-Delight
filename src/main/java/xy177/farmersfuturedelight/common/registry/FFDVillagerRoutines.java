@@ -86,6 +86,18 @@ public final class FFDVillagerRoutines {
         FFDWorkstationLifecycle.clearWorkstation(villager);
     }
 
+    public static void onGrowingAdult(EntityVillager villager) {
+        if (!FFDConfig.modernVillagerSystem || villager.world.isRemote
+                || villager.getClass() != EntityVillager.class || !usesModernWorkGoals(villager)) return;
+        for (EntityAITasks.EntityAITaskEntry task : new ArrayList<>(villager.tasks.taskEntries)) {
+            if (task.action.getClass() == EntityAIHarvestFarmland.class) villager.tasks.removeTask(task.action);
+        }
+    }
+
+    public static boolean usesModernWorkGoals(EntityVillager villager) {
+        return FFDModernVillagerTrades.canManage(villager) || FFDProfessionWorkstations.isProfessionUnassigned(villager);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onJoin(EntityJoinWorldEvent event) {
         if (!event.getWorld().isRemote && event.getEntity().getClass() == EntityVillager.class) {
@@ -99,7 +111,7 @@ public final class FFDVillagerRoutines {
         }
     }
 
-    private static void install(EntityVillager villager) {
+    public static void install(EntityVillager villager) {
         if (!FFDConfig.modernVillagerSystem) return;
         if (!INSTALLED.add(villager)) return;
         for (EntityAITasks.EntityAITaskEntry task : new ArrayList<>(villager.tasks.taskEntries)) {
@@ -108,8 +120,7 @@ public final class FFDVillagerRoutines {
                     || type == EntityAIMoveTowardsRestriction.class || type == EntityAIVillagerMate.class
                     || type == EntityAIFollowGolem.class
                     || (type == EntityAIHarvestFarmland.class || type == EntityAIPlay.class)
-                    && (FFDModernVillagerTrades.canManage(villager)
-                    || FFDProfessionWorkstations.isProfessionUnassigned(villager))
+                    && usesModernWorkGoals(villager)
                     || type == EntityAIVillagerInteract.class && FFDVillagerRestocking.isManaged(villager)) {
                 villager.tasks.removeTask(task.action);
             }
@@ -174,7 +185,7 @@ public final class FFDVillagerRoutines {
         }
         if (Math.floorMod(villager.ticksExisted + villager.getEntityId(), 20) != 0) return;
         FFDVillagerTypes.sync(villager);
-        if (FFDModernVillagerTrades.canManage(villager) || FFDProfessionWorkstations.isProfessionUnassigned(villager)) {
+        if (usesModernWorkGoals(villager)) {
             for (EntityAITasks.EntityAITaskEntry task : new ArrayList<>(villager.tasks.taskEntries)) {
                 if (task.action.getClass() == EntityAIHarvestFarmland.class || task.action.getClass() == EntityAIPlay.class
                         || task.action.getClass() == EntityAIVillagerInteract.class
@@ -199,7 +210,7 @@ public final class FFDVillagerRoutines {
         return villager.world.getBlockState(position).getBlock() instanceof BlockBell ? position : null;
     }
 
-    private static void findMeeting(EntityVillager villager, long now) {
+    public static void findMeeting(EntityVillager villager, long now) {
         NBTTagCompound data = villager.getEntityData();
         if (getMeeting(villager) != null || now < data.getLong(NEXT_MEETING_SEARCH)) return;
         data.setLong(NEXT_MEETING_SEARCH, now + 200L + villager.getRNG().nextInt(200));

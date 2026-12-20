@@ -83,7 +83,7 @@ public class BlockScaffolding extends BlockFalling implements IWaterloggableBloc
         return distance;
     }
 
-    private boolean bottom(IBlockAccess world, BlockPos pos, int distance) {
+    public boolean bottom(IBlockAccess world, BlockPos pos, int distance) {
         return distance > 0 && world.getBlockState(pos.down()).getBlock() != this;
     }
 

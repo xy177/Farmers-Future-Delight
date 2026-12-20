@@ -21,7 +21,7 @@ public final class FFDGuiFriendsSettings extends GuiScreen {
 
     public FFDGuiFriendsSettings(GuiScreen parent) { this.parent = parent; }
 
-    private static String text(String key, Object... args) { return FFDFriendsWidgets.text(key, args); }
+    public static String text(String key, Object... args) { return FFDFriendsWidgets.text(key, args); }
 
     public static void confirmEnabled(GuiScreen parent) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -50,7 +50,7 @@ public final class FFDGuiFriendsSettings extends GuiScreen {
         updateScreen();
     }
 
-    private String toggle(String key, boolean value) {
+    public String toggle(String key, boolean value) {
         return text(key) + ": " + I18n.format(value ? "options.on" : "options.off");
     }
 

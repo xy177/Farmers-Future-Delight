@@ -75,7 +75,7 @@ public class BlockSporeBlossom extends Block {
         }
     }
 
-    private static boolean canStay(World world, BlockPos pos) {
+    public static boolean canStay(World world, BlockPos pos) {
         return world.getBlockState(pos.up()).isSideSolid(world, pos.up(), EnumFacing.DOWN);
     }
 

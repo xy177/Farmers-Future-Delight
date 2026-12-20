@@ -77,7 +77,7 @@ public final class FFDFriendsClient {
     public int revision() { return revision; }
     public UUID account() { session(); return account; }
 
-    private boolean customAuthentication() {
+    public boolean customAuthentication() {
         for (String arg : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
             String value = arg.toLowerCase(Locale.ROOT);
             if (value.contains("authlib-injector") || value.contains("authlibinjector")
@@ -86,7 +86,7 @@ public final class FFDFriendsClient {
         return false;
     }
 
-    private void session() {
+    public void session() {
         Minecraft mc = Minecraft.getMinecraft();
         String token = mc.getSession().getToken();
         UUID id = FFDFriendsService.profileId(mc.getSession().getPlayerID());
@@ -138,7 +138,7 @@ public final class FFDFriendsClient {
         if (!busy && now >= retryNotBefore && now - lastRefresh >= 10000L) nextRefresh = 0L;
     }
 
-    private FFDFriendsService service() {
+    public FFDFriendsService service() {
         if (service == null) service = new FFDFriendsService(sessionToken, account, Minecraft.getMinecraft().getProxy());
         return service;
     }
@@ -164,7 +164,7 @@ public final class FFDFriendsClient {
         }
     }
 
-    private String publicPresence() {
+    public String publicPresence() {
         int sharing = FFDFriendsPreferences.sharing();
         if (sharing == 0) return "OFFLINE";
         if (sharing == 1) return "ONLINE";
@@ -180,7 +180,7 @@ public final class FFDFriendsClient {
         nextPresence = 0L;
     }
 
-    private void apply(FFDFriendsService.Data updated) {
+    public void apply(FFDFriendsService.Data updated) {
         if (ready && FFDFriendsPreferences.notifications()) {
             notifyAdded(data.friends, updated.friends, "gui.friends.toast.friend_added.message");
             notifyAdded(data.incoming, updated.incoming, "gui.friends.toast.request_received.message");
@@ -200,7 +200,7 @@ public final class FFDFriendsClient {
         revision++;
     }
 
-    private void notifyAdded(java.util.List<FFDFriendsService.Friend> previous,
+    public void notifyAdded(java.util.List<FFDFriendsService.Friend> previous,
             java.util.List<FFDFriendsService.Friend> next, String key) {
         Set<UUID> ids = new HashSet<>();
         for (FFDFriendsService.Friend friend : previous) ids.add(friend.id);
@@ -256,11 +256,11 @@ public final class FFDFriendsClient {
 
     private interface Operation<T> { T run(FFDFriendsService current) throws FFDFriendsService.Failure; }
 
-    private <T> void submit(Operation<T> task, Consumer<T> complete) {
+    public <T> void submit(Operation<T> task, Consumer<T> complete) {
         submit(task, complete, false);
     }
 
-    private <T> void submit(Operation<T> task, Consumer<T> complete, boolean reading) {
+    public <T> void submit(Operation<T> task, Consumer<T> complete, boolean reading) {
         if (busy) return;
         FFDFriendsService selected = service();
         int expected = generation;

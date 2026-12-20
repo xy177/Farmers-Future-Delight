@@ -1,0 +1,252 @@
+{
+  "parent": "block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        7
+      ],
+      "to": [
+        15,
+        10,
+        9
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          8
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            4.5,
+            3.5,
+            8.0,
+            6.0
+          ],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [
+            4.0,
+            3.5,
+            4.5,
+            6.0
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            0.5,
+            3.5,
+            4.0,
+            6.0
+          ],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            3.5,
+            0.5,
+            6.0
+          ],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [
+            0.5,
+            3.0,
+            4.0,
+            3.5
+          ],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [
+            4.0,
+            3.0,
+            7.5,
+            3.5
+          ],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        2.96447,
+        10,
+        4.46447
+      ],
+      "to": [
+        5.96447,
+        16,
+        4.46447
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          8
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.75,
+            1.5,
+            0.0,
+            3.0
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            1.5,
+            0.75,
+            3.0
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        2.96447,
+        11,
+        11.53553
+      ],
+      "to": [
+        5.96447,
+        15,
+        11.53553
+      ],
+      "rotation": {
+        "angle": -45,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          8
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2.25,
+            1.5,
+            1.5,
+            3.0
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            1.5,
+            1.5,
+            2.25,
+            3.0
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        10.03553,
+        10,
+        11.53553
+      ],
+      "to": [
+        13.03553,
+        16,
+        11.53553
+      ],
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          8
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.75,
+            1.5,
+            0.0,
+            3.0
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            1.5,
+            0.75,
+            3.0
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        10.03553,
+        11,
+        4.46447
+      ],
+      "to": [
+        13.03553,
+        15,
+        4.46447
+      ],
+      "rotation": {
+        "angle": -45,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          8
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2.25,
+            1.5,
+            1.5,
+            3.0
+          ],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [
+            1.5,
+            1.5,
+            2.25,
+            3.0
+          ],
+          "texture": "#all"
+        }
+      }
+    }
+  ],
+  "textures": {
+    "all": "farmers_future_delight:blocks/pale_oak_hanging_sign",
+    "particle": "farmers_future_delight:blocks/stripped_pale_oak_log"
+  }
+}

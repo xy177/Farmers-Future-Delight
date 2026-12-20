@@ -63,9 +63,13 @@ final class FFDTradeItemModifiers {
     }
 
     static ItemStack stack(JsonObject definition, Random random) {
+        return stack(definition, random, 0);
+    }
+
+    public static ItemStack stack(JsonObject definition, Random random, int countOffset) {
         ItemStack stack = resolveBase(definition, random);
         if (stack.isEmpty()) return stack;
-        int count = chooseInt(definition, "count", random, 1);
+        int count = chooseInt(definition, "count", random, 1) + countOffset;
         int metadata = chooseInt(definition, "meta", random, stack.getMetadata());
         ItemStack selected = new ItemStack(stack.getItem(), count, metadata);
         if (stack.hasTagCompound()) selected.setTagCompound(stack.getTagCompound().copy());
@@ -83,7 +87,7 @@ final class FFDTradeItemModifiers {
         return stack;
     }
 
-    private static ItemStack resolveBase(JsonObject definition, Random random) {
+    public static ItemStack resolveBase(JsonObject definition, Random random) {
         List<ItemStack> candidates = new ArrayList<>();
         if (definition.has("items")) {
             for (JsonElement element : definition.getAsJsonArray("items")) {
@@ -115,7 +119,7 @@ final class FFDTradeItemModifiers {
         return candidates.isEmpty() ? ItemStack.EMPTY : candidates.get(random.nextInt(candidates.size())).copy();
     }
 
-    private static ItemStack resolveCandidate(JsonObject candidate, Random random) {
+    public static ItemStack resolveCandidate(JsonObject candidate, Random random) {
         ItemStack stack = FFDModernItemLookup.resolve(candidate.get("id").getAsString());
         if (stack.isEmpty()) return stack;
         int metadata = candidate.has("meta") ? chooseIntValue(candidate.get("meta"), random, stack.getMetadata())
@@ -125,7 +129,7 @@ final class FFDTradeItemModifiers {
         return result;
     }
 
-    private static void addOreCandidates(List<ItemStack> candidates, String oreName) {
+    public static void addOreCandidates(List<ItemStack> candidates, String oreName) {
         NonNullList<ItemStack> ores = OreDictionary.getOres(oreName, false);
         for (ItemStack stack : ores) if (!stack.isEmpty()) candidates.add(stack.copy());
     }
@@ -140,7 +144,9 @@ final class FFDTradeItemModifiers {
                                  @Nullable EntityVillager merchant) {
         load();
         JsonObject wants = definition.getAsJsonObject("wants");
-        ItemStack input = stack(wants, random);
+        JsonElement count = wants.get("count");
+        int priceOffset = count != null && count.isJsonPrimitive() && count.getAsInt() == 0 ? 1 : 0;
+        ItemStack input = stack(wants, random, priceOffset);
         ItemStack secondary = definition.has("additional_wants")
                 ? stack(definition.getAsJsonObject("additional_wants"), random) : ItemStack.EMPTY;
         ItemStack output = stack(definition.getAsJsonObject("gives"), random);
@@ -239,7 +245,7 @@ final class FFDTradeItemModifiers {
                 }
             }
         }
-        int baseCount = input.getCount();
+        int baseCount = input.getCount() - priceOffset;
         if (baseCount + additionalCost < 1) return null;
         input.setCount(Math.min(input.getMaxStackSize(), baseCount + additionalCost));
         int maxUses = definition.has("max_uses")
@@ -256,11 +262,11 @@ final class FFDTradeItemModifiers {
         return new FFDModernMerchantRecipe(compound);
     }
 
-    private static boolean additionalPrice(JsonObject modifier) {
+    public static boolean additionalPrice(JsonObject modifier) {
         return modifier.has("include_additional_cost_component") && modifier.get("include_additional_cost_component").getAsBoolean();
     }
 
-    private static int chooseInt(JsonObject entry, String key, Random random, int defaultValue) {
+    public static int chooseInt(JsonObject entry, String key, Random random, int defaultValue) {
         if (entry.has(key)) return chooseIntValue(entry.get(key), random, defaultValue);
         String capitalized = Character.toUpperCase(key.charAt(0)) + key.substring(1);
         String minimumKey = "min" + capitalized;
@@ -273,7 +279,7 @@ final class FFDTradeItemModifiers {
         return defaultValue;
     }
 
-    private static int chooseIntValue(JsonElement element, Random random, int defaultValue) {
+    public static int chooseIntValue(JsonElement element, Random random, int defaultValue) {
         if (element.isJsonArray()) {
             JsonArray values = element.getAsJsonArray();
             if (values.size() == 0) throw new IllegalArgumentException("Trade choice set is empty");
@@ -304,12 +310,12 @@ final class FFDTradeItemModifiers {
         return element.getAsInt();
     }
 
-    private static int chooseInt(int minimum, int maximum, Random random) {
+    public static int chooseInt(int minimum, int maximum, Random random) {
         if (minimum > maximum) throw new IllegalArgumentException("Trade range minimum exceeds maximum");
         return minimum + random.nextInt(maximum - minimum + 1);
     }
 
-    private static NBTTagCompound chooseNbt(JsonElement element, Random random) {
+    public static NBTTagCompound chooseNbt(JsonElement element, Random random) {
         if (element.isJsonArray()) {
             JsonArray values = element.getAsJsonArray();
             if (values.size() == 0) throw new IllegalArgumentException("Trade NBT choice set is empty");
@@ -318,7 +324,7 @@ final class FFDTradeItemModifiers {
         return parseNbt(element.getAsString());
     }
 
-    private static NBTTagCompound parseNbt(String value) {
+    public static NBTTagCompound parseNbt(String value) {
         try {
             return JsonToNBT.getTagFromJson(value);
         } catch (Exception exception) {
@@ -326,7 +332,7 @@ final class FFDTradeItemModifiers {
         }
     }
 
-    private static void load() {
+    public static void load() {
         if (loaded) return;
         loaded = true;
         try (InputStream stream = FFDTradeItemModifiers.class.getResourceAsStream(
@@ -352,7 +358,7 @@ final class FFDTradeItemModifiers {
     }
 
     @Nullable
-    private static Enchantment resolveEnchantment(String name) {
+    public static Enchantment resolveEnchantment(String name) {
         ResourceLocation id = new ResourceLocation(name);
         if ("minecraft:sweeping_edge".equals(name)) id = new ResourceLocation("sweeping");
         Enchantment enchantment = ForgeRegistries.ENCHANTMENTS.getValue(id);
@@ -360,7 +366,7 @@ final class FFDTradeItemModifiers {
                 new ResourceLocation("farmers_future_delight", id.getResourcePath()));
     }
 
-    private static List<EnchantmentData> enchantments(Random random, ItemStack stack, int level) {
+    public static List<EnchantmentData> enchantments(Random random, ItemStack stack, int level) {
         List<EnchantmentData> result = new ArrayList<>();
         int enchantability = stack.getItem().getItemEnchantability(stack);
         if (enchantability <= 0) return result;
@@ -385,7 +391,7 @@ final class FFDTradeItemModifiers {
         return result;
     }
 
-    private static void dyeArmor(ItemStack stack, Random random, int count) {
+    public static void dyeArmor(ItemStack stack, Random random, int count) {
         int red = 0;
         int green = 0;
         int blue = 0;

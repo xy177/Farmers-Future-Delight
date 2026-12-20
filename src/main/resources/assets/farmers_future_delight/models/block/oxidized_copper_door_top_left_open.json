@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/copper_openables/door_top_left_open",
+  "textures": {
+    "bottom": "farmers_future_delight:block/oxidized_copper_door_bottom",
+    "top": "farmers_future_delight:block/oxidized_copper_door_top"
+  }
+}

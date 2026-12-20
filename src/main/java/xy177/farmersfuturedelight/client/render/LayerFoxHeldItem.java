@@ -29,7 +29,7 @@ public class LayerFoxHeldItem implements LayerRenderer<EntityFox> {
         if (fox.isChild()) {
             GlStateManager.scale(0.75F, 0.75F, 0.75F);
         }
-        GlStateManager.rotate(fox.getInterestedAngle(partialTicks) * 19.8F, 0.0F, 0.0F, 1.0F);
+        GlStateManager.rotate(fox.getInterestedAngle(partialTicks) * 0.11F * 180.0F, 0.0F, 0.0F, 1.0F);
         GlStateManager.rotate(netHeadYaw, 0.0F, 1.0F, 0.0F);
         GlStateManager.rotate(headPitch, 1.0F, 0.0F, 0.0F);
         if (fox.isSleeping()) {

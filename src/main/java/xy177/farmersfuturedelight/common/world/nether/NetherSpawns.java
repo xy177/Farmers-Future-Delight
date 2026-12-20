@@ -84,7 +84,7 @@ public final class NetherSpawns {
         return result;
     }
 
-    private static Table table(FFDVerticalBiome biome) {
+    public static Table table(FFDVerticalBiome biome) {
         if (TABLES.isEmpty()) {
             for (FFDVerticalBiome entry : BIOMES) {
                 TABLES.put(entry, load(entry));
@@ -93,7 +93,7 @@ public final class NetherSpawns {
         return TABLES.get(biome);
     }
 
-    private static Table load(FFDVerticalBiome biome) {
+    public static Table load(FFDVerticalBiome biome) {
         Table result = new Table();
         JsonObject definition = NetherMaterialNoise.resource("biome/" + biome.registryPath())
                 .getAsJsonObject("attributes").getAsJsonObject("minecraft:gameplay/natural_mob_spawns")
@@ -124,7 +124,7 @@ public final class NetherSpawns {
         return result;
     }
 
-    private static Class<? extends EntityLiving> entity(String name) {
+    public static Class<? extends EntityLiving> entity(String name) {
         EntityEntry entry;
         String path = new ResourceLocation(name).getResourcePath();
         if ("zombified_piglin".equals(path)) {
@@ -198,7 +198,7 @@ public final class NetherSpawns {
         }
     }
 
-    private static Cost cost(World world, Class<?> type, BlockPos pos) {
+    public static Cost cost(World world, Class<?> type, BlockPos pos) {
         FFDVerticalBiome biome;
         if (NetherGeneration.isModern(world)) {
             biome = NetherGeneration.source(world).get(pos.getX(), pos.getY(), pos.getZ());

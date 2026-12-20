@@ -286,7 +286,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         angerTarget = target;
     }
 
-    private void restoreAngerTarget() {
+    public void restoreAngerTarget() {
         EntityPlayer player = world.getPlayerEntityByUUID(angerTarget);
         if (player != null) {
             if (player.isEntityAlive() && canBecomeAngryAt(player)) {
@@ -305,7 +305,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         }
     }
 
-    private static boolean canBecomeAngryAt(@Nullable EntityLivingBase target) {
+    public static boolean canBecomeAngryAt(@Nullable EntityLivingBase target) {
         if (target == null) {
             return false;
         }
@@ -316,7 +316,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         return true;
     }
 
-    private void stopBeingAngry() {
+    public void stopBeingAngry() {
         setAnger(0);
         angerTarget = null;
         setRevengeTarget(null);
@@ -331,7 +331,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
                 && !((TileEntityBeehive) tile).isFullOfBees();
     }
 
-    private boolean wantsToEnterHive() {
+    public boolean wantsToEnterHive() {
         return cannotEnterHiveTicks <= 0 && !isPollinating() && !hasStung()
                 && getAttackTarget() == null
                 && (hasNectar() || !world.isDaytime() || world.isRaining()
@@ -379,15 +379,15 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         return previousRollAmount + (rollAmount - previousRollAmount) * partialTicks;
     }
 
-    private boolean isRolling() {
+    public boolean isRolling() {
         return hasBeeFlag(FLAG_ROLLING);
     }
 
-    private void setRolling(boolean rolling) {
+    public void setRolling(boolean rolling) {
         setBeeFlag(FLAG_ROLLING, rolling);
     }
 
-    private void updateRollAmount() {
+    public void updateRollAmount() {
         previousRollAmount = rollAmount;
         rollAmount = isRolling() ? Math.min(1.0F, rollAmount + 0.2F)
                 : Math.max(0.0F, rollAmount - 0.24F);
@@ -423,17 +423,17 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         cannotEnterHiveTicks = Math.max(0, ticks);
     }
 
-    private boolean isHiveValid() {
+    public boolean isHiveValid() {
         return hivePos != null && !isTooFarAway(hivePos)
                 && world.getTileEntity(hivePos) instanceof TileEntityBeehive;
     }
 
-    private void dropHive() {
+    public void dropHive() {
         hivePos = null;
         remainingCooldownBeforeLocatingNewHive = 200;
     }
 
-    private void dropFlower() {
+    public void dropFlower() {
         flowerPos = null;
         remainingCooldownBeforeLocatingNewFlower = 20 + rand.nextInt(41);
     }
@@ -552,17 +552,17 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         angerTarget = compound.hasUniqueId("AngerTarget") ? compound.getUniqueId("AngerTarget") : null;
     }
 
-    private boolean hasBeeFlag(int flag) {
+    public boolean hasBeeFlag(int flag) {
         return (dataManager.get(FLAGS) & flag) != 0;
     }
 
-    private void setBeeFlag(int flag, boolean value) {
+    public void setBeeFlag(int flag, boolean value) {
         byte flags = dataManager.get(FLAGS);
         flags = value ? (byte) (flags | flag) : (byte) (flags & ~flag);
         dataManager.set(FLAGS, flags);
     }
 
-    private boolean isFlowerValid(BlockPos pos) {
+    public boolean isFlowerValid(BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         if (state.getBlock() instanceof BlockDoublePlant) {
             BlockDoublePlant.EnumPlantType type = state.getValue(BlockDoublePlant.VARIANT);
@@ -579,7 +579,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         return isBeeAttractiveBlock(state);
     }
 
-    private static boolean isBeeAttractiveBlock(IBlockState state) {
+    public static boolean isBeeAttractiveBlock(IBlockState state) {
         Block block = state.getBlock();
         return block instanceof BlockFlower
                 || BlockFutureFlower.isFlower(block)
@@ -590,7 +590,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
     }
 
     @Nullable
-    private BlockPos findNearestFlower(int radius) {
+    public BlockPos findNearestFlower(int radius) {
         BlockPos origin = getPosition();
         List<BlockPos> candidates = new ArrayList<>();
         for (BlockPos.MutableBlockPos pos : BlockPos.getAllInBoxMutable(origin.add(-radius, -radius, -radius),
@@ -613,7 +613,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         return null;
     }
 
-    private boolean canReach(BlockPos target) {
+    public boolean canReach(BlockPos target) {
         if (world.collidesWithAnyBlock(getEntityBoundingBox().offset(target.getX() + 0.5D - posX,
                 target.getY() + 0.6D - posY, target.getZ() + 0.5D - posZ))) return false;
         if (target.equals(getPosition())) return true;
@@ -623,12 +623,12 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
     }
 
     @Nullable
-    private BlockPos findNearestHive(int radius) {
+    public BlockPos findNearestHive(int radius) {
         return findNearestHive(radius, null);
     }
 
     @Nullable
-    private BlockPos findNearestHive(int radius, @Nullable List<BlockPos> excluded) {
+    public BlockPos findNearestHive(int radius, @Nullable List<BlockPos> excluded) {
         BlockPos origin = getPosition();
         BlockPos closest = null;
         double closestDistance = Double.MAX_VALUE;
@@ -653,21 +653,21 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         return closest;
     }
 
-    private void moveTo(BlockPos target, double speed) {
+    public void moveTo(BlockPos target, double speed) {
         getNavigator().tryMoveToXYZ(target.getX() + 0.5D, target.getY() + 0.5D,
                 target.getZ() + 0.5D, speed);
     }
 
-    private void moveToFlower(BlockPos target, double speed) {
+    public void moveToFlower(BlockPos target, double speed) {
         getNavigator().tryMoveToXYZ(target.getX() + 0.5D, target.getY() + 0.6D,
                 target.getZ() + 0.5D, speed);
     }
 
-    private boolean isTooFarAway(BlockPos target) {
+    public boolean isTooFarAway(BlockPos target) {
         return target == null || target.distanceSq(getPosition()) >= 48.0D * 48.0D;
     }
 
-    private void growNearbyCrops() {
+    public void growNearbyCrops() {
         if (!hasNectar() || cropsGrownSincePollination >= 10
                 || rand.nextInt(30) != 0 || hivePos == null
                 || !(world.getTileEntity(hivePos) instanceof TileEntityBeehive)) {
@@ -699,13 +699,13 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         }
     }
 
-    private static boolean isVanillaBeeGrowable(Block block) {
+    public static boolean isVanillaBeeGrowable(Block block) {
         return block instanceof BlockCrops || block instanceof BlockStem
                 || block instanceof BlockSweetBerryBush || block instanceof BlockCaveVinesBase;
     }
 
     @Nullable
-    private static IBlockState growOneStage(IBlockState state) {
+    public static IBlockState growOneStage(IBlockState state) {
         for (IProperty<?> property : state.getPropertyKeys()) {
             if (!(property instanceof PropertyInteger) || !"age".equals(property.getName())) {
                 continue;
@@ -721,7 +721,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         return null;
     }
 
-    private static void writePos(NBTTagCompound compound, String key, @Nullable BlockPos pos) {
+    public static void writePos(NBTTagCompound compound, String key, @Nullable BlockPos pos) {
         if (pos == null) {
             return;
         }
@@ -733,7 +733,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
     }
 
     @Nullable
-    private static BlockPos readPos(NBTTagCompound compound, String key) {
+    public static BlockPos readPos(NBTTagCompound compound, String key) {
         if (!compound.hasKey(key, 10)) {
             return null;
         }
@@ -1078,7 +1078,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
             }
         }
 
-        private void moveToHoverPos() {
+        public void moveToHoverPos() {
             bee.getMoveHelper().setMoveTo(hoverPos.x, hoverPos.y, hoverPos.z, 0.35D);
         }
     }
@@ -1189,7 +1189,7 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
             }
         }
 
-        private void dropAndBlacklistHive() {
+        public void dropAndBlacklistHive() {
             if (bee.hivePos != null) {
                 blacklistedTargets.add(bee.hivePos.toImmutable());
                 while (blacklistedTargets.size() > 3) {

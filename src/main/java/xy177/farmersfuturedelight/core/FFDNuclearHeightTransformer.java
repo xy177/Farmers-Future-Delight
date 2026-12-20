@@ -66,7 +66,7 @@ final class FFDNuclearHeightTransformer {
         return writer.toByteArray();
     }
 
-    private static void hbmBlockTrace(ClassNode node) {
+    public static void hbmBlockTrace(ClassNode node) {
         int methods = 0;
         int bounds = 0;
         int storage = 0;
@@ -113,7 +113,7 @@ final class FFDNuclearHeightTransformer {
                 "HBM block trace height patterns " + methods + "/" + bounds + "/" + storage);
     }
 
-    private static void ic2(ClassNode node) {
+    public static void ic2(ClassNode node) {
         Supplier<InsnList> world = () -> fieldWorld(node.name, "worldObj");
         int constructorHeight = 0;
         int allocation = 0;
@@ -196,7 +196,7 @@ final class FFDNuclearHeightTransformer {
                         + "/" + loop + "/" + lower);
     }
 
-    private static void hbmExplosion(ClassNode node) {
+    public static void hbmExplosion(ClassNode node) {
         Supplier<InsnList> world = () -> fieldWorld(node.name, "world");
         int bounds = 0;
         int encode = 0;
@@ -242,7 +242,7 @@ final class FFDNuclearHeightTransformer {
                 "HBM explosion height patterns " + bounds + "/" + encode + "/" + decode);
     }
 
-    private static void radiation(ClassNode node) {
+    public static void radiation(ClassNode node) {
         int bounds = 0;
         int storage = 0;
         for (MethodNode method : node.methods) {
@@ -294,7 +294,7 @@ final class FFDNuclearHeightTransformer {
                 "HBM radiation height patterns " + bounds + "/" + storage);
     }
 
-    private static void radiationStorage(ClassNode node) {
+    public static void radiationStorage(ClassNode node) {
         int allocation = 0;
         int indices = 0;
         int guard = 0;
@@ -352,13 +352,13 @@ final class FFDNuclearHeightTransformer {
                         + guard + "/" + marker + "/" + buffer);
     }
 
-    private static InsnList fieldWorld(String owner, String field) {
+    public static InsnList fieldWorld(String owner, String field) {
         InsnList instructions = load(0);
         instructions.add(new FieldInsnNode(Opcodes.GETFIELD, owner, field, WORLD));
         return instructions;
     }
 
-    private static Supplier<InsnList> radiationWorld(MethodNode method) {
+    public static Supplier<InsnList> radiationWorld(MethodNode method) {
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (!(instruction instanceof FieldInsnNode)) {
                 continue;
@@ -381,35 +381,35 @@ final class FFDNuclearHeightTransformer {
         throw new IllegalStateException("HBM active radiation world");
     }
 
-    private static InsnList load(int variable) {
+    public static InsnList load(int variable) {
         InsnList instructions = new InsnList();
         instructions.add(new VarInsnNode(Opcodes.ALOAD, variable));
         return instructions;
     }
 
-    private static InsnList bound(Supplier<InsnList> world, String method) {
+    public static InsnList bound(Supplier<InsnList> world, String method) {
         InsnList instructions = world.get();
         instructions.add(call(HEIGHT, method, "(" + WORLD + ")I"));
         return instructions;
     }
 
-    private static MethodInsnNode call(String owner, String method, String descriptor) {
+    public static MethodInsnNode call(String owner, String method, String descriptor) {
         return new MethodInsnNode(Opcodes.INVOKESTATIC, owner, method, descriptor, false);
     }
 
-    private static void replace(MethodNode method, AbstractInsnNode old, InsnList instructions) {
+    public static void replace(MethodNode method, AbstractInsnNode old, InsnList instructions) {
         method.instructions.insertBefore(old, instructions);
         method.instructions.remove(old);
     }
 
-    private static AbstractInsnNode next(AbstractInsnNode instruction) {
+    public static AbstractInsnNode next(AbstractInsnNode instruction) {
         do {
             instruction = instruction.getNext();
         } while (instruction != null && instruction.getOpcode() < 0);
         return instruction;
     }
 
-    private static AbstractInsnNode previous(AbstractInsnNode instruction) {
+    public static AbstractInsnNode previous(AbstractInsnNode instruction) {
         if (instruction == null) {
             return null;
         }
@@ -419,7 +419,7 @@ final class FFDNuclearHeightTransformer {
         return instruction;
     }
 
-    private static boolean isGetY(AbstractInsnNode instruction) {
+    public static boolean isGetY(AbstractInsnNode instruction) {
         if (!(instruction instanceof MethodInsnNode)) {
             return false;
         }
@@ -428,7 +428,7 @@ final class FFDNuclearHeightTransformer {
                 && ("func_177956_o".equals(call.name) || "getY".equals(call.name));
     }
 
-    private static boolean constant(AbstractInsnNode instruction, int value) {
+    public static boolean constant(AbstractInsnNode instruction, int value) {
         if (instruction == null) {
             return false;
         }
@@ -442,7 +442,7 @@ final class FFDNuclearHeightTransformer {
                 && instruction.getOpcode() == Opcodes.ICONST_0 + value;
     }
 
-    private static void require(boolean condition, String description) {
+    public static void require(boolean condition, String description) {
         if (!condition) {
             throw new IllegalStateException(description);
         }

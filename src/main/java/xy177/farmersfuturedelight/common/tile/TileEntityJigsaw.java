@@ -12,7 +12,7 @@ import xy177.farmersfuturedelight.common.block.BlockJigsaw;
 public final class TileEntityJigsaw extends TileEntity {
     private NBTTagCompound definition = defaults();
 
-    private static NBTTagCompound defaults() {
+    public static NBTTagCompound defaults() {
         NBTTagCompound data = new NBTTagCompound();
         data.setString("name", "minecraft:empty");
         data.setString("target", "minecraft:empty");

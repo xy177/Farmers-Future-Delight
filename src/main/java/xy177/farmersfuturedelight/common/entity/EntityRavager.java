@@ -171,7 +171,7 @@ public class EntityRavager extends AbstractIllager {
         }
     }
 
-    private void updateMovementSpeed() {
+    public void updateMovementSpeed() {
         double targetSpeed = isImmobile() ? 0.0D : getAttackTarget() == null ? 0.3D : 0.35D;
         double currentSpeed = getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED)
                 .getBaseValue();
@@ -179,7 +179,7 @@ public class EntityRavager extends AbstractIllager {
                 .setBaseValue(currentSpeed + (targetSpeed - currentSpeed) * 0.1D);
     }
 
-    private void destroyLeavesOnCollision() {
+    public void destroyLeavesOnCollision() {
         if (!collidedHorizontally || !world.getGameRules().getBoolean("mobGriefing")) {
             return;
         }
@@ -207,7 +207,7 @@ public class EntityRavager extends AbstractIllager {
         }
     }
 
-    private boolean isImmobile() {
+    public boolean isImmobile() {
         return getAttackTick() > 0 || getStunTick() > 0 || getRoarTick() > 0;
     }
 
@@ -216,7 +216,7 @@ public class EntityRavager extends AbstractIllager {
         return super.getCanSpawnHere() && !world.containsAnyLiquid(getEntityBoundingBox());
     }
 
-    private void roar() {
+    public void roar() {
         if (!(world instanceof WorldServer)) {
             return;
         }
@@ -237,7 +237,7 @@ public class EntityRavager extends AbstractIllager {
         world.setEntityState(this, (byte) 69);
     }
 
-    private void applyStrongKnockback(Entity target) {
+    public void applyStrongKnockback(Entity target) {
         double dx = target.posX - posX;
         double dz = target.posZ - posZ;
         double distance = Math.max(dx * dx + dz * dz, 0.001D);
@@ -251,7 +251,7 @@ public class EntityRavager extends AbstractIllager {
         }
     }
 
-    private void setAttackTick(int value) {
+    public void setAttackTick(int value) {
         dataManager.set(ATTACK_TICK, value);
     }
 
@@ -259,7 +259,7 @@ public class EntityRavager extends AbstractIllager {
         return dataManager.get(ATTACK_TICK);
     }
 
-    private void setStunTick(int value) {
+    public void setStunTick(int value) {
         dataManager.set(STUN_TICK, value);
     }
 
@@ -267,7 +267,7 @@ public class EntityRavager extends AbstractIllager {
         return dataManager.get(STUN_TICK);
     }
 
-    private void setRoarTick(int value) {
+    public void setRoarTick(int value) {
         dataManager.set(ROAR_TICK, value);
     }
 
@@ -310,7 +310,7 @@ public class EntityRavager extends AbstractIllager {
         return attacked;
     }
 
-    private boolean isShieldBlocking(Entity target) {
+    public boolean isShieldBlocking(Entity target) {
         if (!(target instanceof EntityLivingBase)) {
             return false;
         }
@@ -340,7 +340,7 @@ public class EntityRavager extends AbstractIllager {
         super.handleStatusUpdate(id);
     }
 
-    private void addRoarParticles() {
+    public void addRoarParticles() {
         Vec3d center = getEntityBoundingBox().getCenter();
         for (int i = 0; i < 40; i++) {
             world.spawnParticle(EnumParticleTypes.EXPLOSION_NORMAL, center.x, center.y, center.z,

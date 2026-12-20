@@ -1,10 +1,15 @@
 package xy177.farmersfuturedelight.client;
 
+import java.io.IOException;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureUtil;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.item.EntityArmorStand;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -22,6 +27,7 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.ArmorTrims;
 import xy177.farmersfuturedelight.common.inventory.ContainerSmithingTable;
 import xy177.farmersfuturedelight.common.item.ItemArmorTrimTemplate;
+import xy177.farmersfuturedelight.common.registry.FFDArmorTrims;
 
 public final class GuiSmithingTable extends GuiContainer {
     private static final ResourceLocation BACKGROUND = new ResourceLocation(
@@ -67,6 +73,10 @@ public final class GuiSmithingTable extends GuiContainer {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         mc.getTextureManager().bindTexture(BACKGROUND);
         drawModalRectWithCustomSizedTexture(guiLeft, guiTop, 0, 0, xSize, ySize, 256, 256);
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         drawEmptySlot(0, TEMPLATES);
         if (hasTrimTemplate()) {
             drawEmptySlot(1, ARMOR);
@@ -77,6 +87,7 @@ public final class GuiSmithingTable extends GuiContainer {
             drawModalRectWithCustomSizedTexture(guiLeft + 65, guiTop + 46,
                     0, 0, 28, 21, 28, 21);
         }
+        GlStateManager.disableBlend();
         drawPreview();
     }
 
@@ -102,32 +113,47 @@ public final class GuiSmithingTable extends GuiContainer {
         ticks = (ticks + 1) % (30 * 2 * 4 * 7);
     }
 
-    private static ResourceLocation[] slots(String... names) {
+    public static ResourceLocation[] slots(String... names) {
         return java.util.Arrays.stream(names).map(name -> new ResourceLocation(FarmerFutureDelight.MODID,
                 "textures/gui/sprites/container/slot/" + name + ".png")).toArray(ResourceLocation[]::new);
     }
 
-    private boolean hasTrimTemplate() {
-        return inventorySlots.getSlot(0).getStack().getItem() instanceof ItemArmorTrimTemplate;
+    public boolean hasTrimTemplate() {
+        return FFDArmorTrims.isTrimTemplate(inventorySlots.getSlot(0).getStack());
     }
 
-    private boolean emptySlotHovered(int index, int mouseX, int mouseY) {
+    public boolean emptySlotHovered(int index, int mouseX, int mouseY) {
         return !inventorySlots.getSlot(index).getHasStack()
                 && isPointInRegion(8 + index * 18, 48, 16, 16, mouseX, mouseY);
     }
 
-    private void drawEmptySlot(int index, ResourceLocation[] icons) {
+    public void drawEmptySlot(int index, ResourceLocation[] icons) {
         if (inventorySlots.getSlot(index).getHasStack()) return;
-        mc.getTextureManager().bindTexture(icons[(ticks / 30) % icons.length]);
+        ResourceLocation icon = icons[(ticks / 30) % icons.length];
+        TextureManager textures = mc.getTextureManager();
+        if (textures.getTexture(icon) == null) textures.loadTexture(icon, new SlotTexture(icon));
+        textures.bindTexture(icon);
         drawModalRectWithCustomSizedTexture(guiLeft + 8 + index * 18, guiTop + 48,
                 0, 0, 16, 16, 16, 16);
     }
 
-    private boolean hasRecipeError() {
+    private static final class SlotTexture extends SimpleTexture {
+        private SlotTexture(ResourceLocation icon) {
+            super(icon);
+        }
+
+        @Override
+        public void loadTexture(IResourceManager resources) throws IOException {
+            deleteGlTexture();
+            TextureUtil.uploadTextureImage(getGlTextureId(), ArmorTrimTextures.read(resources, textureLocation));
+        }
+    }
+
+    public boolean hasRecipeError() {
         return ((ContainerSmithingTable) inventorySlots).hasRecipeError();
     }
 
-    private void drawPreview() {
+    public void drawPreview() {
         for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
             preview.setItemStackToSlot(slot, ItemStack.EMPTY);
         }
@@ -164,9 +190,12 @@ public final class GuiSmithingTable extends GuiContainer {
         RenderHelper.disableStandardItemLighting();
         GlStateManager.disableRescaleNormal();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        GlStateManager.disableTexture2D();
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 
-    private static void previewLight(int light, Vec3d direction) {
+    public static void previewLight(int light, Vec3d direction) {
         Vec3d normal = direction.normalize();
         java.nio.FloatBuffer position = BufferUtils.createFloatBuffer(4);
         position.put(new float[]{(float) normal.x, (float) normal.y, (float) normal.z, 0.0F});

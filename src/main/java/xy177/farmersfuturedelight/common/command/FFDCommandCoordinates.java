@@ -87,7 +87,7 @@ final class FFDCommandCoordinates {
                 centerBlock);
     }
 
-    private static double parseLocalOffset(String value) throws CommandException {
+    public static double parseLocalOffset(String value) throws CommandException {
         String offset = value.substring(1);
         if (offset.isEmpty()) {
             return 0.0D;

@@ -38,7 +38,7 @@ public class RenderAxolotl extends RenderLiving<EntityAxolotl> {
         return axolotl.isChild() ? BABY_TEXTURES[id] : ADULT_TEXTURES[id];
     }
 
-    private static ResourceLocation[] textures(boolean baby) {
+    public static ResourceLocation[] textures(boolean baby) {
         ResourceLocation[] textures = new ResourceLocation[EntityAxolotl.Variant.values().length];
         for (EntityAxolotl.Variant variant : EntityAxolotl.Variant.values()) {
             textures[variant.getId()] = new ResourceLocation(FarmerFutureDelight.MODID,

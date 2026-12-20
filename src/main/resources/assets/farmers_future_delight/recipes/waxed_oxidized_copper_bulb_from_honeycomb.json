@@ -1,0 +1,19 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:honeycomb" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:oxidized_copper_bulb" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:waxed_oxidized_copper_bulb" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "farmers_future_delight:oxidized_copper_bulb"
+    },
+    {
+      "item": "farmers_future_delight:honeycomb"
+    }
+  ],
+  "result": {
+    "item": "farmers_future_delight:waxed_oxidized_copper_bulb"
+  }
+}

@@ -25,16 +25,16 @@ import xy177.farmersfuturedelight.common.tile.TileEntityBrushable;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 public final class FFDArchaeology {
-    private static final ResourceLocation DESERT_WELL_LOOT = new ResourceLocation(FarmerFutureDelight.MODID,
+    public static final ResourceLocation DESERT_WELL_LOOT = new ResourceLocation(FarmerFutureDelight.MODID,
             "archaeology/desert_well");
-    private static final ResourceLocation DESERT_PYRAMID_LOOT = new ResourceLocation(FarmerFutureDelight.MODID,
+    public static final ResourceLocation DESERT_PYRAMID_LOOT = new ResourceLocation(FarmerFutureDelight.MODID,
             "archaeology/desert_pyramid");
-    static final ResourceLocation COLD_OCEAN_RUIN_LOOT = new ResourceLocation(FarmerFutureDelight.MODID,
+    public static final ResourceLocation COLD_OCEAN_RUIN_LOOT = new ResourceLocation(FarmerFutureDelight.MODID,
             "archaeology/ocean_ruin_cold");
-    static final ResourceLocation WARM_OCEAN_RUIN_LOOT = new ResourceLocation(FarmerFutureDelight.MODID,
+    public static final ResourceLocation WARM_OCEAN_RUIN_LOOT = new ResourceLocation(FarmerFutureDelight.MODID,
             "archaeology/ocean_ruin_warm");
-    private static final ResourceLocation TRAIL_RUINS_COMMON_LOOT = new ResourceLocation("minecraft:archaeology/trail_ruins_common");
-    private static final ResourceLocation TRAIL_RUINS_RARE_LOOT = new ResourceLocation("minecraft:archaeology/trail_ruins_rare");
+    public static final ResourceLocation TRAIL_RUINS_COMMON_LOOT = new ResourceLocation("minecraft:archaeology/trail_ruins_common");
+    public static final ResourceLocation TRAIL_RUINS_RARE_LOOT = new ResourceLocation("minecraft:archaeology/trail_ruins_rare");
     private static final ResourceLocation DESERT_WELL_TEMPLATE = new ResourceLocation(FarmerFutureDelight.MODID,
             "desert_well/well");
     private static final BlockPos[] WELL_FLOOR = {BlockPos.ORIGIN, new BlockPos(-1, 0, 0),
@@ -54,7 +54,9 @@ public final class FFDArchaeology {
 
     public static boolean generateDesertWell(WorldGenDesertWells legacy, World world, Random decorationRandom,
                                             BlockPos position) {
-        if (!(world instanceof WorldServer) || world.provider.getDimension() != 0) {
+        if (!(world instanceof WorldServer) || world.provider.getDimension() != 0
+                || !xy177.farmersfuturedelight.common.FFDConfig.isCategoryEnabled("trails_and_tales.generation")
+                || !xy177.farmersfuturedelight.common.FFDConfig.isContentEnabled("suspicious_sand")) {
             return legacy.generate(world, decorationRandom, position);
         }
         int minY = FFDHeightHooks.minY(world);
@@ -80,7 +82,9 @@ public final class FFDArchaeology {
 
     public static boolean addPyramidExcavation(boolean generated, DesertPyramid pyramid, World world,
                                                 StructureBoundingBox clip) {
-        if (!generated || !(world instanceof WorldServer) || world.provider.getDimension() != 0) return generated;
+        if (!generated || !(world instanceof WorldServer) || world.provider.getDimension() != 0
+                || !xy177.farmersfuturedelight.common.FFDConfig.isCategoryEnabled("trails_and_tales.generation")
+                || !xy177.farmersfuturedelight.common.FFDConfig.isContentEnabled("suspicious_sand")) return generated;
         EnumFacing facing = pyramid.getCoordBaseMode();
         if (facing == null || facing.getAxis().isVertical()) return true;
         StructureBoundingBox bounds = pyramid.getBoundingBox();
@@ -113,7 +117,7 @@ public final class FFDArchaeology {
         return true;
     }
 
-    private static BlockPos pyramidPosition(StructureBoundingBox bounds, EnumFacing facing, int width, int depth) {
+    public static BlockPos pyramidPosition(StructureBoundingBox bounds, EnumFacing facing, int width, int depth) {
         switch (facing) {
             case NORTH: return new BlockPos(bounds.minX + width, bounds.minY, bounds.maxZ - depth);
             case WEST: return new BlockPos(bounds.maxX - depth, bounds.minY, bounds.minZ + width);

@@ -109,7 +109,7 @@ public final class FFDXoroshiroRandom {
             return new FFDXoroshiroRandom((positionalSeed >> 16) ^ seedLow, seedHigh);
         }
 
-        private static FFDSeed128 hash(String name) {
+        public static FFDSeed128 hash(String name) {
             try {
                 byte[] bytes = MessageDigest.getInstance("MD5").digest(name.getBytes(StandardCharsets.UTF_8));
                 ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN);

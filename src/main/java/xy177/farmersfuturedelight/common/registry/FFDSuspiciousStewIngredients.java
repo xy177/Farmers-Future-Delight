@@ -106,6 +106,8 @@ public final class FFDSuspiciousStewIngredients {
             if (item == FFDItems.effectiveItem(FFDItems.CORNFLOWER) && metadata == 0) return "cornflower";
             if (item == FFDItems.effectiveItem(FFDItems.LILY_OF_THE_VALLEY) && metadata == 0) return "lily_of_the_valley";
             if (item == FFDItems.effectiveItem(FFDItems.WITHER_ROSE) && metadata == 0) return "wither_rose";
+            if (item == FFDItems.OPEN_EYEBLOSSOM && metadata == 0) return "open_eyeblossom";
+            if (item == FFDItems.CLOSED_EYEBLOSSOM && metadata == 0) return "closed_eyeblossom";
             ResourceLocation id = item.getRegistryName();
             return "custom/" + id.getResourceDomain() + "/" + id.getResourcePath() + "/" + metadata;
         }

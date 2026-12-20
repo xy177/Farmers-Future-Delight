@@ -20,6 +20,7 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
+import xy177.farmersfuturedelight.common.world.biome.FFDChunkBiomes;
 import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
 import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
 
@@ -47,22 +48,23 @@ public final class NetherForestWorldgenEvents {
             return;
         }
         Chunk chunk = world.getChunkFromChunkCoords(chunkX, chunkZ);
-        byte[] biomes = chunk.getBiomeArray();
-        byte crimsonId = (byte) Biome.getIdForBiome(FFDBiomes.CRIMSON_FOREST);
-        byte warpedId = (byte) Biome.getIdForBiome(FFDBiomes.WARPED_FOREST);
+        int[] biomes = FFDChunkBiomes.copyIds(chunk);
+        int crimsonId = Biome.getIdForBiome(FFDBiomes.CRIMSON_FOREST);
+        int warpedId = Biome.getIdForBiome(FFDBiomes.WARPED_FOREST);
         boolean modified = false;
         for (int index = 0; index < biomes.length; index++) {
             ForestType type = forestMap.getType(index);
             if (type == ForestType.NONE) {
                 continue;
             }
-            byte biomeId = type == ForestType.CRIMSON ? crimsonId : warpedId;
+            int biomeId = type == ForestType.CRIMSON ? crimsonId : warpedId;
             if (biomes[index] != biomeId) {
                 biomes[index] = biomeId;
                 modified = true;
             }
         }
         if (modified) {
+            FFDChunkBiomes.setIds(chunk, index -> biomes[index]);
             chunk.setModified(true);
         }
     }
@@ -95,7 +97,7 @@ public final class NetherForestWorldgenEvents {
         decorate(world, random, chunkX, chunkZ, forestMap);
     }
 
-    private static void decorate(World world, Random random, int chunkX, int chunkZ, ForestColumnMap forestMap) {
+    public static void decorate(World world, Random random, int chunkX, int chunkZ, ForestColumnMap forestMap) {
         if (!forestMap.hasForest()) return;
         GENERATING_FOREST.set(Boolean.TRUE);
         try {
@@ -113,7 +115,7 @@ public final class NetherForestWorldgenEvents {
         }
     }
 
-    private static void removeVanillaFire(World world, int chunkX, int chunkZ,
+    public static void removeVanillaFire(World world, int chunkX, int chunkZ,
                                           ForestColumnMap forestMap) {
         Chunk chunk = world.getChunkFromChunkCoords(chunkX, chunkZ);
         int startX = chunkX << 4;
@@ -138,7 +140,7 @@ public final class NetherForestWorldgenEvents {
         }
     }
 
-    private static void cacheForestMap(World world, int chunkX, int chunkZ,
+    public static void cacheForestMap(World world, int chunkX, int chunkZ,
                                        ForestColumnMap forestMap) {
         synchronized (FOREST_MAP_CACHE) {
             Map<Long, ForestColumnMap> worldCache = FOREST_MAP_CACHE.get(world);
@@ -155,18 +157,18 @@ public final class NetherForestWorldgenEvents {
         }
     }
 
-    private static ForestColumnMap takeForestMap(World world, int chunkX, int chunkZ) {
+    public static ForestColumnMap takeForestMap(World world, int chunkX, int chunkZ) {
         synchronized (FOREST_MAP_CACHE) {
             Map<Long, ForestColumnMap> worldCache = FOREST_MAP_CACHE.get(world);
             return worldCache == null ? null : worldCache.remove(chunkKey(chunkX, chunkZ));
         }
     }
 
-    private static long chunkKey(int chunkX, int chunkZ) {
+    public static long chunkKey(int chunkX, int chunkZ) {
         return (chunkX & 0xFFFFFFFFL) | ((long) chunkZ << 32);
     }
 
-    private static ForestColumnMap getForestMap(World world, int chunkX, int chunkZ) {
+    public static ForestColumnMap getForestMap(World world, int chunkX, int chunkZ) {
         ForestColumnMap forestMap = new ForestColumnMap();
         if (world.provider.getDimension() != -1) {
             return forestMap;
@@ -196,12 +198,12 @@ public final class NetherForestWorldgenEvents {
         return forestMap;
     }
 
-    private static float edgeStrength(double distancePastThreshold) {
+    public static float edgeStrength(double distancePastThreshold) {
         double linear = Math.min(1.0D, distancePastThreshold / FOREST_EDGE_BLEND_WIDTH);
         return (float) (linear * linear * (3.0D - 2.0D * linear));
     }
 
-    private static synchronized NoiseGeneratorPerlin biomeNoise(World world) {
+    public static synchronized NoiseGeneratorPerlin biomeNoise(World world) {
         if (biomeNoise == null || biomeNoiseSeed != world.getSeed()) {
             biomeNoiseSeed = world.getSeed();
             biomeNoise = new NoiseGeneratorPerlin(new Random(world.getSeed() ^ 0x5EED5EEDL), 2);
@@ -228,7 +230,7 @@ public final class NetherForestWorldgenEvents {
             }
         }
 
-        private void set(int index, ForestType type, float strength) {
+        public void set(int index, ForestType type, float strength) {
             types[index] = type;
             if (type == ForestType.CRIMSON) {
                 crimsonStrengths[index] = strength;
@@ -239,23 +241,23 @@ public final class NetherForestWorldgenEvents {
             }
         }
 
-        private ForestType getType(int index) {
+        public ForestType getType(int index) {
             return types[index];
         }
 
-        private boolean hasForest() {
+        public boolean hasForest() {
             return hasCrimson || hasWarped;
         }
 
-        private boolean hasCrimson() {
+        public boolean hasCrimson() {
             return hasCrimson;
         }
 
-        private boolean hasWarped() {
+        public boolean hasWarped() {
             return hasWarped;
         }
 
-        private float[] getStrengths(boolean warped) {
+        public float[] getStrengths(boolean warped) {
             return warped ? warpedStrengths : crimsonStrengths;
         }
     }

@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.Ingredient;
@@ -46,10 +47,13 @@ public final class FFDWorkstationDefaults {
             FFDTradeConfiguration.configure(configDirectory);
             createIfMissing("recipes.json", "{\"recipes\":[],\"remove\":[]}\n");
             createIfMissing("composting.json", "{\"rules\":[],\"remove\":[]}\n");
+            createIfMissing("armor_trims.json", "{\"patterns\":[],\"materials\":[]}\n");
             copyExample("_example_recipes.json");
             copyExample("_example_composting.json");
             copyExample("_example_workstations.zs");
             copyExample("_example_workstations_simple.zs");
+            copyExample("_example_armor_trims.json");
+            copyExample("_example_armor_trims.zs");
         } catch (IOException exception) {
             LOGGER.error("Could not initialize workstation configuration in {}", configurationDirectory,
                     exception);
@@ -64,6 +68,11 @@ public final class FFDWorkstationDefaults {
         int cooking = 0;
         JsonArray recipes = read("cooking_stonecutting.json");
         recipes.addAll(read("mud_stonecutting.json"));
+        recipes.addAll(read("resin_stonecutting.json"));
+        recipes.addAll(read("concrete_stonecutting.json"));
+        recipes.addAll(read("tuff_stonecutting.json"));
+        recipes.addAll(read("tricky_trials_copper_stonecutting.json"));
+        recipes.addAll(read("deep_freeze_stonecutting.json"));
         for (JsonElement element : recipes) {
             JsonObject entry = element.getAsJsonObject();
             WorkstationRecipes.Type type = WorkstationRecipes.Type.valueOf(
@@ -88,6 +97,7 @@ public final class FFDWorkstationDefaults {
             }
         }
         FFDNetheriteSmithing.registerDefaults();
+        FFDCopperEquipment.registerBlasting();
         FFDArmorTrims.registerRecipes();
         int composting = 0;
         for (JsonElement element : read("composting.json")) {
@@ -110,6 +120,10 @@ public final class FFDWorkstationDefaults {
                 cooking, composting);
     }
 
+    public static void forEachPendingArmorTrimPalette(Consumer<ResourceLocation> action) {
+        if (!defaultsApplied) FFDArmorTrimConfiguration.forEachPalette(readConfig("armor_trims.json"), action);
+    }
+
     public static synchronized void finishLoading() {
         if (defaultsApplied) return;
         register();
@@ -117,6 +131,7 @@ public final class FFDWorkstationDefaults {
         FFDTradeConfiguration.load();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
                 new xy177.farmersfuturedelight.api.WorkstationRegistryEvent());
+        FFDArmorTrimConfiguration.load(readConfig("armor_trims.json"));
         loadRecipeConfiguration();
         loadCompostingConfiguration();
         defaultsApplied = true;
@@ -130,7 +145,7 @@ public final class FFDWorkstationDefaults {
         else PENDING_SCRIPT_ACTIONS.add(action);
     }
 
-    private static void loadRecipeConfiguration() {
+    public static void loadRecipeConfiguration() {
         JsonObject config = readConfig("recipes.json");
         if (config == null) return;
         removeConfigured(config, "remove", true);
@@ -182,7 +197,7 @@ public final class FFDWorkstationDefaults {
         }
     }
 
-    private static void loadCompostingConfiguration() {
+    public static void loadCompostingConfiguration() {
         JsonObject config = readConfig("composting.json");
         if (config == null) return;
         removeConfigured(config, "remove", false);
@@ -213,7 +228,7 @@ public final class FFDWorkstationDefaults {
         }
     }
 
-    private static void removeConfigured(JsonObject config, String key, boolean recipes) {
+    public static void removeConfigured(JsonObject config, String key, boolean recipes) {
         JsonArray entries;
         try {
             entries = config.getAsJsonArray(key);
@@ -239,7 +254,7 @@ public final class FFDWorkstationDefaults {
     }
 
     @Nullable
-    private static JsonObject readConfig(String name) {
+    public static JsonObject readConfig(String name) {
         if (configurationDirectory == null) return null;
         File file = new File(configurationDirectory, name);
         try (Reader reader = new InputStreamReader(Files.newInputStream(file.toPath()), StandardCharsets.UTF_8)) {
@@ -250,12 +265,12 @@ public final class FFDWorkstationDefaults {
         }
     }
 
-    private static void createIfMissing(String name, String contents) throws IOException {
+    public static void createIfMissing(String name, String contents) throws IOException {
         File file = new File(configurationDirectory, name);
         if (!file.exists()) Files.write(file.toPath(), contents.getBytes(StandardCharsets.UTF_8));
     }
 
-    private static void copyExample(String name) throws IOException {
+    public static void copyExample(String name) throws IOException {
         File file = new File(configurationDirectory, name);
         if (file.exists()) return;
         String path = "/assets/" + FarmerFutureDelight.MODID + "/workstations/" + name;
@@ -269,7 +284,7 @@ public final class FFDWorkstationDefaults {
         }
     }
 
-    private static Ingredient ingredient(JsonElement element) {
+    static Ingredient ingredient(JsonElement element) {
         List<Ingredient> alternatives = new ArrayList<>();
         List<ItemStack> stacks = new ArrayList<>();
         if (element.isJsonArray()) {
@@ -309,7 +324,7 @@ public final class FFDWorkstationDefaults {
         };
     }
 
-    private static ItemStack resolveStack(JsonObject object) {
+    public static ItemStack resolveStack(JsonObject object) {
         ItemStack stack = FFDModernItemLookup.resolve(object.get("id").getAsString());
         if (stack.isEmpty()) return stack;
         if (object.has("meta")) stack.setItemDamage(object.get("meta").getAsInt());
@@ -324,7 +339,7 @@ public final class FFDWorkstationDefaults {
         return stack;
     }
 
-    private static JsonArray read(String name) {
+    public static JsonArray read(String name) {
         String path = "/assets/" + FarmerFutureDelight.MODID + "/workstations/" + name;
         InputStream stream = FFDWorkstationDefaults.class.getResourceAsStream(path);
         if (stream == null) {

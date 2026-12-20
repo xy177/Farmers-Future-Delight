@@ -151,7 +151,7 @@ public final class FFDPhantomSpawner {
         }
     }
 
-    private static boolean isValidSpawnBlock(WorldServer world, BlockPos pos) {
+    public static boolean isValidSpawnBlock(WorldServer world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         return !state.isFullCube() && !state.getMaterial().isLiquid()
                 && !state.getBlock().canProvidePower(state);

@@ -1,0 +1,20 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:polished_sulfur" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:polished_sulfur_wall" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:polished_sulfur"
+    }
+  },
+  "result": {
+    "item": "farmers_future_delight:polished_sulfur_wall",
+    "count": 6
+  }
+}

@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.common.raid;
 import crafttweaker.annotations.ZenRegister;
 import crafttweaker.api.minecraft.CraftTweakerMC;
 import crafttweaker.api.player.IPlayer;
+import crafttweaker.api.world.IBlockPos;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import stanhebben.zenscript.annotations.Optional;
@@ -14,7 +15,7 @@ import stanhebben.zenscript.annotations.ZenMethod;
 public final class RaidPlayerScripts {
     private RaidPlayerScripts() { }
 
-    private static EntityPlayerMP player(IPlayer input) {
+    public static EntityPlayerMP player(IPlayer input) {
         EntityPlayer player = CraftTweakerMC.getPlayer(input);
         return player instanceof EntityPlayerMP ? (EntityPlayerMP) player : null;
     }
@@ -26,9 +27,22 @@ public final class RaidPlayerScripts {
     }
 
     @ZenMethod
+    public static boolean startRaid(IPlayer input, String id, IBlockPos spawnPosition) {
+        EntityPlayerMP player = player(input);
+        return player != null && spawnPosition != null
+                && RaidScriptRuntime.start(player, id, CraftTweakerMC.getBlockPos(spawnPosition));
+    }
+
+    @ZenMethod
     public static boolean isInRaid(IPlayer input, @Optional String id) {
         EntityPlayerMP player = player(input);
         return player != null && RaidScriptRuntime.inRaid(player, id);
+    }
+
+    @ZenMethod
+    public static void highlightRaiders(IPlayer input, String id) {
+        EntityPlayerMP player = player(input);
+        if (player != null) RaidScriptRuntime.highlightRaiders(player, id);
     }
 
     @ZenMethod

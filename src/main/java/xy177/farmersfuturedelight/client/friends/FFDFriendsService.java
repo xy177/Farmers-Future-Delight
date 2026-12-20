@@ -127,7 +127,7 @@ public final class FFDFriendsService implements AutoCloseable {
         throw new Failure(Error.UNSAFE_ENDPOINT);
     }
 
-    private Reply request(String method, URI uri, boolean authenticated, JsonObject body, String etag) throws Failure {
+    public Reply request(String method, URI uri, boolean authenticated, JsonObject body, String etag) throws Failure {
         allowed(uri.toString(), authenticated);
         String current = token;
         if (current == null || current.isEmpty() || current.equals("0") || current.equals("null") || expectedId == null)
@@ -140,7 +140,7 @@ public final class FFDFriendsService implements AutoCloseable {
         throw new Failure(error, reply.retryMillis);
     }
 
-    private void connect() throws Failure {
+    public void connect() throws Failure {
         if (identified) return;
         JsonObject discovery = object(request("GET", allowed(
                 "https://discovery.minecraftservices.com/minecraft/client", false), false, null, null));
@@ -235,19 +235,19 @@ public final class FFDFriendsService implements AutoCloseable {
     public long pollMillis() { return pollMillis; }
     public long presencePollMillis() { return presencePollMillis; }
 
-    private static boolean toggle(JsonObject object, String key) throws Failure {
+    public static boolean toggle(JsonObject object, String key) throws Failure {
         String value = text(object, key);
         if ("ENABLED".equals(value)) return true;
         if ("DISABLED".equals(value)) return false;
         throw new Failure(Error.INVALID_RESPONSE);
     }
 
-    private static JsonObject object(Reply reply) throws Failure {
+    public static JsonObject object(Reply reply) throws Failure {
         if (reply.body == null) throw new Failure(Error.INVALID_RESPONSE);
         return reply.body;
     }
 
-    private static String text(JsonObject object, String key) {
+    public static String text(JsonObject object, String key) {
         JsonElement element = object.get(key);
         return element != null && element.isJsonPrimitive() ? element.getAsString() : "";
     }
@@ -259,7 +259,7 @@ public final class FFDFriendsService implements AutoCloseable {
                 friends(body, "outgoingRequests"), enabled, requests);
     }
 
-    private static List<Friend> friends(JsonObject body, String key) throws Failure {
+    public static List<Friend> friends(JsonObject body, String key) throws Failure {
         List<Friend> result = new ArrayList<>();
         if (!body.has(key) || body.get(key).isJsonNull()) return result;
         Set<UUID> seen = new HashSet<>();
@@ -277,7 +277,7 @@ public final class FFDFriendsService implements AutoCloseable {
         return result;
     }
 
-    private Reply https(String method, URI uri, String credential, JsonObject body, String etag) throws Failure {
+    public Reply https(String method, URI uri, String credential, JsonObject body, String etag) throws Failure {
         HttpsURLConnection connection = null;
         try {
             if (Thread.currentThread().isInterrupted()) throw new Failure(Error.NETWORK);

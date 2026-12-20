@@ -6,17 +6,30 @@ import java.util.Set;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.EnumCreatureType;
+import net.minecraft.entity.monster.EntitySkeleton;
+import net.minecraft.entity.monster.EntityZombie;
+import net.minecraft.entity.passive.EntityChicken;
+import net.minecraft.entity.passive.EntityCow;
+import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.passive.EntitySquid;
+import net.minecraft.entity.passive.EntityZombieHorse;
 import net.minecraft.init.Biomes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.common.registry.EntityRegistry;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.util.EnumHelper;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.entity.EntityAbstractFish;
+import xy177.farmersfuturedelight.common.entity.EntityArmadillo;
+import xy177.farmersfuturedelight.common.entity.EntityBogged;
+import xy177.farmersfuturedelight.common.entity.EntityParched;
 import xy177.farmersfuturedelight.common.entity.EntityCamel;
 import xy177.farmersfuturedelight.common.entity.EntityGoat;
 import xy177.farmersfuturedelight.common.entity.EntityGlowSquid;
@@ -29,14 +42,19 @@ import xy177.farmersfuturedelight.common.entity.EntityDolphin;
 import xy177.farmersfuturedelight.common.entity.EntityDrowned;
 import xy177.farmersfuturedelight.common.entity.EntityCat;
 import xy177.farmersfuturedelight.common.entity.EntityFox;
+import xy177.farmersfuturedelight.common.entity.EntityFrostbite;
 import xy177.farmersfuturedelight.common.entity.EntityPanda;
 import xy177.farmersfuturedelight.common.entity.EntityPillager;
 import xy177.farmersfuturedelight.common.entity.EntityRavager;
 
 public final class FFDEntities {
+    private static final Logger LOGGER = LogManager.getLogger("FFD Entity Spawns");
     public static final EnumCreatureType UNDERGROUND_WATER_CREATURE =
             EnumHelper.addCreatureType("FFD_UNDERGROUND_WATER_CREATURE",
                     EntityGlowSquid.class, 5, Material.WATER, true, false);
+    public static final EnumCreatureType WATER_AMBIENT =
+            EnumHelper.addCreatureType("FFD_WATER_AMBIENT",
+                    EntityAbstractFish.class, 20, Material.WATER, true, false);
     public static final ResourceLocation GLOW_SQUID_ID =
             new ResourceLocation(FarmerFutureDelight.MODID, "glow_squid");
     public static final ResourceLocation TURTLE_ID =
@@ -55,6 +73,13 @@ public final class FFDEntities {
     public static final ResourceLocation TADPOLE_ID = new ResourceLocation(FarmerFutureDelight.MODID, "tadpole");
     public static final ResourceLocation WARDEN_ID = new ResourceLocation(FarmerFutureDelight.MODID, "warden");
     public static final ResourceLocation SNIFFER_ID = new ResourceLocation(FarmerFutureDelight.MODID, "sniffer");
+    public static final ResourceLocation ARMADILLO_ID = new ResourceLocation(FarmerFutureDelight.MODID, "armadillo");
+    public static final ResourceLocation CAMEL_HUSK_ID = new ResourceLocation(FarmerFutureDelight.MODID, "camel_husk");
+    public static final ResourceLocation PARCHED_ID = new ResourceLocation(FarmerFutureDelight.MODID, "parched");
+    public static final ResourceLocation BOGGED_ID = new ResourceLocation(FarmerFutureDelight.MODID, "bogged");
+    public static final ResourceLocation BREEZE_ID = new ResourceLocation(FarmerFutureDelight.MODID, "breeze");
+    public static final ResourceLocation NAUTILUS_ID = new ResourceLocation(FarmerFutureDelight.MODID, "nautilus");
+    public static final ResourceLocation ZOMBIE_NAUTILUS_ID = new ResourceLocation(FarmerFutureDelight.MODID, "zombie_nautilus");
     public static final ResourceLocation CAMEL_ID = new ResourceLocation(FarmerFutureDelight.MODID, "camel");
     public static final ResourceLocation GLOW_ITEM_FRAME_ID =
             new ResourceLocation(FarmerFutureDelight.MODID, "glow_item_frame");
@@ -100,27 +125,68 @@ public final class FFDEntities {
     }
 
     public static void registerSpawns() {
-        EntityRegistry.addSpawn(EntityCamel.class, 1, 1, 1, EnumCreatureType.CREATURE,
-                Biomes.DESERT, Biomes.DESERT_HILLS, Biomes.MUTATED_DESERT);
-        EntityRegistry.addSpawn(xy177.farmersfuturedelight.common.entity.EntityFrog.class,
-                10, 2, 5, EnumCreatureType.CREATURE, Biomes.SWAMPLAND, FFDBiomes.MANGROVE_SWAMP);
+        Biome[] deserts = {Biomes.DESERT, Biomes.DESERT_HILLS, Biomes.MUTATED_DESERT};
+        for (Biome biome : deserts) {
+            for (Biome.SpawnListEntry spawn : biome.getSpawnableList(EnumCreatureType.MONSTER)) {
+                if (FFDConfig.isContentEnabled("parched") && spawn.entityClass == EntitySkeleton.class && spawn.itemWeight == 100) spawn.itemWeight = 50;
+            }
+        }
+        if (FFDConfig.isContentEnabled("parched")) {
+            EntityRegistry.addSpawn(EntityParched.class, 50, 4, 4, EnumCreatureType.MONSTER, deserts);
+        }
+        Biome[] zombieHorseBiomes = {Biomes.PLAINS, Biomes.MUTATED_PLAINS, Biomes.SAVANNA,
+                Biomes.SAVANNA_PLATEAU, Biomes.MUTATED_SAVANNA, Biomes.MUTATED_SAVANNA_ROCK};
+        for (Biome biome : zombieHorseBiomes) {
+            for (Biome.SpawnListEntry spawn : biome.getSpawnableList(EnumCreatureType.MONSTER)) {
+                if (spawn.entityClass == EntityZombie.class && spawn.itemWeight == 95) spawn.itemWeight = 90;
+            }
+        }
+        EntityRegistry.addSpawn(EntityZombieHorse.class, 5, 1, 1, EnumCreatureType.MONSTER, zombieHorseBiomes);
+        if (FFDConfig.isContentEnabled("bogged")) {
+            EntityRegistry.addSpawn(EntityBogged.class, 30, 4, 4, EnumCreatureType.MONSTER,
+                    Biomes.SWAMPLAND, Biomes.MUTATED_SWAMPLAND, FFDBiomes.MANGROVE_SWAMP);
+        }
+        if (FFDConfig.camelMode != FFDConfig.FeatureMode.DISABLED) {
+            EntityRegistry.addSpawn(EntityCamel.class, 1, 1, 1, EnumCreatureType.CREATURE,
+                    Biomes.DESERT, Biomes.DESERT_HILLS, Biomes.MUTATED_DESERT);
+        }
+        Biome[] badlands = {Biomes.MESA, Biomes.MESA_ROCK, Biomes.MESA_CLEAR_ROCK,
+                Biomes.MUTATED_MESA, Biomes.MUTATED_MESA_ROCK, Biomes.MUTATED_MESA_CLEAR_ROCK};
+        if (FFDConfig.isContentEnabled("armadillo")) {
+            EntityRegistry.addSpawn(EntityArmadillo.class, 6, 1, 2, EnumCreatureType.CREATURE, badlands);
+        }
+        if (FFDConfig.isContentEnabled("armadillo")) {
+            EntityRegistry.addSpawn(EntityArmadillo.class, 10, 2, 3, EnumCreatureType.CREATURE,
+                    Biomes.SAVANNA, Biomes.SAVANNA_PLATEAU, Biomes.MUTATED_SAVANNA, Biomes.MUTATED_SAVANNA_ROCK);
+        }
+        EntityRegistry.addSpawn(EntitySheep.class, 12, 4, 4, EnumCreatureType.CREATURE, badlands);
+        EntityRegistry.addSpawn(EntityPig.class, 10, 4, 4, EnumCreatureType.CREATURE, badlands);
+        EntityRegistry.addSpawn(EntityChicken.class, 10, 4, 4, EnumCreatureType.CREATURE, badlands);
+        EntityRegistry.addSpawn(EntityCow.class, 8, 4, 4, EnumCreatureType.CREATURE, badlands);
+        if (FFDConfig.frogMode != FFDConfig.FeatureMode.DISABLED) {
+            EntityRegistry.addSpawn(xy177.farmersfuturedelight.common.entity.EntityFrog.class,
+                    10, 2, 5, EnumCreatureType.CREATURE, Biomes.SWAMPLAND, FFDBiomes.MANGROVE_SWAMP);
+        }
         registerSquidSpawns();
         if (isLocalGlowSquidEnabled() && FFDConfig.glowSquidSpawnWeight > 0) {
-            Set<Biome> overworld = new LinkedHashSet<>();
             for (Biome biome : net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES) {
                 Set<BiomeDictionary.Type> types = BiomeDictionary.getTypes(biome);
                 if (biome != Biomes.VOID
                         && !types.contains(BiomeDictionary.Type.NETHER)
                         && !types.contains(BiomeDictionary.Type.END)
                         && !types.contains(BiomeDictionary.Type.VOID)) {
-                    overworld.add(biome);
+                    try {
+                        EntityRegistry.addSpawn(EntityGlowSquid.class,
+                                FFDConfig.glowSquidSpawnWeight,
+                                FFDConfig.glowSquidMinGroupSize,
+                                FFDConfig.glowSquidMaxGroupSize,
+                                UNDERGROUND_WATER_CREATURE, biome);
+                    } catch (UnsupportedOperationException e) {
+                        LOGGER.warn("Skipping glow squid spawns in {}: biome spawn list rejected registration",
+                                biome.getRegistryName());
+                    }
                 }
             }
-            EntityRegistry.addSpawn(EntityGlowSquid.class,
-                    FFDConfig.glowSquidSpawnWeight,
-                    FFDConfig.glowSquidMinGroupSize,
-                    FFDConfig.glowSquidMaxGroupSize,
-                    UNDERGROUND_WATER_CREATURE, overworld.toArray(new Biome[0]));
         }
         if (isLocalTurtleEnabled() && FFDConfig.turtleSpawnWeight > 0) {
             EntityRegistry.addSpawn(EntityTurtle.class,
@@ -142,7 +208,27 @@ public final class FFDEntities {
         }
         registerFishSpawns();
         registerDolphinSpawns();
+        if (FFDConfig.isContentEnabled("nautilus")) {
+            EntityRegistry.addSpawn(xy177.farmersfuturedelight.common.entity.EntityNautilus.class, 5, 1, 1,
+                    EnumCreatureType.WATER_CREATURE, Biomes.OCEAN, Biomes.DEEP_OCEAN,
+                    FFDBiomes.WARM_OCEAN, FFDBiomes.LUKEWARM_OCEAN, FFDBiomes.DEEP_LUKEWARM_OCEAN);
+        }
+        if (FFDConfig.isContentEnabled("nautilus")) {
+            EntityRegistry.addSpawn(xy177.farmersfuturedelight.common.entity.EntityNautilus.class, 2, 1, 1,
+                    EnumCreatureType.WATER_CREATURE, Biomes.FROZEN_OCEAN, FFDBiomes.COLD_OCEAN,
+                    FFDBiomes.DEEP_COLD_OCEAN, FFDBiomes.FROZEN_OCEAN, FFDBiomes.DEEP_FROZEN_OCEAN);
+        }
         registerDrownedSpawns();
+        if (FFDConfig.isContentEnabled("frostbite")) {
+            EntityRegistry.addSpawn(EntityFrostbite.class, 25, 4, 4, EnumCreatureType.MONSTER,
+                    Biomes.FROZEN_RIVER, Biomes.FROZEN_OCEAN,
+                    FFDBiomes.FROZEN_OCEAN, FFDBiomes.DEEP_FROZEN_OCEAN);
+        }
+        if (FFDConfig.isContentEnabled("frostbite")) {
+            EntityRegistry.addSpawn(EntityFrostbite.class, 10, 4, 4, EnumCreatureType.MONSTER,
+                    Biomes.MUTATED_ICE_FLATS, Biomes.ICE_PLAINS, FFDBiomes.FROZEN_PEAKS,
+                    FFDBiomes.JAGGED_PEAKS, FFDBiomes.SNOWY_SLOPES);
+        }
         registerFoxSpawns();
         registerPandaSpawns();
     }
@@ -187,7 +273,7 @@ public final class FFDEntities {
     }
 
     public static boolean isLocalBeeEnabled() {
-        return FFDCompat.isLocalEntityEnabled(FFDConfig.honeyMode,
+        return FFDConfig.isContentEnabled("bee") && FFDCompat.isLocalEntityEnabled(FFDConfig.honeyMode,
                 FFDCompat.Feature.HONEY, BEE_ID, "bee");
     }
 
@@ -208,22 +294,22 @@ public final class FFDEntities {
     }
 
     public static boolean isLocalCodEnabled() {
-        return FFDCompat.isLocalEntityEnabled(FFDConfig.fishMode,
+        return FFDConfig.isContentEnabled("cod") && FFDCompat.isLocalEntityEnabled(FFDConfig.fishMode,
                 FFDCompat.Feature.FISH, COD_ID, "cod");
     }
 
     public static boolean isLocalSalmonEnabled() {
-        return FFDCompat.isLocalEntityEnabled(FFDConfig.fishMode,
+        return FFDConfig.isContentEnabled("salmon") && FFDCompat.isLocalEntityEnabled(FFDConfig.fishMode,
                 FFDCompat.Feature.FISH, SALMON_ID, "salmon");
     }
 
     public static boolean isLocalPufferfishEnabled() {
-        return FFDCompat.isLocalEntityEnabled(FFDConfig.fishMode,
+        return FFDConfig.isContentEnabled("pufferfish") && FFDCompat.isLocalEntityEnabled(FFDConfig.fishMode,
                 FFDCompat.Feature.FISH, PUFFERFISH_ID, "pufferfish");
     }
 
     public static boolean isLocalTropicalFishEnabled() {
-        return FFDCompat.isLocalEntityEnabled(FFDConfig.fishMode,
+        return FFDConfig.isContentEnabled("tropical_fish") && FFDCompat.isLocalEntityEnabled(FFDConfig.fishMode,
                 FFDCompat.Feature.FISH, TROPICAL_FISH_ID, "tropical_fish");
     }
 
@@ -304,7 +390,7 @@ public final class FFDEntities {
         return isLocalDrownedEnabled() || FFDItems.isTridentEnabled();
     }
 
-    private static void registerSquidSpawns() {
+    public static void registerSquidSpawns() {
         for (Biome biome : net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES) {
             ResourceLocation id = biome.getRegistryName();
             if (id == null || !("minecraft".equals(id.getResourceDomain())
@@ -339,7 +425,7 @@ public final class FFDEntities {
         }
     }
 
-    private static void registerFishSpawns() {
+    public static void registerFishSpawns() {
         Set<Biome> neutralOceans = new LinkedHashSet<>();
         Set<Biome> coldOceans = new LinkedHashSet<>();
         Set<Biome> frozenOceans = new LinkedHashSet<>();
@@ -382,20 +468,20 @@ public final class FFDEntities {
             }
         }
         if (isLocalCodEnabled()) {
-            addSpawn(EntityCod.class, 10, 3, 6, neutralOceans);
-            addSpawn(EntityCod.class, 15, 3, 6, coldOceans);
-            addSpawn(EntityCod.class, 15, 3, 6, shallowLukewarmOceans);
-            addSpawn(EntityCod.class, 8, 3, 6, deepLukewarmOceans);
+            addSpawn(EntityCod.class, 10, 3, 6, WATER_AMBIENT, neutralOceans);
+            addSpawn(EntityCod.class, 15, 3, 6, WATER_AMBIENT, coldOceans);
+            addSpawn(EntityCod.class, 15, 3, 6, WATER_AMBIENT, shallowLukewarmOceans);
+            addSpawn(EntityCod.class, 8, 3, 6, WATER_AMBIENT, deepLukewarmOceans);
         }
         if (isLocalSalmonEnabled()) {
-            addSpawn(EntitySalmon.class, 15, 1, 5, coldOceans);
-            addSpawn(EntitySalmon.class, 15, 1, 5, frozenOceans);
-            addSpawn(EntitySalmon.class, 5, 1, 5, rivers);
+            addSpawn(EntitySalmon.class, 15, 1, 5, WATER_AMBIENT, coldOceans);
+            addSpawn(EntitySalmon.class, 15, 1, 5, WATER_AMBIENT, frozenOceans);
+            addSpawn(EntitySalmon.class, 5, 1, 5, WATER_AMBIENT, rivers);
         }
         if (isLocalPufferfishEnabled()) {
-            addSpawn(EntityPufferfish.class, 15, 1, 3, shallowWarmOceans);
-            addSpawn(EntityPufferfish.class, 5, 1, 3, shallowLukewarmOceans);
-            addSpawn(EntityPufferfish.class, 5, 1, 3, deepLukewarmOceans);
+            addSpawn(EntityPufferfish.class, 15, 1, 3, WATER_AMBIENT, shallowWarmOceans);
+            addSpawn(EntityPufferfish.class, 5, 1, 3, WATER_AMBIENT, shallowLukewarmOceans);
+            addSpawn(EntityPufferfish.class, 5, 1, 3, WATER_AMBIENT, deepLukewarmOceans);
         }
         if (isLocalTropicalFishEnabled()) {
             Set<Biome> tropical = new LinkedHashSet<>(shallowWarmOceans);
@@ -403,11 +489,11 @@ public final class FFDEntities {
             tropical.addAll(shallowLukewarmOceans);
             tropical.addAll(deepLukewarmOceans);
             tropical.add(FFDBiomes.MANGROVE_SWAMP);
-            addSpawn(EntityTropicalFish.class, 25, 8, 8, tropical);
+            addSpawn(EntityTropicalFish.class, 25, 8, 8, WATER_AMBIENT, tropical);
         }
     }
 
-    private static void registerDolphinSpawns() {
+    public static void registerDolphinSpawns() {
         if (!isLocalDolphinEnabled() || FFDConfig.dolphinSpawnWeight <= 0) {
             return;
         }
@@ -434,12 +520,12 @@ public final class FFDEntities {
             }
         }
         addSpawn(EntityDolphin.class, FFDConfig.dolphinSpawnWeight,
-                FFDConfig.dolphinMinGroupSize, FFDConfig.dolphinMaxGroupSize, neutral);
+                FFDConfig.dolphinMinGroupSize, FFDConfig.dolphinMaxGroupSize, EnumCreatureType.WATER_CREATURE, neutral);
         addSpawn(EntityDolphin.class, FFDConfig.dolphinSpawnWeight * 2,
-                FFDConfig.dolphinMinGroupSize, FFDConfig.dolphinMaxGroupSize, warm);
+                FFDConfig.dolphinMinGroupSize, FFDConfig.dolphinMaxGroupSize, EnumCreatureType.WATER_CREATURE, warm);
     }
 
-    private static void registerDrownedSpawns() {
+    public static void registerDrownedSpawns() {
         if (!isLocalDrownedEnabled()) {
             return;
         }
@@ -469,20 +555,27 @@ public final class FFDEntities {
         addMonsterSpawn(EntityDrowned.class, FFDConfig.drownedFrozenRiverSpawnWeight, frozenRivers);
     }
 
-    private static void registerFoxSpawns() {
+    public static void registerFoxSpawns() {
         if (!isLocalFoxEnabled()) {
             return;
         }
         Set<Biome> taigas = new LinkedHashSet<>();
         taigas.add(Biomes.TAIGA);
         taigas.add(Biomes.COLD_TAIGA);
+        taigas.add(Biomes.TAIGA_HILLS);
+        taigas.add(Biomes.COLD_TAIGA_HILLS);
         taigas.add(Biomes.MUTATED_TAIGA);
         taigas.add(Biomes.MUTATED_TAIGA_COLD);
+        taigas.add(Biomes.REDWOOD_TAIGA);
+        taigas.add(Biomes.REDWOOD_TAIGA_HILLS);
+        taigas.add(Biomes.MUTATED_REDWOOD_TAIGA);
+        taigas.add(Biomes.MUTATED_REDWOOD_TAIGA_HILLS);
         EntityRegistry.addSpawn(EntityFox.class, 8, 2, 4,
                 EnumCreatureType.CREATURE, taigas.toArray(new Biome[0]));
+        EntityRegistry.addSpawn(EntityFox.class, 4, 2, 4, EnumCreatureType.CREATURE, FFDBiomes.GROVE, FFDBiomes.DAPPLED_FOREST);
     }
 
-    private static void registerPandaSpawns() {
+    public static void registerPandaSpawns() {
         if (isLocalPandaEnabled() && FFDItems.isBambooEnabled()) {
             EntityRegistry.addSpawn(EntityPanda.class, 1, 1, 2,
                     EnumCreatureType.CREATURE, Biomes.JUNGLE);
@@ -491,15 +584,15 @@ public final class FFDEntities {
         }
     }
 
-    private static void addSpawn(Class<? extends net.minecraft.entity.EntityLiving> type,
-                                 int weight, int min, int max, Set<Biome> biomes) {
+    public static void addSpawn(Class<? extends net.minecraft.entity.EntityLiving> type,
+                                 int weight, int min, int max, EnumCreatureType category, Set<Biome> biomes) {
         if (!biomes.isEmpty()) {
-            EntityRegistry.addSpawn(type, weight, min, max, EnumCreatureType.WATER_CREATURE,
+            EntityRegistry.addSpawn(type, weight, min, max, category,
                     biomes.toArray(new Biome[0]));
         }
     }
 
-    private static void addMonsterSpawn(Class<? extends net.minecraft.entity.EntityLiving> type,
+    public static void addMonsterSpawn(Class<? extends net.minecraft.entity.EntityLiving> type,
                                         int weight, Set<Biome> biomes) {
         if (weight > 0 && !biomes.isEmpty()) {
             EntityRegistry.addSpawn(type, weight, 1, 1, EnumCreatureType.MONSTER,

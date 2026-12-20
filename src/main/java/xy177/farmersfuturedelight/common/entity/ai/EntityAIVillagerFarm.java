@@ -33,7 +33,7 @@ public final class EntityAIVillagerFarm extends EntityAIBase {
         setMutexBits(3);
     }
 
-    private boolean mayFarm() {
+    public boolean mayFarm() {
         return !villager.isChild() && !villager.isTrading() && "farmer".equals(
                 FFDProfessionWorkstations.getCareerName(villager))
                 && FFDVillagerRoutines.getActivity(villager) == FFDVillagerRoutines.Activity.WORK
@@ -55,7 +55,7 @@ public final class EntityAIVillagerFarm extends EntityAIBase {
         return target != null;
     }
 
-    private boolean valid(BlockPos position) {
+    public boolean valid(BlockPos position) {
         if (!villager.world.isBlockLoaded(position) || !villager.world.isBlockLoaded(position.down())) return false;
         IBlockState state = villager.world.getBlockState(position);
         return state.getBlock() instanceof BlockCrops && ((BlockCrops) state.getBlock()).isMaxAge(state)
@@ -63,7 +63,7 @@ public final class EntityAIVillagerFarm extends EntityAIBase {
                 && villager.world.getBlockState(position.down()).getBlock() instanceof BlockFarmland;
     }
 
-    private void chooseTarget() {
+    public void chooseTarget() {
         target = candidates.isEmpty() ? null : candidates.get(villager.getRNG().nextInt(candidates.size()));
     }
 
@@ -80,7 +80,7 @@ public final class EntityAIVillagerFarm extends EntityAIBase {
                 && target != null && villager.world.isBlockLoaded(target);
     }
 
-    private void walkToTarget() {
+    public void walkToTarget() {
         if (target != null) villager.getNavigator().tryMoveToXYZ(
                 target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D, 0.5D);
     }
@@ -110,7 +110,7 @@ public final class EntityAIVillagerFarm extends EntityAIBase {
         worked++;
     }
 
-    private void plant() {
+    public void plant() {
         InventoryBasic inventory = villager.getVillagerInventory();
         for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
             ItemStack stack = inventory.getStackInSlot(slot);

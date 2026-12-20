@@ -4,8 +4,8 @@
       "name": "seeds",
       "rolls": 1,
       "entries": [
-        {"type": "item", "name": "farmers_future_delight:torchflower_seeds", "weight": 1},
-        {"type": "item", "name": "farmers_future_delight:pitcher_pod", "weight": 1}
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:torchflower_seeds", "weight": 1, "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:torchflower_seeds" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:torchflower_seeds" }]},
+        {"type": "item", "name": "minecraft:stick", "entryName": "farmers_future_delight:pitcher_pod", "weight": 1, "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:pitcher_pod" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:pitcher_pod" }]}
       ]
     }
   ]

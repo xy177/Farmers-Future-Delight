@@ -1,9 +1,11 @@
 package xy177.farmersfuturedelight.common.registry;
 
 import net.minecraft.init.Items;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.MobEffects;
 import net.minecraft.init.PotionTypes;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.potion.PotionHelper;
@@ -21,6 +23,8 @@ import xy177.farmersfuturedelight.common.potion.PotionSlowFalling;
 import xy177.farmersfuturedelight.common.potion.PotionConduitPower;
 import xy177.farmersfuturedelight.common.potion.PotionDolphinsGrace;
 import xy177.farmersfuturedelight.common.potion.PotionDarkness;
+import xy177.farmersfuturedelight.common.potion.PotionFreezing;
+import xy177.farmersfuturedelight.common.potion.PotionRaidEffect;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDPotions {
@@ -44,18 +48,35 @@ public final class FFDPotions {
             .setRegistryName(FarmerFutureDelight.MODID, "dolphins_grace");
     public static final Potion DARKNESS = new PotionDarkness()
             .setRegistryName(FarmerFutureDelight.MODID, "darkness");
+    public static final Potion FREEZING = new PotionFreezing()
+            .setRegistryName(FarmerFutureDelight.MODID, "freezing");
+    public static final Potion BREATH_OF_THE_NAUTILUS = new PotionRaidEffect("breath_of_the_nautilus", 0x00FFEE, true);
+    public static final Potion INFESTED = new PotionRaidEffect("infested", 9214860, false, true);
+    public static final Potion OOZING = new PotionRaidEffect("oozing", 10092451, false, true);
+    public static final Potion WEAVING = new PotionRaidEffect("weaving", 7891290, false, true);
+    public static final Potion WIND_CHARGED = new PotionRaidEffect("wind_charged", 12438015, false, true);
+    public static final PotionType INFESTED_TYPE = trialEffect("infested", INFESTED);
+    public static final PotionType OOZING_TYPE = trialEffect("oozing", OOZING);
+    public static final PotionType WEAVING_TYPE = trialEffect("weaving", WEAVING);
+    public static final PotionType WIND_CHARGED_TYPE = trialEffect("wind_charged", WIND_CHARGED);
+    public static final PotionType FREEZING_TYPE = new PotionType("freezing", new PotionEffect(FREEZING, 900))
+            .setRegistryName(FarmerFutureDelight.MODID, "freezing");
+    public static final PotionType LONG_FREEZING = new PotionType("freezing", new PotionEffect(FREEZING, 1800))
+            .setRegistryName(FarmerFutureDelight.MODID, "long_freezing");
     public static final PotionType SLOW_FALLING_TYPE = slowFalling("slow_falling", 90 * 20);
     public static final PotionType LONG_SLOW_FALLING = slowFalling("long_slow_falling", 240 * 20);
     public static final PotionType TURTLE_MASTER = turtleMaster("turtle_master", 20 * 20, 3, 2);
     public static final PotionType LONG_TURTLE_MASTER = turtleMaster("long_turtle_master", 40 * 20, 3, 2);
     public static final PotionType STRONG_TURTLE_MASTER = turtleMaster("strong_turtle_master", 20 * 20, 5, 3);
+    public static final PotionType STRONG_SLOWNESS = new PotionType("slowness", new PotionEffect(MobEffects.SLOWNESS, 400, 3))
+            .setRegistryName("minecraft", "strong_slowness");
 
     private FFDPotions() {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void registerPotions(RegistryEvent.Register<Potion> event) {
-        event.getRegistry().register(DARKNESS);
+        event.getRegistry().registerAll(DARKNESS, FREEZING, INFESTED, OOZING, WEAVING, WIND_CHARGED, BREATH_OF_THE_NAUTILUS);
         if (shouldRegisterLocalSlowFalling(
                 event.getRegistry().containsKey(PHANTOMS_SLOW_FALLING))) {
             event.getRegistry().register(SLOW_FALLING);
@@ -72,6 +93,18 @@ public final class FFDPotions {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void registerPotionTypes(RegistryEvent.Register<PotionType> event) {
+        if (!event.getRegistry().containsKey(STRONG_SLOWNESS.getRegistryName())) {
+            event.getRegistry().register(STRONG_SLOWNESS);
+            PotionHelper.addMix(PotionTypes.SLOWNESS, Items.GLOWSTONE_DUST, STRONG_SLOWNESS);
+        }
+        event.getRegistry().registerAll(FREEZING_TYPE, LONG_FREEZING);
+        event.getRegistry().registerAll(INFESTED_TYPE, OOZING_TYPE, WEAVING_TYPE, WIND_CHARGED_TYPE);
+        PotionHelper.addMix(PotionTypes.AWKWARD, Ingredient.fromStacks(new ItemStack(Blocks.STONE)), INFESTED_TYPE);
+        PotionHelper.addMix(PotionTypes.AWKWARD, Ingredient.fromStacks(new ItemStack(Blocks.SLIME_BLOCK)), OOZING_TYPE);
+        PotionHelper.addMix(PotionTypes.AWKWARD, Ingredient.fromStacks(new ItemStack(Blocks.WEB)), WEAVING_TYPE);
+        PotionHelper.addMix(PotionTypes.AWKWARD, FFDItems.BREEZE_ROD, WIND_CHARGED_TYPE);
+        PotionHelper.addMix(PotionTypes.AWKWARD, FFDItems.ICE_BALL, FREEZING_TYPE);
+        PotionHelper.addMix(FREEZING_TYPE, Items.REDSTONE, LONG_FREEZING);
         if (shouldRegisterLocalSlowFalling(
                 ForgeRegistries.POTIONS.containsKey(PHANTOMS_SLOW_FALLING))) {
             event.getRegistry().registerAll(SLOW_FALLING_TYPE, LONG_SLOW_FALLING);
@@ -115,7 +148,7 @@ public final class FFDPotions {
         }
     }
 
-    private static boolean shouldRegisterLocalSlowFalling(boolean externalRegistered) {
+    public static boolean shouldRegisterLocalSlowFalling(boolean externalRegistered) {
         if (FFDConfig.phantomMode == FFDConfig.FeatureMode.ENABLED) {
             return true;
         }
@@ -126,7 +159,7 @@ public final class FFDPotions {
                 "slow_falling", "phantoms");
     }
 
-    private static boolean shouldRegisterLocalDolphinsGrace(boolean externalRegistered) {
+    public static boolean shouldRegisterLocalDolphinsGrace(boolean externalRegistered) {
         if (FFDConfig.dolphinMode == FFDConfig.FeatureMode.ENABLED) {
             return true;
         }
@@ -137,7 +170,7 @@ public final class FFDPotions {
                 "dolphins_grace", "oe");
     }
 
-    private static boolean shouldRegisterLocalConduitPower(boolean externalRegistered) {
+    public static boolean shouldRegisterLocalConduitPower(boolean externalRegistered) {
         if (FFDConfig.conduitMode == FFDConfig.FeatureMode.ENABLED) {
             return true;
         }
@@ -189,13 +222,18 @@ public final class FFDPotions {
         return amplifier;
     }
 
-    private static PotionType slowFalling(String registryName, int duration) {
+    public static PotionType slowFalling(String registryName, int duration) {
         return new PotionType(FarmerFutureDelight.MODID + ".slow_falling",
                 new PotionEffect(SLOW_FALLING, duration))
                 .setRegistryName(FarmerFutureDelight.MODID, registryName);
     }
 
-    private static PotionType turtleMaster(String name, int duration, int slownessAmplifier,
+    public static PotionType trialEffect(String name, Potion effect) {
+        return new PotionType(FarmerFutureDelight.MODID + "." + name, new PotionEffect(effect, 3600))
+                .setRegistryName(FarmerFutureDelight.MODID, name);
+    }
+
+    public static PotionType turtleMaster(String name, int duration, int slownessAmplifier,
                                            int resistanceAmplifier) {
         return new PotionType(FarmerFutureDelight.MODID + "." + name,
                 new PotionEffect(MobEffects.SLOWNESS, duration, slownessAmplifier),

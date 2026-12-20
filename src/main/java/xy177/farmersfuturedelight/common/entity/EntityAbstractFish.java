@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.MoverType;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAIBase;
@@ -28,6 +29,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import xy177.farmersfuturedelight.common.registry.FFDEntities;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.advancement.FFDAdvancements;
 
@@ -225,6 +227,16 @@ public abstract class EntityAbstractFish extends net.minecraft.entity.passive.En
     }
 
     @Override
+    public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
+        if (type == FFDEntities.WATER_AMBIENT || type == EnumCreatureType.WATER_CREATURE) {
+            EnumCreatureType category = this instanceof EntityTadpole
+                    ? EnumCreatureType.WATER_CREATURE : FFDEntities.WATER_AMBIENT;
+            return type == category && super.isCreatureType(type, forSpawnCount);
+        }
+        return super.isCreatureType(type, forSpawnCount);
+    }
+
+    @Override
     public int getMaxSpawnedInChunk() {
         return 8;
     }
@@ -259,7 +271,7 @@ public abstract class EntityAbstractFish extends net.minecraft.entity.passive.En
     }
 
     @Nullable
-    private static Vec3d findRandomWaterTarget(EntityAbstractFish fish,
+    public static Vec3d findRandomWaterTarget(EntityAbstractFish fish,
                                                 int horizontal, int vertical) {
         BlockPos origin = fish.getPosition();
         for (int attempt = 0; attempt < 20; attempt++) {
@@ -275,7 +287,7 @@ public abstract class EntityAbstractFish extends net.minecraft.entity.passive.En
     }
 
     @Nullable
-    private static Vec3d findWaterTargetAway(EntityAbstractFish fish, Vec3d source,
+    public static Vec3d findWaterTargetAway(EntityAbstractFish fish, Vec3d source,
                                               int horizontal, int vertical) {
         BlockPos origin = fish.getPosition();
         double awayX = fish.posX - source.x;
@@ -301,7 +313,7 @@ public abstract class EntityAbstractFish extends net.minecraft.entity.passive.En
     }
 
     @Nullable
-    private static EntityPlayer findPlayerToAvoid(EntityAbstractFish fish) {
+    public static EntityPlayer findPlayerToAvoid(EntityAbstractFish fish) {
         EntityPlayer closest = null;
         double closestDistance = 64.0D;
         for (EntityPlayer candidate : fish.world.playerEntities) {

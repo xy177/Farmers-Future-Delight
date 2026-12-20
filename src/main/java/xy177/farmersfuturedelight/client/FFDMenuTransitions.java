@@ -93,7 +93,7 @@ public final class FFDMenuTransitions {
         return true;
     }
 
-    private static void endPortal(int width, int height) {
+    public static void endPortal(int width, int height) {
         Minecraft mc = Minecraft.getMinecraft();
         GlStateManager.enableTexture2D();
         GlStateManager.disableLighting();
@@ -134,7 +134,7 @@ public final class FFDMenuTransitions {
         GlStateManager.enableAlpha();
     }
 
-    private static void quad(int width, int height, double u0, double v0, double u1, double v1) {
+    public static void quad(int width, int height, double u0, double v0, double u1, double v1) {
         BufferBuilder b = Tessellator.getInstance().getBuffer();
         b.begin(7, DefaultVertexFormats.POSITION_TEX);
         b.pos(0, height, 0).tex(u0, v1).endVertex();
@@ -144,5 +144,5 @@ public final class FFDMenuTransitions {
         Tessellator.getInstance().draw();
     }
 
-    private static ResourceLocation resource(String path) { return new ResourceLocation(FarmerFutureDelight.MODID, path); }
+    public static ResourceLocation resource(String path) { return new ResourceLocation(FarmerFutureDelight.MODID, path); }
 }

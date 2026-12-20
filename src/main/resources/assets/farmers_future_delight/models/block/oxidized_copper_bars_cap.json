@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/template_bars_cap",
+  "textures": {
+    "bars": "farmers_future_delight:blocks/oxidized_copper_bars",
+    "edge": "farmers_future_delight:blocks/oxidized_copper_bars"
+  }
+}

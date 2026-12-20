@@ -58,7 +58,7 @@ public final class PacketJigsawEdit implements IMessage {
             return null;
         }
 
-        private static void apply(EntityPlayerMP player, PacketJigsawEdit message) {
+        public static void apply(EntityPlayerMP player, PacketJigsawEdit message) {
             if (!player.canUseCommandBlock() || message.definition == null
                     || message.levels < 0 || message.levels > 20
                     || player.getDistanceSqToCenter(message.position) > 64.0D

@@ -162,11 +162,16 @@ public final class BlockCompatDeepslateOre extends BlockFutureStone {
     }
 
     @Override
+    public ItemStack getItem(World world, BlockPos pos, IBlockState state) {
+        return new ItemStack(this);
+    }
+
+    @Override
     protected ItemStack getSilkTouchDrop(IBlockState state) {
         return new ItemStack(this);
     }
 
-    private ItemStack rawStack() {
+    public ItemStack rawStack() {
         for (int index = 0; index < FFDRawOres.NAMES.length; index++) {
             if (material.equals(FFDRawOres.NAMES[index])) {
                 return FFDItems.effectiveStack(FFDItems.RAW_ORE_ITEMS[index]);

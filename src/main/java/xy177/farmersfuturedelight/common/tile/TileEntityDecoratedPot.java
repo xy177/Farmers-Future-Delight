@@ -1,6 +1,7 @@
 package xy177.farmersfuturedelight.common.tile;
 
 import java.util.List;
+import java.util.Random;
 import javax.annotation.Nullable;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -12,7 +13,10 @@ import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.storage.loot.LootContext;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.items.CapabilityItemHandler;
@@ -26,7 +30,27 @@ public final class TileEntityDecoratedPot extends TileEntity {
     public static final int FRONT = 3;
     private static final int WOBBLE_EVENT = 1;
     private static final String DECORATIONS = "Sherds";
+    private ResourceLocation lootTable;
+    private long lootSeed;
     private final ItemStackHandler inventory = new ItemStackHandler(1) {
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            unpackLoot();
+            return super.getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            unpackLoot();
+            return super.insertItem(slot, stack, simulate);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            unpackLoot();
+            return super.extractItem(slot, amount, simulate);
+        }
+
         @Override
         protected void onContentsChanged(int slot) {
             markDirty();
@@ -36,6 +60,18 @@ public final class TileEntityDecoratedPot extends TileEntity {
     private long wobbleStart = Long.MIN_VALUE;
     private boolean filled;
 
+    public void unpackLoot() {
+        if (lootTable == null || !(world instanceof WorldServer)) return;
+        WorldServer server = (WorldServer) world;
+        ResourceLocation table = lootTable;
+        lootTable = null;
+        Random random = lootSeed == 0 ? new Random() : new Random(lootSeed);
+        List<ItemStack> items = server.getLootTableManager().getLootTableFromLocation(table)
+                .generateLootForPools(random, new LootContext.Builder(server).build());
+        if (!items.isEmpty()) inventory.setStackInSlot(0, items.get(0));
+        markDirty();
+    }
+
     public static boolean isDecoration(Item item) {
         return item == Items.BRICK || FFDItems.isPotterySherd(item);
     }
@@ -44,7 +80,7 @@ public final class TileEntityDecoratedPot extends TileEntity {
         return readDecorations(stack.getSubCompound("BlockEntityTag"));
     }
 
-    private static NonNullList<ItemStack> readDecorations(@Nullable NBTTagCompound tag) {
+    public static NonNullList<ItemStack> readDecorations(@Nullable NBTTagCompound tag) {
         NonNullList<ItemStack> result = NonNullList.withSize(4, ItemStack.EMPTY);
         if (tag == null) return result;
         NBTTagList entries = tag.getTagList(DECORATIONS, Constants.NBT.TAG_COMPOUND);
@@ -58,7 +94,7 @@ public final class TileEntityDecoratedPot extends TileEntity {
         return result;
     }
 
-    private static NBTTagCompound writeDecorations(NBTTagCompound tag, List<ItemStack> sherds) {
+    public static NBTTagCompound writeDecorations(NBTTagCompound tag, List<ItemStack> sherds) {
         NBTTagList entries = new NBTTagList();
         for (ItemStack sherd : sherds) {
             if (sherd.isEmpty()) {
@@ -142,7 +178,10 @@ public final class TileEntityDecoratedPot extends TileEntity {
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
-        if (!inventory.getStackInSlot(0).isEmpty()) {
+        if (lootTable != null) {
+            tag.setString("LootTable", lootTable.toString());
+            if (lootSeed != 0) tag.setLong("LootTableSeed", lootSeed);
+        } else if (!inventory.getStackInSlot(0).isEmpty()) {
             tag.setTag("Item", inventory.getStackInSlot(0).writeToNBT(new NBTTagCompound()));
         }
         return writeDecorations(tag, decorations);
@@ -151,6 +190,8 @@ public final class TileEntityDecoratedPot extends TileEntity {
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
+        lootTable = tag.hasKey("LootTable", 8) ? new ResourceLocation(tag.getString("LootTable")) : null;
+        lootSeed = tag.getLong("LootTableSeed");
         inventory.setStackInSlot(0, new ItemStack(tag.getCompoundTag("Item")));
         decorations = readDecorations(tag);
     }

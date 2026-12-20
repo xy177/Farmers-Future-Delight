@@ -1,0 +1,6 @@
+{
+  "parent": "block/leaves",
+  "textures": {
+    "all": "farmers_future_delight:blocks/orange_poplar_leaves"
+  }
+}

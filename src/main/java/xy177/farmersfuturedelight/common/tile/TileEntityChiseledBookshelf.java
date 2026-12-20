@@ -2,8 +2,6 @@ package xy177.farmersfuturedelight.common.tile;
 
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Items;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
@@ -15,6 +13,7 @@ import net.minecraft.inventory.ItemStackHelper;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.vibration.FFDVibrations;
 
 public final class TileEntityChiseledBookshelf extends TileEntity {
@@ -30,8 +29,13 @@ public final class TileEntityChiseledBookshelf extends TileEntity {
         }
 
         @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return FFDConfig.isChiseledBookshelfBook(stack);
+        }
+
+        @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return isBook(stack) ? super.insertItem(slot, stack, simulate) : stack;
+            return isItemValid(slot, stack) ? super.insertItem(slot, stack, simulate) : stack;
         }
 
         @Override
@@ -46,14 +50,8 @@ public final class TileEntityChiseledBookshelf extends TileEntity {
         }
     };
 
-    public static boolean isBook(ItemStack stack) {
-        Item item = stack.getItem();
-        return item == Items.BOOK || item == Items.WRITABLE_BOOK || item == Items.WRITTEN_BOOK
-                || item == Items.ENCHANTED_BOOK || item == Items.KNOWLEDGE_BOOK;
-    }
-
     public boolean insert(int slot, ItemStack stack) {
-        if (!isBook(stack)) return false;
+        if (!inventory.isItemValid(slot, stack)) return false;
         ItemStack book = stack.copy();
         book.setCount(1);
         return inventory.insertItem(slot, book, false).isEmpty();
@@ -97,8 +95,7 @@ public final class TileEntityChiseledBookshelf extends TileEntity {
         ItemStackHelper.loadAllItems(tag, books);
         for (int slot = 0; slot < SLOTS; slot++) {
             ItemStack stack = books.get(slot);
-            if (!isBook(stack)) books.set(slot, ItemStack.EMPTY);
-            else stack.setCount(1);
+            if (!stack.isEmpty()) stack.setCount(1);
         }
         int slot = tag.hasKey("LastSlot", 99) ? tag.getInteger("LastSlot") : -1;
         lastSlot = slot >= 0 && slot < SLOTS ? slot : -1;

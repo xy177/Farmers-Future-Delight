@@ -100,7 +100,7 @@ public final class FFDModernMenus {
         RENDERER.renderWorld(mc, screen.width, screen.height, mc.getFramebuffer());
     }
 
-    private static boolean modernList() {
+    public static boolean modernList() {
         return FFDConfig.modernMenuVisuals && supported(Minecraft.getMinecraft().currentScreen);
     }
 
@@ -168,23 +168,23 @@ public final class FFDModernMenus {
         GlStateManager.disableBlend();
     }
 
-    private static void restoreScissor() {
+    public static void restoreScissor() {
         if (!scissoring) return;
         GL11.glScissor(SCISSOR.get(0), SCISSOR.get(1), SCISSOR.get(2), SCISSOR.get(3));
         if (!previousScissor) GL11.glDisable(GL11.GL_SCISSOR_TEST);
         scissoring = false;
     }
 
-    private static Field field(String name) {
+    public static Field field(String name) {
         return ObfuscationReflectionHelper.findField(GuiSlot.class, name);
     }
 
-    private static Field optionalField(Class<?> type, String name) {
+    public static Field optionalField(Class<?> type, String name) {
         try { return ObfuscationReflectionHelper.findField(type, name); }
         catch (ReflectionHelper.UnableToFindFieldException ex) { return null; }
     }
 
-    private static int value(Field field, GuiSlot list) {
+    public static int value(Field field, GuiSlot list) {
         try { return field.getInt(list); }
         catch (IllegalAccessException ex) { throw new IllegalStateException(ex); }
     }

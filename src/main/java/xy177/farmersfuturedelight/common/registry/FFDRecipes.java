@@ -1,6 +1,10 @@
 package xy177.farmersfuturedelight.common.registry;
 
 import net.minecraft.item.ItemStack;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockLeaves;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.oredict.OreDictionary;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
@@ -11,17 +15,32 @@ import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.FFDFutureMcRecipes;
 
 public final class FFDRecipes {
+    public static void registerLeafLitterSmelting() {
+        for (Block leaves : ForgeRegistries.BLOCKS.getValuesCollection()) {
+            if (leaves instanceof BlockLeaves) {
+                Item item = Item.getItemFromBlock(leaves);
+                if (item != Items.AIR && FurnaceRecipes.instance()
+                        .getSmeltingResult(new ItemStack(item, 1, OreDictionary.WILDCARD_VALUE)).isEmpty()) {
+                    GameRegistry.addSmelting(new ItemStack(item, 1, OreDictionary.WILDCARD_VALUE),
+                            new ItemStack(FFDItems.LEAF_LITTER), 0.1F);
+                }
+            }
+        }
+    }
+
     private FFDRecipes() {
     }
 
     public static void init() {
         FFDStoneDecor.registerSmelting();
+        registerLeafLitterSmelting();
         if (FFDItems.isItemRegistered(FFDItems.CRACKED_NETHER_BRICKS)) {
             GameRegistry.addSmelting(net.minecraft.init.Blocks.NETHER_BRICK,
                     new ItemStack(FFDItems.CRACKED_NETHER_BRICKS), 0.1F);
         }
         addSmelting(FFDItems.NETHER_GOLD_ORE,new ItemStack(Items.GOLD_INGOT),1.0F);
         addSmelting(FFDItems.BASALT,FFDItems.SMOOTH_BASALT,.1F);
+        addSmelting(FFDItems.RESIN_CLUMP, FFDItems.RESIN_BRICK, 0.1F);
         if (FFDItems.isBlackstoneEnabled()) {
             addSmelting(FFDItems.POLISHED_BLACKSTONE_BRICKS, FFDItems.CRACKED_POLISHED_BLACKSTONE_BRICKS, 0.1F);
         }
@@ -90,21 +109,21 @@ public final class FFDRecipes {
         FFDFutureMcRecipes.register();
     }
 
-    private static void addSmelting(net.minecraft.item.Item input,
+    public static void addSmelting(net.minecraft.item.Item input,
                                     net.minecraft.item.Item output, float experience) {
         if (FFDItems.isItemRegistered(output)) {
             addSmelting(input, new ItemStack(output), experience);
         }
     }
 
-    private static void addSmelting(net.minecraft.item.Item input,
+    public static void addSmelting(net.minecraft.item.Item input,
                                     ItemStack output, float experience) {
         if (input != null && FFDItems.isItemRegistered(input) && output != null && !output.isEmpty()) {
             GameRegistry.addSmelting(new ItemStack(input), output, experience);
         }
     }
 
-    private static void addRawOreSmelting(int index) {
+    public static void addRawOreSmelting(int index) {
         net.minecraft.item.Item raw = FFDItems.RAW_ORE_ITEMS[index];
         if (!FFDItems.isItemRegistered(raw)) {
             return;
@@ -128,7 +147,7 @@ public final class FFDRecipes {
         addRawBlockSmelting(index, refinedBlockStack(name));
     }
 
-    private static ItemStack firstOreStack(String[] names) {
+    public static ItemStack firstOreStack(String[] names) {
         for (String name : names) {
             ItemStack stack = FFDCompat.firstOreDictionaryStack(name);
             if (!stack.isEmpty()) {
@@ -138,7 +157,7 @@ public final class FFDRecipes {
         return ItemStack.EMPTY;
     }
 
-    private static ItemStack refinedBlockStack(String name) {
+    public static ItemStack refinedBlockStack(String name) {
         if ("iron".equals(name)) {
             return new ItemStack(net.minecraft.init.Blocks.IRON_BLOCK);
         }
@@ -157,7 +176,7 @@ public final class FFDRecipes {
         return ItemStack.EMPTY;
     }
 
-    private static void addRawBlockSmelting(int index, ItemStack output) {
+    public static void addRawBlockSmelting(int index, ItemStack output) {
         if (!FFDConfig.rawBlockSmelt || output.isEmpty()
                 || !FFDItems.isItemRegistered(FFDItems.RAW_ORE_BLOCK_ITEMS[index])) {
             return;
@@ -166,7 +185,7 @@ public final class FFDRecipes {
                 output, "gold".equals(FFDRawOres.NAMES[index]) ? 1.0F : 0.7F);
     }
 
-    private static void addCustomRawOreSmelting() {
+    public static void addCustomRawOreSmelting() {
         for (FFDCustomRawOres.Entry entry : FFDCustomRawOres.entries()) {
             ItemStack raw = entry.rawStack();
             ItemStack output = entry.resolveSmeltResult();

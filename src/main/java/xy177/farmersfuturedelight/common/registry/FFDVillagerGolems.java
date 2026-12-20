@@ -56,7 +56,7 @@ public final class FFDVillagerGolems {
         return villager.world.getTotalWorldTime() < villager.getEntityData().getLong(HOSTILE_UNTIL);
     }
 
-    private static float hostileRange(EntityLivingBase entity) {
+    public static float hostileRange(EntityLivingBase entity) {
         if (entity instanceof EntityPillager) return 15.0F;
         if (entity instanceof EntityRavager || entity instanceof EntityEvoker
                 || entity instanceof EntityIllusionIllager) return 12.0F;
@@ -105,7 +105,7 @@ public final class FFDVillagerGolems {
         }
     }
 
-    private static boolean canSpawn(EntityIronGolem golem, BlockPos feet) {
+    public static boolean canSpawn(EntityIronGolem golem, BlockPos feet) {
         BlockPos floor = feet.down();
         if (!golem.world.isBlockLoaded(feet.up(2))
                 || !golem.world.getBlockState(floor).isSideSolid(golem.world, floor, EnumFacing.UP)) return false;
@@ -128,7 +128,7 @@ public final class FFDVillagerGolems {
         return golem.world.checkNoEntityCollision(golem.getEntityBoundingBox(), golem);
     }
 
-    private static boolean wantsGolem(EntityVillager villager, long now) {
+    public static boolean wantsGolem(EntityVillager villager, long now) {
         NBTTagCompound data = villager.getEntityData();
         long slept = data.getLong(FFDVillagerHomes.LAST_SLEPT_TAG);
         return villager.getClass() == EntityVillager.class && villager.isEntityAlive() && !villager.isAIDisabled()
@@ -136,11 +136,11 @@ public final class FFDVillagerGolems {
                 && now >= data.getLong(DETECTED_UNTIL);
     }
 
-    private static void remember(EntityVillager villager, long now) {
+    public static void remember(EntityVillager villager, long now) {
         villager.getEntityData().setLong(DETECTED_UNTIL, now + 599L);
     }
 
-    private static boolean supportsGolem(IBlockState state) {
+    public static boolean supportsGolem(IBlockState state) {
         Block block = state.getBlock();
         if (block instanceof BlockLeaves || block instanceof BlockStainedGlass
                 || block instanceof BlockStainedGlassPane || block == Blocks.WEB || block == Blocks.CACTUS

@@ -62,7 +62,7 @@ public class ModelMooshroom extends ModelCow {
             }
         }
 
-        private ModelRenderer leg(int u, int v, float x, float y, float z, boolean small, boolean mirror) {
+        public ModelRenderer leg(int u, int v, float x, float y, float z, boolean small, boolean mirror) {
             ModelRenderer leg = new ModelRenderer(this, u, v);
             leg.mirror = mirror;
             float radius = small ? 1.5F : 2.0F;

@@ -1,0 +1,16 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:resin_block" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:resin_clump" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "result": {
+    "item": "farmers_future_delight:resin_clump",
+    "count": 9
+  },
+  "ingredients": [
+    {
+      "item": "farmers_future_delight:resin_block"
+    }
+  ]
+}

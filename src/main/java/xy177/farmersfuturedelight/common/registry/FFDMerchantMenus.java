@@ -15,8 +15,8 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.oredict.OreDictionary;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
-import xy177.farmersfuturedelight.common.entity.EntityWanderingTrader;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.common.network.PacketMerchantState;
 
@@ -28,14 +28,15 @@ public final class FFDMerchantMenus {
     }
 
     @Nullable
-    private static IMerchant merchant(EntityPlayerMP player) {
-        if (player.openContainer == null || player.openContainer.getClass() != ContainerMerchant.class) return null;
+    public static IMerchant merchant(EntityPlayerMP player) {
+        if (player.openContainer == null || player.openContainer.getClass() != ContainerMerchant.class
+                || player.openContainer.inventorySlots.size() != 39) return null;
         IMerchant merchant = ObfuscationReflectionHelper.getPrivateValue(ContainerMerchant.class,
                 (ContainerMerchant) player.openContainer, "field_75178_e");
         if (merchant == null || merchant.getCustomer() != player) return null;
-        if (merchant instanceof EntityWanderingTrader) return merchant;
-        return merchant instanceof EntityVillager && FFDVillagerRestocking.isManaged((EntityVillager) merchant)
-                ? merchant : null;
+        if (merchant.getClass() == EntityVillager.class
+                && !FFDVillagerRestocking.isManaged((EntityVillager) merchant)) return null;
+        return merchant;
     }
 
     @SubscribeEvent
@@ -85,7 +86,7 @@ public final class FFDMerchantMenus {
         menu.detectAndSendChanges();
     }
 
-    private static boolean returnPayment(ContainerMerchant menu, ItemStack payment) {
+    public static boolean returnPayment(ContainerMerchant menu, ItemStack payment) {
         int original = payment.getCount();
         for (int pass = 0; pass < 2 && !payment.isEmpty(); pass++) {
             for (int index = 38; index >= 3 && !payment.isEmpty(); index--) {
@@ -108,18 +109,24 @@ public final class FFDMerchantMenus {
         return payment.getCount() != original;
     }
 
-    private static void fill(ContainerMerchant menu, InventoryMerchant inventory, int slot, ItemStack cost) {
+    public static void fill(ContainerMerchant menu, InventoryMerchant inventory, int slot, ItemStack cost) {
         if (cost.isEmpty()) return;
+        boolean wildcard = cost.getMetadata() == OreDictionary.WILDCARD_VALUE;
         ItemStack payment = ItemStack.EMPTY;
         int available = 0;
-        int maximum = Math.min(cost.getMaxStackSize(), inventory.getInventoryStackLimit());
+        int maximum = inventory.getInventoryStackLimit();
         for (int index = 3; index < 39 && available < maximum; index++) {
             net.minecraft.inventory.Slot source = menu.getSlot(index);
             ItemStack stack = source.getStack();
-            if (!ItemStack.areItemsEqual(stack, cost)
+            boolean matches = wildcard ? OreDictionary.itemMatches(cost, stack, false) : ItemStack.areItemsEqual(stack, cost);
+            if (!matches
                     || !net.minecraft.nbt.NBTUtil.areNBTEquals(cost.getTagCompound(), stack.getTagCompound(), false)
-                    || !payment.isEmpty() && !ItemStack.areItemStackTagsEqual(stack, payment)) continue;
-            if (payment.isEmpty()) payment = stack.copy();
+                    || !payment.isEmpty() && (!ItemStack.areItemsEqual(stack, payment)
+                    || !ItemStack.areItemStackTagsEqual(stack, payment))) continue;
+            if (payment.isEmpty()) {
+                payment = stack.copy();
+                maximum = Math.min(maximum, payment.getMaxStackSize());
+            }
             int moved = Math.min(maximum - available, stack.getCount());
             source.decrStackSize(moved);
             available += moved;

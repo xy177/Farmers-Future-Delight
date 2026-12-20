@@ -46,8 +46,11 @@ public class BlockLantern extends Block implements IWaterloggableBlock {
     }
 
     public BlockLantern(boolean soul) {
+        this(soul ? "soul_lantern" : "lantern", soul ? 10 : 15);
+    }
+
+    protected BlockLantern(String name, int light) {
         super(Material.IRON);
-        String name = soul ? "soul_lantern" : "lantern";
         setRegistryName(FarmerFutureDelight.MODID, name);
         setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
         setCreativeTab(FFDCreativeTab.INSTANCE);
@@ -56,7 +59,7 @@ public class BlockLantern extends Block implements IWaterloggableBlock {
         setHardness(3.5F);
         setResistance(3.5F / 3.0F);
         setHarvestLevel("pickaxe", 0);
-        setLightLevel(soul ? 10.0F / 15.0F : 1.0F);
+        setLightLevel(light / 15.0F);
         setLightOpacity(0);
         setSoundType(FFDSounds.LANTERN);
     }

@@ -124,7 +124,7 @@ public final class FFDCookingRecipeAdvancements {
     }
 
     @Nullable
-    private static RecipeToken resolveCookingRecipe(ResourceLocation reference) {
+    public static RecipeToken resolveCookingRecipe(ResourceLocation reference) {
         if (FarmerFutureDelight.MODID.equals(reference.getResourceDomain())
                 && reference.getResourcePath().startsWith("cooking/")) {
             String[] parts = reference.getResourcePath().split("/", 4);
@@ -142,7 +142,7 @@ public final class FFDCookingRecipeAdvancements {
         return token(smoking ? WorkstationRecipes.Type.SMOKING : WorkstationRecipes.Type.BLASTING, reference);
     }
 
-    private static RecipeToken token(WorkstationRecipes.Type type, ResourceLocation recipe) {
+    public static RecipeToken token(WorkstationRecipes.Type type, ResourceLocation recipe) {
         return TOKENS.computeIfAbsent(type, ignored -> new ConcurrentHashMap<>())
                 .computeIfAbsent(recipe, ignored -> new RecipeToken(type, recipe));
     }
@@ -165,7 +165,7 @@ public final class FFDCookingRecipeAdvancements {
         unlockCraftingRecipes(player, crafting);
     }
 
-    private static void unlockCraftingRecipes(EntityPlayerMP player, List<ResourceLocation> recipes) {
+    public static void unlockCraftingRecipes(EntityPlayerMP player, List<ResourceLocation> recipes) {
         if (recipes.isEmpty()) return;
         player.unlockRecipes(recipes.toArray(new ResourceLocation[recipes.size()]));
         recipes.clear();

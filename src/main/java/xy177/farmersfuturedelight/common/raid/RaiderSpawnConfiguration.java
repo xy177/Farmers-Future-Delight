@@ -78,7 +78,7 @@ public final class RaiderSpawnConfiguration {
         return outpost.get(type);
     }
 
-    private static JsonObject read(String name) {
+    public static JsonObject read(String name) {
         if (directory != null && Files.exists(directory.resolve(name))) {
             Path file = directory.resolve(name);
             try {
@@ -93,7 +93,7 @@ public final class RaiderSpawnConfiguration {
         return defaults(name);
     }
 
-    private static JsonObject defaults(String name) {
+    public static JsonObject defaults(String name) {
         try (Reader reader = new InputStreamReader(resource(name), StandardCharsets.UTF_8)) {
             return new JsonParser().parse(reader).getAsJsonObject();
         } catch (IOException exception) {
@@ -101,14 +101,14 @@ public final class RaiderSpawnConfiguration {
         }
     }
 
-    private static InputStream resource(String name) throws IOException {
+    public static InputStream resource(String name) throws IOException {
         InputStream input = RaiderSpawnConfiguration.class.getResourceAsStream(
                 "/assets/farmers_future_delight/spawning/" + name);
         if (input == null) throw new IOException("Missing spawning resource " + name);
         return input;
     }
 
-    private static Patrol loadPatrol(JsonObject json) {
+    public static Patrol loadPatrol(JsonObject json) {
         try {
             Patrol result = new Patrol();
             result.enabled = bool(json, "enabled", result.enabled);
@@ -168,7 +168,7 @@ public final class RaiderSpawnConfiguration {
         }
     }
 
-    private static Map<EnumCreatureType, List<Biome.SpawnListEntry>> loadOutpost(JsonObject json) {
+    public static Map<EnumCreatureType, List<Biome.SpawnListEntry>> loadOutpost(JsonObject json) {
         Map<EnumCreatureType, List<Biome.SpawnListEntry>> result = new EnumMap<>(EnumCreatureType.class);
         try {
             for (Map.Entry<String, JsonElement> category : json.getAsJsonObject("spawnLists").entrySet()) {
@@ -212,7 +212,7 @@ public final class RaiderSpawnConfiguration {
     }
 
     @Nullable
-    private static EntityEntry resolveEntity(String name, boolean patrolMember) {
+    public static EntityEntry resolveEntity(String name, boolean patrolMember) {
         ResourceLocation id = new ResourceLocation(name);
         EntityEntry entry;
         if (id.equals(new ResourceLocation("minecraft:pillager"))) {
@@ -229,7 +229,7 @@ public final class RaiderSpawnConfiguration {
         return entry;
     }
 
-    private static int integer(JsonObject json, String name, int fallback, int min, int max) {
+    public static int integer(JsonObject json, String name, int fallback, int min, int max) {
         if (!json.has(name)) return fallback;
         if (!json.get(name).isJsonPrimitive() || !json.get(name).getAsJsonPrimitive().isNumber()) {
             throw new IllegalArgumentException(name + " must be an integer");
@@ -239,7 +239,7 @@ public final class RaiderSpawnConfiguration {
         return value;
     }
 
-    private static double decimal(JsonObject json, String name, double fallback, double min, double max) {
+    public static double decimal(JsonObject json, String name, double fallback, double min, double max) {
         if (!json.has(name)) return fallback;
         if (!json.get(name).isJsonPrimitive() || !json.get(name).getAsJsonPrimitive().isNumber()) {
             throw new IllegalArgumentException(name + " must be a number");
@@ -249,7 +249,7 @@ public final class RaiderSpawnConfiguration {
         return value;
     }
 
-    private static boolean bool(JsonObject json, String name, boolean fallback) {
+    public static boolean bool(JsonObject json, String name, boolean fallback) {
         if (!json.has(name)) return fallback;
         if (!json.get(name).isJsonPrimitive() || !json.get(name).getAsJsonPrimitive().isBoolean()) {
             throw new IllegalArgumentException(name + " must be a boolean");

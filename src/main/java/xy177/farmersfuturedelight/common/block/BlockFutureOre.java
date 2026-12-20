@@ -140,7 +140,7 @@ public class BlockFutureOre extends BlockFutureStone {
         return new ItemStack(this);
     }
 
-    private boolean rawDropEnabled() {
+    public boolean rawDropEnabled() {
         if (!FFDConfig.oresDropRawMaterials) {
             return drop != Drop.IRON && drop != Drop.COPPER && drop != Drop.GOLD;
         }

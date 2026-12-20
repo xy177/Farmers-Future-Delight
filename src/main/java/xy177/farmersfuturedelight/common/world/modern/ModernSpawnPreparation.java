@@ -111,7 +111,7 @@ public final class ModernSpawnPreparation {
         return true;
     }
 
-    private static int[] lightReadyAfterLoad(List<ChunkPos> positions, int centerX, int centerZ) {
+    public static int[] lightReadyAfterLoad(List<ChunkPos> positions, int centerX, int centerZ) {
         int diameter = LOAD_RADIUS * 2 + 1;
         int[][] loadOrder = new int[diameter][diameter];
         for (int index = 0; index < positions.size(); index++) {
@@ -132,9 +132,16 @@ public final class ModernSpawnPreparation {
         return readyAfter;
     }
 
-    private static int chunkCount(int radius) {
+    public static int chunkCount(int radius) {
         int diameter = radius * 2 + 1;
         return diameter * diameter;
+    }
+
+    static boolean hasPendingRequest(WorldServer world, int chunkX, int chunkZ) {
+        SpawnRing ring = PENDING.get(world);
+        return ring != null && ring.centeredOnPlayer
+                && world.getPlayerChunkMap().contains(ring.centerX, ring.centerZ)
+                && ring.pending.contains(new ChunkPos(chunkX, chunkZ));
     }
 
     @SubscribeEvent
@@ -177,7 +184,7 @@ public final class ModernSpawnPreparation {
         private int centerZ;
         private boolean centeredOnPlayer;
 
-        private void centerOn(int centerX, int centerZ) {
+        public void centerOn(int centerX, int centerZ) {
             this.centerX = centerX;
             this.centerZ = centerZ;
             centeredOnPlayer = true;

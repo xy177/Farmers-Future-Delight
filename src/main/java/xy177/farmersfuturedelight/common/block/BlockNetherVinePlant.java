@@ -168,7 +168,7 @@ public class BlockNetherVinePlant extends Block implements IGrowable, IShearable
         return BlockRenderLayer.CUTOUT;
     }
 
-    private BlockPos findHead(World world, BlockPos start) {
+    public BlockPos findHead(World world, BlockPos start) {
         BlockPos cursor = start;
         int limit = FFDHeightHooks.maxYExclusive(world) - FFDHeightHooks.minY(world);
         for (int distance = 0; distance < limit; distance++) {
@@ -188,22 +188,22 @@ public class BlockNetherVinePlant extends Block implements IGrowable, IShearable
         return null;
     }
 
-    private boolean canStay(World world, BlockPos pos) {
+    public boolean canStay(World world, BlockPos pos) {
         BlockPos anchorPos = pos.offset(growthDirection().getOpposite());
         IBlockState anchor = world.getBlockState(anchorPos);
         return BlockNetherVine.isVineSegment(anchor, growsUpward)
                 || anchor.isSideSolid(world, anchorPos, growthDirection());
     }
 
-    private EnumFacing growthDirection() {
+    public EnumFacing growthDirection() {
         return growsUpward ? EnumFacing.UP : EnumFacing.DOWN;
     }
 
-    private IBlockState headState() {
+    public IBlockState headState() {
         return FFDNetherBlockProvider.get().vine(growsUpward, true);
     }
 
-    private static IBlockState stateAt(IBlockAccess world, BlockPos pos) {
+    public static IBlockState stateAt(IBlockAccess world, BlockPos pos) {
         return world.getBlockState(pos);
     }
 }

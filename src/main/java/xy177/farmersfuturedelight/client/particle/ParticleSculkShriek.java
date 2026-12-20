@@ -46,7 +46,7 @@ final class ParticleSculkShriek extends Particle {
         drawSide(buffer, centerX, centerY, centerZ, -extent, 1.0F - progress);
     }
 
-    private void drawSide(BufferBuilder buffer, double centerX, double centerY, double centerZ,
+    public void drawSide(BufferBuilder buffer, double centerX, double centerY, double centerZ,
                           float extent, float alpha) {
         float rise = Math.abs(extent) * 0.5F;
         float run = Math.abs(extent) * 0.8660254F;
@@ -56,7 +56,7 @@ final class ParticleSculkShriek extends Particle {
         vertex(buffer, centerX + extent, centerY - rise, centerZ + run, particleTexture.getMinU(), particleTexture.getMaxV(), alpha);
     }
 
-    private void vertex(BufferBuilder buffer, double pointX, double pointY, double pointZ, float textureU,
+    public void vertex(BufferBuilder buffer, double pointX, double pointY, double pointZ, float textureU,
                         float textureV, float alpha) {
         buffer.pos(pointX, pointY, pointZ).tex(textureU, textureV).color(1.0F, 1.0F, 1.0F, alpha)
                 .lightmap(240, 240).endVertex();

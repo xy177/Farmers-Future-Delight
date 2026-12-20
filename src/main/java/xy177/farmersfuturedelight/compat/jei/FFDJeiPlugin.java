@@ -16,22 +16,33 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import xy177.farmersfuturedelight.api.WorkstationRecipes;
 import xy177.farmersfuturedelight.client.GuiLoom;
+import xy177.farmersfuturedelight.client.GuiCrafter;
 import xy177.farmersfuturedelight.client.GuiSmithingTable;
+import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.inventory.ContainerCrafter;
 import xy177.farmersfuturedelight.common.inventory.ContainerCookingFurnace;
 import xy177.farmersfuturedelight.common.inventory.ContainerSmithingTable;
 import xy177.farmersfuturedelight.common.item.ItemArmorTrimTemplate;
 import xy177.farmersfuturedelight.common.registry.FFDArmorTrims;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.tile.TileEntityCrafter;
 
 @JEIPlugin
 public final class FFDJeiPlugin implements IModPlugin {
+    static final String SMITHING = "smithing";
+    static final String ARMOR_TRIMS = "armor_trims";
     private final Map<String, FFDJeiCategory> categories = new LinkedHashMap<>();
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         categories.clear();
-        category(registration, "smithing", FFDBlocks.SMITHING_TABLE);
+        category(registration, SMITHING, FFDBlocks.SMITHING_TABLE);
+        if (FFDConfig.separateSmithingTrimRecipes && categories.containsKey(SMITHING)) {
+            ItemArmorTrimTemplate icon = FFDArmorTrims.items()[0];
+            categories.put(ARMOR_TRIMS, new FFDJeiCategory(registration.getJeiHelpers().getGuiHelper(),
+                    ARMOR_TRIMS, new ItemStack(icon)));
+        }
         category(registration, "smoking", FFDBlocks.SMOKER);
         category(registration, "blasting", FFDBlocks.BLAST_FURNACE);
         category(registration, "campfire_cooking", FFDItems.isBlockRegistered(FFDBlocks.CAMPFIRE)
@@ -46,9 +57,10 @@ public final class FFDJeiPlugin implements IModPlugin {
                 "professions", new ItemStack(Items.EMERALD));
         categories.put("professions", professions);
         registration.addRecipeCategories(categories.values().toArray(new FFDJeiCategory[0]));
+        FFDJeiLootCategory.registerCategories(registration);
     }
 
-    private void category(IRecipeCategoryRegistration registration, String name, Block block) {
+    public void category(IRecipeCategoryRegistration registration, String name, Block block) {
         if (FFDItems.isBlockRegistered(block)) {
             categories.put(name, new FFDJeiCategory(registration.getJeiHelpers().getGuiHelper(), name,
                     new ItemStack(block)));
@@ -67,11 +79,19 @@ public final class FFDJeiPlugin implements IModPlugin {
             registry.addRecipeCatalyst(new ItemStack(FFDItems.SOUL_CAMPFIRE), uid("campfire_cooking"));
         }
         register(registry, "stonecutting", FFDJeiRecipes.workstation(WorkstationRecipes.Type.STONECUTTING, stacks), FFDBlocks.STONECUTTER);
-        register(registry, "smithing", FFDJeiRecipes.workstation(WorkstationRecipes.Type.SMITHING, stacks), FFDBlocks.SMITHING_TABLE);
+        if (categories.containsKey(SMITHING)) {
+            register(registry, SMITHING, FFDJeiRecipes.workstation(WorkstationRecipes.Type.SMITHING, stacks),
+                    FFDBlocks.SMITHING_TABLE);
+            String trimCategory = categories.containsKey(ARMOR_TRIMS) ? ARMOR_TRIMS : SMITHING;
+            ItemStack smithingTable = new ItemStack(FFDBlocks.SMITHING_TABLE);
+            if (ARMOR_TRIMS.equals(trimCategory)) registry.addRecipeCatalyst(smithingTable, uid(trimCategory));
+            registry.addRecipeRegistryPlugin(new FFDJeiTrimRecipes(uid(trimCategory), smithingTable, stacks));
+        }
         register(registry, "composting", FFDJeiRecipes.composting(), FFDBlocks.COMPOSTER);
         register(registry, "loom", FFDJeiRecipes.loom(), FFDBlocks.LOOM);
         register(registry, "trades", FFDJeiRecipes.trades(), null);
         register(registry, "professions", FFDJeiRecipes.professions(), null);
+        FFDJeiLootCategory.register(registry);
         for (ItemArmorTrimTemplate item : FFDArmorTrims.items()) {
             FFDArmorTrims.Template template = FFDArmorTrims.getTemplate(item.pattern);
             registry.addIngredientInfo(new ItemStack(item), VanillaTypes.ITEM,
@@ -88,23 +108,33 @@ public final class FFDJeiPlugin implements IModPlugin {
         if (categories.containsKey("smoking") || categories.containsKey("blasting")) {
             registry.getRecipeTransferRegistry().addRecipeTransferHandler(new CookingTransfer(false, true));
         }
-        if (categories.containsKey("smithing")) {
-            registry.getRecipeTransferRegistry().addRecipeTransferHandler(ContainerSmithingTable.class,
-                    uid("smithing"), 0, 3, 4, 36);
-            registry.addRecipeClickArea(GuiSmithingTable.class, 65, 46, 28, 21, uid("smithing"));
+        if (categories.containsKey(SMITHING)) {
+            String[] smithingCategories = categories.containsKey(ARMOR_TRIMS)
+                    ? new String[]{uid(SMITHING), uid(ARMOR_TRIMS)} : new String[]{uid(SMITHING)};
+            for (String category : smithingCategories) {
+                registry.getRecipeTransferRegistry().addRecipeTransferHandler(ContainerSmithingTable.class,
+                        category, 0, 3, 4, 36);
+            }
+            registry.addRecipeClickArea(GuiSmithingTable.class, 65, 46, 28, 21, smithingCategories);
         }
         if (categories.containsKey("loom")) {
             registry.addRecipeClickArea(GuiLoom.class, 138, 8, 26, 42, uid("loom"));
         }
+        if (FFDItems.isItemRegistered(FFDItems.CRAFTER)) {
+            registry.addRecipeCatalyst(new ItemStack(FFDItems.CRAFTER), "minecraft.crafting");
+            registry.addRecipeClickArea(GuiCrafter.class, 92, 31, 30, 24, "minecraft.crafting");
+            registry.getRecipeTransferRegistry().addRecipeTransferHandler(ContainerCrafter.class,
+                    "minecraft.crafting", 0, TileEntityCrafter.SLOTS, TileEntityCrafter.SLOTS, 36);
+        }
     }
 
-    private void register(IModRegistry registry, String name, List<FFDJeiRecipe> recipes, Block catalyst) {
+    public void register(IModRegistry registry, String name, List<FFDJeiRecipe> recipes, Block catalyst) {
         if (!categories.containsKey(name)) return;
         registry.addRecipes(recipes, uid(name));
         if (catalyst != null) registry.addRecipeCatalyst(new ItemStack(catalyst), uid(name));
     }
 
-    private static String uid(String name) {
+    public static String uid(String name) {
         return "farmers_future_delight:" + name;
     }
 

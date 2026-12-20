@@ -78,13 +78,13 @@ public final class NetherBiomeSource {
         return new FFDVerticalBiomeData(cells);
     }
 
-    private static boolean available(FFDVerticalBiome biome) {
+    public static boolean available(FFDVerticalBiome biome) {
         if (biome == FFDVerticalBiome.CRIMSON_FOREST) return registered(FFDBiomes.CRIMSON_FOREST);
         if (biome == FFDVerticalBiome.WARPED_FOREST) return registered(FFDBiomes.WARPED_FOREST);
         return true;
     }
 
-    private static boolean registered(Biome biome) {
+    public static boolean registered(Biome biome) {
         return biome.getRegistryName() != null && net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES
                 .getValue(biome.getRegistryName()) == biome;
     }

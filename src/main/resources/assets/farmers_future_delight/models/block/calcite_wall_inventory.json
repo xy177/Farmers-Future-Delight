@@ -1,0 +1,6 @@
+{
+  "parent": "farmers_future_delight:block/deep_freeze/wall_inventory",
+  "textures": {
+    "wall": "farmers_future_delight:block/calcite"
+  }
+}

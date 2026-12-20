@@ -28,7 +28,7 @@ public class ModelBabyTraderLlama extends ModelLlama {
         leg4 = leg(12, 34, -1.6F, 2.5F, -3.5F, inflation);
     }
 
-    private ModelRenderer leg(int textureX, int textureY, float boxX, float pivotX,
+    public ModelRenderer leg(int textureX, int textureY, float boxX, float pivotX,
                               float pivotZ, float inflation) {
         ModelRenderer leg = new ModelRenderer(this, textureX, textureY);
         leg.addBox(boxX, -0.5F, -1.5F, 3, 8, 3, inflation);

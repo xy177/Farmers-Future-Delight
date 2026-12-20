@@ -40,7 +40,7 @@ public final class EntityAIVillagerRaidResponse extends EntityAIBase {
         setMutexBits(3);
     }
 
-    private int currentPhase() {
+    public int currentPhase() {
         if (raidActivity != 0) return raidActivity;
         return FFDRaidVillagers.hasHeardBell(villager) ? HEARD_BELL : 0;
     }
@@ -108,7 +108,7 @@ public final class EntityAIVillagerRaidResponse extends EntityAIBase {
                 target.getZ() + 0.5D, phase == RAID ? 0.7D : phase == VICTORY ? 0.5D : 0.625D);
     }
 
-    private void ringBell(BlockPos meeting) {
+    public void ringBell(BlockPos meeting) {
         if (meeting != null && villager.world.rand.nextFloat() > 0.95F
                 && meeting.distanceSq(villager.getPosition()) < 9.0D && villager.world.isBlockLoaded(meeting)
                 && villager.world.getBlockState(meeting).getBlock() instanceof BlockBell) {
@@ -116,7 +116,7 @@ public final class EntityAIVillagerRaidResponse extends EntityAIBase {
         }
     }
 
-    private void updatePreparationMovement(BlockPos meeting) {
+    public void updatePreparationMovement(BlockPos meeting) {
         BlockPos position = villager.getPosition();
         if (target != null) {
             if (blockDistance(position, target) > prepStopDistance && !villager.getNavigator().noPath()) return;
@@ -131,7 +131,7 @@ public final class EntityAIVillagerRaidResponse extends EntityAIBase {
         }
     }
 
-    private boolean selectMeetingWalk(BlockPos position, BlockPos meeting) {
+    public boolean selectMeetingWalk(BlockPos position, BlockPos meeting) {
         if (meeting == null) return false;
         int distance = blockDistance(position, meeting);
         if (distance <= 2) return true;
@@ -146,7 +146,7 @@ public final class EntityAIVillagerRaidResponse extends EntityAIBase {
         return true;
     }
 
-    private void strollWithinVillage(BlockPos position) {
+    public void strollWithinVillage(BlockPos position) {
         WorldServer world = (WorldServer) villager.world;
         Vec3d destination = null;
         if (!RaidVillages.isVillage(world, position)) {
@@ -170,7 +170,7 @@ public final class EntityAIVillagerRaidResponse extends EntityAIBase {
         if (destination != null) startPreparationPath(new BlockPos(destination), 0);
     }
 
-    private void startPreparationPath(BlockPos destination, int stopDistance) {
+    public void startPreparationPath(BlockPos destination, int stopDistance) {
         if (blockDistance(villager.getPosition(), destination) <= stopDistance) return;
         if (villager.world.isBlockLoaded(destination) && villager.getNavigator().tryMoveToXYZ(
                 destination.getX() + 0.5D, destination.getY(), destination.getZ() + 0.5D, 0.75D)) {
@@ -181,11 +181,11 @@ public final class EntityAIVillagerRaidResponse extends EntityAIBase {
         }
     }
 
-    private static int blockDistance(BlockPos from, BlockPos to) {
+    public static int blockDistance(BlockPos from, BlockPos to) {
         return Math.abs(from.getX() - to.getX()) + Math.abs(from.getY() - to.getY()) + Math.abs(from.getZ() - to.getZ());
     }
 
-    private BlockPos randomTarget(boolean outdoors) {
+    public BlockPos randomTarget(boolean outdoors) {
         if (outdoors && villager.world.canSeeSky(villager.getPosition())) return null;
         for (int attempt = 0; attempt < 10; attempt++) {
             BlockPos candidate = villager.getPosition().add(villager.getRNG().nextInt(20) - 10,
@@ -200,7 +200,7 @@ public final class EntityAIVillagerRaidResponse extends EntityAIBase {
         return null;
     }
 
-    private void celebrate() {
+    public void celebrate() {
         if (!villager.world.canSeeSky(villager.getPosition())) return;
         if (villager.getRNG().nextInt(100) == 0) {
             villager.playSound(FFDRaidContent.VILLAGER_CELEBRATE, 1.0F, 1.0F);

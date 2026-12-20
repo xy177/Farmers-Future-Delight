@@ -133,7 +133,7 @@ public class EntityAIGoatLongJump extends EntityAIBase {
     }
 
     @Nullable
-    private JumpPlan findJumpPlan() {
+    public JumpPlan findJumpPlan() {
         BlockPos origin = goat.getPosition();
         int horizontal = FFDConfig.goatLongJumpHorizontalRange;
         int vertical = FFDConfig.goatLongJumpVerticalRange;
@@ -164,7 +164,7 @@ public class EntityAIGoatLongJump extends EntityAIBase {
         return null;
     }
 
-    private int chooseCandidate(CandidateSet candidates, int[] removed, int removedCount,
+    public int chooseCandidate(CandidateSet candidates, int[] removed, int removedCount,
                                 int remainingWeight) {
         int choice = goat.getRNG().nextInt(remainingWeight);
         for (int index = 0; index < candidates.size(); index++) {
@@ -177,14 +177,14 @@ public class EntityAIGoatLongJump extends EntityAIBase {
         return -1;
     }
 
-    private static boolean contains(int[] values, int length, int value) {
+    public static boolean contains(int[] values, int length, int value) {
         for (int index = 0; index < length; index++) {
             if (values[index] == value) return true;
         }
         return false;
     }
 
-    private static CandidateSet candidateSet(int horizontal, int vertical) {
+    public static CandidateSet candidateSet(int horizontal, int vertical) {
         CandidateSet candidates = cachedCandidates;
         if (candidates != null && candidates.horizontal == horizontal
                 && candidates.vertical == vertical) {
@@ -201,7 +201,7 @@ public class EntityAIGoatLongJump extends EntityAIBase {
         }
     }
 
-    private boolean isAcceptableLanding(BlockPos pos) {
+    public boolean isAcceptableLanding(BlockPos pos) {
         if (!goat.world.isBlockLoaded(pos)
                 || pos.getY() <= FFDHeightHooks.minY(goat.world)
                 || pos.getY() >= FFDHeightHooks.maxYExclusive(goat.world) - 1) {
@@ -221,7 +221,7 @@ public class EntityAIGoatLongJump extends EntityAIBase {
         return true;
     }
 
-    private boolean isReachableByWalking(BlockPos pos) {
+    public boolean isReachableByWalking(BlockPos pos) {
         net.minecraft.pathfinding.Path path = goat.getNavigator().getPathToPos(pos);
         if (path == null || path.getFinalPathPoint() == null) {
             return false;
@@ -234,7 +234,7 @@ public class EntityAIGoatLongJump extends EntityAIBase {
     }
 
     @Nullable
-    private Vec3d calculateJumpVelocity(Vec3d requestedTarget) {
+    public Vec3d calculateJumpVelocity(Vec3d requestedTarget) {
         Vec3d origin = goat.getPositionVector();
         Vec3d horizontalDirection = new Vec3d(requestedTarget.x - origin.x, 0.0D,
                 requestedTarget.z - origin.z).normalize().scale(0.5D);
@@ -277,7 +277,7 @@ public class EntityAIGoatLongJump extends EntityAIBase {
         return null;
     }
 
-    private boolean isTrajectoryClear(Vec3d origin, Vec3d velocity, double horizontalDistance,
+    public boolean isTrajectoryClear(Vec3d origin, Vec3d velocity, double horizontalDistance,
                                       double horizontalVelocity, double angle,
                                       double velocitySquared, double yaw) {
         if (horizontalVelocity <= 1.0E-5D) {
@@ -301,7 +301,7 @@ public class EntityAIGoatLongJump extends EntityAIBase {
         return true;
     }
 
-    private AxisAlignedBB boundingBoxAt(double x, double y, double z) {
+    public AxisAlignedBB boundingBoxAt(double x, double y, double z) {
         double width = (goat.isChild() ? 0.45D : 0.9D) * 0.7D;
         double height = (goat.isChild() ? 0.65D : 1.3D) * 0.7D;
         return new AxisAlignedBB(x - width / 2.0D, y, z - width / 2.0D,

@@ -82,7 +82,7 @@ public final class FFDSculkEvents {
     }
 
     @Nullable
-    private static TileEntitySculkCatalyst nearest(EntityLivingBase entity) {
+    public static TileEntitySculkCatalyst nearest(EntityLivingBase entity) {
         Long2ObjectMap<Set<TileEntitySculkCatalyst>> chunks = CATALYSTS.get(entity.world);
         if (chunks == null) return null;
         BlockPos origin = entity.getPosition();
@@ -106,7 +106,7 @@ public final class FFDSculkEvents {
         return closest;
     }
 
-    private static long chunkKey(BlockPos pos) {
+    public static long chunkKey(BlockPos pos) {
         return ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
     }
 
@@ -114,7 +114,7 @@ public final class FFDSculkEvents {
         private static final Method REWARD = ObfuscationReflectionHelper.findMethod(EntityLivingBase.class,
                 "func_70693_a", int.class, EntityPlayer.class);
 
-        private static int reward(EntityLivingBase entity, @Nullable EntityPlayer player) {
+        public static int reward(EntityLivingBase entity, @Nullable EntityPlayer player) {
             try {
                 return (int) REWARD.invoke(entity, player);
             } catch (ReflectiveOperationException exception) {

@@ -51,6 +51,9 @@ public final class FFDRaidEffects {
         } else if (event.getPotionEffect().getPotion() == FFDRaidContent.RAID_OMEN) {
             event.getEntityLiving().world.playSound(null, event.getEntityLiving().getPosition(),
                     FFDRaidContent.RAID_OMEN_APPLY, SoundCategory.PLAYERS, 1.0F, 1.0F);
+        } else if (event.getPotionEffect().getPotion() == FFDRaidContent.TRIAL_OMEN) {
+            event.getEntityLiving().world.playSound(null, event.getEntityLiving().getPosition(),
+                    FFDRaidContent.TRIAL_OMEN_APPLY, SoundCategory.PLAYERS, 1.0F, 1.0F);
         }
     }
 

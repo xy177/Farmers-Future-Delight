@@ -87,7 +87,7 @@ public class TileEntityCookingFurnace extends TileEntityLockable implements ISid
         return cachedRecipe;
     }
 
-    private static boolean sameItem(ItemStack first, ItemStack second) {
+    public static boolean sameItem(ItemStack first, ItemStack second) {
         return first.isEmpty() && second.isEmpty() || !first.isEmpty() && !second.isEmpty()
                 && ItemStack.areItemsEqual(first, second) && ItemStack.areItemStackTagsEqual(first, second);
     }
@@ -167,7 +167,7 @@ public class TileEntityCookingFurnace extends TileEntityLockable implements ISid
         }
     }
 
-    private boolean canCook(ItemStack result) {
+    public boolean canCook(ItemStack result) {
         if (result.isEmpty()) {
             return false;
         }
@@ -177,7 +177,7 @@ public class TileEntityCookingFurnace extends TileEntityLockable implements ISid
                 && (long) output.getCount() + result.getCount() <= maximum);
     }
 
-    private void consumeFuel(ItemStack fuel) {
+    public void consumeFuel(ItemStack fuel) {
         ItemStack remainder = fuel.getItem() == Items.LAVA_BUCKET
                 ? new ItemStack(Items.BUCKET) : fuel.getItem().getContainerItem(fuel.copy());
         fuel.shrink(1);

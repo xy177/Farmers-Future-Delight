@@ -239,7 +239,7 @@ public class BlockBeehive extends Block {
         super.onBlockExploded(world, pos, explosion);
     }
 
-    private static boolean releasesBees(Explosion explosion) {
+    public static boolean releasesBees(Explosion explosion) {
         Entity exploder;
         try {
             exploder = ReflectionHelper.getPrivateValue(Explosion.class, explosion,

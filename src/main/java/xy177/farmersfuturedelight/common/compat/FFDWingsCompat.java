@@ -32,7 +32,7 @@ public final class FFDWingsCompat {
     private static final class Wings {
         private static volatile FlightAccess access = findFlightAccess();
 
-        private static FlightAccess findFlightAccess() {
+        public static FlightAccess findFlightAccess() {
             if (!Loader.isModLoaded("wings")) {
                 return null;
             }

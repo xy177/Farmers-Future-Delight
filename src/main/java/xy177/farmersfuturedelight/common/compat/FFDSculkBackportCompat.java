@@ -54,12 +54,12 @@ public final class FFDSculkBackportCompat {
         private static final PropertyBool CAN_SUMMON = findCanSummon();
 
         @Nullable
-        private static Block registeredBlock(ResourceLocation name) {
+        public static Block registeredBlock(ResourceLocation name) {
             return ForgeRegistries.BLOCKS.containsKey(name) ? ForgeRegistries.BLOCKS.getValue(name) : null;
         }
 
         @Nullable
-        private static PropertyBool findCanSummon() {
+        public static PropertyBool findCanSummon() {
             if (SHRIEKER_BLOCK == null) return null;
             IProperty<?> property = SHRIEKER_BLOCK.getBlockState().getProperty("can_summon");
             return property instanceof PropertyBool ? (PropertyBool) property : null;
@@ -70,7 +70,7 @@ public final class FFDSculkBackportCompat {
         private static volatile EventAccess access = findAccess();
 
         @Nullable
-        private static EventAccess findAccess() {
+        public static EventAccess findAccess() {
             if (!Loader.isModLoaded("backportcore")) return null;
             try {
                 return new EventAccess();

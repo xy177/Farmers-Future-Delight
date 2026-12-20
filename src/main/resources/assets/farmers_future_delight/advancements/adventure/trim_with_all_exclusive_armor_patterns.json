@@ -1,4 +1,7 @@
 {
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:silence_armor_trim_smithing_template" }
+  ],
   "parent": "farmers_future_delight:adventure/trim_with_any_armor_pattern",
   "display": {
     "description": {

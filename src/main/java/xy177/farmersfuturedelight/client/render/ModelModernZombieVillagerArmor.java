@@ -4,15 +4,16 @@ import net.minecraft.client.model.ModelBox;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.model.PositionTextureVertex;
 import net.minecraft.client.model.TexturedQuad;
-import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.entity.Entity;
+import xy177.farmersfuturedelight.client.FFDMoBendsCompat;
+import xy177.farmersfuturedelight.client.model.ModelBoxGeometry;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 @SideOnly(Side.CLIENT)
 public final class ModelModernZombieVillagerArmor extends ModelModernZombieVillager {
-    private final ModelRenderer waist;
+    private ModelRenderer waist;
 
     public ModelModernZombieVillagerArmor(boolean baby, EntityEquipmentSlot slot) {
         super(baby);
@@ -73,6 +74,8 @@ public final class ModelModernZombieVillagerArmor extends ModelModernZombieVilla
             bipedLeftLeg.addBox(-2.0F, 0.0F, -2.0F, 4, 12, 4, inflation + 0.1F);
             bipedLeftLeg.setRotationPoint(2.0F, 12.0F, 0.0F);
         }
+        FFDMoBendsCompat.prepareMobArmorModel(this, baby);
+        if (waist != null) waist = FFDMoBendsCompat.prepareMobOverlay(this, waist, 1);
         rememberPivots();
     }
 
@@ -83,7 +86,7 @@ public final class ModelModernZombieVillagerArmor extends ModelModernZombieVilla
         if (waist != null && bipedBody.showModel && !bipedBody.isHidden) waist.render(scale);
     }
 
-    private void box(ModelRenderer parent, int textureX, int textureY, float minX, float minY, float minZ,
+    public void box(ModelRenderer parent, int textureX, int textureY, float minX, float minY, float minZ,
                      float width, float height, float depth, float inflateX, float inflateY, float inflateZ,
                      boolean mirror) {
         parent.cubeList.add(new FloatBox(parent, textureX, textureY, minX, minY, minZ,
@@ -91,8 +94,6 @@ public final class ModelModernZombieVillagerArmor extends ModelModernZombieVilla
     }
 
     private static final class FloatBox extends ModelBox {
-        private final TexturedQuad[] faces;
-
         private FloatBox(ModelRenderer parent, int textureX, int textureY, float minX, float minY,
                          float minZ, float width, float height, float depth, float inflateX,
                          float inflateY, float inflateZ, boolean mirror) {
@@ -122,7 +123,7 @@ public final class ModelModernZombieVillagerArmor extends ModelModernZombieVilla
             float third = second + depth;
             float top = textureY + depth;
             float bottom = top + height;
-            faces = new TexturedQuad[] {
+            TexturedQuad[] faces = {
                     face(parent, new PositionTextureVertex[] {backRightTop, frontRightTop,
                             frontRightBottom, backRightBottom}, second, top, third, bottom),
                     face(parent, new PositionTextureVertex[] {frontLeftTop, backLeftTop,
@@ -137,9 +138,10 @@ public final class ModelModernZombieVillagerArmor extends ModelModernZombieVilla
                             backRightBottom, backLeftBottom}, third, top, third + width, bottom)
             };
             if (mirror) for (TexturedQuad face : faces) face.flipFace();
+            ModelBoxGeometry.setFaces(this, faces);
         }
 
-        private static TexturedQuad face(ModelRenderer parent, PositionTextureVertex[] vertices,
+        public static TexturedQuad face(ModelRenderer parent, PositionTextureVertex[] vertices,
                                          float minU, float minV, float maxU, float maxV) {
             vertices[0] = vertices[0].setTexturePosition(maxU / parent.textureWidth, minV / parent.textureHeight);
             vertices[1] = vertices[1].setTexturePosition(minU / parent.textureWidth, minV / parent.textureHeight);
@@ -148,9 +150,5 @@ public final class ModelModernZombieVillagerArmor extends ModelModernZombieVilla
             return new TexturedQuad(vertices);
         }
 
-        @Override
-        public void render(BufferBuilder renderer, float scale) {
-            for (TexturedQuad face : faces) face.draw(renderer, scale);
-        }
     }
 }

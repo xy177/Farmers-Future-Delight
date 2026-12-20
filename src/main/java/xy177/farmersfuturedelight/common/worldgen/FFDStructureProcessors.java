@@ -95,7 +95,7 @@ final class FFDStructureProcessors {
         }
     }
 
-    private static Processor readProcessor(JsonObject processor) {
+    public static Processor readProcessor(JsonObject processor) {
         String type = processor.get("processor_type").getAsString();
         if ("minecraft:block_rot".equals(type)) {
             float integrity = processor.get("integrity").getAsFloat();
@@ -187,7 +187,7 @@ final class FFDStructureProcessors {
             return delegate.readsTerrain();
         }
 
-        private void finalizeBlocks(World world, BlockPos origin, PlacementSettings settings,
+        public void finalizeBlocks(World world, BlockPos origin, PlacementSettings settings,
                                     List<Template.BlockInfo> blocks, long seed) {
             if (limit == 0 || blocks.isEmpty()) return;
             Random random = new Random(seed);
@@ -212,7 +212,7 @@ final class FFDStructureProcessors {
         }
     }
 
-    private static Predicate<IBlockState> blockSet(JsonElement selector) {
+    public static Predicate<IBlockState> blockSet(JsonElement selector) {
         if (selector == null) throw new IllegalArgumentException("Missing structure block set");
         if (!selector.isJsonArray()) return blockSet(selector.getAsString());
         JsonArray entries = selector.getAsJsonArray();
@@ -222,7 +222,7 @@ final class FFDStructureProcessors {
         return anyBlock(matches);
     }
 
-    private static Predicate<IBlockState> blockSet(String selector) {
+    public static Predicate<IBlockState> blockSet(String selector) {
         if ("#minecraft:doors".equals(selector)) return state -> state.getBlock() instanceof BlockDoor;
         if ("#minecraft:features_cannot_replace".equals(selector)) {
             return blockSet("minecraft:bedrock", "minecraft:mob_spawner", "minecraft:chest",
@@ -241,30 +241,30 @@ final class FFDStructureProcessors {
         return blockMatch(selector);
     }
 
-    private static Predicate<IBlockState> blockSet(String... selectors) {
+    public static Predicate<IBlockState> blockSet(String... selectors) {
         List<Predicate<IBlockState>> matches = new ArrayList<>();
         for (String selector : selectors) matches.add(blockMatch(selector));
         return anyBlock(matches);
     }
 
-    private static Predicate<IBlockState> anyBlock(List<Predicate<IBlockState>> matches) {
+    public static Predicate<IBlockState> anyBlock(List<Predicate<IBlockState>> matches) {
         return state -> {
             for (Predicate<IBlockState> match : matches) if (match.test(state)) return true;
             return false;
         };
     }
 
-    private static Random random(BlockPos position) {
+    public static Random random(BlockPos position) {
         return new Random(positionSeed(position));
     }
 
-    private static long positionSeed(BlockPos position) {
+    public static long positionSeed(BlockPos position) {
         long seed = (long) (position.getX() * 3129871) ^ (long) position.getZ() * 116129781L ^ position.getY();
         seed = seed * seed * 42317861L + seed * 11L;
         return seed >> 16;
     }
 
-    private static BiPredicate<IBlockState, Random> predicate(JsonObject definition) {
+    public static BiPredicate<IBlockState, Random> predicate(JsonObject definition) {
         String type = definition.get("predicate_type").getAsString();
         if ("minecraft:always_true".equals(type)) return ALWAYS_TRUE;
         if ("minecraft:tag_match".equals(type)) {
@@ -273,7 +273,7 @@ final class FFDStructureProcessors {
         }
         if (!("minecraft:block_match".equals(type) || "minecraft:random_block_match".equals(type)
                 || "minecraft:blockstate_match".equals(type))) throw new IllegalArgumentException("Unsupported structure predicate " + type);
-        String encoded = definition.get("minecraft:blockstate_match".equals(type) ? "block_state" : "block").getAsString();
+        String encoded = stateString(definition.get("minecraft:blockstate_match".equals(type) ? "block_state" : "block"));
         boolean randomized = "minecraft:random_block_match".equals(type);
         float chance = randomized ? definition.get("probability").getAsFloat() : 1.0F;
         if (!Float.isFinite(chance) || chance < 0.0F || chance > 1.0F) throw new IllegalArgumentException("Invalid structure predicate probability");
@@ -281,7 +281,7 @@ final class FFDStructureProcessors {
         return (state, random) -> matches.test(state) && (!randomized || random.nextFloat() < chance);
     }
 
-    private static Predicate<IBlockState> blockMatch(String encoded) {
+    public static Predicate<IBlockState> blockMatch(String encoded) {
         IBlockState expected = FFDJigsawPlacement.parseFinalState(encoded);
         java.util.Set<IProperty<?>> properties = FFDStructureBlockStates.matchedProperties(encoded, expected);
         return state -> {
@@ -296,6 +296,15 @@ final class FFDStructureProcessors {
         };
     }
 
+    public static String stateString(JsonElement definition) {
+        if (definition.isJsonPrimitive()) return definition.getAsString();
+        try {
+            return FFDJigsawPlacement.stateString(net.minecraft.nbt.JsonToNBT.getTagFromJson(definition.toString()));
+        } catch (net.minecraft.nbt.NBTException exception) {
+            throw new IllegalArgumentException("Invalid structure processor block state " + definition, exception);
+        }
+    }
+
     private static final class Rule {
         private final BiPredicate<IBlockState, Random> input;
         private final BiPredicate<IBlockState, Random> location;
@@ -307,7 +316,7 @@ final class FFDStructureProcessors {
             input = predicate(definition.getAsJsonObject("input_predicate"));
             location = predicate(definition.getAsJsonObject("location_predicate"));
             position = positionPredicate(definition.getAsJsonObject("position_predicate"));
-            output = FFDJigsawPlacement.parseFinalState(definition.get("output_state").getAsString());
+            output = FFDJigsawPlacement.parseFinalState(stateString(definition.get("output_state")));
             if (definition.has("block_entity_modifier")) {
                 JsonObject modifier = definition.getAsJsonObject("block_entity_modifier");
                 if (!"minecraft:append_loot".equals(modifier.get("type").getAsString())) {
@@ -318,7 +327,7 @@ final class FFDStructureProcessors {
         }
     }
 
-    private static BiPredicate<BlockPos, Random> positionPredicate(JsonObject definition) {
+    public static BiPredicate<BlockPos, Random> positionPredicate(JsonObject definition) {
         if (definition == null || "minecraft:always_true".equals(definition.get("predicate_type").getAsString())) {
             return (position, random) -> true;
         }

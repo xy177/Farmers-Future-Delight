@@ -1,0 +1,14 @@
+{
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:stick", "entryName": "farmers_future_delight:armadillo_scute", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:armadillo_scute" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:armadillo_scute" }]
+        }
+      ],
+      "rolls": 1,
+      "name": "main"
+    }
+  ]
+}

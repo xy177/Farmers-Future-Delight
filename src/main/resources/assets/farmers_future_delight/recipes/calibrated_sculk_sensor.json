@@ -1,4 +1,8 @@
 {
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:calibrated_sculk_sensor" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:sculk_sensor" }
+  ],
   "type": "forge:ore_shaped",
   "pattern": [
     " # ",

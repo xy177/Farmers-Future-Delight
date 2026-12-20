@@ -42,8 +42,12 @@ public final class FFDStructureMapReferences extends WorldSavedData {
     }
 
     void claim(String structure, StructureStart start) {
+        claim(structure, start.getChunkPosX(), start.getChunkPosZ());
+    }
+
+    void claim(String structure, int chunkX, int chunkZ) {
         if (references.computeIfAbsent(structure, ignored -> new HashSet<>())
-                .add(ChunkPos.asLong(start.getChunkPosX(), start.getChunkPosZ()))) markDirty();
+                .add(ChunkPos.asLong(chunkX, chunkZ))) markDirty();
     }
 
     @Override

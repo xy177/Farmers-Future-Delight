@@ -95,7 +95,7 @@ public final class CommandCookingRecipe extends FFDServerCommand {
         }
     }
 
-    private static boolean isCookingRecipe(ResourceLocation id) {
+    public static boolean isCookingRecipe(ResourceLocation id) {
         for (WorkstationRecipes.Type type : FFDCookingRecipeBook.COOKING_TYPES) {
             if (WorkstationRecipes.get(type, id) != null) return true;
         }

@@ -19,10 +19,20 @@ public final class FFDTileEntities {
     }
 
     public static void register() {
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityPotentSulfur.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "potent_sulfur"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityCopperChest.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "copper_chest"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityCopperGolemStatue.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "copper_golem_statue"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityCreakingHeart.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "creaking_heart"));
         GameRegistry.registerTileEntity(TileEntityBrushable.class,
                 new ResourceLocation(FarmerFutureDelight.MODID, "brushable_block"));
         GameRegistry.registerTileEntity(TileEntityDecoratedPot.class,
                 new ResourceLocation(FarmerFutureDelight.MODID, "decorated_pot"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityDisplayShelf.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "shelf"));
         GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityChiseledBookshelf.class,
                 new ResourceLocation(FarmerFutureDelight.MODID, "chiseled_bookshelf"));
         GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityPiglinHead.class,
@@ -47,6 +57,14 @@ public final class FFDTileEntities {
                 new ResourceLocation(FarmerFutureDelight.MODID, "barrel"));
         GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityStonecutter.class,
                 new ResourceLocation(FarmerFutureDelight.MODID, "stonecutter"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityDriedGhast.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "dried_ghast"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityCrafter.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "crafter"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityTrialSpawner.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "trial_spawner"));
+        GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityVault.class,
+                new ResourceLocation(FarmerFutureDelight.MODID, "vault"));
         GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityGrindstone.class,
                 new ResourceLocation(FarmerFutureDelight.MODID, "grindstone"));
         GameRegistry.registerTileEntity(xy177.farmersfuturedelight.common.tile.TileEntityCartographyTable.class,

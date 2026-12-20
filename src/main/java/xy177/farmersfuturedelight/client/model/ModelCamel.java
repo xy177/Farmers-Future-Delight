@@ -21,8 +21,12 @@ public final class ModelCamel extends ModelBase {
     private final AnimatedEntityModelParts.Animation dash;
 
     public ModelCamel(boolean baby) {
+        this(baby, false);
+    }
+
+    public ModelCamel(boolean baby, boolean husk) {
         textureWidth = textureHeight = baby ? 64 : 128;
-        String name = baby ? "baby" : "adult";
+        String name = husk ? "husk" : baby ? "baby" : "adult";
         parts = new AnimatedEntityModelParts(this, "camel", name);
         walk = parts.animation(name + "_walk");
         sit = parts.animation(name + "_sit");
@@ -46,7 +50,7 @@ public final class ModelCamel extends ModelBase {
         parts.render(scale, EQUIPMENT);
     }
 
-    private void pose(EntityCamel camel, float age, float yaw, float pitch) {
+    public void pose(EntityCamel camel, float age, float yaw, float pitch) {
         parts.reset();
         float partial = MathHelper.clamp(age - camel.ticksExisted, 0.0F, 1.0F);
         yaw = MathHelper.clamp(yaw, -30.0F, 30.0F);

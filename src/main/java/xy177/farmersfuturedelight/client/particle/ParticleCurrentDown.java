@@ -53,7 +53,7 @@ public final class ParticleCurrentDown extends Particle {
         angle += 0.08F;
     }
 
-    private boolean isInWater() {
+    public boolean isInWater() {
         IBlockState state = world.getBlockState(new BlockPos(posX, posY, posZ));
         return state.getMaterial() == Material.WATER || WaterloggedBlockApi.containsWater(state);
     }

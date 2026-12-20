@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/template_shelf_unpowered",
+  "textures": {
+    "all": "farmers_future_delight:block/cherry_shelf",
+    "particle": "farmers_future_delight:block/stripped_cherry_log"
+  }
+}

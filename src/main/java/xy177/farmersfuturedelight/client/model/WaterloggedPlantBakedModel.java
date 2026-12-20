@@ -113,11 +113,11 @@ public final class WaterloggedPlantBakedModel implements IBakedModel {
         return plantModel.getOverrides();
     }
 
-    private boolean containsWater(IBlockState state) {
+    public boolean containsWater(IBlockState state) {
         return WaterloggedBlockApi.containsWater(state);
     }
 
-    private Map<EnumFacing, List<BakedQuad>> getWaterQuads(IBlockState state) {
+    public Map<EnumFacing, List<BakedQuad>> getWaterQuads(IBlockState state) {
         VertexFormat format = DefaultVertexFormats.BLOCK;
         String fluidName = getFluidName(state);
         Fluid fluid = FluidRegistry.getFluid(fluidName);
@@ -185,7 +185,7 @@ public final class WaterloggedPlantBakedModel implements IBakedModel {
         return cached;
     }
 
-    private static String getFluidName(IBlockState state) {
+    public static String getFluidName(IBlockState state) {
         if (state instanceof IExtendedBlockState) {
             String value = ((IExtendedBlockState) state)
                     .getValue(WaterloggedPlantFluid.CONTAINED_FLUID);
@@ -196,7 +196,7 @@ public final class WaterloggedPlantBakedModel implements IBakedModel {
         return FluidRegistry.WATER.getName();
     }
 
-    private static TextureAtlasSprite texture(Fluid fluid, boolean flowing) {
+    public static TextureAtlasSprite texture(Fluid fluid, boolean flowing) {
         String location;
         if (fluid == FluidRegistry.WATER) {
             location = flowing ? AquaAcrobaticsWaterCompat.flowingTexture()
@@ -212,7 +212,7 @@ public final class WaterloggedPlantBakedModel implements IBakedModel {
         return Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(location);
     }
 
-    private static float getHeight(IBlockState state,
+    public static float getHeight(IBlockState state,
                                    net.minecraftforge.common.property.IUnlistedProperty<Float> property,
                                    float fallback) {
         if (state instanceof IExtendedBlockState) {
@@ -225,19 +225,19 @@ public final class WaterloggedPlantBakedModel implements IBakedModel {
         return fallback;
     }
 
-    private static boolean hasWaterAbove(IBlockState state) {
+    public static boolean hasWaterAbove(IBlockState state) {
         return state instanceof IExtendedBlockState
                 && Boolean.TRUE.equals(((IExtendedBlockState) state)
                         .getValue(WaterloggedPlantFluid.WATER_ABOVE));
     }
 
-    private static boolean isVisible(IBlockState state,
+    public static boolean isVisible(IBlockState state,
                                      net.minecraftforge.common.property.IUnlistedProperty<Boolean> property) {
         return !(state instanceof IExtendedBlockState)
                 || !Boolean.FALSE.equals(((IExtendedBlockState) state).getValue(property));
     }
 
-    private static float getOffset(IBlockState state,
+    public static float getOffset(IBlockState state,
                                    net.minecraftforge.common.property.IUnlistedProperty<Float> property) {
         if (state instanceof IExtendedBlockState) {
             Float value = ((IExtendedBlockState) state).getValue(property);
@@ -248,7 +248,7 @@ public final class WaterloggedPlantBakedModel implements IBakedModel {
         return 0.0F;
     }
 
-    private Map<EnumFacing, List<BakedQuad>> createWaterQuads(VertexFormat format,
+    public Map<EnumFacing, List<BakedQuad>> createWaterQuads(VertexFormat format,
                                                                 float northWest, float southWest,
                                                                 float southEast, float northEast,
                                                                 boolean waterAbove,
@@ -333,22 +333,22 @@ public final class WaterloggedPlantBakedModel implements IBakedModel {
         return quads;
     }
 
-    private static Vertex vertex(float x, float y, float z, float u, float v) {
+    public static Vertex vertex(float x, float y, float z, float u, float v) {
         return new Vertex(x, y, z, u, v);
     }
 
-    private static List<BakedQuad> createSideQuads(VertexFormat format, EnumFacing face,
+    public static List<BakedQuad> createSideQuads(VertexFormat format, EnumFacing face,
             TextureAtlasSprite texture, Vertex first, Vertex second, Vertex third, Vertex fourth) {
         return Arrays.asList(createQuad(format, face, texture, first, second, third, fourth),
                 createQuad(format, face.getOpposite(), texture, fourth, third, second, first));
     }
 
-    private static BakedQuad createQuad(VertexFormat format, EnumFacing face, TextureAtlasSprite texture,
+    public static BakedQuad createQuad(VertexFormat format, EnumFacing face, TextureAtlasSprite texture,
                                         Vertex first, Vertex second, Vertex third, Vertex fourth) {
         return createQuad(format, face, texture, true, first, second, third, fourth);
     }
 
-    private static BakedQuad createQuad(VertexFormat format, EnumFacing face, TextureAtlasSprite texture,
+    public static BakedQuad createQuad(VertexFormat format, EnumFacing face, TextureAtlasSprite texture,
                                         boolean diffuseLighting,
                                         Vertex first, Vertex second, Vertex third, Vertex fourth) {
         UnpackedBakedQuad.Builder builder = new UnpackedBakedQuad.Builder(format);
@@ -363,7 +363,7 @@ public final class WaterloggedPlantBakedModel implements IBakedModel {
         return builder.build();
     }
 
-    private static void putVertex(UnpackedBakedQuad.Builder builder, VertexFormat format,
+    public static void putVertex(UnpackedBakedQuad.Builder builder, VertexFormat format,
                                   EnumFacing face, TextureAtlasSprite texture, Vertex vertex) {
         for (int elementIndex = 0; elementIndex < format.getElementCount(); elementIndex++) {
             VertexFormatElement element = format.getElement(elementIndex);
@@ -406,7 +406,7 @@ public final class WaterloggedPlantBakedModel implements IBakedModel {
             this.integerSize = format.getIntegerSize();
         }
 
-        private boolean matches(VertexFormat current) {
+        public boolean matches(VertexFormat current) {
             return format == current
                     && elementCount == current.getElementCount()
                     && integerSize == current.getIntegerSize();

@@ -104,7 +104,7 @@ public final class MapGenLushCaves extends MapGenBase {
                 pos.getZ() + 0.5D);
     }
 
-    private static List<Cavern> collectIntersectingCaverns(long worldSeed, int chunkX, int chunkZ) {
+    public static List<Cavern> collectIntersectingCaverns(long worldSeed, int chunkX, int chunkZ) {
         List<Cavern> caverns = new ArrayList<>();
         int maxReachChunks = (FFDConfig.lushCaveMaxRegionRadius
                 + FFDConfig.lushCaveMaxRadius + 15) / 16 + 1;
@@ -145,7 +145,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return caverns;
     }
 
-    private static void carveCavern(ChunkPrimer primer, int chunkX, int chunkZ,
+    public static void carveCavern(ChunkPrimer primer, int chunkX, int chunkZ,
                                    Cavern cavern, int[] roofLimits) {
         if (!cavern.carvingIntersectsChunk(chunkX, chunkZ)) {
             return;
@@ -186,7 +186,7 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static void decorateCaverns(long worldSeed, ChunkPrimer primer, int chunkX, int chunkZ,
+    public static void decorateCaverns(long worldSeed, ChunkPrimer primer, int chunkX, int chunkZ,
                                         List<Cavern> caverns) {
         Random random = regionRandom(worldSeed, chunkX, chunkZ, DECORATION_SALT);
         FFDLushCaveBlockProvider lushBlocks = lushBlocks();
@@ -263,7 +263,7 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static void decorateGlowLichen(long worldSeed, ChunkPrimer primer, int chunkX, int chunkZ) {
+    public static void decorateGlowLichen(long worldSeed, ChunkPrimer primer, int chunkX, int chunkZ) {
         Random random = regionRandom(worldSeed, chunkX, chunkZ, GLOW_LICHEN_SALT);
         int attempts = between(random, FFDConfig.lushCaveGlowLichenMinAttempts,
                 FFDConfig.lushCaveGlowLichenMaxAttempts);
@@ -279,7 +279,7 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static int findOceanFloor(ChunkPrimer primer, int x, int z) {
+    public static int findOceanFloor(ChunkPrimer primer, int x, int z) {
         for (int y = 255; y > 0; y--) {
             if (primer.getBlockState(x, y, z).getMaterial().isSolid()) {
                 return y;
@@ -288,7 +288,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return 0;
     }
 
-    private static void placeGlowLichenFeature(ChunkPrimer primer, List<Cavern> caverns,
+    public static void placeGlowLichenFeature(ChunkPrimer primer, List<Cavern> caverns,
                                                 int chunkX, int chunkZ, int originX, int originY,
                                                 int originZ, Random random) {
         if (!isInsideGenerationScope(caverns, chunkX, chunkZ, originX, originY, originZ)
@@ -327,7 +327,7 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static boolean tryPlaceGeneratedLichen(ChunkPrimer primer, List<Cavern> caverns,
+    public static boolean tryPlaceGeneratedLichen(ChunkPrimer primer, List<Cavern> caverns,
                                                      int chunkX, int chunkZ, int x, int y, int z,
                                                      List<EnumFacing> placementDirections,
                                                      Random random) {
@@ -352,7 +352,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return false;
     }
 
-    private static void spreadGeneratedLichen(ChunkPrimer primer, List<Cavern> caverns,
+    public static void spreadGeneratedLichen(ChunkPrimer primer, List<Cavern> caverns,
                                                int chunkX, int chunkZ, int x, int y, int z,
                                                EnumFacing sourceFace, Random random) {
         List<EnumFacing> directions = new ArrayList<>();
@@ -377,7 +377,7 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static boolean tryPlaceSpreadLichen(ChunkPrimer primer, List<Cavern> caverns,
+    public static boolean tryPlaceSpreadLichen(ChunkPrimer primer, List<Cavern> caverns,
                                                  int chunkX, int chunkZ, int x, int y, int z,
                                                  EnumFacing face) {
         if (!inChunk(x, z) || y <= 0 || y >= 255
@@ -402,7 +402,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return true;
     }
 
-    private static List<EnumFacing> lichenWorldgenDirections() {
+    public static List<EnumFacing> lichenWorldgenDirections() {
         List<EnumFacing> directions = new ArrayList<>();
         directions.add(EnumFacing.UP);
         for (EnumFacing face : EnumFacing.Plane.HORIZONTAL) {
@@ -411,15 +411,15 @@ public final class MapGenLushCaves extends MapGenBase {
         return directions;
     }
 
-    private static boolean canLichenOccupy(IBlockState state) {
+    public static boolean canLichenOccupy(IBlockState state) {
         return isAir(state) || isSourceWater(state) || BlockGlowLichen.isGlowLichen(state);
     }
 
-    private static boolean isLichenWorldgenSupport(IBlockState state) {
+    public static boolean isLichenWorldgenSupport(IBlockState state) {
         return state.getBlock() == Blocks.STONE;
     }
 
-    private static void placeClassicVine(ChunkPrimer primer, List<Cavern> caverns,
+    public static void placeClassicVine(ChunkPrimer primer, List<Cavern> caverns,
                                          int chunkX, int chunkZ, int x, int y, int z) {
         if (!isInsideCavern(caverns, chunkX, chunkZ, x, y, z)
                 || !isAir(primer.getBlockState(x, y, z))) {
@@ -455,18 +455,18 @@ public final class MapGenLushCaves extends MapGenBase {
                 && block != Blocks.TRAPDOOR;
     }
 
-    private static boolean isInsideCavern(List<Cavern> caverns, int chunkX, int chunkZ,
+    public static boolean isInsideCavern(List<Cavern> caverns, int chunkX, int chunkZ,
                                           int localX, int y, int localZ) {
         return containsCavern(caverns, chunkX * 16 + localX + 0.5D,
                 y + 0.5D, chunkZ * 16 + localZ + 0.5D);
     }
 
-    private static boolean isInsideGenerationScope(List<Cavern> caverns, int chunkX, int chunkZ,
+    public static boolean isInsideGenerationScope(List<Cavern> caverns, int chunkX, int chunkZ,
                                                     int localX, int y, int localZ) {
         return caverns == null || isInsideCavern(caverns, chunkX, chunkZ, localX, y, localZ);
     }
 
-    private static int findFloor(ChunkPrimer primer, List<Cavern> caverns, int chunkX, int chunkZ,
+    public static int findFloor(ChunkPrimer primer, List<Cavern> caverns, int chunkX, int chunkZ,
                                  int localX, int localZ, int startY) {
         int worldX = chunkX * 16 + localX;
         int worldZ = chunkZ * 16 + localZ;
@@ -486,7 +486,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return -1;
     }
 
-    private static int findCeiling(ChunkPrimer primer, List<Cavern> caverns, int chunkX, int chunkZ,
+    public static int findCeiling(ChunkPrimer primer, List<Cavern> caverns, int chunkX, int chunkZ,
                                    int localX, int localZ, int startY) {
         int worldX = chunkX * 16 + localX;
         int worldZ = chunkZ * 16 + localZ;
@@ -506,7 +506,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return -1;
     }
 
-    private static void placeCeilingMossPatch(ChunkPrimer primer, List<Cavern> caverns, int chunkX,
+    public static void placeCeilingMossPatch(ChunkPrimer primer, List<Cavern> caverns, int chunkX,
                                               int chunkZ, int localX, int airY, int localZ, Random random) {
         int radiusX = between(random, FFDConfig.lushCaveMossPatchMinRadius,
                 FFDConfig.lushCaveMossPatchMaxRadius) + 1;
@@ -547,20 +547,20 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static void placeCaveVines(ChunkPrimer primer, int localX, int startY, int localZ, Random random) {
+    public static void placeCaveVines(ChunkPrimer primer, int localX, int startY, int localZ, Random random) {
         int distribution = random.nextInt(15);
         int bodyLength = distribution < 2 ? random.nextInt(20)
                 : distribution < 5 ? random.nextInt(3) : random.nextInt(7);
         placeCaveVineColumn(primer, localX, startY, localZ, bodyLength, random);
     }
 
-    private static void placeCaveVinesInMoss(ChunkPrimer primer, int localX, int startY,
+    public static void placeCaveVinesInMoss(ChunkPrimer primer, int localX, int startY,
                                              int localZ, Random random) {
         int bodyLength = random.nextInt(6) < 5 ? random.nextInt(4) : 1 + random.nextInt(7);
         placeCaveVineColumn(primer, localX, startY, localZ, bodyLength, random);
     }
 
-    private static void placeCaveVineColumn(ChunkPrimer primer, int localX, int startY,
+    public static void placeCaveVineColumn(ChunkPrimer primer, int localX, int startY,
                                             int localZ, int bodyLength, Random random) {
         int length = bodyLength + 1;
         int placed = 0;
@@ -578,7 +578,7 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static void placeClayPatch(ChunkPrimer primer, List<Cavern> caverns, int chunkX, int chunkZ,
+    public static void placeClayPatch(ChunkPrimer primer, List<Cavern> caverns, int chunkX, int chunkZ,
                                        int localX, int floorY, int localZ, Random random) {
         boolean waterlogged = random.nextInt(100) < FFDConfig.lushCaveWaterPoolChance;
         int radiusX = between(random, FFDConfig.lushCaveClayPatchMinRadius,
@@ -638,7 +638,7 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static boolean placeClayGround(ChunkPrimer primer, int x, int y, int z, int depth) {
+    public static boolean placeClayGround(ChunkPrimer primer, int x, int y, int z, int depth) {
         boolean placed = false;
         for (int offset = 0; offset < depth && y - offset > 0; offset++) {
             int groundY = y - offset;
@@ -655,7 +655,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return placed;
     }
 
-    private static boolean isClaySurfaceExposed(ChunkPrimer primer, BlockPos pos) {
+    public static boolean isClaySurfaceExposed(ChunkPrimer primer, BlockPos pos) {
         if (pos.getY() <= 0
                 || !isSolidGround(primer.getBlockState(pos.getX(), pos.getY() - 1, pos.getZ()))) {
             return true;
@@ -670,7 +670,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return false;
     }
 
-    private static void placeFloorMossPatch(ChunkPrimer primer, List<Cavern> caverns, int chunkX,
+    public static void placeFloorMossPatch(ChunkPrimer primer, List<Cavern> caverns, int chunkX,
                                             int chunkZ, int localX, int floorY, int localZ, Random random) {
         int radiusX = between(random, FFDConfig.lushCaveMossPatchMinRadius,
                 FFDConfig.lushCaveMossPatchMaxRadius) + 1;
@@ -699,13 +699,13 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static boolean usePatchColumn(int offsetX, int offsetZ, int radiusX,
+    public static boolean usePatchColumn(int offsetX, int offsetZ, int radiusX,
                                           int radiusZ, Random random) {
         return usePatchColumn(offsetX, offsetZ, radiusX, radiusZ, random,
                 FFDConfig.lushCaveMossEdgeColumnChance);
     }
 
-    private static boolean usePatchColumn(int offsetX, int offsetZ, int radiusX,
+    public static boolean usePatchColumn(int offsetX, int offsetZ, int radiusX,
                                           int radiusZ, Random random, float edgeChance) {
         boolean xEdge = offsetX == -radiusX || offsetX == radiusX;
         boolean zEdge = offsetZ == -radiusZ || offsetZ == radiusZ;
@@ -715,7 +715,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return !xEdge && !zEdge || random.nextFloat() <= edgeChance;
     }
 
-    private static int findFloorNear(ChunkPrimer primer, List<Cavern> caverns, int chunkX,
+    public static int findFloorNear(ChunkPrimer primer, List<Cavern> caverns, int chunkX,
                                      int chunkZ, int localX, int localZ, int startY, int range) {
         int y = startY;
         for (int offset = 0; offset < range && y > 1
@@ -731,7 +731,7 @@ public final class MapGenLushCaves extends MapGenBase {
                 && isInsideCavern(caverns, chunkX, chunkZ, localX, y, localZ) ? y : -1;
     }
 
-    private static int findCeilingNear(ChunkPrimer primer, List<Cavern> caverns, int chunkX,
+    public static int findCeilingNear(ChunkPrimer primer, List<Cavern> caverns, int chunkX,
                                        int chunkZ, int localX, int localZ, int startY, int range) {
         int y = startY;
         for (int offset = 0; offset < range && y < 254
@@ -747,7 +747,7 @@ public final class MapGenLushCaves extends MapGenBase {
                 && isInsideCavern(caverns, chunkX, chunkZ, localX, y, localZ) ? y : -1;
     }
 
-    private static void placeMossVegetation(ChunkPrimer primer, int localX, int y,
+    public static void placeMossVegetation(ChunkPrimer primer, int localX, int y,
                                             int localZ, Random random) {
         if (!isAir(primer.getBlockState(localX, y, localZ))) {
             return;
@@ -776,14 +776,14 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static boolean isMossReplaceable(IBlockState state) {
+    public static boolean isMossReplaceable(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.STONE || block == Blocks.DIRT || block == Blocks.GRASS
                 || block == Blocks.MYCELIUM || lushBlocks().isMossBlock(state)
                 || lushBlocks().isRootedDirt(state) || lushBlocks().isCaveVine(state);
     }
 
-    private static boolean isLushGroundReplaceable(IBlockState state) {
+    public static boolean isLushGroundReplaceable(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.STONE || block == Blocks.DIRT || block == Blocks.GRASS
                 || block == Blocks.MYCELIUM || block == Blocks.CLAY
@@ -843,7 +843,7 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static void placeDripleaf(ChunkPrimer primer, int localX, int baseY, int localZ, Random random) {
+    public static void placeDripleaf(ChunkPrimer primer, int localX, int baseY, int localZ, Random random) {
         if (!isDripleafGround(primer.getBlockState(localX, baseY - 1, localZ))
                 || !isPlantSpace(primer.getBlockState(localX, baseY, localZ))) {
             return;
@@ -883,7 +883,7 @@ public final class MapGenLushCaves extends MapGenBase {
                 lushBlocks().bigDripleaf(facing, isSourceWater(oldHead)));
     }
 
-    private static void placeRootedAzaleaTree(ChunkPrimer primer, List<Cavern> caverns, int chunkX,
+    public static void placeRootedAzaleaTree(ChunkPrimer primer, List<Cavern> caverns, int chunkX,
                                                int chunkZ, int originX, int originY, int originZ,
                                                Random random) {
         if (!isAir(primer.getBlockState(originX, originY, originZ))) {
@@ -904,12 +904,12 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static boolean isAllowedTreePosition(ChunkPrimer primer, int localX, int y, int localZ) {
+    public static boolean isAllowedTreePosition(ChunkPrimer primer, int localX, int y, int localZ) {
         return y > 0 && y < 255 && isTreeReplaceable(primer.getBlockState(localX, y, localZ))
                 && isAzaleaGround(primer.getBlockState(localX, y - 1, localZ));
     }
 
-    private static boolean hasRequiredTreeSpace(ChunkPrimer primer, int localX, int treeY, int localZ) {
+    public static boolean hasRequiredTreeSpace(ChunkPrimer primer, int localX, int treeY, int localZ) {
         for (int offset = 1; offset <= FFDConfig.lushCaveRequiredVerticalSpaceForTree; offset++) {
             int y = treeY + offset;
             if (y >= 255) {
@@ -928,7 +928,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return true;
     }
 
-    private static boolean placeAzaleaTree(ChunkPrimer primer, int baseX, int baseY, int baseZ,
+    public static boolean placeAzaleaTree(ChunkPrimer primer, int baseX, int baseY, int baseZ,
                                             Random random) {
         int height = 4 + random.nextInt(3);
         EnumFacing bend = EnumFacing.getHorizontal(random.nextInt(4));
@@ -952,6 +952,12 @@ public final class MapGenLushCaves extends MapGenBase {
             foliagePoints.add(cursor);
             cursor = cursor.offset(bend);
         }
+        for (BlockPos foliagePoint : foliagePoints) {
+            if (!inChunk(foliagePoint.getX() - 2, foliagePoint.getZ() - 2)
+                    || !inChunk(foliagePoint.getX() + 2, foliagePoint.getZ() + 2)) {
+                return false;
+            }
+        }
         for (BlockPos logPos : logs) {
             if (!inChunk(logPos.getX(), logPos.getZ()) || logPos.getY() <= 0 || logPos.getY() >= 255
                     || !isTreeReplaceable(primer.getBlockState(logPos.getX(), logPos.getY(), logPos.getZ()))) {
@@ -970,7 +976,7 @@ public final class MapGenLushCaves extends MapGenBase {
         return true;
     }
 
-    private static void placeRandomFoliage(ChunkPrimer primer, Random random, BlockPos origin) {
+    public static void placeRandomFoliage(ChunkPrimer primer, Random random, BlockPos origin) {
         for (int attempt = 0; attempt < 50; attempt++) {
             int x = origin.getX() + random.nextInt(3) - random.nextInt(3);
             int y = origin.getY() + random.nextInt(2) - random.nextInt(2);
@@ -984,7 +990,7 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static void placeRootedDirtColumn(ChunkPrimer primer, int originX, int originY, int originZ,
+    public static void placeRootedDirtColumn(ChunkPrimer primer, int originX, int originY, int originZ,
                                                int targetY, Random random) {
         if (!lushBlocks().hasRootedDirt()) {
             return;
@@ -1002,7 +1008,7 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static void placeHangingRoots(ChunkPrimer primer, List<Cavern> caverns, int chunkX, int chunkZ,
+    public static void placeHangingRoots(ChunkPrimer primer, List<Cavern> caverns, int chunkX, int chunkZ,
                                           int originX, int originY, int originZ, Random random) {
         if (!lushBlocks().hasHangingRoots()) {
             return;
@@ -1026,25 +1032,25 @@ public final class MapGenLushCaves extends MapGenBase {
         }
     }
 
-    private static boolean canCarve(IBlockState state) {
+    public static boolean canCarve(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.STONE || block == Blocks.DIRT || block == Blocks.GRASS
                 || block == Blocks.GRAVEL || block == Blocks.CLAY || block == Blocks.SAND
                 || block == Blocks.SANDSTONE || block == Blocks.RED_SANDSTONE;
     }
 
-    private static boolean isSolidGround(IBlockState state) {
+    public static boolean isSolidGround(IBlockState state) {
         return state.getMaterial().isSolid();
     }
 
-    private static boolean isDripleafGround(IBlockState state) {
+    public static boolean isDripleafGround(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.CLAY
                 || block == Blocks.MYCELIUM || block == Blocks.FARMLAND
                 || lushBlocks().isMossBlock(state) || lushBlocks().isRootedDirt(state);
     }
 
-    private static boolean isRootReplaceable(IBlockState state) {
+    public static boolean isRootReplaceable(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.STONE || block == Blocks.DIRT || block == Blocks.GRASS
                 || block == Blocks.SAND || block == Blocks.GRAVEL || block == Blocks.CLAY
@@ -1053,7 +1059,7 @@ public final class MapGenLushCaves extends MapGenBase {
                 || lushBlocks().isMossBlock(state) || lushBlocks().isRootedDirt(state);
     }
 
-    private static boolean isTreeReplaceable(IBlockState state) {
+    public static boolean isTreeReplaceable(IBlockState state) {
         Material material = state.getMaterial();
         return material == Material.AIR || material == Material.PLANTS || material == Material.VINE
                 || material == Material.LEAVES || material == Material.WATER
@@ -1061,32 +1067,32 @@ public final class MapGenLushCaves extends MapGenBase {
                 || lushBlocks().isCaveVine(state);
     }
 
-    private static boolean isPlantSpace(IBlockState state) {
+    public static boolean isPlantSpace(IBlockState state) {
         return isAir(state) || state.getBlock() == Blocks.WATER || state.getBlock() == Blocks.FLOWING_WATER;
     }
 
-    private static boolean isAzaleaGround(IBlockState state) {
+    public static boolean isAzaleaGround(IBlockState state) {
         Block block = state.getBlock();
         return block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.MYCELIUM
                 || block == Blocks.FARMLAND || block == Blocks.CLAY
                 || lushBlocks().isMossBlock(state) || lushBlocks().isRootedDirt(state);
     }
 
-    private static FFDLushCaveBlockProvider lushBlocks() {
+    public static FFDLushCaveBlockProvider lushBlocks() {
         return FFDLushCaveBlockProvider.get();
     }
 
-    private static boolean isSourceWater(IBlockState state) {
+    public static boolean isSourceWater(IBlockState state) {
         return state.getMaterial() == Material.WATER
                 && state.getPropertyKeys().contains(BlockLiquid.LEVEL)
                 && state.getValue(BlockLiquid.LEVEL) == 0;
     }
 
-    private static boolean isAir(IBlockState state) {
+    public static boolean isAir(IBlockState state) {
         return state.getMaterial() == Material.AIR;
     }
 
-    private static boolean containsCavern(List<Cavern> caverns, double x, double y, double z) {
+    public static boolean containsCavern(List<Cavern> caverns, double x, double y, double z) {
         for (Cavern cavern : caverns) {
             if (cavern.contains(x, y, z)) {
                 return true;
@@ -1095,26 +1101,26 @@ public final class MapGenLushCaves extends MapGenBase {
         return false;
     }
 
-    private static boolean inChunk(int localX, int localZ) {
+    public static boolean inChunk(int localX, int localZ) {
         return localX >= 0 && localX < 16 && localZ >= 0 && localZ < 16;
     }
 
-    private static int sampleY(Random random) {
+    public static int sampleY(Random random) {
         return between(random, FFDConfig.lushCaveMinY, FFDConfig.lushCaveMaxY);
     }
 
-    private static int between(Random random, int minimum, int maximum) {
+    public static int between(Random random, int minimum, int maximum) {
         return minimum + random.nextInt(maximum - minimum + 1);
     }
 
-    private static Random regionRandom(long worldSeed, int x, int z, long salt) {
+    public static Random regionRandom(long worldSeed, int x, int z, long salt) {
         long seed = worldSeed ^ salt;
         seed ^= (long) x * 341873128712L;
         seed ^= (long) z * 132897987541L;
         return new Random(seed);
     }
 
-    private static IBlockState oakLog() {
+    public static IBlockState oakLog() {
         return Blocks.LOG.getDefaultState()
                 .withProperty(BlockOldLog.VARIANT, BlockPlanks.EnumType.OAK)
                 .withProperty(BlockLog.LOG_AXIS, BlockLog.EnumAxis.Y);
@@ -1253,21 +1259,21 @@ public final class MapGenLushCaves extends MapGenBase {
             maxZ = centerZ + horizontalReach;
         }
 
-        private boolean intersectsChunk(int chunkX, int chunkZ) {
+        public boolean intersectsChunk(int chunkX, int chunkZ) {
             int chunkMinX = chunkX * 16;
             int chunkMinZ = chunkZ * 16;
             return maxX >= chunkMinX && minX <= chunkMinX + 15
                     && maxZ >= chunkMinZ && minZ <= chunkMinZ + 15;
         }
 
-        private boolean carvingIntersectsChunk(int chunkX, int chunkZ) {
+        public boolean carvingIntersectsChunk(int chunkX, int chunkZ) {
             int chunkMinX = chunkX * 16;
             int chunkMinZ = chunkZ * 16;
             return carvingMaxX >= chunkMinX && carvingMinX <= chunkMinX + 15
                     && carvingMaxZ >= chunkMinZ && carvingMinZ <= chunkMinZ + 15;
         }
 
-        private boolean contains(double x, double y, double z) {
+        public boolean contains(double x, double y, double z) {
             if (y < minY || y > maxY) {
                 return false;
             }
@@ -1284,7 +1290,7 @@ public final class MapGenLushCaves extends MapGenBase {
                     <= boundary * boundary;
         }
 
-        private boolean shouldCarve(double x, double y, double z) {
+        public boolean shouldCarve(double x, double y, double z) {
             for (Lobe lobe : chambers) {
                 if (lobe.contains(x, y, z)) {
                     return true;
@@ -1298,58 +1304,58 @@ public final class MapGenLushCaves extends MapGenBase {
             return false;
         }
 
-        private static int clamp(int value, int minimum, int maximum) {
+        public static int clamp(int value, int minimum, int maximum) {
             if (maximum < minimum) {
                 return (minimum + maximum) / 2;
             }
             return Math.max(minimum, Math.min(maximum, value));
         }
 
-        private int minX() {
+        public int minX() {
             return minX;
         }
 
-        private int maxX() {
+        public int maxX() {
             return maxX;
         }
 
-        private int minY() {
+        public int minY() {
             return minY;
         }
 
-        private int maxY() {
+        public int maxY() {
             return maxY;
         }
 
-        private int minZ() {
+        public int minZ() {
             return minZ;
         }
 
-        private int maxZ() {
+        public int maxZ() {
             return maxZ;
         }
 
-        private int carvingMinX() {
+        public int carvingMinX() {
             return carvingMinX;
         }
 
-        private int carvingMaxX() {
+        public int carvingMaxX() {
             return carvingMaxX;
         }
 
-        private int carvingMinY() {
+        public int carvingMinY() {
             return carvingMinY;
         }
 
-        private int carvingMaxY() {
+        public int carvingMaxY() {
             return carvingMaxY;
         }
 
-        private int carvingMinZ() {
+        public int carvingMinZ() {
             return carvingMinZ;
         }
 
-        private int carvingMaxZ() {
+        public int carvingMaxZ() {
             return carvingMaxZ;
         }
 
@@ -1371,7 +1377,7 @@ public final class MapGenLushCaves extends MapGenBase {
                 this.radiusZ = radiusZ;
             }
 
-            private boolean contains(double x, double y, double z) {
+            public boolean contains(double x, double y, double z) {
                 double normalizedX = (x - centerX) / radiusX;
                 double normalizedY = (y - centerY) / radiusY;
                 double normalizedZ = (z - centerZ) / radiusZ;
@@ -1379,27 +1385,27 @@ public final class MapGenLushCaves extends MapGenBase {
                         + normalizedZ * normalizedZ < 1.0D;
             }
 
-            private int minX() {
+            public int minX() {
                 return centerX - radiusX;
             }
 
-            private int maxX() {
+            public int maxX() {
                 return centerX + radiusX;
             }
 
-            private int minY() {
+            public int minY() {
                 return centerY - radiusY;
             }
 
-            private int maxY() {
+            public int maxY() {
                 return centerY + radiusY;
             }
 
-            private int minZ() {
+            public int minZ() {
                 return centerZ - radiusZ;
             }
 
-            private int maxZ() {
+            public int maxZ() {
                 return centerZ + radiusZ;
             }
         }
@@ -1429,7 +1435,7 @@ public final class MapGenLushCaves extends MapGenBase {
                 this.endRadius = endRadius;
             }
 
-            private boolean contains(double x, double y, double z) {
+            public boolean contains(double x, double y, double z) {
                 double relativeX = x - startX;
                 double relativeY = y - startY;
                 double relativeZ = z - startZ;
@@ -1448,32 +1454,32 @@ public final class MapGenLushCaves extends MapGenBase {
                         + horizontalZ * horizontalZ < 1.0D;
             }
 
-            private int minX() {
+            public int minX() {
                 return (int) Math.floor(Math.min(startX, startX + deltaX)
                         - Math.max(startRadius, endRadius));
             }
 
-            private int maxX() {
+            public int maxX() {
                 return (int) Math.ceil(Math.max(startX, startX + deltaX)
                         + Math.max(startRadius, endRadius));
             }
 
-            private int minY() {
+            public int minY() {
                 return (int) Math.floor(Math.min(startY, startY + deltaY)
                         - Math.max(startRadius, endRadius));
             }
 
-            private int maxY() {
+            public int maxY() {
                 return (int) Math.ceil(Math.max(startY, startY + deltaY)
                         + Math.max(startRadius, endRadius));
             }
 
-            private int minZ() {
+            public int minZ() {
                 return (int) Math.floor(Math.min(startZ, startZ + deltaZ)
                         - Math.max(startRadius, endRadius));
             }
 
-            private int maxZ() {
+            public int maxZ() {
                 return (int) Math.ceil(Math.max(startZ, startZ + deltaZ)
                         + Math.max(startRadius, endRadius));
             }

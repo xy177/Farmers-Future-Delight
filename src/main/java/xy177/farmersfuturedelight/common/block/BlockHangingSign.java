@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.block;
 
+import java.util.ArrayDeque;
 import java.util.Random;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -23,6 +24,7 @@ import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.Mirror;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -42,22 +44,27 @@ import xy177.farmersfuturedelight.core.FFDGameplayHooks;
 public class BlockHangingSign extends BlockSign implements IBlockWoodSign {
     public static final PropertyBool ATTACHED = PropertyBool.create("attached");
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
+    private static final ThreadLocal<ArrayDeque<Runnable>> PENDING_DETACHMENTS = new ThreadLocal<>();
     private static final AxisAlignedBB BOARD = new AxisAlignedBB(1 / 16.0, 0, 7 / 16.0, 15 / 16.0, 10 / 16.0, 9 / 16.0);
     private static final AxisAlignedBB BEAM = new AxisAlignedBB(0, 14 / 16.0, 6 / 16.0, 1, 1, 10 / 16.0);
     private static final AxisAlignedBB DIAGONAL = new AxisAlignedBB(3 / 16.0, 0, 3 / 16.0, 13 / 16.0, 1, 13 / 16.0);
-    private final String woodName;
+    private final ResourceLocation wood;
     private final boolean wall;
 
     public BlockHangingSign(String woodName, SoundType sound) {
-        this(woodName, false, sound);
+        this(new ResourceLocation(FarmerFutureDelight.MODID, woodName), sound);
     }
 
-    private BlockHangingSign(String woodName, boolean wall, SoundType sound) {
-        this.woodName = woodName;
+    public BlockHangingSign(ResourceLocation wood, SoundType sound) {
+        this(wood, false, sound);
+    }
+
+    private BlockHangingSign(ResourceLocation wood, boolean wall, SoundType sound) {
+        this.wood = wood;
         this.wall = wall;
-        String name = woodName + (wall ? "_wall_hanging_sign" : "_hanging_sign");
-        setRegistryName(FarmerFutureDelight.MODID, name);
-        setUnlocalizedName(FarmerFutureDelight.MODID + "." + woodName + "_hanging_sign");
+        String name = wood.getResourcePath() + (wall ? "_wall_hanging_sign" : "_hanging_sign");
+        setRegistryName(wood.getResourceDomain(), name);
+        setUnlocalizedName(wood.getResourceDomain() + "." + wood.getResourcePath() + "_hanging_sign");
         setHardness(1.0F);
         setSoundType(sound);
         IBlockState state = blockState.getBaseState();
@@ -67,7 +74,12 @@ public class BlockHangingSign extends BlockSign implements IBlockWoodSign {
 
     @Override
     public String getWoodName() {
-        return woodName;
+        return wood.getResourcePath();
+    }
+
+    @Override
+    public String getWoodNamespace() {
+        return wood.getResourceDomain();
     }
 
     public boolean isWall() {
@@ -163,7 +175,7 @@ public class BlockHangingSign extends BlockSign implements IBlockWoodSign {
         return support.getBlockFaceShape(world, above, EnumFacing.DOWN) != BlockFaceShape.SOLID;
     }
 
-    private boolean wallSupport(IBlockState state, World world, BlockPos pos, EnumFacing edge) {
+    public boolean wallSupport(IBlockState state, World world, BlockPos pos, EnumFacing edge) {
         BlockPos anchor = pos.offset(edge);
         IBlockState support = world.getBlockState(anchor);
         if (support.getBlock() instanceof BlockHangingSign) {
@@ -176,11 +188,37 @@ public class BlockHangingSign extends BlockSign implements IBlockWoodSign {
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block neighbor, BlockPos fromPos) {
         if (!world.isRemote && !canSurvive(state, world, pos)) {
-            dropBlockAsItem(world, pos, state, 0);
-            FFDGameplayHooks.setBlockToAirRestoringFluid(world, pos);
+            detachUnsupportedSign(world, pos.toImmutable());
         } else {
             WaterloggedBlockApi.onNeighborChanged(world, pos, this);
         }
+    }
+
+    private void detachUnsupportedSign(World world, BlockPos pos) {
+        ArrayDeque<Runnable> pending = PENDING_DETACHMENTS.get();
+        if (pending != null) {
+            pending.addLast(() -> detachIfUnsupported(world, pos));
+            return;
+        }
+        pending = new ArrayDeque<>();
+        PENDING_DETACHMENTS.set(pending);
+        try {
+            detachIfUnsupported(world, pos);
+            while (!pending.isEmpty()) pending.removeFirst().run();
+        } finally {
+            PENDING_DETACHMENTS.remove();
+        }
+    }
+
+    private void detachIfUnsupported(World world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() != this) return;
+        if (canSurvive(state, world, pos)) {
+            WaterloggedBlockApi.onNeighborChanged(world, pos, this);
+            return;
+        }
+        dropBlockAsItem(world, pos, state, 0);
+        FFDGameplayHooks.setBlockToAirRestoringFluid(world, pos);
     }
 
     @Override
@@ -205,7 +243,7 @@ public class BlockHangingSign extends BlockSign implements IBlockWoodSign {
                 ? board : beam;
     }
 
-    private AxisAlignedBB align(AxisAlignedBB box, IBlockState state) {
+    public AxisAlignedBB align(AxisAlignedBB box, IBlockState state) {
         return facing(state).getAxis() == EnumFacing.Axis.Z ? box
                 : new AxisAlignedBB(box.minZ, box.minY, box.minX, box.maxZ, box.maxY, box.maxX);
     }
@@ -235,7 +273,8 @@ public class BlockHangingSign extends BlockSign implements IBlockWoodSign {
 
     @Override
     public Item getItemDropped(IBlockState state, Random random, int fortune) {
-        return Item.getByNameOrId(FarmerFutureDelight.MODID + ":" + woodName + "_hanging_sign");
+        return Item.REGISTRY.getObject(new ResourceLocation(wood.getResourceDomain(),
+                wood.getResourcePath() + "_hanging_sign"));
     }
 
     @Override
@@ -245,7 +284,11 @@ public class BlockHangingSign extends BlockSign implements IBlockWoodSign {
 
     public static final class Wall extends BlockHangingSign {
         public Wall(String woodName, SoundType sound) {
-            super(woodName, true, sound);
+            this(new ResourceLocation(FarmerFutureDelight.MODID, woodName), sound);
+        }
+
+        public Wall(ResourceLocation wood, SoundType sound) {
+            super(wood, true, sound);
         }
 
         @Override

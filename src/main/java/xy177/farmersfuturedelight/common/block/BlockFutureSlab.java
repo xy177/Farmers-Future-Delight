@@ -78,6 +78,11 @@ public abstract class BlockFutureSlab extends BlockSlab implements IWaterloggabl
     }
 
     @Override
+    public boolean doesSideBlockChestOpening(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return isDouble();
+    }
+
+    @Override
     public String getUnlocalizedName(int meta) {
         return getUnlocalizedName();
     }
@@ -243,6 +248,10 @@ public abstract class BlockFutureSlab extends BlockSlab implements IWaterloggabl
             super(name, sound, null, Material.WOOD, woodColor);
         }
 
+        public Half(String name, SoundType sound, Material material, MapColor mapColor) {
+            super(name, sound, null, material, mapColor);
+        }
+
         @Override
         public boolean isDouble() {
             return false;
@@ -256,6 +265,10 @@ public abstract class BlockFutureSlab extends BlockSlab implements IWaterloggabl
 
         public Double(String name, SoundType sound, BlockSlab itemSlab, MapColor woodColor) {
             super(name, sound, itemSlab, Material.WOOD, woodColor);
+        }
+
+        public Double(String name, SoundType sound, BlockSlab itemSlab, Material material, MapColor mapColor) {
+            super(name, sound, itemSlab, material, mapColor);
         }
 
         @Override

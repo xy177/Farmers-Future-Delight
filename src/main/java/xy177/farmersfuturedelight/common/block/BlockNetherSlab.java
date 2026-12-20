@@ -57,6 +57,11 @@ public abstract class BlockNetherSlab extends BlockSlab implements IWaterloggabl
     }
 
     @Override
+    public boolean doesSideBlockChestOpening(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return isDouble();
+    }
+
+    @Override
     public String getUnlocalizedName(int meta) {
         return getUnlocalizedName();
     }

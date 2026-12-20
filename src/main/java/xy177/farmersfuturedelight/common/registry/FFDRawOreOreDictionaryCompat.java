@@ -80,7 +80,7 @@ public final class FFDRawOreOreDictionaryCompat {
             {"oreVulcanite", "vulcanite:vulcanite_ore", "0"},
             {"oreVulcanite", "vulcanite:nether_vulcanite_ore", "0"},
             {"oreChasmium", "mm:chasmium_ore", "0"},
-            {"oreRosegold", "mca:rose_gold_ore", "0"},
+            {"oreRoseGold", "mca:rose_gold_ore", "0"},
             {"ingotArdite", "tconstruct:ingots", "1"},
             {"ingotCerulean", "theaurorian:ceruleaningot", "0"},
             {"ingotMoonstone", "theaurorian:moonstoneingot", "0"},
@@ -89,7 +89,9 @@ public final class FFDRawOreOreDictionaryCompat {
             {"ingotCinnabar", "thaumcraft:quicksilver", "0"},
             {"ingotVulcanite", "vulcanite:vulcanite_ingot", "0"},
             {"ingotChasmium", "mm:chasmium_ingot", "0"},
-            {"ingotRosegold", "mca:rose_gold_ingot", "0"},
+            {"ingotRoseGold", "mca:rose_gold_ingot", "0"},
+            {"blockRoseGold", "mca:rose_gold_block", "0"},
+            {"dustRoseGold", "mca:rose_gold_dust", "0"},
             {"oreGoldDense", "densemetals:dense_gold_ore", "0"},
             {"oreIronDense", "densemetals:dense_iron_ore", "0"},
             {"oreCopperDense", "densemetals:dense_copper_ore", "0"},
@@ -217,7 +219,7 @@ public final class FFDRawOreOreDictionaryCompat {
         return false;
     }
 
-    private static String rawOreMaterial(String... paths) {
+    public static String rawOreMaterial(String... paths) {
         if (paths == null) {
             return null;
         }
@@ -244,7 +246,7 @@ public final class FFDRawOreOreDictionaryCompat {
         return null;
     }
 
-    private static String[] oreNames(String material) {
+    public static String[] oreNames(String material) {
         if ("aluminium".equals(material)) {
             return new String[] {"oreAluminium", "oreAluminum"};
         }
@@ -258,12 +260,12 @@ public final class FFDRawOreOreDictionaryCompat {
             return new String[] {"oreThorium", "oreThorium232"};
         }
         if ("rosegold".equals(material)) {
-            return new String[] {"oreRosegold", "oreRoseGold"};
+            return new String[] {"oreRoseGold", "oreRosegold"};
         }
         return new String[] {"ore" + FFDRawOres.capitalize(material)};
     }
 
-    private static boolean hasRegisteredSource(String oreName) {
+    public static boolean hasRegisteredSource(String oreName) {
         for (String[] entry : ENTRIES) {
             if (!oreName.equals(entry[0])) {
                 continue;
@@ -281,7 +283,7 @@ public final class FFDRawOreOreDictionaryCompat {
         return false;
     }
 
-    private static void register(String oreName, String registryName, int metadata) {
+    public static void register(String oreName, String registryName, int metadata) {
         Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(registryName));
         if (item == null || item == Items.AIR) {
             return;
@@ -289,7 +291,7 @@ public final class FFDRawOreOreDictionaryCompat {
         register(oreName, new ItemStack(item, 1, metadata));
     }
 
-    private static void merge(String first, String second) {
+    public static void merge(String first, String second) {
         List<ItemStack> stacks = new ArrayList<>();
         collect(stacks, first);
         collect(stacks, second);
@@ -299,7 +301,7 @@ public final class FFDRawOreOreDictionaryCompat {
         }
     }
 
-    private static void copy(String source, String target) {
+    public static void copy(String source, String target) {
         List<ItemStack> stacks = new ArrayList<>();
         collect(stacks, source);
         for (ItemStack stack : stacks) {
@@ -307,7 +309,7 @@ public final class FFDRawOreOreDictionaryCompat {
         }
     }
 
-    private static void collect(List<ItemStack> stacks, String oreName) {
+    public static void collect(List<ItemStack> stacks, String oreName) {
         for (ItemStack stack : OreDictionary.getOres(oreName)) {
             if (!stack.isEmpty() && !contains(stacks, stack)) {
                 stacks.add(stack.copy());
@@ -315,13 +317,13 @@ public final class FFDRawOreOreDictionaryCompat {
         }
     }
 
-    private static void register(String oreName, ItemStack stack) {
+    public static void register(String oreName, ItemStack stack) {
         if (!stack.isEmpty() && !contains(OreDictionary.getOres(oreName), stack)) {
             OreDictionary.registerOre(oreName, stack.copy());
         }
     }
 
-    private static boolean contains(List<ItemStack> stacks, ItemStack target) {
+    public static boolean contains(List<ItemStack> stacks, ItemStack target) {
         for (ItemStack stack : stacks) {
             if (ItemStack.areItemsEqual(stack, target)
                     && ItemStack.areItemStackTagsEqual(stack, target)) {

@@ -115,7 +115,7 @@ public class BlockBigDripleafStem extends Block implements IGrowable, IWaterlogg
         return FFDItems.isDripleafEnabled() && canStay(world, pos);
     }
 
-    private static boolean canStay(World world, BlockPos pos) {
+    public static boolean canStay(World world, BlockPos pos) {
         IBlockState below = world.getBlockState(pos.down());
         IBlockState above = world.getBlockState(pos.up());
         FFDLushCaveBlockProvider blocks = FFDLushCaveBlockProvider.get();
@@ -160,7 +160,7 @@ public class BlockBigDripleafStem extends Block implements IGrowable, IWaterlogg
         }
     }
 
-    private static BlockPos findHead(World world, BlockPos pos) {
+    public static BlockPos findHead(World world, BlockPos pos) {
         BlockPos cursor = pos;
         FFDLushCaveBlockProvider blocks = FFDLushCaveBlockProvider.get();
         while (blocks.isBigDripleafStem(world.getBlockState(cursor))) {

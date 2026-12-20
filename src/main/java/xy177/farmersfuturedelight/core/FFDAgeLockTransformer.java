@@ -28,7 +28,7 @@ public final class FFDAgeLockTransformer {
         return transformFeeding(bytes, "processInteract", "func_184645_a");
     }
 
-    private static byte[] transformFeeding(byte[] bytes, String readable, String mapped) {
+    public static byte[] transformFeeding(byte[] bytes, String readable, String mapped) {
         ClassNode node = new ClassNode();
         new ClassReader(bytes).accept(node, 0);
         for (MethodNode method : node.methods) {
@@ -37,8 +37,12 @@ public final class FFDAgeLockTransformer {
                 if (!(instruction instanceof MethodInsnNode)) continue;
                 MethodInsnNode call = (MethodInsnNode) instruction;
                 if (("isChild".equals(call.name) || "func_70631_g_".equals(call.name)) && "()Z".equals(call.desc)) {
-                    method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS,
-                            "canGrow", "(Lnet/minecraft/entity/EntityAgeable;)Z", false));
+                    method.instructions.insertBefore(call, new InsnNode(Opcodes.DUP));
+                    InsnList result = new InsnList();
+                    result.add(new InsnNode(Opcodes.SWAP));
+                    result.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS,
+                            "canGrow", "(ZLnet/minecraft/entity/EntityAgeable;)Z", false));
+                    method.instructions.insert(call, result);
                 }
             }
         }

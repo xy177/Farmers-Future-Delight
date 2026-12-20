@@ -102,7 +102,7 @@ public final class CookingRecipeBook extends Gui {
         if (search != null) search.updateCursorCounter();
     }
 
-    private void refresh(boolean resetPage) {
+    public void refresh(boolean resetPage) {
         visible.clear();
         overlay.clear();
         Map<String, Collection> grouped = new LinkedHashMap<>();
@@ -127,17 +127,17 @@ public final class CookingRecipeBook extends Gui {
         page = resetPage ? 0 : Math.min(page, Math.max(0, (visible.size() - 1) / 20));
     }
 
-    private static ResourceLocation texture(String path) {
+    public static ResourceLocation texture(String path) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/gui/" + path);
     }
 
-    private void sprite(String name, int left, int top, int width, int height) {
+    public void sprite(String name, int left, int top, int width, int height) {
         GlStateManager.color(1, 1, 1, 1);
         minecraft.getTextureManager().bindTexture(texture("sprites/recipe_book/" + name + ".png"));
         drawModalRectWithCustomSizedTexture(left, top, 0, 0, width, height, width, height);
     }
 
-    private void nineSlice(String path, int left, int top, int width, int height,
+    public void nineSlice(String path, int left, int top, int width, int height,
                            int sourceWidth, int sourceHeight, int border) {
         GlStateManager.color(1, 1, 1, 1);
         minecraft.getTextureManager().bindTexture(texture("sprites/" + path + ".png"));
@@ -162,7 +162,7 @@ public final class CookingRecipeBook extends Gui {
         }
     }
 
-    private boolean within(int mouseX, int mouseY, int left, int top, int width, int height) {
+    public boolean within(int mouseX, int mouseY, int left, int top, int width, int height) {
         return mouseX >= left && mouseX < left + width && mouseY >= top && mouseY < top + height;
     }
 
@@ -258,7 +258,7 @@ public final class CookingRecipeBook extends Gui {
         GlStateManager.enableDepth();
     }
 
-    private void renderOverlay(int mouseX, int mouseY) {
+    public void renderOverlay(int mouseX, int mouseY) {
         if (overlay.isEmpty()) return;
         int columns = overlay.size() <= 16 ? 4 : 5;
         nineSlice("recipe_book/overlay_recipe", overlayX, overlayY,
@@ -281,7 +281,7 @@ public final class CookingRecipeBook extends Gui {
         }
     }
 
-    private void showOverlay(Collection collection, int left, int top) {
+    public void showOverlay(Collection collection, int left, int top) {
         overlay.clear();
         for (boolean craftable : new boolean[]{true, false}) {
             for (Entry entry : collection.entries) if (entry.craftable == craftable) overlay.add(entry);
@@ -298,12 +298,12 @@ public final class CookingRecipeBook extends Gui {
         if (overlayY < centerY - 100) overlayY -= (int) Math.ceil((overlayY - centerY + 100) / 25.0D) * 25;
     }
 
-    private boolean hasCategory(int value) {
+    public boolean hasCategory(int value) {
         for (Entry entry : recipes) if ((!filtering || entry.craftable) && (furnace.isSmoking() || entry.category == value)) return true;
         return false;
     }
 
-    private List<Integer> tabs() {
+    public List<Integer> tabs() {
         List<Integer> result = new ArrayList<>();
         result.add(0);
         for (int value = 1; value < (furnace.isSmoking() ? 2 : 3); value++) if (hasCategory(value)) result.add(value);
@@ -374,7 +374,7 @@ public final class CookingRecipeBook extends Gui {
         return within(mouseX, mouseY, panelX - 30, panelY, 177, 166);
     }
 
-    private void select(Entry entry) {
+    public void select(Entry entry) {
         playClick();
         NBTTagCompound request = request("select");
         request.setString("Recipe", entry.id);
@@ -414,7 +414,7 @@ public final class CookingRecipeBook extends Gui {
         return open && (!overlay.isEmpty() || within(mouseX, mouseY, panelX - 32, panelY, 179, 166));
     }
 
-    private Collection hovered(int mouseX, int mouseY) {
+    public Collection hovered(int mouseX, int mouseY) {
         if (!open) return null;
         for (int offset = 0; offset < 20; offset++) {
             int index = page * 20 + offset;
@@ -424,7 +424,7 @@ public final class CookingRecipeBook extends Gui {
         return null;
     }
 
-    private Entry overlayHovered(int mouseX, int mouseY) {
+    public Entry overlayHovered(int mouseX, int mouseY) {
         int columns = overlay.size() <= 16 ? 4 : 5;
         for (int index = 0; index < overlay.size(); index++) {
             if (within(mouseX, mouseY, overlayX + 4 + index % columns * 25,
@@ -456,12 +456,12 @@ public final class CookingRecipeBook extends Gui {
         return collection != null && collection.entries.size() > 1;
     }
 
-    private Entry ghostEntry() {
+    public Entry ghostEntry() {
         for (Entry entry : recipes) if (entry.id.equals(ghost)) return entry;
         return null;
     }
 
-    private ItemStack fuel() {
+    public ItemStack fuel() {
         if (fuels.isEmpty()) {
             NonNullList<ItemStack> variants = NonNullList.create();
             for (Item item : Item.REGISTRY) item.getSubItems(CreativeTabs.SEARCH, variants);
@@ -478,7 +478,7 @@ public final class CookingRecipeBook extends Gui {
         if (furnace.getStackInSlot(1).isEmpty()) ghostItem(fuel(), guiLeft + 56, guiTop + 53, false);
     }
 
-    private void ghostItem(ItemStack stack, int left, int top, boolean result) {
+    public void ghostItem(ItemStack stack, int left, int top, boolean result) {
         GlStateManager.disableDepth();
         drawRect(left - (result ? 4 : 0), top - (result ? 4 : 0), left + (result ? 20 : 16), top + (result ? 20 : 16), 0x30FF0000);
         RenderHelper.enableGUIStandardItemLighting();
@@ -496,25 +496,25 @@ public final class CookingRecipeBook extends Gui {
         }
     }
 
-    private NBTTagCompound request(String action) {
+    public NBTTagCompound request(String action) {
         NBTTagCompound result = new NBTTagCompound();
         result.setInteger("Window", window);
         result.setString("Action", action);
         return result;
     }
 
-    private void send(String action) {
+    public void send(String action) {
         FFDNetwork.updateCookingBook(request(action));
     }
 
-    private void settings() {
+    public void settings() {
         NBTTagCompound result = request("settings");
         result.setBoolean("Open", open);
         result.setBoolean("Filter", filtering);
         FFDNetwork.updateCookingBook(result);
     }
 
-    private void playClick() {
+    public void playClick() {
         minecraft.getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord.getMasterRecord(
                 net.minecraft.init.SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
@@ -542,11 +542,11 @@ public final class CookingRecipeBook extends Gui {
             }
         }
 
-        private ItemStack input(int ticks) {
+        public ItemStack input(int ticks) {
             return inputs.get(ticks / 30 % inputs.size());
         }
 
-        private ItemStack output(int ticks) {
+        public ItemStack output(int ticks) {
             return outputs.get(ticks / 30 % outputs.size());
         }
     }
@@ -554,16 +554,16 @@ public final class CookingRecipeBook extends Gui {
     private static final class Collection {
         private final List<Entry> entries = new ArrayList<>();
 
-        private Entry current(int ticks) {
+        public Entry current(int ticks) {
             return entries.get(ticks / 30 % entries.size());
         }
 
-        private boolean craftable() {
+        public boolean craftable() {
             for (Entry entry : entries) if (entry.craftable) return true;
             return false;
         }
 
-        private boolean sameOutput() {
+        public boolean sameOutput() {
             ItemStack first = entries.get(0).outputs.get(0);
             for (Entry entry : entries) {
                 for (ItemStack output : entry.outputs) {

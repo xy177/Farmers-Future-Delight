@@ -152,7 +152,7 @@ final class BabyAxolotlAnimationSet {
         }
     }
 
-    private static float catmullRom(float alpha, float first, float second,
+    public static float catmullRom(float alpha, float first, float second,
                                     float third, float fourth) {
         return 0.5F * (2.0F * second + (third - first) * alpha
                 + (2.0F * first - 5.0F * second + 4.0F * third - fourth)
@@ -185,7 +185,7 @@ final class BabyAxolotlAnimationSet {
             this.keyframes = keyframes;
         }
 
-        private void apply(float time, float weight, ModelRenderer modelPart) {
+        public void apply(float time, float weight, ModelRenderer modelPart) {
             int count = keyframes.length / STRIDE;
             int upper = 0;
             while (upper < count && time > value(upper, 0)) {
@@ -227,7 +227,7 @@ final class BabyAxolotlAnimationSet {
             }
         }
 
-        private float value(int frame, int component) {
+        public float value(int frame, int component) {
             return keyframes[frame * STRIDE + component];
         }
     }

@@ -83,7 +83,7 @@ public final class FFDLoadingScreenRenderer extends LoadingScreenRenderer {
         return new FFDDownloadTerrainScreen(progress);
     }
 
-    private void render() {
+    public void render() {
         ScaledResolution resolution = new ScaledResolution(minecraft);
         int scale = resolution.getScaleFactor();
         int width = resolution.getScaledWidth();

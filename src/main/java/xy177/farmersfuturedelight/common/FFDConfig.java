@@ -13,8 +13,13 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
@@ -26,6 +31,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.config.ConfigCategory;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
 import net.minecraftforge.fluids.Fluid;
@@ -36,6 +42,39 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import xy177.farmersfuturedelight.common.registry.FFDRawOres;
 
 public final class FFDConfig {
+    private static final String[][] MENU_PANORAMA_VERSIONS = {
+            {"1.12.2"},
+            {"1.13.2", "1.13", "1.13.1"},
+            {"1.14.4", "1.14", "1.14.1", "1.14.2", "1.14.3"},
+            {"1.15.2", "1.15", "1.15.1"},
+            {"1.16.5", "1.16", "1.16.1", "1.16.2", "1.16.3", "1.16.4"},
+            {"1.17.1", "1.17"},
+            {"1.18.2", "1.18", "1.18.1"},
+            {"1.19.4", "1.19", "1.19.1", "1.19.2", "1.19.3"},
+            {"1.20.6", "1.20", "1.20.1", "1.20.2", "1.20.3", "1.20.4", "1.20.5"},
+            {"1.21", "1.21.1", "1.21.2", "1.21.3"},
+            {"1.21.4"},
+            {"1.21.5"},
+            {"1.21.6", "1.21.7", "1.21.8"},
+            {"1.21.9", "1.21.10"},
+            {"1.21.11"},
+            {"26.1", "26.1.1", "26.1.2"},
+            {"26.2"},
+            {"26.3"},
+            {"26.4"}
+    };
+    private static final String[] MENU_PANORAMA_OPTIONS = Stream.concat(Stream.of("RESOURCE_PACK"),
+            Arrays.stream(MENU_PANORAMA_VERSIONS).flatMap(Arrays::stream)).toArray(String[]::new);
+
+    public static String getMenuPanoramaResourceVersion(String version) {
+        for (String[] versions : MENU_PANORAMA_VERSIONS) {
+            for (String candidate : versions) {
+                if (candidate.equals(version)) return versions[0];
+            }
+        }
+        return null;
+    }
+
     public enum FeatureMode {
         ENABLED,
         DISABLED,
@@ -119,13 +158,33 @@ public final class FFDConfig {
     private static final String CATEGORY_INTERNAL = "internal";
     private static final String CATEGORY_COMPATIBILITY = "compatibility";
     private static final String CATEGORY_COMMANDS = "commands";
-    private static final int CURRENT_CONFIG_VERSION = 24;
+    private static final int CURRENT_CONFIG_VERSION = 27;
+    private static final String[] DEFAULT_POWDER_SNOW_TRANSFORMATIONS = {
+            "minecraft:skeleton;minecraft:stray",
+            "minecraft:zombie;farmers_future_delight:frostbite",
+            "minecraft:husk;minecraft:zombie",
+            "farmers_future_delight:drowned;minecraft:zombie"
+    };
+    private static final String[] DEFAULT_DROWNED_TRANSFORMATIONS = {
+            "minecraft:zombie;farmers_future_delight:drowned",
+            "farmers_future_delight:frostbite;minecraft:zombie"
+    };
+    private static final String[] DEFAULT_WATER_DROWNING_IMMUNITIES = {
+            "minecraft:zombie", "minecraft:zombie_villager", "minecraft:husk",
+            "minecraft:zombie_pigman", "minecraft:skeleton", "minecraft:stray",
+            "minecraft:wither_skeleton", "minecraft:skeleton_horse",
+            "minecraft:zombie_horse", "minecraft:wither", "farmers_future_delight:frostbite"
+    };
     private static final String[] DEFAULT_BEE_NEST_LEAVES = {"minecraft:leaves[variant=oak]",
             "minecraft:leaves[variant=birch]", "farmers_future_delight:cherry_leaves",
             "farmers_future_delight:mangrove_leaves"};
     private static final String[] DEFAULT_TURTLE_EGG_DESTROYING_MOBS = {
         "minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager",
         "farmers_future_delight:drowned", "minecraft:zombie_pigman"
+    };
+    private static final String[] DEFAULT_CHISELED_BOOKSHELF_BOOKS = {
+        "minecraft:book", "minecraft:writable_book", "minecraft:written_book",
+        "minecraft:enchanted_book", "minecraft:knowledge_book"
     };
     private static final String[] DEFAULT_SUSPICIOUS_STEW_INGREDIENTS = {
         "minecraft:yellow_flower;0;minecraft:saturation;7",
@@ -142,9 +201,12 @@ public final class FFDConfig {
         "farmers_future_delight:cornflower;0;minecraft:jump_boost;100",
         "farmers_future_delight:lily_of_the_valley;0;minecraft:poison;220",
         "farmers_future_delight:wither_rose;0;minecraft:wither;140",
-        "farmers_future_delight:torchflower;0;minecraft:night_vision;100"
+        "farmers_future_delight:torchflower;0;minecraft:night_vision;100",
+        "farmers_future_delight:open_eyeblossom;0;minecraft:blindness;220",
+        "farmers_future_delight:closed_eyeblossom;0;minecraft:nausea;140"
     };
-    private static final String AUTO_COMPATIBILITY_COMMENT = "逐个控制 AUTO 自动避让的外部模组。仅当对应内容开关为 AUTO 时生效。每行格式为 内容注册名@外部模组ID=true或false：true 表示该模组提供对应内容时让位给它，false 表示忽略该模组并继续使用未世之乐内容。默认全部为 true，名单包含所有已支持的内容与模组组合，即使对应模组未安装也会保留；未列出的组合继续使用 AUTO 的正常判定。使用 /ffd_compat preset 可用内置的约定预设覆盖此名单。修改后需重启游戏或服务端。";
+    private static final Pattern AUTO_COMPATIBILITY_RULE = Pattern.compile("[a-z0-9_./-]+@[a-z0-9_.-]+", Pattern.CASE_INSENSITIVE);
+    private static final String AUTO_COMPATIBILITY_COMMENT = "每行填写一条内容注册路径@模组ID。名单决定使用自动避让时可让位的内容和模组组合。修改后需重启游戏或服务端。";
 
     public static FeatureMode sweetBerryMode;
     public static FeatureMode honeyMode;
@@ -200,6 +262,12 @@ public final class FFDConfig {
     public static FeatureMode goatMode;
     public static FeatureMode phantomMode;
     public static FeatureMode allayMode;
+    public static FeatureMode frogMode = FeatureMode.ENABLED;
+    public static FeatureMode tadpoleMode = FeatureMode.ENABLED;
+    public static FeatureMode camelMode = FeatureMode.ENABLED;
+    public static FeatureMode wardenMode = FeatureMode.ENABLED;
+    public static FeatureMode snifferMode = FeatureMode.ENABLED;
+    public static FeatureMode bundleMode = FeatureMode.ENABLED;
     public static FeatureMode othersideMode;
     public static FeatureMode amethystMode;
     public static FeatureMode netheriteMode;
@@ -246,6 +314,10 @@ public final class FFDConfig {
     public static FeatureMode lecternMode;
     public static FeatureMode fletchingTableMode;
     public static FeatureMode smithingTableMode;
+    public static boolean separateSmithingTrimRecipes = true;
+    public static boolean moddedArmorTrims = true;
+    public static Set<String> armorTrimBlacklist = Collections.emptySet();
+    public static String[] sulfurCubeBlockArchetypes = new String[0];
     public static FeatureMode bellMode;
     public static int bellRaidHighlightRange;
     public static FeatureMode flowersMode;
@@ -268,6 +340,20 @@ public final class FFDConfig {
     public static String[] fluidloggingFluidList;
     public static String[] waterloggingAdditionalBlocks = new String[0];
     private static File configurationFile;
+    private static FFDConfiguration configuration;
+    private static Map<String, Boolean> contentStates = Collections.emptyMap();
+
+    public static FFDConfiguration configuration() {
+        return configuration;
+    }
+
+    public static boolean isContentEnabled(String id) {
+        return contentStates.getOrDefault(FFDConfiguration.contentKey(id), true);
+    }
+
+    public static boolean isCategoryEnabled(String category) {
+        return configuration == null || configuration.enabled(category);
+    }
     public static FeatureMode aquaAcrobaticsMode;
     public static String[] conduitFrameBlocks;
     public static FeatureMode commandCompletionMode;
@@ -276,8 +362,17 @@ public final class FFDConfig {
 
     public static boolean hostileMobsRequireZeroBlockLight;
     public static CloudHeightMode cloudHeightMode;
+    public static boolean modernClouds = true;
+    public static boolean endFlashes;
+    public static int cloudRenderDistance = 128;
     public static boolean smoothBiomeSkyColors;
     public static boolean modernSkyOcclusion;
+    public static boolean modernUnderwaterFog;
+    public static boolean modernRenderDistanceFog;
+    public static boolean modernAtmosphericFog;
+    public static boolean smoothBiomeFog;
+    public static boolean improvedSkyFog;
+    public static boolean improvedTransparency;
     public static CreativeInventoryMode creativeInventoryMode = CreativeInventoryMode.MODERN;
     public static WaterVisualMode waterVisualMode;
     public static boolean modernWorldLoadingScreen;
@@ -288,10 +383,13 @@ public final class FFDConfig {
     public static boolean mainMenuBackgroundBlur;
     public static String menuPanorama = "RESOURCE_PACK";
     public static boolean modernBabyModels = true;
+    public static boolean modernLeashRendering = true;
     public static boolean modernBedSpawn = true;
     public static boolean cavesAndCliffsBackgroundMusic;
     public static boolean shovelCreatesDirtPath;
     public static boolean shearsStopPlantGrowth;
+    public static boolean modernSaddleCrafting = true;
+    public static boolean playerLocatorBar = true;
     public static boolean berryHarvestToInventory;
     public static boolean oresDropRawMaterials;
     public static int rawOreDropAmount;
@@ -339,6 +437,7 @@ public final class FFDConfig {
     public static boolean villagerWorkstationLossParticles;
     public static boolean legacyDyeCompatibility;
     public static boolean crossbowLoadOnRelease;
+    public static boolean gradualAirRecovery = true;
     public static boolean logAutoCompatibilityDecisions;
     public static String[] beeAdditionalPollinationTargets;
     public static String[] powderSnowMobTransformations;
@@ -355,6 +454,7 @@ public final class FFDConfig {
     public static String[] drownedTransformationMobs;
     public static String[] impalingDamageMobs;
     public static String[] suspiciousStewIngredients;
+    private static Set<String> chiseledBookshelfBooks = parseChiseledBookshelfBooks(DEFAULT_CHISELED_BOOKSHELF_BOOKS);
     private static volatile Map<ResourceLocation, ResourceLocation> drownedTransformationTargets =
             Collections.emptyMap();
     public static float goatScreamingChance;
@@ -409,6 +509,7 @@ public final class FFDConfig {
     public static int modernOreVeinSizePercent;
     public static int modernFossilRarity;
     public static boolean modernVillageGeneration = true;
+    public static FeatureMode paleGardenGenerationMode = FeatureMode.AUTO;
     public static int modernVillageSpacing;
     public static String[] cavesAndCliffsAdditionalBiomeCandidates;
     public static int modernCoalUpperCount;
@@ -499,6 +600,9 @@ public final class FFDConfig {
     public static boolean legacyCherryGroveGeneration;
     public static boolean legacyMangroveSwampGeneration;
     public static boolean legacyTrailRuinsGeneration;
+    public static boolean extendedTrialChambersGeneration;
+    public static boolean deepCavesTrialChambersGeneration;
+    public static boolean legacyTrialChambersGeneration;
     public static int beeNestMinBees;
     public static int beeNestMaxBees;
     public static int lushCaveMinY;
@@ -587,14 +691,18 @@ public final class FFDConfig {
     public static int twistingVinesMaxHeight;
 
     private static Map<String, Boolean> rawOreMaterialStates = defaultRawOreMaterialStates();
-    private static Map<String, Boolean> autoCompatibilityStates = new HashMap<>();
+    private static Set<String> autoCompatibilityRules;
 
     private FFDConfig() {
     }
 
     public static void load(File file) {
         configurationFile = file;
-        Configuration config = new Configuration(file);
+        FFDConfiguration config = new FFDConfiguration(file);
+        config.prepare();
+        configuration = config;
+        contentStates = config.contentStates();
+        migrateSeparateConfigurations(config, file.getParentFile());
         int loadedConfigVersion = config.hasKey(CATEGORY_INTERNAL, "configVersion")
                 ? config.get(CATEGORY_INTERNAL, "configVersion", CURRENT_CONFIG_VERSION).getInt()
                 : 0;
@@ -624,7 +732,7 @@ public final class FFDConfig {
         seaPickleMode = readMode(config, "seaPickleMode", "海泡菜内容开关");
         coralMode = readMode(config, "coralMode", "珊瑚、珊瑚块与珊瑚扇内容开关");
         blueIceMode = readMode(config, "blueIceMode", "蓝冰内容开关");
-        strippedWoodMode = readMode(config, "strippedWoodMode", "原版六面树皮木、去皮原木、去皮木及主世界木材装饰内容开关");
+        strippedWoodMode = readMode(config, "strippedWoodMode", "六面树皮木、去皮原木、去皮木及主世界木材装饰内容开关");
         pumpkinMode = readMode(config, "pumpkinMode", "无脸南瓜内容开关");
         prismarineDecorMode = readMode(config, "prismarineDecorMode", "海晶石楼梯与台阶内容开关");
         conduitMode = readMode(config, "conduitMode", "潮涌核心、鹦鹉螺壳与海洋之心内容开关");
@@ -673,6 +781,12 @@ public final class FFDConfig {
         goatMode = readMode(config, "goatMode", "山羊与山羊角内容开关");
         phantomMode = readMode(config, "phantomMode", "幻翼与幻翼膜内容开关");
         allayMode = readMode(config, "allayMode", "悦灵内容开关");
+        frogMode = readNonAvoidingMode(config, "frogMode", "青蛙内容开关 / Enable frogs");
+        tadpoleMode = readNonAvoidingMode(config, "tadpoleMode", "蝌蚪内容开关 / Enable tadpoles");
+        camelMode = readNonAvoidingMode(config, "camelMode", "骆驼内容开关 / Enable camels");
+        wardenMode = readNonAvoidingMode(config, "wardenMode", "监守者内容开关 / Enable wardens");
+        snifferMode = readNonAvoidingMode(config, "snifferMode", "嗅探兽内容开关 / Enable sniffers");
+        bundleMode = readNonAvoidingMode(config, "bundleMode", "收纳袋内容开关 / Enable bundles");
         othersideMode = readMode(config, "othersideMode", "《otherside》音乐唱片内容开关");
         amethystMode = readMode(config, "amethystMode", "紫水晶与紫水晶晶洞内容开关");
         netheriteMode = readMode(config, "netheriteMode", "远古残骸与下界合金内容开关");
@@ -752,6 +866,19 @@ public final class FFDConfig {
         lecternMode = readMode(config, "lecternMode", "讲台内容开关");
         fletchingTableMode = readMode(config, "fletchingTableMode", "制箭台内容开关");
         smithingTableMode = readMode(config, "smithingTableMode", "锻造台基础内容开关");
+        separateSmithingTrimRecipes = config.getBoolean("separateSmithingTrimRecipes", CATEGORY_GAMEPLAY,
+                true, "在 JEI 中分别显示锻造台合成和盔甲纹饰。 / Split smithing and armor trimming in JEI.");
+        moddedArmorTrims = config.getBoolean("moddedArmorTrims", CATEGORY_COMPATIBILITY,
+                true, "允许使用锻造台为其他模组的标准盔甲添加纹饰。 / Allow smithing trims on standard modded armor.");
+        armorTrimBlacklist = Arrays.stream(config.getStringList("armorTrimBlacklist", CATEGORY_COMPATIBILITY,
+                new String[0], "禁止添加纹饰的盔甲物品注册名，每行一个。已有纹饰继续显示。"
+                        + " / Armor item IDs excluded from new trims, one per line. Existing trims still display."))
+                .map(String::trim).filter(id -> !id.isEmpty()).collect(Collectors.toSet());
+        sulfurCubeBlockArchetypes = config.getStringList("sulfurCubeBlockArchetypes", CATEGORY_COMPATIBILITY,
+                new String[0], "硫方怪吸收方块后的行为预设。格式为 modid:block;预设 或 modid:block;元数据;预设，"
+                        + "如 example:steel_block;slow_flat。省略元数据时匹配所有变种。重启后生效。"
+                        + " / Sulfur cube block presets. Use modid:block;preset or modid:block;metadata;preset,"
+                        + " e.g. example:steel_block;slow_flat. Omit metadata to match all variants. Restart to apply.");
         bellMode = readMode(config, "bellMode", "钟内容开关");
         bellRaidHighlightRange = config.getInt("bellRaidHighlightRange", CATEGORY_GAMEPLAY,
                 48, 1, 128, "敲钟显示袭击者的范围，单位为方块。默认 48。修改后需重启游戏。");
@@ -797,34 +924,11 @@ public final class FFDConfig {
                 "函数允许使用的最高指令权限等级，包含原版循环函数和本模组 /schedule 调度的函数。默认 2；范围 0-4，修改后需重启。");
 
         String[] defaultAutoCompatibilityToggles = FFDCompat.defaultAutoCompatibilityToggles();
-        String[] configuredAutoCompatibilityToggles = config.getStringList(
-                "autoCompatibilityToggles", CATEGORY_FEATURES, defaultAutoCompatibilityToggles,
-                AUTO_COMPATIBILITY_COMMENT);
-        autoCompatibilityToggles = mergeAutoCompatibilityDefaults(
-                defaultAutoCompatibilityToggles, configuredAutoCompatibilityToggles);
-        if (!Arrays.equals(configuredAutoCompatibilityToggles, autoCompatibilityToggles)) {
-            config.get(CATEGORY_FEATURES, "autoCompatibilityToggles", defaultAutoCompatibilityToggles)
-                    .set(autoCompatibilityToggles);
-        }
-        autoCompatibilityStates = parseAutoCompatibilityStates(autoCompatibilityToggles);
-        config.getCategory(CATEGORY_FEATURES).setPropertyOrder(new ArrayList<>(Arrays.asList(
-                "sweetBerryMode", "honeyMode", "glowSquidMode", "glowBerryMode", "mossMode",
-                "lushCaveMode", "azaleaMode", "dripleafMode", "rootedDirtMode", "hangingRootsMode",
-                "sporeBlossomMode", "glowLichenMode", "kelpMode", "seagrassMode", "seaPickleMode",
-                "coralMode", "blueIceMode", "strippedWoodMode", "pumpkinMode", "prismarineDecorMode", "conduitMode",
-                "bubbleColumnMode", "fishMode", "dolphinMode", "drownedMode", "tridentMode", "crossbowMode",
-                "turtleMode", "axolotlMode", "catMode", "foxMode", "goatMode", "phantomMode", "allayMode", "othersideMode",
-                "pillagerMode",
-                "ravagerMode",
-                "wanderingTraderMode",
-                "amethystMode", "netheriteMode", "hoglinMode", "zoglinMode", "striderMode", "piglinMode", "piglinBruteMode", "zombifiedPiglinMode", "basaltMode", "netherGoldOreMode", "soulSpeedMode", "blackstoneMode", "quartzBricksMode", "cryingObsidianMode", "deepslateMode", "deepslateCompatToggles", "rawOreMode",
-                "rawOreMaterialToggles", "copperMode", "dripstoneMode",
-                "ironChainMode", "lanternMode", "barrelMode", "campfireMode", "soulFireMode", "soulCampfireMode", "smokerMode", "blastFurnaceMode", "composterMode", "stonecutterMode", "grindstoneMode", "cartographyTableMode", "loomMode", "lecternMode", "fletchingTableMode", "smithingTableMode", "bellMode", "flowersMode", "suspiciousStewMode", "stoneDecorMode", "leatherHorseArmorMode", "bambooMode", "scaffoldingMode", "candleMode", "powderSnowMode", "crimsonMode", "warpedMode",
-                "crimsonWoodMode", "warpedWoodMode", "glowItemFrameMode", "signTextMode", "lightBlockMode",
-                "waterloggingMode", "fluidloggingScope", "fluidloggingFluidList", "waterloggingAdditionalBlocks",
-                "aquaAcrobaticsMode", "conduitFrameBlocks",
-                "commandCompletionMode", "gameModeSwitcherMode",
-                "autoCompatibilityToggles")));
+        autoCompatibilityRules = readAutoCompatibility(config, defaultAutoCompatibilityToggles);
+        Set<String> knownRules = enabledAutoCompatibilityRules(defaultAutoCompatibilityToggles);
+        knownRules.addAll(autoCompatibilityRules);
+        autoCompatibilityToggles = knownRules.stream()
+                .map(rule -> rule + "=" + autoCompatibilityRules.contains(rule)).toArray(String[]::new);
 
         hostileMobsRequireZeroBlockLight = config.getBoolean(
                 "hostileMobsRequireZeroBlockLight", CATEGORY_GAMEPLAY, true,
@@ -833,17 +937,35 @@ public final class FFDConfig {
                 CATEGORY_GAMEPLAY, "CAVES_CLIFFS_ONLY",
                 "高版本云层高度的作用范围。DISABLED 关闭；CAVES_CLIFFS_ONLY 仅作用于“洞穴与山崖”世界；ALL_WORLDS 作用于所有世界类型。",
                 new String[]{"DISABLED", "CAVES_CLIFFS_ONLY", "ALL_WORLDS"}));
+        modernClouds = config.getBoolean("modernClouds", CATEGORY_GAMEPLAY, true,
+                "是否使用新版云层。云层模式和高度分别由原有云设置和 cloudHeightMode 控制。仅影响客户端显示。");
+        endFlashes = config.getBoolean("endFlashes", CATEGORY_GAMEPLAY, false,
+                "是否启用末地天空闪光、短时照明与轰鸣。仅在客户端生效，重新进入世界后应用。");
+        cloudRenderDistance = config.getInt("cloudRenderDistance", CATEGORY_GAMEPLAY, 128, 2, 128,
+                "新版云层的绘制距离，单位为区块。仅影响客户端显示。");
         smoothBiomeSkyColors = config.getBoolean("smoothBiomeSkyColors", CATEGORY_GAMEPLAY,
                 true, "是否在群系边界平滑混合天空颜色。关闭时直接使用玩家所在位置群系的天空颜色。仅影响客户端显示。");
         modernSkyOcclusion = config.getBoolean("modernSkyOcclusion", CATEGORY_GAMEPLAY,
                 true, "是否使用新版主世界雾色天空遮罩。仅影响客户端显示，修改后需重启游戏。");
+        modernUnderwaterFog = config.getBoolean("modernUnderwaterFog", CATEGORY_GAMEPLAY,
+                true, "是否使用新版水下雾色与逐步提升的水下能见度。独立于水体纹理和染色模式，升级旧配置后默认开启。仅影响客户端显示。");
+        modernRenderDistanceFog = config.getBoolean("modernRenderDistanceFog", CATEGORY_GAMEPLAY,
+                true, "是否使用新版圆柱形视距雾。仅影响客户端显示。");
+        modernAtmosphericFog = config.getBoolean("modernAtmosphericFog", CATEGORY_GAMEPLAY,
+                true, "是否使用会随天气变化的新版环境雾。仅影响客户端显示。");
+        smoothBiomeFog = config.getBoolean("smoothBiomeFog", CATEGORY_GAMEPLAY,
+                true, "是否平滑混合相邻群系的雾效。仅影响客户端显示。");
+        improvedSkyFog = config.getBoolean("improvedSkyFog", CATEGORY_GAMEPLAY,
+                true, "是否在地形雾的边缘混入天空背景。仅影响客户端显示。");
+        improvedTransparency = config.getBoolean("improvedTransparency", CATEGORY_GAMEPLAY,
+                false, "是否使用改进透明显示（实验性选项）。开启后可用 F3 + X 切换，仅影响客户端显示。");
         creativeInventoryMode = CreativeInventoryMode.parse(config.getString("creativeInventoryMode",
                 CATEGORY_GAMEPLAY, "MODERN",
                 "创造模式物品栏分类。MOD_TAB 使用未世之乐专属页签；CLASSIC 按旧版原版分类放入对应页签；MODERN 使用新版分类与排列。特殊内容保留在未世之乐页签。修改后需重启游戏。",
                 new String[]{"MOD_TAB", "CLASSIC", "MODERN"}));
         waterVisualMode = WaterVisualMode.parse(config.getString("waterVisualMode",
                 CATEGORY_GAMEPLAY, "MODERN",
-                "水体视觉模式。MODERN 使用 1.13 风格灰度水纹理、群系染色、水下雾色和逐步提升的水下能见度；LEGACY 保留 1.12.2 水体视觉。仅影响客户端显示，修改后需重启游戏。",
+                "水体视觉模式。MODERN 使用 1.13 风格灰度水纹理和群系染色；LEGACY 保留 1.12.2 水体纹理和染色。水下雾由 modernUnderwaterFog 单独控制。仅影响客户端显示，修改后需重启游戏。",
                 new String[]{"MODERN", "LEGACY"}));
         modernWorldLoadingScreen = config.getBoolean("modernWorldLoadingScreen",
                 CATEGORY_GAMEPLAY, false,
@@ -859,10 +981,12 @@ public final class FFDConfig {
         mainMenuBackgroundBlur = config.getBoolean("mainMenuBackgroundBlur", CATEGORY_GAMEPLAY, true,
                 "是否模糊主菜单全景图背景。");
         menuPanorama = config.getString("menuPanorama", CATEGORY_GAMEPLAY, "RESOURCE_PACK",
-                "主菜单、菜单子页面和加载画面使用的全景图。RESOURCE_PACK 跟随当前资源包；填写版本号使用 FFD 额外资源包提供的对应全景图。\n1.13.2, 1.14.4, 1.15.2, 1.16.5, 1.17.1, 1.18.2, 1.19.4, 1.20.6, 26.1, 26.3",
-                new String[]{"RESOURCE_PACK", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.4", "1.20.6", "26.1", "26.3"});
+                "主菜单、菜单子页面和加载画面使用的全景图。RESOURCE_PACK 跟随当前资源包。填写 1.12.2 至 26.4 的正式版本号可使用 FFD 额外资源包提供的对应全景图。",
+                MENU_PANORAMA_OPTIONS);
         modernBabyModels = config.getBoolean("modernBabyModels", CATEGORY_GAMEPLAY,
                 true, "是否使用新版幼年生物模型。");
+        modernLeashRendering = config.getBoolean("modernLeashRendering", CATEGORY_GAMEPLAY,
+                true, "是否按新版规则计算栓绳挂点。");
         modernBedSpawn = config.getBoolean("modernBedSpawn", CATEGORY_GAMEPLAY,
                 true, "是否在白天或附近有怪物时通过使用床设置重生点。");
         cavesAndCliffsBackgroundMusic = config.getBoolean("cavesAndCliffsBackgroundMusic",
@@ -872,6 +996,10 @@ public final class FFDConfig {
                 true, "是否允许使用锹将泥土、砂土、灰化土和菌丝转化为土径。");
         shearsStopPlantGrowth = config.getBoolean("shearsStopPlantGrowth", CATEGORY_GAMEPLAY,
                 true, "是否允许使用剪刀停止海带、洞穴藤蔓、垂泪藤和缠怨藤继续生长。");
+        modernSaddleCrafting = config.getBoolean("modernSaddleCrafting", CATEGORY_GAMEPLAY, true,
+                "是否允许合成鞍，并将对应结构箱中的鞍替换为 1～5 张皮革。修改后需重启游戏。");
+        playerLocatorBar = config.getBoolean("playerLocatorBar", CATEGORY_GAMEPLAY, true,
+                "是否启用多人游戏中的玩家定位栏。");
         berryHarvestToInventory = config.getBoolean("berryHarvestToInventory", CATEGORY_GAMEPLAY,
                 false, "采收甜浆果和发光浆果时优先将产物放入背包，剩余物品掉落在玩家附近。");
         oresDropRawMaterials = config.getBoolean("oresDropRawMaterials", CATEGORY_GAMEPLAY,
@@ -996,6 +1124,8 @@ public final class FFDConfig {
                 true, "村民失去工作方块时显示生气粒子。");
         legacyDyeCompatibility = config.getBoolean("legacyDyeCompatibility", CATEGORY_GAMEPLAY,
                 false, "是否允许骨粉、墨囊、青金石和可可豆作为对应白、黑、蓝、棕色染料使用。");
+        gradualAirRecovery = config.getBoolean("gradualAirRecovery", CATEGORY_GAMEPLAY, true,
+                "逐步恢复空气 / Regenerate air gradually");
         crossbowLoadOnRelease = config.getBoolean("crossbowLoadOnRelease", CATEGORY_GAMEPLAY,
                 false, "弩的装填时机。false（默认）为按住右键蓄满时装填，true 为蓄满后松开右键时装填。重启生效。");
         beeAdditionalPollinationTargets = config.getStringList(
@@ -1003,8 +1133,8 @@ public final class FFDConfig {
                 "蜜蜂可额外用于授粉的方块或方块状态。支持 模组ID:方块ID、模组ID:方块ID@metadata、模组ID:方块ID[属性=值,属性=值] 三种格式。");
         powderSnowMobTransformations = config.getStringList(
                 "powderSnowMobTransformations", CATEGORY_GAMEPLAY,
-                new String[]{"minecraft:skeleton;minecraft:stray"},
-                "细雪中的生物转换规则。每项使用 源生物注册名;目标生物注册名，例如 minecraft:pig;minecraft:creeper。默认保留骷髅转化为流浪者。");
+                DEFAULT_POWDER_SNOW_TRANSFORMATIONS,
+                "细雪中的生物转换规则。每项使用 源生物注册名;目标生物注册名。默认骷髅转化为流浪者，僵尸转化为冻尸，尸壳和溺尸转化为僵尸。");
         powderSnowMobImmunities = config.getStringList(
                 "powderSnowMobImmunities", CATEGORY_GAMEPLAY,
                 new String[]{"minecraft:stray", "minecraft:polar_bear", "minecraft:snowman", "minecraft:wither"},
@@ -1041,22 +1171,21 @@ public final class FFDConfig {
                 "在水中不获得浮力、会按正常重力下沉的物品列表。每行填写物品注册名或物品注册名:metadata；不填写 metadata 时接受该物品的全部变体。空列表表示所有物品继续使用浮力；无效注册名不会产生效果。修改后需重启游戏。");
         waterDrowningImmuneMobs = config.getStringList(
                 "waterDrowningImmuneMobs", CATEGORY_GAMEPLAY,
-                new String[]{"minecraft:zombie", "minecraft:zombie_villager", "minecraft:husk",
-                        "minecraft:zombie_pigman", "minecraft:skeleton", "minecraft:stray",
-                        "minecraft:wither_skeleton", "minecraft:skeleton_horse",
-                        "minecraft:zombie_horse", "minecraft:wither"},
-                "不会溺水的生物注册名列表");
+                DEFAULT_WATER_DROWNING_IMMUNITIES,
+                "不会溺水的生物注册名列表，默认包含 26.3 的不死生物和冻尸。");
         drownedTransformationMobs = config.getStringList(
                 "drownedTransformationMobs", CATEGORY_GAMEPLAY,
-                new String[]{"minecraft:zombie;farmers_future_delight:drowned"},
-                "连续浸水后的生物转换规则。每行填写 来源生物注册名;目标生物注册名，默认包含 minecraft:zombie;farmers_future_delight:drowned。旧版仅填写来源的条目会自动补上溺尸目标。链式转换的每一步都需要重新浸水计时，循环规则会被忽略。");
+                DEFAULT_DROWNED_TRANSFORMATIONS,
+                "连续浸水后的生物转换规则。每行填写 来源生物注册名;目标生物注册名。默认僵尸转化为溺尸，冻尸转化为僵尸。旧版仅填写来源的条目会自动补上溺尸目标。链式转换的每一步都需要重新浸水计时，循环规则会被忽略。");
         drownedTransformationMobs = normalizeDrownedTransformationEntries(config,
                 drownedTransformationMobs);
-        reloadDrownedTransformationRules();
         suspiciousStewIngredients = config.getStringList(
                 "suspiciousStewIngredients", CATEGORY_GAMEPLAY,
                 DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.clone(),
                 "谜之炖菜的原料与效果，每行填写 物品注册名;元数据;药水效果注册名;持续刻数。20 刻为 1 秒；瞬时效果也填写正整数刻数。元数据可填写 * 匹配所有变种，精确元数据优先。同一规则同时用于合成和喂食棕色哞菇；删除条目可禁用对应原料，空名单禁用全部原料。支持模组物品和效果，未世之乐原料会按避让设置采用有效物品。无效或重复条目会跳过并记录日志，修改后重启游戏生效。");
+        chiseledBookshelfBooks = parseChiseledBookshelfBooks(config.getStringList(
+                "chiseledBookshelfBooks", CATEGORY_GAMEPLAY, DEFAULT_CHISELED_BOOKSHELF_BOOKS,
+                "雕纹书架允许放入的物品。每行填写一个完整物品注册名，格式为 模组ID:物品ID，匹配该物品的全部变体。空列表禁止放入新书，已存放的书仍可取出。多人游戏请在客户端和服务端使用相同列表，修改后重启。"));
         impalingDamageMobs = config.getStringList(
                 "impalingDamageMobs", CATEGORY_GAMEPLAY,
                 new String[]{"minecraft:guardian", "minecraft:elder_guardian", "minecraft:squid",
@@ -1197,6 +1326,12 @@ public final class FFDConfig {
                 64, 1, 100000, "ffd_cac 深层化石的区块触发分母；26.3 默认值为 64。");
         modernVillageGeneration = config.getBoolean("modernVillageGeneration", CATEGORY_WORLDGEN, true,
                 "是否使用新版村庄布局。关闭后，新区块使用 1.12.2 或其他模组提供的村庄生成器。重启后生效。");
+        paleGardenGenerationMode = FeatureMode.parse(config.getString("paleGardenGenerationMode", CATEGORY_WORLDGEN,
+                "AUTO", "FFD 苍白之园生成。AUTO 优先使用已注册的 Pale Bloom 群系，ENABLED 启用 FFD 生成，"
+                        + "DISABLED 关闭 FFD 生成。重启后影响新区块。"
+                        + " / FFD Pale Garden generation. AUTO prefers Pale Bloom's registered biome, ENABLED uses FFD,"
+                        + " and DISABLED stops FFD generation. Applies to new chunks after restart.",
+                new String[]{"AUTO", "ENABLED", "DISABLED"}), FeatureMode.AUTO);
         modernVillageSpacing = config.getInt("modernVillageSpacing", CATEGORY_WORLDGEN,
                 34, 9, 256, "ffd_cac 村庄随机扩散间距（区块）；26.3 默认值为 34，分离距离固定为 8。");
         cavesAndCliffsAdditionalBiomeCandidates = config.getStringList(
@@ -1351,6 +1486,12 @@ public final class FFDConfig {
                 "在普通主世界的温暖沼泽区域生成红树林沼泽。修改后重启生效。");
         legacyTrailRuinsGeneration = config.getBoolean("legacyTrailRuinsGeneration", CATEGORY_WORLDGEN, true,
                 "在普通主世界的适宜群系生成古迹废墟。修改后重启生效。");
+        extendedTrialChambersGeneration = config.getBoolean("extendedTrialChambersGeneration", CATEGORY_WORLDGEN, true,
+                "在洞穴与山崖主世界生成试炼大厅。修改后重启生效。");
+        deepCavesTrialChambersGeneration = config.getBoolean("deepCavesTrialChambersGeneration", CATEGORY_WORLDGEN, true,
+                "在深洞维度生成试炼大厅。修改后重启生效。");
+        legacyTrialChambersGeneration = config.getBoolean("legacyTrialChambersGeneration", CATEGORY_WORLDGEN, false,
+                "在普通主世界生成试炼大厅。修改后重启生效。");
         beeNestAllowedLeaves = config.getStringList("beeNestAllowedLeaves", CATEGORY_WORLDGEN,
                 DEFAULT_BEE_NEST_LEAVES.clone(),
                 "允许生成天然蜂巢的树叶。支持 模组ID:方块ID、模组ID:方块ID@metadata、模组ID:方块ID[属性=值,属性=值]。修改后重启生效。");
@@ -1552,7 +1693,10 @@ public final class FFDConfig {
         twistingVinesMaxHeight = config.getInt("twistingVinesMaxHeight", CATEGORY_WORLDGEN,
                 8, 1, 64, "扭曲藤特征单列的基础最大高度，26.3 默认值为 8。");
 
+        if (!isCategoryEnabled("nether_update.generation")) modernNetherGenerationMode = FeatureMode.DISABLED;
+        if (!isCategoryEnabled("garden_awakens.generation")) paleGardenGenerationMode = FeatureMode.DISABLED;
         migrateLegacyDefaults(config, loadedConfigVersion);
+        reloadDrownedTransformationRules();
         xy177.farmersfuturedelight.common.FFDPowderSnowEvents.reloadConfig();
         configVersion.set(CURRENT_CONFIG_VERSION);
         boolean bilingualCommentsChanged = applyBilingualComments(config);
@@ -1566,21 +1710,45 @@ public final class FFDConfig {
         return permissionLevel <= scheduledFunctionPermissionLevel;
     }
 
-    private static void migrateLegacyDefaults(Configuration config, int loadedConfigVersion) {
-        if (loadedConfigVersion < 24 && Arrays.equals(suspiciousStewIngredients,
-                Arrays.copyOf(DEFAULT_SUSPICIOUS_STEW_INGREDIENTS, DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.length - 1))) {
+    public static int functionPermissionLimit(int original) {
+        return scheduledFunctionPermissionLevel == 2 ? original : scheduledFunctionPermissionLevel;
+    }
+
+    public static void migrateLegacyDefaults(Configuration config, int loadedConfigVersion) {
+        String[] previousWaterDrowningImmunities = Arrays.copyOf(
+                DEFAULT_WATER_DROWNING_IMMUNITIES, DEFAULT_WATER_DROWNING_IMMUNITIES.length - 1);
+        if (loadedConfigVersion < 26 && Arrays.equals(waterDrowningImmuneMobs,
+                previousWaterDrowningImmunities)) {
+            waterDrowningImmuneMobs = DEFAULT_WATER_DROWNING_IMMUNITIES.clone();
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "waterDrowningImmuneMobs").get("waterDrowningImmuneMobs").set(waterDrowningImmuneMobs);
+        }
+        if (loadedConfigVersion < 26 && Arrays.equals(powderSnowMobTransformations,
+                new String[]{DEFAULT_POWDER_SNOW_TRANSFORMATIONS[0]})) {
+            powderSnowMobTransformations = DEFAULT_POWDER_SNOW_TRANSFORMATIONS.clone();
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "powderSnowMobTransformations").get("powderSnowMobTransformations").set(powderSnowMobTransformations);
+        }
+        if (loadedConfigVersion < 26 && Arrays.equals(drownedTransformationMobs,
+                new String[]{DEFAULT_DROWNED_TRANSFORMATIONS[0]})) {
+            drownedTransformationMobs = DEFAULT_DROWNED_TRANSFORMATIONS.clone();
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "drownedTransformationMobs").get("drownedTransformationMobs").set(drownedTransformationMobs);
+        }
+        int defaultStewCount = DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.length;
+        if ((loadedConfigVersion < 25 && Arrays.equals(suspiciousStewIngredients,
+                Arrays.copyOf(DEFAULT_SUSPICIOUS_STEW_INGREDIENTS, defaultStewCount - 2)))
+                || (loadedConfigVersion < 24 && Arrays.equals(suspiciousStewIngredients,
+                Arrays.copyOf(DEFAULT_SUSPICIOUS_STEW_INGREDIENTS, defaultStewCount - 3)))) {
             suspiciousStewIngredients = DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.clone();
-            config.getCategory(CATEGORY_GAMEPLAY).get("suspiciousStewIngredients").set(suspiciousStewIngredients);
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "suspiciousStewIngredients").get("suspiciousStewIngredients").set(suspiciousStewIngredients);
         }
         if (loadedConfigVersion < 23 && (Arrays.equals(beeNestAllowedLeaves, Arrays.copyOf(DEFAULT_BEE_NEST_LEAVES, 2))
                 || Arrays.equals(beeNestAllowedLeaves, Arrays.copyOf(DEFAULT_BEE_NEST_LEAVES, 3)))) {
             beeNestAllowedLeaves = DEFAULT_BEE_NEST_LEAVES.clone();
-            config.getCategory(CATEGORY_WORLDGEN).get("beeNestAllowedLeaves").set(beeNestAllowedLeaves);
+            FFDConfiguration.categoryOf(config, CATEGORY_WORLDGEN, "beeNestAllowedLeaves").get("beeNestAllowedLeaves").set(beeNestAllowedLeaves);
         }
         if (loadedConfigVersion < 22 && Arrays.equals(turtleEggDestroyingMobs,
                 new String[]{"minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"})) {
             turtleEggDestroyingMobs = DEFAULT_TURTLE_EGG_DESTROYING_MOBS.clone();
-            config.getCategory(CATEGORY_GAMEPLAY).get("turtleEggDestroyingMobs").set(turtleEggDestroyingMobs);
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "turtleEggDestroyingMobs").get("turtleEggDestroyingMobs").set(turtleEggDestroyingMobs);
         }
         if (loadedConfigVersion < 12 && drownedRiverSpawnWeight == 1) {
             drownedRiverSpawnWeight = 100;
@@ -1603,7 +1771,7 @@ public final class FFDConfig {
         }
     }
 
-    private static String[] normalizeDrownedTransformationEntries(Configuration config,
+    public static String[] normalizeDrownedTransformationEntries(Configuration config,
                                                                    String[] entries) {
         if (entries == null) {
             return new String[0];
@@ -1622,12 +1790,12 @@ public final class FFDConfig {
             }
         }
         if (changed) {
-            config.getCategory(CATEGORY_GAMEPLAY).get("drownedTransformationMobs").set(normalized);
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "drownedTransformationMobs").get("drownedTransformationMobs").set(normalized);
         }
         return normalized;
     }
 
-    private static Map<ResourceLocation, ResourceLocation> parseDrownedTransformationTargets(
+    public static Map<ResourceLocation, ResourceLocation> parseDrownedTransformationTargets(
             String[] entries) {
         Map<ResourceLocation, ResourceLocation> targets = new HashMap<>();
         if (entries == null) {
@@ -1672,7 +1840,7 @@ public final class FFDConfig {
                 parseDrownedTransformationTargets(drownedTransformationMobs));
     }
 
-    private static ResourceLocation parseEntityId(String value) {
+    public static ResourceLocation parseEntityId(String value) {
         if (value == null) {
             return null;
         }
@@ -1690,7 +1858,7 @@ public final class FFDConfig {
         }
     }
 
-    private static boolean applyBilingualComments(Configuration config) {
+    public static boolean applyBilingualComments(Configuration config) {
         boolean changed = false;
         for (String categoryName : config.getCategoryNames()) {
             net.minecraftforge.common.config.ConfigCategory category = config.getCategory(categoryName);
@@ -1711,7 +1879,7 @@ public final class FFDConfig {
         return changed;
     }
 
-    private static String bilingualCategoryComment(String category) {
+    public static String bilingualCategoryComment(String category) {
         if (CATEGORY_FEATURES.equals(category)) {
             return "内容开关。\nFeature toggles for the backported content.";
         }
@@ -1743,13 +1911,13 @@ public final class FFDConfig {
                 + humanizeKey(category) + ".";
     }
 
-    private static String bilingualPropertyComment(String comment, String category, String key) {
+    public static String bilingualPropertyComment(String comment, String category, String key) {
         String primary = comment == null ? "" : comment;
         int marker = primary.indexOf("\n[English] ");
         if (marker >= 0) {
             primary = primary.substring(0, marker);
         }
-        if ("autoCompatibilityToggles".equals(key)) {
+        if (FFDConfiguration.AUTO_COMPATIBILITY.equals(category) && FFDConfiguration.AUTO_COMPATIBILITY_RULES.equals(key)) {
             primary = AUTO_COMPATIBILITY_COMMENT;
         }
         if (primary.isEmpty()) {
@@ -1758,7 +1926,7 @@ public final class FFDConfig {
         return primary + "\n[English] " + englishDescription(category, key);
     }
 
-    private static String englishDescription(String category, String key) {
+    public static String englishDescription(String category, String key) {
         if ("crossbowLoadOnRelease".equals(key)) {
             return "Crossbow loading timing. False (default) loads as soon as the crossbow is fully drawn while held. True loads on release after a full draw. Restart required.";
         }
@@ -1903,8 +2071,8 @@ public final class FFDConfig {
         if ("flowersMode".equals(key)) {
             return "Feature mode for cornflowers, lilies of the valley, wither roses and their potted variants. Defaults to AUTO; yields to supported external providers per content. Restart required.";
         }
-        if ("autoCompatibilityToggles".equals(key)) {
-            return "Per-content AUTO compatibility overrides in content_path@mod_id=true or content_path@mod_id=false form. true yields to that mod when it provides the matching content; false ignores that mod for this content. All entries default to true. The list includes every supported content and mod combination, including mods that are not installed. Missing combinations use the normal AUTO decision. Use /ffd_compat preset to replace this list with the built-in agreed preset. Restart the game or server after changes.";
+        if (FFDConfiguration.AUTO_COMPATIBILITY.equals(category) && FFDConfiguration.AUTO_COMPATIBILITY_RULES.equals(key)) {
+            return "Use one content_path@mod_id pair per line. The list determines which providers AUTO may yield to for each content entry. Changes take effect after restarting the game or server.";
         }
         if ("signTextMode".equals(key)) {
             return "Enables or disables sign text dyeing and glowing. Options: ENABLED and DISABLED. Defaults to ENABLED. Restart required.";
@@ -1980,17 +2148,44 @@ public final class FFDConfig {
         if ("cloudHeightMode".equals(key)) {
             return "Scope for the modern cloud height. DISABLED keeps the original height; CAVES_CLIFFS_ONLY changes only Caves & Cliffs worlds; ALL_WORLDS changes every world type.";
         }
+        if ("modernClouds".equals(key)) {
+            return "Use modern clouds. Cloud mode and height are controlled by the existing cloud settings and cloudHeightMode. Client-side only.";
+        }
+        if ("endFlashes".equals(key)) {
+            return "Enable End sky flashes, short-lived lighting and rumbles. Client-side only. Rejoin the world to apply.";
+        }
+        if ("cloudRenderDistance".equals(key)) {
+            return "Render distance for modern clouds, in chunks. Client-side only.";
+        }
         if ("smoothBiomeSkyColors".equals(key)) {
             return "Smoothly blend sky colors across biome borders. When disabled, use the sky color of the biome at the player's position. Client-side display only.";
         }
         if ("modernSkyOcclusion".equals(key)) {
             return "Use modern fog-colored sky occlusion in the Overworld. Client-side only. Restart required.";
         }
+        if ("modernUnderwaterFog".equals(key)) {
+            return "Use modern underwater fog colors and gradually improving underwater visibility. Independent of the water texture and tint mode. Defaults to enabled, including after upgrading an older config. Client-side display only.";
+        }
+        if ("modernRenderDistanceFog".equals(key)) {
+            return "Use modern cylindrical render-distance fog. Client-side only.";
+        }
+        if ("modernAtmosphericFog".equals(key)) {
+            return "Use modern atmospheric fog that varies with the weather. Client-side only.";
+        }
+        if ("smoothBiomeFog".equals(key)) {
+            return "Blend fog across biome borders. Client-side only.";
+        }
+        if ("improvedSkyFog".equals(key)) {
+            return "Blend the sky background into terrain fog at the edge of visibility. Client-side only.";
+        }
+        if ("improvedTransparency".equals(key)) {
+            return "Use improved transparency (experimental option). Enables the F3 + X shortcut. Client-side only.";
+        }
         if ("creativeInventoryMode".equals(key)) {
             return "Creative inventory categories. MOD_TAB uses the Farmer's Future Delight tab; CLASSIC places items in the classic vanilla categories; MODERN uses modern categories and ordering. Special content appears in the Farmer's Future Delight tab. Restart required.";
         }
         if ("waterVisualMode".equals(key)) {
-            return "Water visual mode. MODERN uses 1.13-style grayscale water textures, biome tinting, underwater fog colors, and gradually improving underwater visibility; LEGACY preserves the 1.12.2 water visuals. Client-side only. Restart required.";
+            return "Water visual mode. MODERN uses 1.13-style grayscale water textures and biome tinting; LEGACY preserves 1.12.2 water textures and tinting. Underwater fog is controlled separately by modernUnderwaterFog. Client-side only. Restart required.";
         }
         if ("modernWorldLoadingScreen".equals(key)) {
             return "Use the modern-style loading screen while creating or entering a world.";
@@ -2011,10 +2206,13 @@ public final class FFDConfig {
             return "Whether to blur the main menu panorama background.";
         }
         if ("menuPanorama".equals(key)) {
-            return "Panorama for the title screen, menu screens, and loading screens. RESOURCE_PACK follows the active resource pack; a version number selects the corresponding panorama from the FFD Additional Resource Pack.\n1.13.2, 1.14.4, 1.15.2, 1.16.5, 1.17.1, 1.18.2, 1.19.4, 1.20.6, 26.1, 26.3";
+            return "Panorama for the title screen, menu screens, and loading screens. RESOURCE_PACK follows the active resource pack. Choose a release version from 1.12.2 through 26.4 to use its panorama from the FFD Additional Resource Pack.";
         }
         if ("modernBabyModels".equals(key)) {
             return "Whether to use modern baby mob models.";
+        }
+        if ("modernLeashRendering".equals(key)) {
+            return "Whether to use modern lead attachment points.";
         }
         if ("modernBedSpawn".equals(key)) {
             return "Set the respawn point by using a bed during daytime or with monsters nearby.";
@@ -2030,6 +2228,12 @@ public final class FFDConfig {
         }
         if ("shearsStopPlantGrowth".equals(key)) {
             return "Allow shears to set kelp, cave vines, weeping vines, and twisting vines to their maximum growth age.";
+        }
+        if ("modernSaddleCrafting".equals(key)) {
+            return "Enable saddle crafting and replace saddles with 1–5 leather in the corresponding structure chests. Restart required.";
+        }
+        if ("playerLocatorBar".equals(key)) {
+            return "Enable the player locator bar in multiplayer.";
         }
         if ("berryHarvestToInventory".equals(key)) {
             return "Place harvested sweet berries and glow berries into the player's inventory. Excess items drop near the player.";
@@ -2187,6 +2391,15 @@ public final class FFDConfig {
         if ("legacyTrailRuinsGeneration".equals(key)) {
             return "Generate trail ruins in eligible biomes in standard Overworlds. Restart required.";
         }
+        if ("extendedTrialChambersGeneration".equals(key)) {
+            return "Generate trial chambers in the Caves & Cliffs Overworld. Restart required.";
+        }
+        if ("deepCavesTrialChambersGeneration".equals(key)) {
+            return "Generate trial chambers in the Deep Caves dimension. Restart required.";
+        }
+        if ("legacyTrialChambersGeneration".equals(key)) {
+            return "Generate trial chambers in standard Overworlds. Restart required.";
+        }
         if ("beeNestAllowedLeaves".equals(key)) {
             return "Leaves that can generate natural bee nests. Supports modid:block, modid:block@metadata, and modid:block[property=value,property=value]. Restart required.";
         }
@@ -2194,7 +2407,7 @@ public final class FFDConfig {
             return "Additional blocks or block states that bees can pollinate. Supported formats: modid:block, modid:block@metadata, and modid:block[property=value,property=value].";
         }
         if ("powderSnowMobTransformations".equals(key)) {
-            return "Powder-snow entity transformation rules. Use source entity registry name;target entity registry name, for example minecraft:pig;minecraft:creeper. Skeletons become strays by default.";
+            return "Powder-snow entity transformation rules. Use source entity registry name;target entity registry name. By default, skeletons become strays, zombies become frostbites, and husks and drowned become zombies.";
         }
         if ("powderSnowMobImmunities".equals(key)) {
             return "Entity registry names that are immune to powder-snow freezing. Spectators and entities wearing leather armor remain handled separately.";
@@ -2224,16 +2437,19 @@ public final class FFDConfig {
             return "Items that do not receive FFD water buoyancy and sink with normal gravity. Use one item registry name or item registry name:metadata per line; omitting metadata accepts every variant. An empty list keeps buoyancy for all items; invalid IDs have no effect. Restart required.";
         }
         if ("waterDrowningImmuneMobs".equals(key)) {
-            return "Entity registry names that do not lose air or drown in water, independently of the sinking list. Defaults to 26.3 undead types present in 1.12.2; innate underwater breathing, lava damage, and in-wall suffocation are unchanged.";
+            return "Entity registry names that do not lose air or drown in water, independently of the sinking list. Defaults to 26.3 undead types present in 1.12.2 and the Frostbite; innate underwater breathing, lava damage, and in-wall suffocation are unchanged.";
         }
         if ("drownedTransformationMobs".equals(key)) {
-            return "Submerged entity transformation rules, one source entity registry name;target entity registry name per line. Defaults to minecraft:zombie;farmers_future_delight:drowned. Legacy source-only entries receive the drowned target automatically. Each step in a chain requires a new submersion countdown; cyclic rules are ignored.";
+            return "Submerged entity transformation rules, one source entity registry name;target entity registry name per line. Defaults to minecraft:zombie;farmers_future_delight:drowned and farmers_future_delight:frostbite;minecraft:zombie. Legacy source-only entries receive the drowned target automatically. Each step in a chain requires a new submersion countdown; cyclic rules are ignored.";
         }
         if ("impalingDamageMobs".equals(key)) {
             return "Entity registry names that receive extra Impaling damage. Each enchantment level adds 2.5 damage by default.";
         }
         if ("suspiciousStewIngredients".equals(key)) {
             return "Suspicious stew ingredient rules: item registry name;metadata;potion effect registry name;duration in ticks. 20 ticks = 1 second; instant effects also require a positive duration. Use * for all metadata; exact metadata takes priority. Rules apply to crafting and feeding brown mooshrooms. Remove entries to disable ingredients; an empty list disables all ingredients. Modded items and effects are supported; local FFD ingredients follow effective compatibility replacements. Invalid or duplicate entries are logged and skipped. Restart the game after changes.";
+        }
+        if ("chiseledBookshelfBooks".equals(key)) {
+            return "Items accepted by chiseled bookshelves. Enter one full item registry ID per line in namespace:path format. Each ID matches all variants of the item. An empty list disables new insertions and stored books remain retrievable. Use the same list on the client and server in multiplayer. Restart after changes.";
         }
         if ("goatScreamingChance".equals(key)) {
             return "Base chance for a spawned or bred goat to be a screaming goat. The 26.3 default is 0.02.";
@@ -2359,7 +2575,7 @@ public final class FFDConfig {
         return prefix + humanizeKey(key) + ".";
     }
 
-    private static String humanizeKey(String key) {
+    public static String humanizeKey(String key) {
         String[] words = key.replaceAll("([a-z])([A-Z])", "$1 $2")
                 .replaceAll("([A-Z])([A-Z][a-z])", "$1 $2").split(" ");
         StringBuilder result = new StringBuilder();
@@ -2378,7 +2594,7 @@ public final class FFDConfig {
         return result.toString();
     }
 
-    private static String englishWord(String word) {
+    public static String englishWord(String word) {
         String lower = word.toLowerCase(Locale.ROOT);
         if ("min".equals(lower)) {
             return "minimum";
@@ -2401,7 +2617,7 @@ public final class FFDConfig {
         return lower;
     }
 
-    private static FeatureMode defaultFeatureMode(String key) {
+    public static FeatureMode defaultFeatureMode(String key) {
         switch (key) {
             case "barrelMode":
             case "campfireMode":
@@ -2461,7 +2677,7 @@ public final class FFDConfig {
         }
     }
 
-    private static FeatureMode readMode(Configuration config, String key, String comment) {
+    public static FeatureMode readMode(Configuration config, String key, String comment) {
         FeatureMode defaultMode = defaultFeatureMode(key);
         String value = config.getString(key, CATEGORY_FEATURES, defaultMode.name(),
                 comment + "。默认值为 " + defaultMode.name()
@@ -2469,19 +2685,20 @@ public final class FFDConfig {
                         + ("commandCompletionMode".equals(key) || "gameModeSwitcherMode".equals(key) ? ""
                                 : "ENABLED 关闭自动避让并使用本模组实现；AUTO 会逐个识别外部内容单元，并仅由本模组补齐缺失内容。"),
                 new String[]{"ENABLED", "DISABLED", "AUTO"});
-        return FeatureMode.parse(value, defaultMode);
+        return isCategoryEnabled(FFDConfiguration.destination(CATEGORY_FEATURES, key))
+                ? FeatureMode.parse(value, defaultMode) : FeatureMode.DISABLED;
     }
 
-    private static FeatureMode readNonAvoidingMode(Configuration config, String key, String comment) {
+    public static FeatureMode readNonAvoidingMode(Configuration config, String key, String comment) {
         Property property = config.get(CATEGORY_FEATURES, key, "ENABLED",
                 comment + "。默认值为 ENABLED。可选值：ENABLED、DISABLED。");
         property.setValidValues(new String[]{"ENABLED", "DISABLED"});
         FeatureMode mode = FeatureMode.parse(property.getString());
         if (mode == FeatureMode.AUTO) {
             property.set("ENABLED");
-            return FeatureMode.ENABLED;
         }
-        return mode == FeatureMode.DISABLED ? FeatureMode.DISABLED : FeatureMode.ENABLED;
+        return mode == FeatureMode.DISABLED || !isCategoryEnabled(FFDConfiguration.destination(CATEGORY_FEATURES, key))
+                ? FeatureMode.DISABLED : FeatureMode.ENABLED;
     }
 
     public static boolean isRawOreMaterialEnabled(String material) {
@@ -2490,6 +2707,16 @@ public final class FFDConfig {
         }
         Boolean enabled = rawOreMaterialStates.get(material.trim().toLowerCase(Locale.ROOT));
         return enabled == null || enabled;
+    }
+
+    public static boolean isChiseledBookshelfBook(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        ResourceLocation id = stack.getItem().getRegistryName();
+        return id != null && chiseledBookshelfBooks.contains(id.toString());
+    }
+
+    public static Set<String> parseChiseledBookshelfBooks(String[] entries) {
+        return Arrays.stream(entries).map(String::trim).collect(Collectors.toSet());
     }
 
     public static boolean isWaterloggingEnabled() {
@@ -2655,7 +2882,7 @@ public final class FFDConfig {
         return scope == FluidloggingScope.WHITELIST ? listed : !listed;
     }
 
-    private static boolean isFluidListed(Fluid fluid) {
+    public static boolean isFluidListed(Fluid fluid) {
         if (fluidloggingFluidList == null) {
             return false;
         }
@@ -2774,7 +3001,7 @@ public final class FFDConfig {
         try {
         if (java.nio.file.Files.exists(target)) java.nio.file.Files.copy(target, staged,
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        Configuration config = new Configuration(staged.toFile());
+        Configuration config = new FFDConfiguration(staged.toFile());
         config.get(CATEGORY_FEATURES, "waterloggingAdditionalBlocks", new String[0])
                 .set(blocks.toArray(new String[0]));
         config.get(CATEGORY_FEATURES, "fluidloggingScope", "WATER").set(scope.name());
@@ -2784,7 +3011,7 @@ public final class FFDConfig {
             config.get(CATEGORY_FEATURES, "waterloggingMode", "AUTO").set("AUTO");
         }
         config.save();
-        Configuration verify = new Configuration(staged.toFile());
+        Configuration verify = new FFDConfiguration(staged.toFile());
         if (!Arrays.equals(verify.get(CATEGORY_FEATURES, "waterloggingAdditionalBlocks",
                         new String[0]).getStringList(), blocks.toArray(new String[0]))
                 || !scope.name().equals(verify.get(CATEGORY_FEATURES,
@@ -2804,12 +3031,109 @@ public final class FFDConfig {
         } finally {
             java.nio.file.Files.deleteIfExists(staged);
         }
+        configuration.get(CATEGORY_FEATURES, "waterloggingAdditionalBlocks", new String[0]).set(blocks.toArray(new String[0]));
+        configuration.get(CATEGORY_FEATURES, "fluidloggingScope", "WATER").set(scope.name());
+        configuration.get(CATEGORY_FEATURES, "fluidloggingFluidList", new String[0]).set(fluids.toArray(new String[0]));
         waterloggingAdditionalBlocks = blocks.toArray(new String[0]);
         fluidloggingScope = scope;
         fluidloggingFluidList = fluids.toArray(new String[0]);
         if (waterloggingMode == FeatureMode.DISABLED) {
-            waterloggingMode = FeatureMode.AUTO;
+            configuration.get(CATEGORY_FEATURES, "waterloggingMode", "AUTO").set("AUTO");
+            if (isCategoryEnabled("aquatic.mechanics")) waterloggingMode = FeatureMode.AUTO;
         }
+    }
+
+    private static Set<String> readAutoCompatibility(Configuration config, String[] defaults) {
+        ConfigCategory category = config.getCategory(FFDConfiguration.AUTO_COMPATIBILITY);
+        String rulesKey = FFDConfiguration.AUTO_COMPATIBILITY_RULES;
+        Set<String> defaultRules = enabledAutoCompatibilityRules(defaults);
+        Set<String> rules = new LinkedHashSet<>(defaultRules);
+        if (config.hasKey(CATEGORY_FEATURES, "autoCompatibilityToggles")) {
+            ConfigCategory legacy = config.getCategory(CATEGORY_FEATURES);
+            parseAutoCompatibilityStates(legacy.remove("autoCompatibilityToggles").getStringList())
+                    .forEach((key, enabled) -> updateAutoCompatibilityRule(rules, key, enabled));
+            if (legacy.isEmpty() && legacy.getChildren().isEmpty()) config.removeCategory(legacy);
+        }
+        for (String key : new ArrayList<>(category.keySet())) {
+            if (!AUTO_COMPATIBILITY_RULE.matcher(key).matches()) continue;
+            Property previous = category.remove(key);
+            updateAutoCompatibilityRule(rules, key.toLowerCase(Locale.ROOT), previous.getBoolean(true));
+        }
+        boolean hasRules = category.containsKey(rulesKey);
+        Property property = config.get(FFDConfiguration.AUTO_COMPATIBILITY, rulesKey,
+                defaultRules.toArray(new String[0]), AUTO_COMPATIBILITY_COMMENT, AUTO_COMPATIBILITY_RULE);
+        if (hasRules) {
+            rules.clear();
+            for (String entry : property.getStringList()) {
+                String rule = entry.trim().toLowerCase(Locale.ROOT);
+                if (AUTO_COMPATIBILITY_RULE.matcher(rule).matches()) rules.add(rule);
+            }
+        }
+        String[] configured = rules.toArray(new String[0]);
+        if (!Arrays.equals(configured, property.getStringList())) property.set(configured);
+        return rules;
+    }
+
+    private static Set<String> enabledAutoCompatibilityRules(String[] entries) {
+        Map<String, String> ordered = new LinkedHashMap<>();
+        addAutoCompatibilityEntries(ordered, entries, true);
+        Set<String> rules = new LinkedHashSet<>();
+        ordered.forEach((key, entry) -> {
+            if (AUTO_COMPATIBILITY_RULE.matcher(key).matches()
+                    && Boolean.parseBoolean(entry.substring(entry.indexOf('=') + 1).trim())) rules.add(key);
+        });
+        return rules;
+    }
+
+    private static void updateAutoCompatibilityRule(Set<String> rules, String key, boolean enabled) {
+        if (!AUTO_COMPATIBILITY_RULE.matcher(key).matches()) return;
+        if (enabled) rules.add(key);
+        else rules.remove(key);
+    }
+
+    private static void migrateSeparateConfigurations(FFDConfiguration config, File directory) {
+        File mod = new File(directory, "farmers_future_delight");
+        migrateConfiguration(config, new File(mod, "deep_caves/enabled.cfg"), "general",
+                FFDConfiguration.DEEP_CAVES, "enabled", "deepCavesEnabled");
+        migrateConfiguration(config, new File(mod, "deep_caves/enabled.cfg"), "general",
+                FFDConfiguration.DEEP_CAVES, "bedrockEntryEnabled", "deepCavesBedrockEntry");
+        migrateConfiguration(config, new File(mod, "deep_caves/world_types.cfg"), "general",
+                FFDConfiguration.DEEP_CAVES, "scope", "deepCavesEntryScope");
+        File clientOptions = new File(mod, "client-options.cfg");
+        File bravery = new File(directory, "ffd-client.cfg");
+        for (String name : new String[]{"textBackgroundOpacity", "backgroundForChatOnly", "hideSkyFlashes"}) {
+            migrateConfiguration(config, clientOptions, "accessibility", FFDConfiguration.CLIENT, name, name);
+        }
+        for (String name : new String[]{"toggleSneak", "toggleSprint"}) {
+            migrateConfiguration(config, clientOptions, "controls", FFDConfiguration.CLIENT, name, name);
+        }
+        migrateConfiguration(config, clientOptions, "menus", FFDConfiguration.CLIENT, "menuBackgroundBlur", "menuBackgroundBlur");
+        migrateConfiguration(config, clientOptions, "video", FFDConfiguration.CLIENT, "chunkSectionFadeInTime", "chunkSectionFadeInTime");
+        for (String name : new String[]{"showSplash", "visibleBlockOutline", "highContrastTooltips"}) {
+            migrateConfiguration(config, bravery, "accessibility", FFDConfiguration.CLIENT, name, name);
+        }
+        for (String name : new String[]{"limitWhileIdle", "showBraveryOptions"}) {
+            migrateConfiguration(config, bravery, "video", FFDConfiguration.CLIENT, name, name);
+        }
+        File friends = new File(mod, "friends.cfg");
+        for (String name : new String[]{"notifications", "sharePresence"}) {
+            migrateConfiguration(config, friends, "local", FFDConfiguration.FRIENDS, name, name);
+        }
+        if (friends.isFile() && !config.hasCategory("internal.friend_accounts")) {
+            Configuration previous = new Configuration(friends);
+            if (previous.hasCategory("accounts")) {
+                config.getCategory("internal.friend_accounts").putAll(previous.getCategory("accounts"));
+            }
+        }
+    }
+
+    private static void migrateConfiguration(Configuration config, File file, String category, String target,
+                                             String key, String renamed) {
+        if (!file.isFile() || config.hasKey(target, renamed)) return;
+        Configuration previous = new Configuration(file);
+        if (!previous.hasKey(category, key)) return;
+        Property value = previous.getCategory(category).get(key);
+        config.get(target, renamed, value.getString(), value.getComment(), value.getType()).set(value.getString());
     }
 
     public static synchronized int applyAgreedAutoCompatibilityPreset() throws IOException {
@@ -2835,20 +3159,25 @@ public final class FFDConfig {
                 throw new IOException("Invalid compatibility preset entry: " + entry);
             }
         }
+        String[] configured = mergeAutoCompatibilityDefaults(FFDCompat.defaultAutoCompatibilityToggles(), preset);
+        String[] rules = enabledAutoCompatibilityRules(configured).toArray(new String[0]);
         Path target = configurationFile.toPath().toAbsolutePath();
         Path staged = Files.createTempFile(target.getParent(), "ffd-compat-", ".cfg");
         try {
             if (Files.exists(target)) {
                 Files.copy(target, staged, StandardCopyOption.REPLACE_EXISTING);
             }
-            Configuration config = new Configuration(staged.toFile());
-            config.get(CATEGORY_FEATURES, "autoCompatibilityToggles", preset,
-                    bilingualPropertyComment(AUTO_COMPATIBILITY_COMMENT,
-                            CATEGORY_FEATURES, "autoCompatibilityToggles")).set(preset);
+            Configuration config = new FFDConfiguration(staged.toFile());
+            config.getCategory(FFDConfiguration.AUTO_COMPATIBILITY).clear();
+            if (config.hasCategory(CATEGORY_FEATURES)) {
+                config.getCategory(CATEGORY_FEATURES).remove("autoCompatibilityToggles");
+            }
+            config.get(FFDConfiguration.AUTO_COMPATIBILITY, FFDConfiguration.AUTO_COMPATIBILITY_RULES,
+                    rules, AUTO_COMPATIBILITY_COMMENT, AUTO_COMPATIBILITY_RULE).set(rules);
             config.save();
             Configuration verify = new Configuration(staged.toFile());
-            if (!Arrays.equals(preset, verify.get(CATEGORY_FEATURES,
-                    "autoCompatibilityToggles", new String[0]).getStringList())) {
+            if (!Arrays.equals(verify.get(FFDConfiguration.AUTO_COMPATIBILITY,
+                    FFDConfiguration.AUTO_COMPATIBILITY_RULES, new String[0]).getStringList(), rules)) {
                 throw new IOException("Could not persist compatibility preset");
             }
             try {
@@ -2860,7 +3189,9 @@ public final class FFDConfig {
         } finally {
             Files.deleteIfExists(staged);
         }
-        return preset.length;
+        configuration.getCategory(FFDConfiguration.AUTO_COMPATIBILITY)
+                .get(FFDConfiguration.AUTO_COMPATIBILITY_RULES).set(rules);
+        return rules.length;
     }
 
     public static boolean isCommandCompletionEnabled() {
@@ -2878,7 +3209,7 @@ public final class FFDConfig {
                 || gameModeSwitcherMode == FeatureMode.AUTO && !Loader.isModLoaded("futuremc");
     }
 
-    private static boolean isCleanroomLoaderPresent() {
+    public static boolean isCleanroomLoaderPresent() {
         if (Loader.isModLoaded("cleanroomloader")) {
             return true;
         }
@@ -2898,11 +3229,10 @@ public final class FFDConfig {
         }
         String key = contentPath.trim().toLowerCase(Locale.ROOT)
                 + "@" + modId.trim().toLowerCase(Locale.ROOT);
-        Boolean enabled = autoCompatibilityStates.get(key);
-        return enabled == null || enabled;
+        return autoCompatibilityRules == null || autoCompatibilityRules.contains(key);
     }
 
-    private static Map<String, Boolean> parseAutoCompatibilityStates(String[] entries) {
+    public static Map<String, Boolean> parseAutoCompatibilityStates(String[] entries) {
         Map<String, Boolean> states = new HashMap<>();
         if (entries == null) {
             return states;
@@ -2931,7 +3261,7 @@ public final class FFDConfig {
         return states;
     }
 
-    private static String[] mergeAutoCompatibilityDefaults(String[] defaults,
+    public static String[] mergeAutoCompatibilityDefaults(String[] defaults,
                                                             String[] configured) {
         Map<String, String> merged = new LinkedHashMap<>();
         addAutoCompatibilityEntries(merged, defaults, false);
@@ -2939,7 +3269,7 @@ public final class FFDConfig {
         return merged.values().toArray(new String[0]);
     }
 
-    private static void addAutoCompatibilityEntries(Map<String, String> entries,
+    public static void addAutoCompatibilityEntries(Map<String, String> entries,
                                                     String[] values, boolean override) {
         if (values == null) {
             return;
@@ -2955,7 +3285,7 @@ public final class FFDConfig {
         }
     }
 
-    private static String autoCompatibilityKey(String value) {
+    public static String autoCompatibilityKey(String value) {
         if (value == null) {
             return null;
         }
@@ -3119,7 +3449,7 @@ public final class FFDConfig {
         }
     }
 
-    private static String[] defaultRawOreMaterialToggles() {
+    public static String[] defaultRawOreMaterialToggles() {
         String[] defaults = new String[FFDRawOres.NAMES.length];
         for (int i = 0; i < FFDRawOres.NAMES.length; i++) {
             defaults[i] = FFDRawOres.NAMES[i] + "=true";
@@ -3127,7 +3457,7 @@ public final class FFDConfig {
         return defaults;
     }
 
-    private static Map<String, Boolean> defaultRawOreMaterialStates() {
+    public static Map<String, Boolean> defaultRawOreMaterialStates() {
         Map<String, Boolean> states = new HashMap<>();
         for (String material : FFDRawOres.NAMES) {
             states.put(material, true);
@@ -3135,7 +3465,7 @@ public final class FFDConfig {
         return states;
     }
 
-    private static Map<String, Boolean> parseRawOreMaterialStates(String[] entries) {
+    public static Map<String, Boolean> parseRawOreMaterialStates(String[] entries) {
         Map<String, Boolean> states = defaultRawOreMaterialStates();
         if (entries == null) {
             return states;
@@ -3159,17 +3489,17 @@ public final class FFDConfig {
         return states;
     }
 
-    private static int readSeagrassAttempts(Configuration config, String key, int defaultValue, String biome) {
+    public static int readSeagrassAttempts(Configuration config, String key, int defaultValue, String biome) {
         return config.getInt(key, CATEGORY_WORLDGEN, defaultValue, 0, 1000,
                 biome + "每区块海草生成尝试次数，1.13.2 默认为 " + defaultValue + "。");
     }
 
-    private static int readTallPercent(Configuration config, String key, int defaultValue, String biome) {
+    public static int readTallPercent(Configuration config, String key, int defaultValue, String biome) {
         return config.getInt(key, CATEGORY_WORLDGEN, defaultValue, 0, 100,
                 biome + "生成高海草的百分比，1.13.2 默认为 " + defaultValue + "% 。");
     }
 
-    private static int oreCount(Configuration config, String key, int defaultValue, String feature) {
+    public static int oreCount(Configuration config, String key, int defaultValue, String feature) {
         return config.getInt(key, CATEGORY_WORLDGEN, defaultValue, 0, 1000,
                 feature + "每区块生成尝试次数；26.3 默认值为 " + defaultValue + "。");
     }

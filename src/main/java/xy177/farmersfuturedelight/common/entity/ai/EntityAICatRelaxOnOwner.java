@@ -101,7 +101,7 @@ public class EntityAICatRelaxOnOwner extends EntityAIBase {
         goalPos = null;
     }
 
-    private boolean isOccupied() {
+    public boolean isOccupied() {
         if (goalPos == null) {
             return false;
         }
@@ -115,7 +115,7 @@ public class EntityAICatRelaxOnOwner extends EntityAIBase {
         return false;
     }
 
-    private void dropMorningGift(WorldServer world, EntityPlayer owner) {
+    public void dropMorningGift(WorldServer world, EntityPlayer owner) {
         BlockPos origin = cat.getLeashed() && cat.getLeashHolder() != null
                 ? cat.getLeashHolder().getPosition() : cat.getPosition();
         BlockPos giftPosition = findGiftPosition(origin);
@@ -137,7 +137,7 @@ public class EntityAICatRelaxOnOwner extends EntityAIBase {
         }
     }
 
-    private BlockPos findGiftPosition(BlockPos origin) {
+    public BlockPos findGiftPosition(BlockPos origin) {
         for (int attempt = 0; attempt < 16; attempt++) {
             BlockPos candidate = origin.add(cat.world.rand.nextInt(11) - 5,
                     cat.world.rand.nextInt(5) - 2, cat.world.rand.nextInt(11) - 5);

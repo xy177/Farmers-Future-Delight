@@ -67,7 +67,7 @@ public final class FFDRawOreDropHooks {
         return converted;
     }
 
-    private static int rawOreIndex(ItemStack stack) {
+    public static int rawOreIndex(ItemStack stack) {
         if (stack.isEmpty()) {
             return -1;
         }
@@ -89,7 +89,7 @@ public final class FFDRawOreDropHooks {
         return -1;
     }
 
-    private static boolean isDenseOre(ItemStack stack) {
+    public static boolean isDenseOre(ItemStack stack) {
         for (int oreId : OreDictionary.getOreIDs(stack)) {
             if (OreDictionary.getOreName(oreId).endsWith("Dense")) {
                 return true;
@@ -105,7 +105,7 @@ public final class FFDRawOreDropHooks {
         return denseOreMultiplier();
     }
 
-    private static int denseOreMultiplier() {
+    public static int denseOreMultiplier() {
         if (!net.minecraftforge.fml.common.Loader.isModLoaded("densemetals")) {
             return 2;
         }
@@ -117,7 +117,7 @@ public final class FFDRawOreDropHooks {
         }
     }
 
-    private static boolean isOsvDenseOre(ItemStack stack) {
+    public static boolean isOsvDenseOre(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !isDenseOre(stack)) {
             return false;
         }

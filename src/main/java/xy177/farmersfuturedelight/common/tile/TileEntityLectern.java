@@ -88,7 +88,7 @@ public class TileEntityLectern extends TileEntity {
         }
     }
 
-    private boolean resolveBook(@javax.annotation.Nullable net.minecraft.entity.player.EntityPlayer player) {
+    public boolean resolveBook(@javax.annotation.Nullable net.minecraft.entity.player.EntityPlayer player) {
         if (world == null || world.isRemote || book.getItem() != net.minecraft.init.Items.WRITTEN_BOOK
                 || !book.hasTagCompound() || book.getTagCompound().getBoolean("resolved")) {
             return false;
@@ -186,13 +186,13 @@ public class TileEntityLectern extends TileEntity {
         readFromNBT(packet.getNbtCompound());
     }
 
-    private void notifyUpdate() {
+    public void notifyUpdate() {
         if (world != null) {
             world.notifyBlockUpdate(pos, world.getBlockState(pos), world.getBlockState(pos), 3);
         }
     }
 
-    private static int getPageCount(ItemStack book) {
+    public static int getPageCount(ItemStack book) {
         if (book.isEmpty() || !book.hasTagCompound()) {
             return 1;
         }

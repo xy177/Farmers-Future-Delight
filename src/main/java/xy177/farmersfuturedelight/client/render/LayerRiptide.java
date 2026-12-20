@@ -57,7 +57,7 @@ public class LayerRiptide implements LayerRenderer<AbstractClientPlayer> {
             box.addBox(-8.0F, -16.0F, -8.0F, 16, 32, 16);
         }
 
-        private void render(Entity entity, float scale) {
+        public void render(Entity entity, float scale) {
             box.render(scale);
         }
     }

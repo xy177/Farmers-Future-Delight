@@ -7,7 +7,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 public final class FFDStructureBeard {
-    public static final FFDStructureBeard EMPTY = new FFDStructureBeard(0, 0, 0, 0, new float[0]);
+    public static final FFDStructureBeard EMPTY = new FFDStructureBeard(0, 0, 0, 0, new float[0], false);
     private static final float[] KERNEL = new float[24 * 24 * 24];
 
     static {
@@ -28,17 +28,31 @@ public final class FFDStructureBeard {
     private final int minY;
     private final int height;
     private final float[] values;
+    private final boolean trialChamber;
 
-    private FFDStructureBeard(int startX, int startZ, int minY, int height, float[] values) {
+    private FFDStructureBeard(int startX, int startZ, int minY, int height, float[] values, boolean trialChamber) {
         this.startX = startX;
         this.startZ = startZ;
         this.minY = minY;
         this.height = height;
         this.values = values;
+        this.trialChamber = trialChamber;
     }
 
     public boolean isEmpty() {
         return values.length == 0;
+    }
+
+    public boolean hasTrialChamber() {
+        return trialChamber;
+    }
+
+    public static FFDStructureBeard thin(int chunkX, int chunkZ, int minY, int maxY,
+                                         List<StructureBoundingBox> bounds) {
+        if (bounds.isEmpty()) return EMPTY;
+        Builder builder = new Builder(chunkX, chunkZ, minY, maxY);
+        for (StructureBoundingBox box : bounds) builder.piece(box, 0);
+        return builder.build();
     }
 
     public float sample(int blockX, int blockY, int blockZ) {
@@ -49,11 +63,11 @@ public final class FFDStructureBeard {
         return values[(localZ * 16 + localX) * height + localY];
     }
 
-    private static float contribution(int deltaX, int deltaY, int deltaZ) {
+    public static float contribution(int deltaX, int deltaY, int deltaZ) {
         return contribution(deltaX, deltaY, deltaZ, deltaY);
     }
 
-    private static float contribution(int deltaX, int deltaY, int deltaZ, int heightFromGround) {
+    public static float contribution(int deltaX, int deltaY, int deltaZ, int heightFromGround) {
         int kernelX = deltaX + 12;
         int kernelY = deltaY + 12;
         int kernelZ = deltaZ + 12;
@@ -65,7 +79,7 @@ public final class FFDStructureBeard {
     }
 
     enum Adjustment {
-        THIN, BOX, BURY
+        THIN, BOX, BURY, ENCAPSULATE
     }
 
     private static final class Piece {
@@ -76,8 +90,9 @@ public final class FFDStructureBeard {
 
         private Piece(StructureBoundingBox bounds, int groundDelta, Adjustment adjustment) {
             this.bounds = bounds;
-            this.ground = bounds.minY + groundDelta;
-            this.top = adjustment == Adjustment.BOX ? Math.max(ground, bounds.maxY) : ground;
+            this.ground = bounds.minY + (adjustment == Adjustment.ENCAPSULATE ? 0 : groundDelta);
+            this.top = adjustment == Adjustment.BOX || adjustment == Adjustment.ENCAPSULATE
+                    ? Math.max(ground, bounds.maxY) : ground;
             this.adjustment = adjustment;
         }
     }
@@ -91,6 +106,7 @@ public final class FFDStructureBeard {
         private final List<BlockPos> junctions = new ArrayList<>();
         private int minY = Integer.MAX_VALUE;
         private int maxY = Integer.MIN_VALUE;
+        private boolean trialChamber;
 
         Builder(int chunkX, int chunkZ, int worldMinY, int worldMaxY) {
             this.startX = chunkX * 16;
@@ -107,6 +123,8 @@ public final class FFDStructureBeard {
             int padding = adjustment == Adjustment.BURY ? 5 : 11;
             if (!bounds.intersectsWith(startX - padding, startZ - padding,
                     startX + 15 + padding, startZ + 15 + padding)) return;
+            trialChamber |= adjustment == Adjustment.ENCAPSULATE
+                    && bounds.intersectsWith(startX, startZ, startX + 15, startZ + 15);
             Piece piece = new Piece(bounds, groundDelta, adjustment);
             pieces.add(piece);
             include(piece.ground, piece.top);
@@ -119,7 +137,7 @@ public final class FFDStructureBeard {
             include(position.getY(), position.getY());
         }
 
-        private void include(int ground, int top) {
+        public void include(int ground, int top) {
             minY = Math.min(minY, Math.max(worldMinY, ground - 12));
             maxY = Math.max(maxY, Math.min(worldMaxY - 1, top + 11));
         }
@@ -143,11 +161,14 @@ public final class FFDStructureBeard {
                         for (int blockY = Math.max(minY, piece.ground - 12);
                              blockY <= Math.min(maxY, piece.top + 11); blockY++) {
                             int heightFromGround = blockY - piece.ground;
-                            if (piece.adjustment == Adjustment.BURY) {
-                                float distanceSquared = deltaX * deltaX + deltaZ * deltaZ
-                                        + heightFromGround * heightFromGround * 0.25F;
+                            if (piece.adjustment == Adjustment.BURY || piece.adjustment == Adjustment.ENCAPSULATE) {
+                                boolean encapsulate = piece.adjustment == Adjustment.ENCAPSULATE;
+                                int deltaY = encapsulate ? Math.max(0, Math.max(-heightFromGround, blockY - piece.top)) : heightFromGround;
+                                float horizontal = deltaX * deltaX + deltaZ * deltaZ;
+                                float distanceSquared = (encapsulate ? horizontal * 0.25F : horizontal) + deltaY * deltaY * 0.25F;
                                 if (distanceSquared < 36.0F) {
-                                    result[offset + blockY - minY] += 1.0F - MathHelper.sqrt(distanceSquared) / 6.0F;
+                                    float density = 1.0F - MathHelper.sqrt(distanceSquared) / 6.0F;
+                                    result[offset + blockY - minY] += encapsulate ? density * 0.8F : density;
                                 }
                             } else {
                                 int deltaY = piece.adjustment == Adjustment.BOX
@@ -172,7 +193,7 @@ public final class FFDStructureBeard {
                     }
                 }
             }
-            return new FFDStructureBeard(startX, startZ, minY, height, result);
+            return new FFDStructureBeard(startX, startZ, minY, height, result, trialChamber);
         }
     }
 }

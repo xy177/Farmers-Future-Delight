@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Random;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockDoor;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -21,10 +22,14 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import xy177.farmersfuturedelight.common.advancement.FFDAdvancements;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
+import xy177.farmersfuturedelight.common.registry.FFDCopperDecor;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public final class CopperWeathering {
+    public static final int WAX_ON_EVENT = 3003;
+    public static final int WAX_OFF_EVENT = 3004;
+    public static final int SCRAPE_EVENT = 3005;
     private static final float DAILY_ATTEMPT_CHANCE = 0.05688889F;
     private static final int SCAN_DISTANCE = 4;
 
@@ -65,9 +70,21 @@ public final class CopperWeathering {
         registerEffectiveFamily(FFDBlocks.LIGHTNING_RODS, FFDBlocks.WAXED_LIGHTNING_RODS);
         registerEffectiveFamily(FFDBlocks.LIGHTNING_RODS_WATERLOGGED,
                 FFDBlocks.WAXED_LIGHTNING_RODS_WATERLOGGED);
+        registerEffectiveFamily(FFDCopperDecor.CHESTS, FFDCopperDecor.WAXED_CHESTS);
+        registerEffectiveFamily(FFDCopperDecor.LANTERNS, FFDCopperDecor.WAXED_LANTERNS);
+        registerEffectiveFamily(FFDCopperDecor.CHISELED, FFDCopperDecor.WAXED_CHISELED);
+        registerEffectiveFamily(FFDCopperDecor.GRATES, FFDCopperDecor.WAXED_GRATES);
+        registerEffectiveFamily(FFDCopperDecor.BARS, FFDCopperDecor.WAXED_BARS);
+        registerEffectiveFamily(FFDCopperDecor.CHAINS, FFDCopperDecor.WAXED_CHAINS);
+        registerEffectiveFamily(FFDCopperDecor.GOLEM_STATUES, FFDCopperDecor.WAXED_GOLEM_STATUES);
+        registerEffectiveFamily(FFDCopperDecor.BULBS, FFDCopperDecor.WAXED_BULBS);
+        registerEffectiveFamily(FFDCopperDecor.DOORS, FFDCopperDecor.WAXED_DOORS);
+        for (int state = 0; state < FFDCopperDecor.TRAPDOORS.length; state++) {
+            registerEffectiveFamily(FFDCopperDecor.TRAPDOORS[state], FFDCopperDecor.WAXED_TRAPDOORS[state]);
+        }
     }
 
-    private static void registerEffectiveFamily(Block[] unwaxed, Block[] waxed) {
+    public static void registerEffectiveFamily(Block[] unwaxed, Block[] waxed) {
         for (int index = 0; index < unwaxed.length; index++) {
             Block effectiveUnwaxed = FFDItems.effectiveBlock(unwaxed[index]);
             Block effectiveWaxed = FFDItems.effectiveBlock(waxed[index]);
@@ -133,10 +150,10 @@ public final class CopperWeathering {
         }
 
         if (!world.isRemote) {
-            world.setBlockState(pos, waxedState, 11);
+            changeState(world, pos, waxedState, 11);
             world.playSound(null, pos, FFDSounds.HONEYCOMB_WAX_ON,
                     SoundCategory.BLOCKS, 1.0F, 1.0F);
-            spawnWaxOnParticles(world, pos);
+            world.playEvent(WAX_ON_EVENT, pos, 0);
             if (!player.capabilities.isCreativeMode) {
                 stack.shrink(1);
             }
@@ -146,22 +163,6 @@ public final class CopperWeathering {
             }
         }
         return EnumActionResult.SUCCESS;
-    }
-
-    public static void spawnWaxOnParticles(World world, BlockPos pos) {
-        if (world instanceof WorldServer) {
-            ((WorldServer) world).spawnParticle(EnumParticleTypes.VILLAGER_HAPPY,
-                    pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
-                    7, 0.35D, 0.35D, 0.35D, 0.02D);
-        }
-    }
-
-    public static void spawnBlockParticles(World world, BlockPos pos, IBlockState state) {
-        if (world instanceof WorldServer) {
-            ((WorldServer) world).spawnParticle(EnumParticleTypes.BLOCK_DUST,
-                    pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
-                    9, 0.35D, 0.35D, 0.35D, 0.05D, Block.getStateId(state));
-        }
     }
 
     public static void spawnLightningCleanParticles(World world, BlockPos pos) {
@@ -216,18 +217,43 @@ public final class CopperWeathering {
         if (random.nextFloat() < chance * chance * modifier) {
             IBlockState next = getNext(state);
             if (next != null) {
-                world.setBlockState(pos, next, 3);
+                changeState(world, pos, next, 3);
             }
         }
     }
 
-    private static int manhattanDistance(BlockPos first, BlockPos second) {
+    public static void changeState(World world, BlockPos pos, IBlockState next, int flags) {
+        IBlockState previous = world.getBlockState(pos);
+        if (previous.getBlock() instanceof BlockCopperDoor && next.getBlock() instanceof BlockCopperDoor) {
+            BlockPos opposite = previous.getValue(BlockDoor.HALF) == BlockDoor.EnumDoorHalf.LOWER ? pos.up() : pos.down();
+            IBlockState otherHalf = world.getBlockState(opposite);
+            if (otherHalf.getBlock() == previous.getBlock()
+                    && otherHalf.getValue(BlockDoor.HALF) != previous.getValue(BlockDoor.HALF)) {
+                world.setBlockState(pos, next, flags & ~1);
+                world.setBlockState(opposite, transform(otherHalf, next.getBlock()), flags & ~1);
+                if ((flags & 1) != 0) {
+                    world.notifyNeighborsOfStateChange(pos, previous.getBlock(), true);
+                    world.notifyNeighborsOfStateChange(opposite, previous.getBlock(), true);
+                }
+                return;
+            }
+        }
+        if (next.getBlock() instanceof BlockCopperChest) {
+            if (previous.getBlock() instanceof BlockCopperChest) {
+                BlockCopperChest.changeWeathering(world, pos, previous, next, flags);
+                return;
+            }
+        }
+        world.setBlockState(pos, next, flags);
+    }
+
+    public static int manhattanDistance(BlockPos first, BlockPos second) {
         return Math.abs(first.getX() - second.getX())
                 + Math.abs(first.getY() - second.getY())
                 + Math.abs(first.getZ() - second.getZ());
     }
 
-    private static IBlockState transform(IBlockState state, Block target) {
+    public static IBlockState transform(IBlockState state, Block target) {
         if (target == null) {
             return null;
         }
@@ -244,7 +270,7 @@ public final class CopperWeathering {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static IBlockState copyProperty(IBlockState target, IBlockState source,
+    public static IBlockState copyProperty(IBlockState target, IBlockState source,
                                             IProperty sourceProperty,
                                             IProperty targetProperty) {
         Comparable value = source.getValue(sourceProperty);

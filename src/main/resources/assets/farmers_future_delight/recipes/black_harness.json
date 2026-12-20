@@ -1,0 +1,26 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:black_harness" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "group": "harness",
+  "pattern": [
+    "LLL",
+    "G#G"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:wool",
+      "data": 15
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "item": "farmers_future_delight:black_harness"
+  }
+}

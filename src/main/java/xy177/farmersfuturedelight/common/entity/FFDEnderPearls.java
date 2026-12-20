@@ -55,7 +55,7 @@ public final class FFDEnderPearls {
         }
     }
 
-    private static void track(EntityEnderPearl pearl, WorldServer world, UUID id) {
+    public static void track(EntityEnderPearl pearl, WorldServer world, UUID id) {
         if (ACTIVE.containsKey(pearl)) return;
         ForgeChunkManager.Ticket ticket = ForgeChunkManager.requestTicket(FarmerFutureDelight.instance, world,
                 ForgeChunkManager.Type.NORMAL);
@@ -69,7 +69,7 @@ public final class FFDEnderPearls {
         moveTicket(pearl, flight);
     }
 
-    private static void moveTicket(EntityEnderPearl pearl, Flight flight) {
+    public static void moveTicket(EntityEnderPearl pearl, Flight flight) {
         ChunkPos chunk = new ChunkPos(MathHelper.floor(pearl.posX) >> 4, MathHelper.floor(pearl.posZ) >> 4);
         if (chunk.equals(flight.chunk)) return;
         if (flight.chunk != null) ForgeChunkManager.unforceChunk(flight.ticket, flight.chunk);
@@ -97,7 +97,7 @@ public final class FFDEnderPearls {
     }
 
     @Nullable
-    private static UUID ownerId(EntityEnderPearl pearl) {
+    public static UUID ownerId(EntityEnderPearl pearl) {
         NBTTagCompound data = pearl.getEntityData();
         return data.hasUniqueId(OWNER) ? data.getUniqueId(OWNER) : null;
     }
@@ -128,7 +128,7 @@ public final class FFDEnderPearls {
         tag.setTag("ForgeData", forgeData);
     }
 
-    private static NBTTagList snapshot(EntityPlayerMP player) {
+    public static NBTTagList snapshot(EntityPlayerMP player) {
         NBTTagList snapshot = player.getEntityData().getTagList(PEARLS, 10).copy();
         for (Map.Entry<EntityEnderPearl, Flight> entry : ACTIVE.entrySet()) {
             EntityEnderPearl pearl = entry.getKey();
@@ -178,7 +178,7 @@ public final class FFDEnderPearls {
         if (event.getEntityLiving() instanceof EntityPlayerMP) discardFlights((EntityPlayerMP) event.getEntityLiving());
     }
 
-    private static void discardFlights(EntityPlayerMP player) {
+    public static void discardFlights(EntityPlayerMP player) {
         for (Map.Entry<EntityEnderPearl, Flight> entry : new ArrayList<>(ACTIVE.entrySet())) {
             if (entry.getValue().owner.equals(player.getUniqueID())) {
                 entry.getKey().setDead();

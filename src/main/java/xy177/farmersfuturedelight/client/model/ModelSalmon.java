@@ -38,7 +38,7 @@ public class ModelSalmon extends ModelBase {
         leftFin.rotateAngleZ = 0.7853982F;
     }
 
-    private ModelRenderer part(int u, int v, float x, float y, float z, int width, int height,
+    public ModelRenderer part(int u, int v, float x, float y, float z, int width, int height,
                                int depth, float pivotX, float pivotY, float pivotZ) {
         ModelRenderer part = new ModelRenderer(this, u, v);
         part.addBox(x, y, z, width, height, depth);

@@ -1,0 +1,21 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:polished_calcite" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:polished_calcite_stairs" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:polished_calcite"
+    }
+  },
+  "result": {
+    "item": "farmers_future_delight:polished_calcite_stairs",
+    "count": 4
+  }
+}

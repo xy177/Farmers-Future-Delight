@@ -46,13 +46,17 @@ public final class FFDLateTweaker implements ITweaker {
                 "xy177.farmersfuturedelight.core.FFDVanillaAdvancementTransformer");
         registerTransformerIfMissing(classLoader,
                 "xy177.farmersfuturedelight.core.FFDToroQuestSpawnTransformer");
+        if (classLoader.getResource("vazkii/quark/vanity/client/emotes/EmoteHandler.class") != null) {
+            registerTransformerIfMissing(classLoader,
+                    "xy177.farmersfuturedelight.core.FFDQuarkEmoteTransformer");
+        }
         if (!Boolean.TRUE.equals(Launch.blackboard.get("ffd.cleanMixActive"))) {
             moveAfterDeobfuscation(classLoader);
             FFDEarlyTweaker.refreshMixinTransformerDelegation(classLoader);
         }
     }
 
-    private static void registerTransformerIfMissing(LaunchClassLoader classLoader, String name) {
+    public static void registerTransformerIfMissing(LaunchClassLoader classLoader, String name) {
         for (IClassTransformer transformer : classLoader.getTransformers()) {
             if (isTransformer(transformer, name)) {
                 return;
@@ -61,7 +65,7 @@ public final class FFDLateTweaker implements ITweaker {
         classLoader.registerTransformer(name);
     }
 
-    private static boolean isTransformer(IClassTransformer transformer, String name) {
+    public static boolean isTransformer(IClassTransformer transformer, String name) {
         String registeredName = transformer.getClass().getName();
         return name.equals(registeredName) || ("$wrapper." + name).equals(registeredName);
     }
@@ -76,7 +80,7 @@ public final class FFDLateTweaker implements ITweaker {
         return new String[0];
     }
 
-    private static void moveAfterDeobfuscation(LaunchClassLoader classLoader) {
+    public static void moveAfterDeobfuscation(LaunchClassLoader classLoader) {
         List<IClassTransformer> transformers = classLoader.getTransformers();
         IClassTransformer heightTransformer = null;
         int heightIndex = -1;
@@ -105,7 +109,7 @@ public final class FFDLateTweaker implements ITweaker {
     }
 
     @SuppressWarnings("unchecked")
-    private static List<IClassTransformer> mutableTransformers(LaunchClassLoader classLoader) {
+    public static List<IClassTransformer> mutableTransformers(LaunchClassLoader classLoader) {
         List<IClassTransformer> exposed = classLoader.getTransformers();
         if (!exposed.isEmpty()) {
             try {
@@ -123,7 +127,7 @@ public final class FFDLateTweaker implements ITweaker {
         }
     }
 
-    private static void moveAfterDeobfuscation(List<IClassTransformer> transformers,
+    public static void moveAfterDeobfuscation(List<IClassTransformer> transformers,
             IClassTransformer heightTransformer) {
         for (IClassTransformer transformer : transformers) {
             if (transformer != heightTransformer

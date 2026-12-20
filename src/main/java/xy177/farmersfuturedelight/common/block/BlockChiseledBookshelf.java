@@ -31,6 +31,7 @@ import net.minecraft.world.World;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.tile.TileEntityChiseledBookshelf;
 
 public final class BlockChiseledBookshelf extends BlockContainer {
@@ -125,15 +126,15 @@ public final class BlockChiseledBookshelf extends BlockContainer {
         int slot = (hitY >= 0.5F ? 0 : 3) + column;
         ItemStack held = player.getHeldItem(hand);
         boolean occupied = shelf.isOccupied(slot);
-        if (!occupied && hand == EnumHand.MAIN_HAND && !TileEntityChiseledBookshelf.isBook(held)
-                && TileEntityChiseledBookshelf.isBook(player.getHeldItemOffhand())) return false;
+        if (!occupied && hand == EnumHand.MAIN_HAND && !FFDConfig.isChiseledBookshelfBook(held)
+                && FFDConfig.isChiseledBookshelfBook(player.getHeldItemOffhand())) return false;
         if (!world.isRemote) {
             if (occupied) {
                 ItemStack book = shelf.take(slot);
                 boolean enchanted = book.getItem() == Items.ENCHANTED_BOOK;
                 if (!player.inventory.addItemStackToInventory(book) && !book.isEmpty()) player.dropItem(book, false);
                 play(world, pos, enchanted ? FFDSounds.BOOKSHELF_PICKUP_ENCHANTED : FFDSounds.BOOKSHELF_PICKUP);
-            } else if (TileEntityChiseledBookshelf.isBook(held) && shelf.insert(slot, held)) {
+            } else if (shelf.insert(slot, held)) {
                 player.addStat(StatList.getObjectUseStats(held.getItem()));
                 play(world, pos, held.getItem() == Items.ENCHANTED_BOOK
                         ? FFDSounds.BOOKSHELF_INSERT_ENCHANTED : FFDSounds.BOOKSHELF_INSERT);
@@ -143,7 +144,7 @@ public final class BlockChiseledBookshelf extends BlockContainer {
         return true;
     }
 
-    private static void play(World world, BlockPos pos, SoundEvent sound) {
+    public static void play(World world, BlockPos pos, SoundEvent sound) {
         world.playSound(null, pos, sound, SoundCategory.BLOCKS, 1.0F, 1.0F);
     }
 
@@ -187,7 +188,7 @@ public final class BlockChiseledBookshelf extends BlockContainer {
     }
 
     @Nullable
-    private static TileEntityChiseledBookshelf shelfAt(IBlockAccess world, BlockPos pos) {
+    public static TileEntityChiseledBookshelf shelfAt(IBlockAccess world, BlockPos pos) {
         TileEntity tile = world.getTileEntity(pos);
         return tile instanceof TileEntityChiseledBookshelf ? (TileEntityChiseledBookshelf) tile : null;
     }

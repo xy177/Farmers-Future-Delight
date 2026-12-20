@@ -280,7 +280,7 @@ public class BlockNetherVine extends Block implements IGrowable, IShearable {
         return BlockRenderLayer.CUTOUT;
     }
 
-    private int getOrInitializeAge(World world, BlockPos pos, Random random) {
+    public int getOrInitializeAge(World world, BlockPos pos, Random random) {
         TileEntity tile = world.getTileEntity(pos);
         if (tile instanceof TileEntityNetherVines
                 && ((TileEntityNetherVines) tile).getAge() >= 0) {
@@ -291,7 +291,7 @@ public class BlockNetherVine extends Block implements IGrowable, IShearable {
         return age;
     }
 
-    private int getBlocksToGrowWhenBonemealed(Random random) {
+    public int getBlocksToGrowWhenBonemealed(Random random) {
         double probability = 1.0D;
         int count = 0;
         while (random.nextDouble() < probability) {
@@ -301,22 +301,22 @@ public class BlockNetherVine extends Block implements IGrowable, IShearable {
         return count;
     }
 
-    private boolean canStay(World world, BlockPos pos) {
+    public boolean canStay(World world, BlockPos pos) {
         BlockPos anchorPos = pos.offset(growthDirection().getOpposite());
         IBlockState anchor = world.getBlockState(anchorPos);
         return isVineSegment(anchor, growsUpward)
                 || anchor.isSideSolid(world, anchorPos, growthDirection());
     }
 
-    private EnumFacing growthDirection() {
+    public EnumFacing growthDirection() {
         return growsUpward ? EnumFacing.UP : EnumFacing.DOWN;
     }
 
-    private IBlockState bodyState() {
+    public IBlockState bodyState() {
         return FFDNetherBlockProvider.get().vine(growsUpward, false);
     }
 
-    private boolean isEnabled() {
+    public boolean isEnabled() {
         return warped ? FFDItems.isWarpedEnabled() : FFDItems.isCrimsonEnabled();
     }
 }

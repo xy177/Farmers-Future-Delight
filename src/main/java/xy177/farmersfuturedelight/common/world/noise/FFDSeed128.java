@@ -22,7 +22,7 @@ final class FFDSeed128 {
         return new FFDSeed128(low, low - 7046029254386353131L).mixed();
     }
 
-    private static long mixStafford13(long value) {
+    public static long mixStafford13(long value) {
         value = (value ^ value >>> 30) * -4658895280553007687L;
         value = (value ^ value >>> 27) * -7723592293110705685L;
         return value ^ value >>> 31;

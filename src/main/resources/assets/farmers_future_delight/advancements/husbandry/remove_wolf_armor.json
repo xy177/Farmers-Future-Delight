@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:husbandry/tame_an_animal",
+  "criteria": {
+    "remove_wolf_armor": {
+      "trigger": "farmers_future_delight:remove_wolf_armor"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.husbandry.remove_wolf_armor.description"
+    },
+    "icon": {
+      "item": "minecraft:shears"
+    },
+    "title": {
+      "translate": "advancements.husbandry.remove_wolf_armor.title"
+    }
+  },
+  "requirements": [
+    [
+      "remove_wolf_armor"
+    ]
+  ]
+}

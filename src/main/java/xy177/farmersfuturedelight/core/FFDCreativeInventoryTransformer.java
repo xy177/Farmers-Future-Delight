@@ -43,6 +43,19 @@ public final class FFDCreativeInventoryTransformer implements IClassTransformer 
                 changed = true;
             }
             for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                if (tabs && instruction instanceof MethodInsnNode
+                        && ("displayAllRelevantItems".equals(method.name) || "func_78018_a".equals(method.name))) {
+                    MethodInsnNode call = (MethodInsnNode) instruction;
+                    if ("net/minecraft/item/Item".equals(call.owner)
+                            && ("getSubItems".equals(call.name) || "func_150895_a".equals(call.name))
+                            && ("(L" + TAB + ";L" + LIST + ";)V").equals(call.desc)) {
+                        call.setOpcode(Opcodes.INVOKESTATIC);
+                        call.owner = HOOK;
+                        call.name = "appendSourceItem";
+                        call.desc = "(Lnet/minecraft/item/Item;L" + TAB + ";L" + LIST + ";)V";
+                        changed = true;
+                    }
+                }
                 if (item && instruction.getOpcode() == Opcodes.ARETURN
                         && "getCreativeTabs".equals(method.name) && ("()[L" + TAB + ";").equals(method.desc)) {
                     method.instructions.insertBefore(instruction, new MethodInsnNode(Opcodes.INVOKESTATIC,

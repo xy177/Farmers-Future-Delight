@@ -37,6 +37,11 @@ public final class GuiModernCreativeInventory extends GuiContainerCreative {
 
     @Override
     public void initGui() {
+        if (layoutGeneration < 0) FFDCreativeInventory.initialize(this::initializeLayout);
+        else initializeLayout();
+    }
+
+    public void initializeLayout() {
         try {
             PAGE.setInt(null, Math.max(0, Math.min(page(), FFDCreativeInventory.maxPage())));
             if (!selectedTabVisible()) SELECTED.setInt(null, FFDCreativeInventory.firstTab(page()).getTabIndex());
@@ -61,17 +66,17 @@ public final class GuiModernCreativeInventory extends GuiContainerCreative {
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
-    private CreativeTabs selectedTab() {
+    public CreativeTabs selectedTab() {
         int selected = getSelectedTabIndex();
         return selected >= 0 && selected < CreativeTabs.CREATIVE_TAB_ARRAY.length
                 ? CreativeTabs.CREATIVE_TAB_ARRAY[selected] : null;
     }
 
-    private boolean selectedTabVisible() {
+    public boolean selectedTabVisible() {
         return FFDCreativeInventory.pageOf(selectedTab()) >= 0;
     }
 
-    private void synchronizeLayout() {
+    public void synchronizeLayout() {
         try {
             int pages = FFDCreativeInventory.maxPage();
             PAGES.setInt(this, pages);
@@ -96,7 +101,7 @@ public final class GuiModernCreativeInventory extends GuiContainerCreative {
         super.actionPerformed(button);
     }
 
-    private int page() {
+    public int page() {
         try {
             return PAGE.getInt(null);
         } catch (IllegalAccessException exception) {
@@ -124,12 +129,12 @@ public final class GuiModernCreativeInventory extends GuiContainerCreative {
         return extra >= 0 && extra % 10 < 5;
     }
 
-    private boolean visible(CreativeTabs tab) {
+    public boolean visible(CreativeTabs tab) {
         return FFDCreativeInventory.pageOf(tab) >= 0 && (tab == CreativeTabs.SEARCH || tab == CreativeTabs.INVENTORY
                 || FFDCreativeInventory.pageOf(tab) == page());
     }
 
-    private int tabX(CreativeTabs tab) {
+    public int tabX(CreativeTabs tab) {
         int column = column(tab);
         if (!FFDCreativeInventory.modern()) {
             return tab.isAlignedRight() ? xSize - 28 * (6 - column) + 2 : column * 29;

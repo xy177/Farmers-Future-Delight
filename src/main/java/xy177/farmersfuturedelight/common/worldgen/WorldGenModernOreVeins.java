@@ -50,7 +50,7 @@ public final class WorldGenModernOreVeins {
     }
 
     @Nullable
-    private IBlockState stateAt(int x, int y, int z, double toggle, double ridged) {
+    public IBlockState stateAt(int x, int y, int z, double toggle, double ridged) {
         if (y < -60 || y > 50) {
             return null;
         }
@@ -84,7 +84,7 @@ public final class WorldGenModernOreVeins {
         return type.filler;
     }
 
-    private static double clampedMap(double value, double fromMin, double fromMax,
+    public static double clampedMap(double value, double fromMin, double fromMax,
                                      double toMin, double toMax) {
         if (value <= fromMin) {
             return toMin;
@@ -129,7 +129,7 @@ public final class WorldGenModernOreVeins {
             return WorldGenModernOreVeins.this.stateAt(x, y, z, toggleValue, ridgedValue);
         }
 
-        private double interpolate(Grid grid, int localX, int y, int localZ) {
+        public double interpolate(Grid grid, int localX, int y, int localZ) {
             int cellX = Math.min(localX / FFDModernWorldgenData.CELL_WIDTH, GRID_X - 2);
             int cellY = Math.min(Math.max((y - FFDModernWorldgenData.MIN_Y)
                     / FFDModernWorldgenData.CELL_HEIGHT, 0), GRID_Y - 2);
@@ -151,7 +151,7 @@ public final class WorldGenModernOreVeins {
             return lerp(fz, lerp(fy, x00, x10), lerp(fy, x01, x11));
         }
 
-        private double lerp(double amount, double first, double second) {
+        public double lerp(double amount, double first, double second) {
             return first + amount * (second - first);
         }
 
@@ -168,7 +168,7 @@ public final class WorldGenModernOreVeins {
                 this.gridStartZ = gridStartZ;
             }
 
-            private double value(int cellX, int cellY, int cellZ) {
+            public double value(int cellX, int cellY, int cellZ) {
                 int index = (cellY * GRID_Z + cellZ) * GRID_X + cellX;
                 if (!sampled[index]) {
                     sampled[index] = true;

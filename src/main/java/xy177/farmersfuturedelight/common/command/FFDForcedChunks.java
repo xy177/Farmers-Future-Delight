@@ -164,7 +164,7 @@ public final class FFDForcedChunks implements ForgeChunkManager.LoadingCallback 
         TICKETS.remove(event.getWorld());
     }
 
-    private static List<ForgeChunkManager.Ticket> tickets(World world) {
+    public static List<ForgeChunkManager.Ticket> tickets(World world) {
         List<ForgeChunkManager.Ticket> tickets = TICKETS.get(world);
         if (tickets == null) {
             tickets = new ArrayList<>();
@@ -173,7 +173,7 @@ public final class FFDForcedChunks implements ForgeChunkManager.LoadingCallback 
         return tickets;
     }
 
-    private static Set<Long> getChunks(List<ForgeChunkManager.Ticket> tickets) {
+    public static Set<Long> getChunks(List<ForgeChunkManager.Ticket> tickets) {
         Set<Long> chunks = new java.util.LinkedHashSet<>();
         for (ForgeChunkManager.Ticket ticket : tickets) {
             NBTTagList entries = ticket.getModData().getTagList(CHUNKS_KEY, 10);
@@ -185,11 +185,11 @@ public final class FFDForcedChunks implements ForgeChunkManager.LoadingCallback 
         return chunks;
     }
 
-    private static long pack(int x, int z) {
+    public static long pack(int x, int z) {
         return ((long) x << 32) | (z & 0xffffffffL);
     }
 
-    private static ChunkPos unpack(long packed) {
+    public static ChunkPos unpack(long packed) {
         return new ChunkPos((int) (packed >> 32), (int) packed);
     }
 

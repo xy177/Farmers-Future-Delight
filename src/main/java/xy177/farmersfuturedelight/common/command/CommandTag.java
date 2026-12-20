@@ -88,7 +88,7 @@ public final class CommandTag extends FFDServerCommand {
         return Collections.emptyList();
     }
 
-    private void listTags(ICommandSender sender, List<Entity> targets) {
+    public void listTags(ICommandSender sender, List<Entity> targets) {
         Set<String> tags = new TreeSet<>();
         for (Entity target : targets) {
             tags.addAll(target.getTags());

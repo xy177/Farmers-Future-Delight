@@ -1,0 +1,7 @@
+{
+  "parent": "farmers_future_delight:block/template_shelf_unconnected",
+  "textures": {
+    "all": "farmers_future_delight:block/acacia_shelf",
+    "particle": "farmers_future_delight:block/stripped_acacia_log"
+  }
+}

@@ -53,7 +53,7 @@ public final class FFDSimplexNoise {
                 + contribution(lastGradient, lastX, lastZ));
     }
 
-    private static double contribution(int gradient, double x, double z) {
+    public static double contribution(int gradient, double x, double z) {
         double attenuation = 0.5D - x * x - z * z;
         if (attenuation < 0.0D) {
             return 0.0D;
@@ -63,7 +63,7 @@ public final class FFDSimplexNoise {
         return attenuation * attenuation * (vector[0] * x + vector[1] * z);
     }
 
-    private static int fastFloor(double value) {
+    public static int fastFloor(double value) {
         int integer = (int) value;
         return value < integer ? integer - 1 : integer;
     }

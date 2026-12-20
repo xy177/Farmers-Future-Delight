@@ -78,7 +78,7 @@ public class EntityPufferfish extends EntityAbstractFish {
         }
     }
 
-    private void updatePuffSize(int state) {
+    public void updatePuffSize(int state) {
         if (baseWidth <= 0.0F) {
             return;
         }
@@ -133,7 +133,7 @@ public class EntityPufferfish extends EntityAbstractFish {
         }
     }
 
-    private void sting(EntityLivingBase entity) {
+    public void sting(EntityLivingBase entity) {
         if (!teamsAllowDamage(entity)) {
             return;
         }
@@ -144,7 +144,7 @@ public class EntityPufferfish extends EntityAbstractFish {
         }
     }
 
-    private static boolean isThreat(EntityLivingBase entity) {
+    public static boolean isThreat(EntityLivingBase entity) {
         if (entity == null || isNotScary(entity)) {
             return false;
         }
@@ -155,7 +155,7 @@ public class EntityPufferfish extends EntityAbstractFish {
         return true;
     }
 
-    private static boolean isNotScary(EntityLivingBase entity) {
+    public static boolean isNotScary(EntityLivingBase entity) {
         if (entity instanceof EntityTurtle || entity instanceof EntityGuardian
                 || entity instanceof EntityCod || entity instanceof EntityPufferfish
                 || entity instanceof EntitySalmon || entity instanceof EntityTropicalFish
@@ -174,7 +174,7 @@ public class EntityPufferfish extends EntityAbstractFish {
                 || "turtle".equals(path) || "glow_squid".equals(path);
     }
 
-    private boolean teamsAllowDamage(EntityLivingBase entity) {
+    public boolean teamsAllowDamage(EntityLivingBase entity) {
         Team team = getTeam();
         return team == null || !isOnSameTeam(entity) || team.getAllowFriendlyFire();
     }

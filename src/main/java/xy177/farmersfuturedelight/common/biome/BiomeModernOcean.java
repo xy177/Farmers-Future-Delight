@@ -32,7 +32,7 @@ public final class BiomeModernOcean extends BiomeOcean implements ModernWaterBio
         setRegistryName(FarmerFutureDelight.MODID, registryName);
     }
 
-    private static Biome.BiomeProperties properties(String name, Type type) {
+    public static Biome.BiomeProperties properties(String name, Type type) {
         Biome.BiomeProperties properties = new Biome.BiomeProperties(name)
                 .setBaseHeight(type.isDeep() ? -1.8F : -1.0F)
                 .setHeightVariation(0.1F)
@@ -168,22 +168,22 @@ public final class BiomeModernOcean extends BiomeOcean implements ModernWaterBio
         }
     }
 
-    private IBlockState topState() {
+    public IBlockState topState() {
         return type == Type.WARM ? Blocks.SAND.getDefaultState()
                 : Blocks.GRASS.getDefaultState();
     }
 
-    private IBlockState fillerState() {
+    public IBlockState fillerState() {
         return type == Type.WARM ? Blocks.SAND.getDefaultState()
                 : Blocks.DIRT.getDefaultState();
     }
 
-    private IBlockState underwaterState() {
+    public IBlockState underwaterState() {
         return type == Type.WARM || type == Type.LUKEWARM || type == Type.DEEP_LUKEWARM
                 ? Blocks.SAND.getDefaultState() : Blocks.GRAVEL.getDefaultState();
     }
 
-    private synchronized void ensureFrozenNoise(long seed) {
+    public synchronized void ensureFrozenNoise(long seed) {
         if (frozenNoiseSeed == seed && frozenIceNoise != null && frozenPillarNoise != null) {
             return;
         }

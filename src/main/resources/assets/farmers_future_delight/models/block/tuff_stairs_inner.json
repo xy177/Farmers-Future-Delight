@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "farmers_future_delight:block/tuff",
+    "side": "farmers_future_delight:block/tuff",
+    "top": "farmers_future_delight:block/tuff"
+  }
+}

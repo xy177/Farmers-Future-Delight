@@ -50,7 +50,7 @@ public final class FFDFriendsWidgets {
         panel(key, x, y, width, height, sourceWidth, sourceHeight, border, false);
     }
 
-    private static void panel(String key, int x, int y, int width, int height,
+    public static void panel(String key, int x, int y, int width, int height,
             int sourceWidth, int sourceHeight, int border, boolean stretch) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(texture(key));
         GlStateManager.color(1, 1, 1, 1);
@@ -123,7 +123,7 @@ public final class FFDFriendsWidgets {
         }
     }
 
-    private static int tooltipOffset(int mouseY, int widgetY, int height) {
+    public static int tooltipOffset(int mouseY, int widgetY, int height) {
         float distance = Math.min(Math.abs(mouseY - widgetY), height) / (float) Math.max(1, height);
         return Math.round(height - 3 + distance * (8 - height));
     }

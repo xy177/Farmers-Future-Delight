@@ -48,7 +48,7 @@ public final class MapGenFFDTrailRuins extends MapGenStructure {
     }
 
     @Nullable
-    private static MapGenFFDTrailRuins generator(World world) {
+    public static MapGenFFDTrailRuins generator(World world) {
         if (!(world instanceof WorldServer) || world.provider.getDimension() != 0
                 || !(FFDHeightHooks.isExtended(world) || FFDConfig.legacyTrailRuinsGeneration)
                 || !world.getWorldInfo().isMapFeaturesEnabled() || FFDStructureTerrain.isSampling()) return null;

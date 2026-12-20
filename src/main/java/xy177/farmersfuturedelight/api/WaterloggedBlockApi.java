@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,6 +41,7 @@ import net.minecraftforge.fluids.FluidRegistry;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.block.BlockWaterloggedStateCarrier;
+import xy177.farmersfuturedelight.common.block.ModernChestPlacement;
 import xy177.farmersfuturedelight.common.block.WaterloggedPlantFluid;
 import xy177.farmersfuturedelight.common.fluid.FFDFluidloggedData;
 import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
@@ -54,8 +56,8 @@ public final class WaterloggedBlockApi {
     private static final Set<ResourceLocation> RENDERED_MODELS =
             new java.util.LinkedHashSet<>();
     private static final Map<Block, Block> STATE_CARRIERS = new IdentityHashMap<>();
-    private static final Map<IBlockState, Integer> WET_LEGACY_IDS = new IdentityHashMap<>();
-    private static final Map<Integer, IBlockState> WET_STATES_BY_LEGACY_ID =
+    private static final Map<IBlockState, Integer> STATE_ALIAS_IDS = new IdentityHashMap<>();
+    private static final Map<Integer, IBlockState> STATES_BY_ALIAS_ID =
             new LinkedHashMap<>();
 
     private WaterloggedBlockApi() {
@@ -132,6 +134,17 @@ public final class WaterloggedBlockApi {
         return new ArrayList<>(WATER_COLOR_BLOCKS);
     }
 
+    public static synchronized Set<ResourceLocation> renderedModelNames() {
+        Set<ResourceLocation> names = new HashSet<>(RENDERED_MODELS);
+        for (Block block : RENDERED_BLOCKS) {
+            ResourceLocation name = block.getRegistryName();
+            if (name != null) {
+                names.add(new ResourceLocation(name.getResourceDomain(), name.getResourcePath()));
+            }
+        }
+        return names;
+    }
+
     public static synchronized boolean isRenderedModel(ResourceLocation model) {
         if (model == null) {
             return false;
@@ -188,13 +201,11 @@ public final class WaterloggedBlockApi {
 
     public static synchronized void prepareUniversalStateCarriers(
             IForgeRegistry<Block> registry) {
-        if (!FFDConfig.isWaterloggingEnabled()) {
-            return;
-        }
         List<Block> sources = new ArrayList<>();
+        boolean waterlogging = FFDConfig.isWaterloggingEnabled();
         for (Block block : registry.getValuesCollection()) {
-            if (hasUniversalWaterloggedProperty(block.getDefaultState())
-                    && requiresStateCarrier(block)) {
+            if (ModernChestPlacement.manages(block) || waterlogging
+                    && hasUniversalWaterloggedProperty(block.getDefaultState()) && requiresStateCarrier(block)) {
                 sources.add(block);
             }
         }
@@ -213,13 +224,16 @@ public final class WaterloggedBlockApi {
     }
 
     public static synchronized void initializeUniversalStateMappings() {
-        WET_LEGACY_IDS.clear();
-        WET_STATES_BY_LEGACY_ID.clear();
-        if (!FFDConfig.isWaterloggingEnabled()) {
-            return;
-        }
+        STATE_ALIAS_IDS.clear();
+        STATES_BY_ALIAS_ID.clear();
+        boolean waterlogging = FFDConfig.isWaterloggingEnabled();
         for (Block source : net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS) {
-            if (!hasUniversalWaterloggedProperty(source.getDefaultState())) {
+            if (ModernChestPlacement.manages(source)) {
+                ModernChestPlacement.registerStateAliases(source, STATE_CARRIERS.get(source),
+                        (state, blockId, meta) -> registerStateAlias(state, blockId, meta));
+                continue;
+            }
+            if (!waterlogging || !hasUniversalWaterloggedProperty(source.getDefaultState())) {
                 continue;
             }
             List<IBlockState> dryStates = persistedDryStates(source);
@@ -235,36 +249,55 @@ public final class WaterloggedBlockApi {
                         .withProperty(UNIVERSAL_WATERLOGGED, true);
                 int aliasMeta = aliasBlock == source ? freeMetas.get(index) : index;
                 int paletteId = aliasBlockId << 4 | aliasMeta;
-                int legacyId = aliasBlockId | aliasMeta << 12;
+                int stateId = getAliasStateId(aliasBlockId, aliasMeta);
                 int sourceMeta = source.getMetaFromState(dryStates.get(index)) & 15;
+                registerStateAlias(wetState, aliasBlockId, aliasMeta);
                 for (IBlockState variant : source.getBlockState().getValidStates()) {
                     if (variant.getValue(UNIVERSAL_WATERLOGGED)
                             && (source.getMetaFromState(variant) & 15) == sourceMeta) {
                         Block.BLOCK_STATE_IDS.put(variant, paletteId);
-                        WET_LEGACY_IDS.put(variant, legacyId);
+                        STATE_ALIAS_IDS.put(variant, stateId);
                     }
                 }
                 Block.BLOCK_STATE_IDS.put(wetState, paletteId);
-                WET_LEGACY_IDS.put(wetState, legacyId);
-                WET_STATES_BY_LEGACY_ID.put(legacyId, wetState);
             }
         }
     }
 
-    public static synchronized int encodeUniversalStateId(int stateId, IBlockState state) {
-        if (!FFDConfig.isWaterloggingEnabled()) {
-            return stateId;
+    public static void registerStateAlias(IBlockState state, int stateId) {
+        if ((stateId & 0xFFFF0000) == 0) {
+            registerStateAlias(state, stateId & 4095, stateId >>> 12);
+        } else {
+            registerStateAlias(state, stateId >>> 4, stateId & 15);
         }
-        Integer encoded = WET_LEGACY_IDS.get(state);
+    }
+
+    public static int getAliasStateId(int blockId, int meta) {
+        return blockId < 4096 ? blockId | meta << 12 : blockId << 4 | meta;
+    }
+
+    public static synchronized void registerStateAlias(IBlockState state, int blockId, int meta) {
+        int paletteId = blockId << 4 | meta;
+        IBlockState previous = Block.BLOCK_STATE_IDS.getByValue(paletteId);
+        if (previous != null && previous.getBlock() != state.getBlock()
+                && Block.getIdFromBlock(previous.getBlock()) != blockId) {
+            throw new IllegalStateException("Block state alias " + paletteId + " for " + state
+                    + " would replace " + previous);
+        }
+        int stateId = getAliasStateId(blockId, meta);
+        Block.BLOCK_STATE_IDS.put(state, paletteId);
+        STATE_ALIAS_IDS.put(state, stateId);
+        STATES_BY_ALIAS_ID.put(stateId, state);
+    }
+
+    public static synchronized int encodeUniversalStateId(int stateId, IBlockState state) {
+        Integer encoded = STATE_ALIAS_IDS.get(state);
         return encoded == null ? stateId : encoded;
     }
 
     public static synchronized IBlockState decodeUniversalStateId(
             IBlockState state, int stateId) {
-        if (!FFDConfig.isWaterloggingEnabled()) {
-            return state;
-        }
-        IBlockState decoded = WET_STATES_BY_LEGACY_ID.get(stateId);
+        IBlockState decoded = STATES_BY_ALIAS_ID.get(stateId);
         return decoded == null ? state : decoded;
     }
 
@@ -292,7 +325,7 @@ public final class WaterloggedBlockApi {
         return filtered;
     }
 
-    private static boolean supportsUniversalWaterlogging(Block block) {
+    public static boolean supportsUniversalWaterlogging(Block block) {
         if (block instanceof BlockStairs || block instanceof BlockFence
                 || block instanceof BlockWall || block instanceof BlockPane
                 || block instanceof BlockTrapDoor || block instanceof BlockLadder
@@ -302,18 +335,19 @@ public final class WaterloggedBlockApi {
                 || block instanceof net.minecraft.block.BlockEnderChest
                 || block instanceof net.minecraft.block.BlockBarrier
                 || block instanceof xy177.farmersfuturedelight.common.block.BlockLight
+                || block instanceof xy177.farmersfuturedelight.common.block.BlockCopperGolemStatue
                 || block instanceof xy177.farmersfuturedelight.common.block.BlockPointedDripstone) {
             return true;
         }
         return block instanceof BlockSlab && !((BlockSlab) block).isDouble();
     }
 
-    private static boolean requiresStateCarrier(Block block) {
+    public static boolean requiresStateCarrier(Block block) {
         List<IBlockState> dryStates = persistedDryStates(block);
         return freeMetadataValues(block, dryStates).size() < dryStates.size();
     }
 
-    private static List<IBlockState> persistedDryStates(Block block) {
+    public static List<IBlockState> persistedDryStates(Block block) {
         List<IBlockState> states = new ArrayList<>();
         for (int meta = 0; meta < 16; meta++) {
             IBlockState state;
@@ -332,7 +366,7 @@ public final class WaterloggedBlockApi {
         return states;
     }
 
-    private static List<Integer> freeMetadataValues(Block block, List<IBlockState> dryStates) {
+    public static List<Integer> freeMetadataValues(Block block, List<IBlockState> dryStates) {
         boolean[] occupied = new boolean[16];
         for (IBlockState state : dryStates) {
             occupied[block.getMetaFromState(state) & 15] = true;
@@ -503,7 +537,7 @@ public final class WaterloggedBlockApi {
         return motion.add(flow.normalize());
     }
 
-    private static int getRenderedWaterDepth(IBlockState state) {
+    public static int getRenderedWaterDepth(IBlockState state) {
         if (isWaterlogged(state)) {
             return 0;
         }
@@ -515,7 +549,7 @@ public final class WaterloggedBlockApi {
         return depth >= 8 ? 0 : depth;
     }
 
-    private static Vec3d addFlow(Vec3d flow, EnumFacing direction, int depthDifference) {
+    public static Vec3d addFlow(Vec3d flow, EnumFacing direction, int depthDifference) {
         return flow.addVector(direction.getFrontOffsetX() * depthDifference,
                 direction.getFrontOffsetY() * depthDifference,
                 direction.getFrontOffsetZ() * depthDifference);

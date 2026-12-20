@@ -145,17 +145,17 @@ public class GuiStonecutter extends GuiContainer {
         }
     }
 
-    private boolean isRecipeArea(int mouseX, int mouseY) {
+    public boolean isRecipeArea(int mouseX, int mouseY) {
         return mouseX >= guiLeft + 52 && mouseX < guiLeft + 116
                 && mouseY >= guiTop + 14 && mouseY < guiTop + 68;
     }
 
-    private boolean isScrollBar(int mouseX, int mouseY) {
+    public boolean isScrollBar(int mouseX, int mouseY) {
         return mouseX >= guiLeft + 119 && mouseX < guiLeft + 131
                 && mouseY >= guiTop + 14 && mouseY < guiTop + 68;
     }
 
-    private int recipeIndexAt(int mouseX, int mouseY) {
+    public int recipeIndexAt(int mouseX, int mouseY) {
         int column = (mouseX - guiLeft - 52) / 16;
         int row = (mouseY - guiTop - 14) / 18;
         if (column < 0 || column >= 4 || row < 0 || row >= 3) {
@@ -164,12 +164,12 @@ public class GuiStonecutter extends GuiContainer {
         return startIndex + row * 4 + column;
     }
 
-    private static ResourceLocation sprite(String name) {
+    public static ResourceLocation sprite(String name) {
         return new ResourceLocation(FarmerFutureDelight.MODID,
                 "textures/gui/sprites/container/stonecutter/" + name + ".png");
     }
 
-    private ItemStack recipeAt(int mouseX, int mouseY) {
+    public ItemStack recipeAt(int mouseX, int mouseY) {
         int index = recipeIndexAt(mouseX, mouseY);
         List<WorkstationRecipes.Recipe> recipes = stonecutter.getMatchingRecipes();
         return index >= 0 && index < recipes.size()
@@ -178,17 +178,17 @@ public class GuiStonecutter extends GuiContainer {
                 : ItemStack.EMPTY;
     }
 
-    private int getOffscreenRows() {
+    public int getOffscreenRows() {
         return Math.max(1, (stonecutter.getMatchingRecipes().size() + 3) / 4 - 3);
     }
 
-    private void updateScroll(int mouseY) {
+    public void updateScroll(int mouseY) {
         scrollOffset = Math.max(0.0F, Math.min(1.0F,
                 (mouseY - guiTop - 21.5F) / 39.0F));
         updateStartIndex();
     }
 
-    private void updateStartIndex() {
+    public void updateStartIndex() {
         int offscreenRows = getOffscreenRows();
         startIndex = Math.round(scrollOffset * offscreenRows) * 4;
     }

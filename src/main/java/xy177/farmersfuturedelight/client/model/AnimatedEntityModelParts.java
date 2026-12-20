@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.FloatBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -14,13 +15,23 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelBox;
 import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.math.MathHelper;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.util.vector.Matrix4f;
+import org.lwjgl.util.vector.Vector3f;
 
 final class AnimatedEntityModelParts {
     private static final String ASSETS = "/assets/farmers_future_delight/";
     private static final float DEGREES = 180.0F / (float) Math.PI;
+    private static final Vector3f X_AXIS = new Vector3f(1.0F, 0.0F, 0.0F);
+    private static final Vector3f Y_AXIS = new Vector3f(0.0F, 1.0F, 0.0F);
+    private static final Vector3f Z_AXIS = new Vector3f(0.0F, 0.0F, 1.0F);
     private final String directory;
     private final Map<String, Part> parts = new LinkedHashMap<>();
     private final Part root;
@@ -34,7 +45,7 @@ final class AnimatedEntityModelParts {
         root = load(model, "", read("models/entity/" + directory + "/" + name));
     }
 
-    private Part load(ModelBase model, String name, JsonObject geometry) {
+    public Part load(ModelBase model, String name, JsonObject geometry) {
         Part part = new Part(model, name, geometry);
         int index = 0;
         for (Map.Entry<String, JsonElement> entry : geometry.getAsJsonObject("children").entrySet()) {
@@ -65,11 +76,29 @@ final class AnimatedEntityModelParts {
         root.render(scale, meshes);
     }
 
+    void renderSortedUnlit(float scale, FloatBuffer modelView) {
+        modelView.clear();
+        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, modelView);
+        Matrix4f matrix = (Matrix4f) new Matrix4f().load(modelView);
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_LMAP_COLOR);
+        root.appendUnlitQuads(buffer, matrix, scale);
+        buffer.sortVertexData(0.0F, 0.0F, 0.0F);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        try {
+            tessellator.draw();
+        } finally {
+            GlStateManager.popMatrix();
+        }
+    }
+
     Animation animation(String name) {
         return new Animation(read("keyframes/entity/" + directory + "/" + name));
     }
 
-    private static JsonObject read(String path) {
+    public static JsonObject read(String path) {
         try (InputStream stream = AnimatedEntityModelParts.class.getResourceAsStream(ASSETS + path + ".json")) {
             if (stream == null) throw new IllegalArgumentException("Missing model data: " + path);
             return new JsonParser().parse(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -78,10 +107,16 @@ final class AnimatedEntityModelParts {
         }
     }
 
-    private static float[] values(JsonArray array) {
+    public static float[] values(JsonArray array) {
         float[] values = new float[array.size()];
         for (int index = 0; index < values.length; index++) values[index] = array.get(index).getAsFloat();
         return values;
+    }
+
+    static final class PartMesh extends ModelRenderer {
+        PartMesh(ModelBase model) {
+            super(model);
+        }
     }
 
     static final class Part {
@@ -91,10 +126,11 @@ final class AnimatedEntityModelParts {
         private final float[] pose;
         private final float[] transform = new float[9];
         boolean visible = true;
+        boolean hideSubtree;
 
         private Part(ModelBase model, String name, JsonObject data) {
             this.name = name;
-            mesh = new ModelRenderer(model);
+            mesh = new PartMesh(model);
             if (data.has("cubes")) {
                 for (JsonElement cube : data.getAsJsonArray("cubes")) {
                     mesh.cubeList.add(new ModelModernBaby.BakedBox(mesh, cube.getAsJsonArray()));
@@ -116,7 +152,7 @@ final class AnimatedEntityModelParts {
             reset();
         }
 
-        private void reset() {
+        public void reset() {
             System.arraycopy(pose, 0, transform, 0, pose.length);
             Arrays.fill(transform, pose.length, transform.length, 1.0F);
         }
@@ -125,8 +161,20 @@ final class AnimatedEntityModelParts {
             transform[4] = angle;
         }
 
+        void setScale(float scale) {
+            transform[6] = transform[7] = transform[8] = scale;
+        }
+
         void setXRotation(float angle) {
             transform[3] = angle;
+        }
+
+        void limitXRotation(float angle) {
+            transform[3] = Math.min(transform[3], angle);
+        }
+
+        void setZRotation(float angle) {
+            transform[5] = angle;
         }
 
         void offsetPosition(float x, float y, float z) {
@@ -141,6 +189,15 @@ final class AnimatedEntityModelParts {
             transform[5] += roll;
         }
 
+        void copyTransform(ModelRenderer source) {
+            transform[0] = source.rotationPointX;
+            transform[1] = source.rotationPointY;
+            transform[2] = source.rotationPointZ;
+            transform[3] = source.rotateAngleX;
+            transform[4] = source.rotateAngleY;
+            transform[5] = source.rotateAngleZ;
+        }
+
         void applyTransform(float scale) {
             GlStateManager.translate(transform[0] * scale, transform[1] * scale, transform[2] * scale);
             if (transform[5] != 0.0F) GlStateManager.rotate(transform[5] * DEGREES, 0.0F, 0.0F, 1.0F);
@@ -149,12 +206,31 @@ final class AnimatedEntityModelParts {
             GlStateManager.scale(transform[6], transform[7], transform[8]);
         }
 
-        private void render(float scale, Set<String> meshes) {
+        public void render(float scale, Set<String> meshes) {
+            if (hideSubtree) return;
             GlStateManager.pushMatrix();
             applyTransform(scale);
             if (visible && !mesh.cubeList.isEmpty() && (meshes == null || meshes.contains(name))) mesh.render(scale);
             for (Part child : children) child.render(scale, meshes);
             GlStateManager.popMatrix();
+        }
+
+        public void appendUnlitQuads(BufferBuilder buffer, Matrix4f parent, float scale) {
+            if (hideSubtree) return;
+            Matrix4f matrix = new Matrix4f(parent);
+            Vector3f vector = new Vector3f(transform[0] * scale, transform[1] * scale, transform[2] * scale);
+            matrix.translate(vector);
+            if (transform[5] != 0.0F) matrix.rotate(transform[5], Z_AXIS);
+            if (transform[4] != 0.0F) matrix.rotate(transform[4], Y_AXIS);
+            if (transform[3] != 0.0F) matrix.rotate(transform[3], X_AXIS);
+            vector.set(transform[6], transform[7], transform[8]);
+            matrix.scale(vector);
+            if (visible) {
+                for (ModelBox box : mesh.cubeList) {
+                    ((ModelModernBaby.BakedBox) box).appendUnlitQuads(buffer, matrix, scale);
+                }
+            }
+            for (Part child : children) child.appendUnlitQuads(buffer, matrix, scale);
         }
     }
 
@@ -201,7 +277,7 @@ final class AnimatedEntityModelParts {
             }
         }
 
-        private void apply(float time, float weight) {
+        public void apply(float time, float weight) {
             int next = 0;
             while (next < frames.length - 1 && time > frames[next].time) next++;
             int previous = time > frames[next].time ? next : Math.max(0, next - 1);

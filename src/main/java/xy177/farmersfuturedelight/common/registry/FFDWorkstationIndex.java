@@ -50,7 +50,7 @@ public final class FFDWorkstationIndex implements IWorldEventListener {
         return index.chunks.computeIfAbsent(ChunkPos.asLong(chunk.x, chunk.z), ignored -> scan(chunk));
     }
 
-    private static Set<BlockPos> scan(Chunk chunk) {
+    public static Set<BlockPos> scan(Chunk chunk) {
         Set<BlockPos> positions = new HashSet<>();
         for (ExtendedBlockStorage section : chunk.getBlockStorageArray()) {
             if (section == null || section.isEmpty() || !mayContainWorkstations(section.getData())) continue;
@@ -68,7 +68,7 @@ public final class FFDWorkstationIndex implements IWorldEventListener {
         return positions;
     }
 
-    private static boolean mayContainWorkstations(BlockStateContainer states) {
+    public static boolean mayContainWorkstations(BlockStateContainer states) {
         try {
             IBlockStatePalette palette = (IBlockStatePalette) PALETTE.get(states);
             if (palette instanceof BlockStatePaletteRegistry) return true;
@@ -83,7 +83,7 @@ public final class FFDWorkstationIndex implements IWorldEventListener {
         }
     }
 
-    private static boolean isWorkstation(IBlockState state) {
+    public static boolean isWorkstation(IBlockState state) {
         return MAPPED_STATES.computeIfAbsent(state,
                 candidate -> !FFDProfessionWorkstations.findMappings(candidate).isEmpty());
     }

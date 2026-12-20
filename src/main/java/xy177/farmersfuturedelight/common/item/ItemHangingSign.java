@@ -17,7 +17,6 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
-import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
 import xy177.farmersfuturedelight.common.block.BlockHangingSign;
 import xy177.farmersfuturedelight.common.tile.TileEntityHangingSign;
@@ -31,7 +30,7 @@ public final class ItemHangingSign extends Item {
         this.ceiling = ceiling;
         this.wall = wall;
         setRegistryName(ceiling.getRegistryName());
-        setUnlocalizedName(FarmerFutureDelight.MODID + "." + ceiling.getWoodName() + "_hanging_sign");
+        setUnlocalizedName(ceiling.getWoodNamespace() + "." + ceiling.getWoodName() + "_hanging_sign");
         setCreativeTab(FFDCreativeTab.INSTANCE);
         setMaxStackSize(16);
     }
@@ -80,7 +79,7 @@ public final class ItemHangingSign extends Item {
         return EnumActionResult.SUCCESS;
     }
 
-    private static EnumFacing nearestPerpendicular(float yaw, EnumFacing face) {
+    public static EnumFacing nearestPerpendicular(float yaw, EnumFacing face) {
         double radians = Math.toRadians(yaw);
         return face.getAxis() == EnumFacing.Axis.X
                 ? Math.cos(radians) < 0.0D ? EnumFacing.SOUTH : EnumFacing.NORTH

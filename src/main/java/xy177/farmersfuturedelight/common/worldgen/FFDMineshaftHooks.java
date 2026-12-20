@@ -110,7 +110,7 @@ public final class FFDMineshaftHooks {
         }
     }
 
-    private static void addYungMineshaftSupports(StructureStart start, World world,
+    public static void addYungMineshaftSupports(StructureStart start, World world,
                                                    StructureBoundingBox chunkBounds) {
         for (StructureComponent component : start.getComponents()) {
             String className = component.getClass().getName();
@@ -132,7 +132,7 @@ public final class FFDMineshaftHooks {
         }
     }
 
-    private static void addYungSupport(StructureComponent component, World world,
+    public static void addYungSupport(StructureComponent component, World world,
                                        StructureBoundingBox chunkBounds, int localX, int localZ,
                                        int roofLocalY) {
         BlockPos floorAnchor = toWorldPos(component, localX, 0, localZ);
@@ -150,7 +150,7 @@ public final class FFDMineshaftHooks {
                 getChainState());
     }
 
-    private static void fillYungPillarDownOrChainUp(World world, BlockPos floorAnchor,
+    public static void fillYungPillarDownOrChainUp(World world, BlockPos floorAnchor,
                                                      BlockPos roofAnchor,
                                                      SupportMaterial material,
                                                      IBlockState chainState) {
@@ -189,7 +189,7 @@ public final class FFDMineshaftHooks {
         }
     }
 
-    private static List<Integer> readYungSupports(StructureComponent component, String fieldName) {
+    public static List<Integer> readYungSupports(StructureComponent component, String fieldName) {
         try {
             Field field = YUNG_FIELDS.get(fieldKey(component.getClass(), fieldName));
             if (field == null) {
@@ -216,7 +216,7 @@ public final class FFDMineshaftHooks {
         return java.util.Collections.emptyList();
     }
 
-    private static String fieldKey(Class<?> type, String fieldName) {
+    public static String fieldKey(Class<?> type, String fieldName) {
         return type.getName() + '#' + fieldName;
     }
 
@@ -236,13 +236,13 @@ public final class FFDMineshaftHooks {
         }
     }
 
-    private static void addDoubleSupport(StructureComponent corridor, World world,
+    public static void addDoubleSupport(StructureComponent corridor, World world,
                                          StructureBoundingBox chunkBounds, int localZ) {
         addSupport(corridor, world, chunkBounds, 0, localZ);
         addSupport(corridor, world, chunkBounds, 2, localZ);
     }
 
-    private static void addSupport(StructureComponent corridor, World world,
+    public static void addSupport(StructureComponent corridor, World world,
                                    StructureBoundingBox chunkBounds, int localX, int localZ) {
         BlockPos anchor = toWorldPos(corridor, localX, -1, localZ);
         if (!isInsideChunkXZ(chunkBounds, anchor)) {
@@ -257,7 +257,7 @@ public final class FFDMineshaftHooks {
         fillPillarDownOrChainUp(world, anchor, material, getChainState(), 20, 50);
     }
 
-    private static void fillPillarDownOrChainUp(World world, BlockPos anchor,
+    public static void fillPillarDownOrChainUp(World world, BlockPos anchor,
                                                  SupportMaterial material,
                                                  IBlockState chainState,
                                                  int maxDown, int maxUp) {
@@ -300,25 +300,25 @@ public final class FFDMineshaftHooks {
         }
     }
 
-    private static void fillColumn(World world, int x, int z, int bottomInclusive,
+    public static void fillColumn(World world, int x, int z, int bottomInclusive,
                                    int topExclusive, IBlockState state) {
         for (int y = bottomInclusive; y < topExclusive; y++) {
             world.setBlockState(new BlockPos(x, y, z), state, 2);
         }
     }
 
-    private static boolean isInsideChunkXZ(StructureBoundingBox chunkBounds, BlockPos pos) {
+    public static boolean isInsideChunkXZ(StructureBoundingBox chunkBounds, BlockPos pos) {
         return pos.getX() >= chunkBounds.minX && pos.getX() <= chunkBounds.maxX
                 && pos.getZ() >= chunkBounds.minZ && pos.getZ() <= chunkBounds.maxZ;
     }
 
-    private static boolean isStructureReplaceable(World world, BlockPos pos, IBlockState state) {
+    public static boolean isStructureReplaceable(World world, BlockPos pos, IBlockState state) {
         Material material = state.getMaterial();
         return material == Material.AIR || material.isLiquid()
                 || state.getBlock().isReplaceable(world, pos);
     }
 
-    private static IBlockState getChainState() {
+    public static IBlockState getChainState() {
         if (FFDItems.isIronChainEnabled()) {
             return FFDBlocks.IRON_CHAIN.getDefaultState();
         }
@@ -327,7 +327,7 @@ public final class FFDMineshaftHooks {
                 ? null : externalChain.getDefaultState();
     }
 
-    private static BlockPos toWorldPos(StructureComponent component, int x, int y, int z) {
+    public static BlockPos toWorldPos(StructureComponent component, int x, int y, int z) {
         StructureBoundingBox bounds = component.getBoundingBox();
         EnumFacing facing = component.getCoordBaseMode();
         int worldX;
@@ -366,12 +366,12 @@ public final class FFDMineshaftHooks {
             this.fenceState = fenceState;
         }
 
-        private static SupportMaterial forPlanks(IBlockState state) {
+        public static SupportMaterial forPlanks(IBlockState state) {
             return state.getBlock() == Blocks.PLANKS
                     ? forStructure(state, Blocks.AIR.getDefaultState()) : null;
         }
 
-        private static SupportMaterial forStructure(IBlockState anchorState,
+        public static SupportMaterial forStructure(IBlockState anchorState,
                                                      IBlockState verticalState) {
             if (anchorState.getBlock() == Blocks.PLANKS) {
                 BlockPlanks.EnumType type = anchorState.getValue(BlockPlanks.VARIANT);

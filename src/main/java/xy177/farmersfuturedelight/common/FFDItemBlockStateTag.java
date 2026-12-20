@@ -63,7 +63,7 @@ public final class FFDItemBlockStateTag {
         return applyStateTag(state, stack.getTagCompound().getCompoundTag("BlockStateTag"));
     }
 
-    private static IBlockState applyStateTag(IBlockState state, NBTTagCompound stateTag) {
+    public static IBlockState applyStateTag(IBlockState state, NBTTagCompound stateTag) {
         IBlockState updated = state;
         for (String key : stateTag.getKeySet()) {
             if (stateTag.getTagId(key) != 8) {
@@ -78,7 +78,7 @@ public final class FFDItemBlockStateTag {
         return updated;
     }
 
-    private static IProperty<?> findProperty(IBlockState state, String name) {
+    public static IProperty<?> findProperty(IBlockState state, String name) {
         for (IProperty<?> property : state.getPropertyKeys()) {
             if (property.getName().equals(name)) {
                 return property;
@@ -88,7 +88,7 @@ public final class FFDItemBlockStateTag {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static IBlockState withPropertyValue(IBlockState state, IProperty property,
+    public static IBlockState withPropertyValue(IBlockState state, IProperty property,
                                                  String value) {
         com.google.common.base.Optional parsed = property.parseValue(value);
         return parsed.isPresent()

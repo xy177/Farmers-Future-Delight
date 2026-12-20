@@ -30,7 +30,7 @@ public final class RenderWarden extends RenderLiving<EntityWarden> {
         addLayer(new GlowLayer());
     }
 
-    private static ResourceLocation texture(String name) {
+    public static ResourceLocation texture(String name) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "textures/entity/warden/" + name + ".png");
     }
 
@@ -46,6 +46,7 @@ public final class RenderWarden extends RenderLiving<EntityWarden> {
             if (warden.isInvisible()) return;
             float previousLightX = OpenGlHelper.lastBrightnessX;
             float previousLightY = OpenGlHelper.lastBrightnessY;
+            boolean lighting = GL11.glIsEnabled(GL11.GL_LIGHTING);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
             GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
@@ -63,14 +64,14 @@ public final class RenderWarden extends RenderLiving<EntityWarden> {
             draw(HEART, CHEST, scale, warden.getHeartAnimation(partialTicks));
             GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
             GlStateManager.depthMask(true);
-            GlStateManager.enableLighting();
+            if (lighting) GlStateManager.enableLighting();
             GlStateManager.disableCull();
             GlStateManager.disableBlend();
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, previousLightX, previousLightY);
         }
 
-        private void draw(ResourceLocation texture, Set<String> meshes, float scale, float alpha) {
+        public void draw(ResourceLocation texture, Set<String> meshes, float scale, float alpha) {
             if (alpha <= 0.0F) return;
             bindTexture(texture);
             GlStateManager.color(1.0F, 1.0F, 1.0F, alpha);

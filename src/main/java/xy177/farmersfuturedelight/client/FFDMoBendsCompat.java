@@ -2,13 +2,16 @@ package xy177.farmersfuturedelight.client;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Map;
+import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
+import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBiped;
-import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -17,7 +20,9 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.eventhandler.EventBus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import xy177.farmersfuturedelight.common.FFDRiptide;
@@ -32,12 +37,111 @@ public final class FFDMoBendsCompat {
     private static boolean failed;
     private static RenderBridge renderBridge;
     private static boolean renderBridgeInitialized;
+    private static ModernRender modernRender;
+    private static boolean renderingModern;
 
     private FFDMoBendsCompat() {
     }
 
     public static boolean finishReplacedRender(RenderLivingEvent.Pre<?> event) {
         if (!Loader.isModLoaded("mobends")) return true;
+        RenderBridge compat = getRenderBridge();
+        if (compat == null) return false;
+        try {
+            compat.finish(event);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+            LOGGER.warn("Unable to complete Mo' Bends entity rendering", exception);
+            return false;
+        }
+    }
+
+    public static boolean beginModernRender(RenderLivingEvent.Pre<?> event) {
+        if (!Loader.isModLoaded("mobends")) {
+            event.setCanceled(true);
+            return true;
+        }
+        RenderBridge compat = getRenderBridge();
+        if (compat == null) return false;
+        try {
+            if (compat.renderStack != null && !compat.hasPendingRender(event.getEntity())) {
+                compat.beforeRender.invoke(compat.handler, event);
+            }
+            Object bender = compat.getForEntity.invoke(compat.registry, event.getEntity());
+            MoBendsModelRig.Pose pose = null;
+            if (bender != null && Boolean.TRUE.equals(compat.isAnimated.invoke(bender))) {
+                pose = compat.capture(event.getRenderer().getMainModel(), event.getEntity());
+            }
+            modernRender = new ModernRender(event, compat, pose);
+            event.setCanceled(true);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+            try {
+                compat.finish(event);
+            } catch (ReflectiveOperationException cleanup) {
+                exception.addSuppressed(cleanup);
+            }
+            LOGGER.warn("Unable to prepare Mo' Bends animation for the modern model", exception);
+            return false;
+        }
+    }
+
+    public static boolean isRenderingModern(EntityLivingBase entity) {
+        return renderingModern && modernRender != null && modernRender.event.getEntity() == entity;
+    }
+
+    public static void renderModernModel(EntityLivingBase entity, Runnable render) {
+        ModernRender context = modernRender;
+        renderingModern = context != null;
+        try {
+            render.run();
+        } finally {
+            renderingModern = false;
+            modernRender = null;
+            if (context != null) {
+                try {
+                    context.compat.finish(context.event);
+                } catch (ReflectiveOperationException exception) {
+                    throw new IllegalStateException("Unable to finish Mo' Bends entity rendering", exception);
+                }
+            }
+        }
+    }
+
+    public static void prepareMobModel(ModelBase model, boolean baby) {
+        if (Loader.isModLoaded("mobends")) MoBendsModelRig.install(model, baby, false);
+    }
+
+    public static void prepareMobArmorModel(ModelBase model, boolean baby) {
+        if (Loader.isModLoaded("mobends")) MoBendsModelRig.install(model, baby, true);
+    }
+
+    public static ModelRenderer prepareMobOverlay(ModelBase model, ModelRenderer part, int bone) {
+        return MoBendsModelRig.overlay(model, part, bone);
+    }
+
+    public static void applyMobBendsPose(ModelBase target, Entity entity) {
+        MoBendsModelRig.Pose pose = isRenderingModern((EntityLivingBase) entity) ? modernRender.pose : null;
+        MoBendsModelRig.apply(target, pose);
+    }
+
+    static MoBendsModelRig.Pose currentMobPose() {
+        return renderingModern && modernRender != null ? modernRender.pose : null;
+    }
+
+    private static final class ModernRender {
+        private final RenderLivingEvent.Pre<?> event;
+        private final RenderBridge compat;
+        private final MoBendsModelRig.Pose pose;
+
+        private ModernRender(RenderLivingEvent.Pre<?> event, RenderBridge compat, MoBendsModelRig.Pose pose) {
+            this.event = event;
+            this.compat = compat;
+            this.pose = pose;
+        }
+    }
+
+    public static RenderBridge getRenderBridge() {
         if (!renderBridgeInitialized) {
             renderBridgeInitialized = true;
             try {
@@ -46,15 +150,7 @@ public final class FFDMoBendsCompat {
                 LOGGER.warn("Unable to initialize Mo' Bends render completion; retaining original renderer", exception);
             }
         }
-        if (renderBridge == null) return false;
-        try {
-            renderBridge.finish(event);
-            return true;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
-            renderBridge = null;
-            LOGGER.warn("Unable to complete Mo' Bends render; retaining original renderer", exception);
-            return false;
-        }
+        return renderBridge;
     }
 
     public static boolean hasCustomPose(Object data, EntityLivingBase entity) {
@@ -70,7 +166,7 @@ public final class FFDMoBendsCompat {
                 || FFDGameplayHooks.hasSwimmingPose(player) && !player.isInWater();
     }
 
-    private static boolean hasItemPose(EntityPlayer player) {
+    public static boolean hasItemPose(EntityPlayer player) {
         if (player.isHandActive() && player.getItemInUseCount() > 0) {
             Item active = player.getActiveItemStack().getItem();
             return active instanceof ItemTrident || active instanceof ItemCrossbow
@@ -99,7 +195,7 @@ public final class FFDMoBendsCompat {
         }
     }
 
-    private static PoseBridge getBridge(Object data) {
+    public static PoseBridge getBridge(Object data) {
         if (failed) {
             return null;
         }
@@ -114,7 +210,7 @@ public final class FFDMoBendsCompat {
         return bridge;
     }
 
-    private static EnumHandSide poseHand(EntityPlayer player) {
+    public static EnumHandSide poseHand(EntityPlayer player) {
         if (player.isHandActive() && player.getItemInUseCount() > 0) {
             return player.getActiveHand() == EnumHand.MAIN_HAND
                     ? player.getPrimaryHand() : player.getPrimaryHand().opposite();
@@ -128,7 +224,11 @@ public final class FFDMoBendsCompat {
     }
 
     public static boolean hasMutatedModel(ModelBiped model) {
-        for (Class<?> type = model.bipedBody.getClass();
+        return isBendsPart(model.bipedBody);
+    }
+
+    public static boolean isBendsPart(ModelRenderer part) {
+        for (Class<?> type = part == null ? null : part.getClass();
                 type != null && type != ModelRenderer.class; type = type.getSuperclass()) {
             if ("goblinbob.mobends.core.client.model.ModelPart".equals(type.getName())) {
                 return true;
@@ -146,7 +246,7 @@ public final class FFDMoBendsCompat {
         return model instanceof ModelBiped && hasMutatedModel((ModelBiped) model);
     }
 
-    private static boolean isChargedCrossbow(ItemStack stack) {
+    public static boolean isChargedCrossbow(ItemStack stack) {
         return !stack.isEmpty() && stack.getItem() instanceof ItemCrossbow
                 && ItemCrossbow.isCharged(stack);
     }
@@ -154,16 +254,59 @@ public final class FFDMoBendsCompat {
     private static final class RenderBridge {
         private final Object handler;
         private final Method afterRender;
+        private final Method beforeRender;
+        private final Field renderStack;
+        private final Field renderEntity;
+        private final Object registry;
+        private final Method getForEntity;
+        private final Method isAnimated;
+        private final MoBendsModelRig.Api modelApi;
 
         private RenderBridge() throws ReflectiveOperationException {
             Class<?> type = Class.forName("goblinbob.mobends.core.client.event.EntityRenderHandler");
-            handler = type.getConstructor().newInstance();
+            Field listeners = EventBus.class.getDeclaredField("listeners");
+            listeners.setAccessible(true);
+            Map<?, ?> registered = (Map<?, ?>) listeners.get(MinecraftForge.EVENT_BUS);
+            handler = registered.keySet().stream().filter(type::isInstance).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Mo' Bends render listener is not registered"));
+            beforeRender = type.getMethod("beforeLivingRender", RenderLivingEvent.Pre.class);
             afterRender = type.getMethod("afterLivingRender", RenderLivingEvent.Post.class);
+            Field stack;
+            Field renderedEntity;
+            try {
+                stack = type.getDeclaredField("renders");
+                stack.setAccessible(true);
+                renderedEntity = Class.forName(type.getName() + "$Render").getDeclaredField("entity");
+                renderedEntity.setAccessible(true);
+            } catch (NoSuchFieldException legacyVersion) {
+                stack = null;
+                renderedEntity = null;
+            }
+            renderStack = stack;
+            renderEntity = renderedEntity;
+            Class<?> registryType = Class.forName("goblinbob.mobends.core.bender.EntityBenderRegistry");
+            registry = registryType.getField("instance").get(null);
+            getForEntity = registryType.getMethod("getForEntity", EntityLivingBase.class);
+            isAnimated = Class.forName("goblinbob.mobends.core.bender.EntityBender").getMethod("isAnimated");
+            modelApi = new MoBendsModelRig.Api(renderStack != null);
         }
 
-        private void finish(RenderLivingEvent.Pre<?> event) throws ReflectiveOperationException {
+        public MoBendsModelRig.Pose capture(ModelBase model, EntityLivingBase entity)
+                throws ReflectiveOperationException {
+            return modelApi.capture(model, entity);
+        }
+
+        public void finish(RenderLivingEvent.Pre<?> event) throws ReflectiveOperationException {
+            if (renderStack != null && !hasPendingRender(event.getEntity())) return;
             afterRender.invoke(handler, new RenderLivingEvent.Post<>(event.getEntity(), event.getRenderer(),
                     event.getPartialRenderTick(), event.getX(), event.getY(), event.getZ()));
+        }
+
+        public boolean hasPendingRender(EntityLivingBase entity) throws IllegalAccessException {
+            for (Object render : (Iterable<?>) renderStack.get(handler)) {
+                if (renderEntity.get(render) == entity) return true;
+            }
+            return false;
         }
     }
 
@@ -211,7 +354,7 @@ public final class FFDMoBendsCompat {
             zeroOffset = offsets[0].getType().getMethod("set", float.class, float.class, float.class);
         }
 
-        private void apply(Object data, EntityPlayer player, float partialTicks)
+        public void apply(Object data, EntityPlayer player, float partialTicks)
                 throws ReflectiveOperationException {
             pose.isRiding = player.isRiding() && player.getRidingEntity().shouldRiderSit();
             pose.isSneak = FFDGameplayHooks.shouldUseCrouchingModelPose(player.isSneaking(), player);
@@ -261,12 +404,12 @@ public final class FFDMoBendsCompat {
             }
         }
 
-        private void copy(Object data, int index, ModelRenderer source)
+        public void copy(Object data, int index, ModelRenderer source)
                 throws ReflectiveOperationException {
             copy(data, index, source, false);
         }
 
-        private void copy(Object data, int index, ModelRenderer source, boolean smooth)
+        public void copy(Object data, int index, ModelRenderer source, boolean smooth)
                 throws ReflectiveOperationException {
             Object target = rotation.get(parts[index].get(data));
             if (smooth) {
@@ -278,7 +421,7 @@ public final class FFDMoBendsCompat {
             (smooth ? smoothRotateZ : rotateZ).invoke(target, source.rotateAngleZ * degrees);
         }
 
-        private void reset(Object target, boolean smooth) throws ReflectiveOperationException {
+        public void reset(Object target, boolean smooth) throws ReflectiveOperationException {
             if (smooth) {
                 setSmoothness.invoke(target, 0.4F);
                 orientZero.invoke(target);

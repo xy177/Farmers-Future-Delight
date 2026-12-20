@@ -59,7 +59,7 @@ public final class WorldGenModernIcebergs {
         }
     }
 
-    private void generateCandidate(World world, int sourceChunkX, int sourceChunkZ,
+    public void generateCandidate(World world, int sourceChunkX, int sourceChunkZ,
                                    int minX, int minZ, int maxX, int maxZ,
                                    int chance, long salt, IBlockState icebergState) {
         Random random = chunkRandom(sourceChunkX, sourceChunkZ, salt);
@@ -79,7 +79,7 @@ public final class WorldGenModernIcebergs {
         plan.apply(world, minX, minZ, maxX, maxZ);
     }
 
-    private boolean isFrozenOcean(World world, int x, int z) {
+    public boolean isFrozenOcean(World world, int x, int z) {
         if (resolver != null) {
             FFDModernBiomeResolver.Sample sample = resolver.sampleFuzzy(x, z);
             return resolver.matches(sample, "minecraft:frozen_ocean")
@@ -95,7 +95,7 @@ public final class WorldGenModernIcebergs {
                 && BiomeDictionary.hasType(biome, BiomeDictionary.Type.SNOWY);
     }
 
-    private Random chunkRandom(int chunkX, int chunkZ, long salt) {
+    public Random chunkRandom(int chunkX, int chunkZ, long salt) {
         Random random = new Random(worldSeed);
         long xSeed = random.nextLong() / 2L * 2L + 1L;
         long zSeed = random.nextLong() / 2L * 2L + 1L;
@@ -116,7 +116,7 @@ public final class WorldGenModernIcebergs {
             this.icebergState = icebergState;
         }
 
-        private void generate() {
+        public void generate() {
             boolean snowOnTop = random.nextDouble() > 0.7D;
             double shapeAngle = random.nextDouble() * Math.PI * 2.0D;
             int shapeEllipseA = 11 - random.nextInt(5);
@@ -166,7 +166,7 @@ public final class WorldGenModernIcebergs {
             }
         }
 
-        private void generateCutOut(int width, int height, boolean ellipse,
+        public void generateCutOut(int width, int height, boolean ellipse,
                                     int shapeEllipseA, double shapeAngle, int shapeEllipseC) {
             int signX = random.nextBoolean() ? -1 : 1;
             int signZ = random.nextBoolean() ? -1 : 1;
@@ -197,7 +197,7 @@ public final class WorldGenModernIcebergs {
             }
         }
 
-        private void carve(int radius, int y, boolean underwater, double angle,
+        public void carve(int radius, int y, boolean underwater, double angle,
                            BlockPos localOrigin, int shapeEllipseA, int shapeEllipseC) {
             int a = radius + 1 + shapeEllipseA / 3;
             int c = Math.min(radius - 3, 3) + shapeEllipseC / 2 - 1;
@@ -215,7 +215,7 @@ public final class WorldGenModernIcebergs {
             }
         }
 
-        private void generateBlock(int height, int x, int y, int z, int radius, int a,
+        public void generateBlock(int height, int x, int y, int z, int radius, int a,
                                    boolean ellipse, int shapeEllipseC, double shapeAngle,
                                    boolean snowOnTop) {
             double distance = ellipse
@@ -237,7 +237,7 @@ public final class WorldGenModernIcebergs {
             states.put(origin.add(x, y, z), state);
         }
 
-        private void smooth(int width, int height, boolean ellipse, int shapeEllipseA) {
+        public void smooth(int width, int height, boolean ellipse, int shapeEllipseA) {
             int a = ellipse ? shapeEllipseA : width / 2;
             for (int x = -a; x <= a; x++) {
                 for (int z = -a; z <= a; z++) {
@@ -272,7 +272,7 @@ public final class WorldGenModernIcebergs {
             }
         }
 
-        private IBlockState stateAt(BlockPos pos) {
+        public IBlockState stateAt(BlockPos pos) {
             IBlockState state = states.get(pos);
             if (state != null) {
                 return state;
@@ -280,12 +280,12 @@ public final class WorldGenModernIcebergs {
             return pos.getY() <= FFDModernWorldgenData.SEA_LEVEL ? WATER : AIR;
         }
 
-        private double signedDistanceCircle(int x, int z, int radius) {
+        public double signedDistanceCircle(int x, int z, int radius) {
             float offset = 10.0F * MathHelper.clamp(random.nextFloat(), 0.2F, 0.8F) / radius;
             return offset + x * x + z * z - radius * radius;
         }
 
-        private static double signedDistanceEllipse(int x, int z, BlockPos localOrigin,
+        public static double signedDistanceEllipse(int x, int z, BlockPos localOrigin,
                                                     int a, int c, double angle) {
             double translatedX = x - localOrigin.getX();
             double translatedZ = z - localOrigin.getZ();
@@ -295,7 +295,7 @@ public final class WorldGenModernIcebergs {
                     + Math.pow((translatedX * sin + translatedZ * cos) / c, 2.0D) - 1.0D;
         }
 
-        private int heightDependentRadiusRound(int y, int height, int width) {
+        public int heightDependentRadiusRound(int y, int height, int width) {
             float scaleFactor = 3.5F - random.nextFloat();
             float scale = (1.0F - (float) Math.pow(y, 2.0D) / (height * scaleFactor)) * width;
             if (height > 15 + random.nextInt(5)) {
@@ -305,18 +305,18 @@ public final class WorldGenModernIcebergs {
             return MathHelper.ceil(scale / 2.0F);
         }
 
-        private static int heightDependentRadiusEllipse(int y, int height, int width) {
+        public static int heightDependentRadiusEllipse(int y, int height, int width) {
             float scale = (1.0F - (float) Math.pow(y, 2.0D) / height) * width;
             return MathHelper.ceil(scale / 2.0F);
         }
 
-        private int heightDependentRadiusSteep(int y, int height, int width) {
+        public int heightDependentRadiusSteep(int y, int height, int width) {
             float scaleFactor = 1.0F + random.nextFloat() / 2.0F;
             float scale = (1.0F - y / (height * scaleFactor)) * width;
             return MathHelper.ceil(scale / 2.0F);
         }
 
-        private static int getEllipseC(int y, int height, int shapeEllipseC) {
+        public static int getEllipseC(int y, int height, int shapeEllipseC) {
             int c = shapeEllipseC;
             if (y > 0 && height - y <= 3) {
                 c -= 4 - (height - y);
@@ -324,7 +324,7 @@ public final class WorldGenModernIcebergs {
             return c;
         }
 
-        private void apply(World world, int minX, int minZ, int maxX, int maxZ) {
+        public void apply(World world, int minX, int minZ, int maxX, int maxZ) {
             for (Map.Entry<BlockPos, IBlockState> entry : states.entrySet()) {
                 BlockPos pos = entry.getKey();
                 if (pos.getX() < minX || pos.getX() > maxX
@@ -345,18 +345,18 @@ public final class WorldGenModernIcebergs {
             }
         }
 
-        private boolean isReplaceable(IBlockState state) {
+        public boolean isReplaceable(IBlockState state) {
             Block block = state.getBlock();
             return block == Blocks.AIR || block == Blocks.SNOW || block == Blocks.SNOW_LAYER
                     || block == Blocks.ICE || isIcebergState(state) || isWater(state);
         }
 
-        private static boolean isWater(IBlockState state) {
+        public static boolean isWater(IBlockState state) {
             Block block = state.getBlock();
             return block == Blocks.WATER || block == Blocks.FLOWING_WATER;
         }
 
-        private boolean isIcebergState(IBlockState state) {
+        public boolean isIcebergState(IBlockState state) {
             Block block = state.getBlock();
             return block == Blocks.PACKED_ICE || block == Blocks.SNOW
                     || block == icebergState.getBlock();

@@ -81,7 +81,7 @@ public final class BlockSculkVein extends Block {
         return mask(state) & 15;
     }
 
-    private static IBlockState faces(IBlockState state, int mask) {
+    public static IBlockState faces(IBlockState state, int mask) {
         for (int index = 0; index < 4; ++index) {
             state = state.withProperty(ATTACHED[index], (mask & 1 << index) != 0);
         }

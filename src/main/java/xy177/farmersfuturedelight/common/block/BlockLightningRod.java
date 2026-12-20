@@ -155,12 +155,12 @@ public class BlockLightningRod extends BlockDirectional
         super.breakBlock(world, pos, state);
     }
 
-    private void updateNeighbors(World world, BlockPos pos, IBlockState state) {
+    public void updateNeighbors(World world, BlockPos pos, IBlockState state) {
         EnumFacing behind = state.getValue(FACING).getOpposite();
         world.notifyNeighborsOfStateChange(pos.offset(behind), this, false);
     }
 
-    private static void rememberPowerExpiry(World world, BlockPos pos, long tick) {
+    public static void rememberPowerExpiry(World world, BlockPos pos, long tick) {
         Map<Long, Long> positions = POWER_EXPIRY.get(world);
         if (positions == null) {
             positions = new HashMap<>();
@@ -169,13 +169,13 @@ public class BlockLightningRod extends BlockDirectional
         positions.put(pos.toLong(), tick);
     }
 
-    private static long getPowerExpiry(World world, BlockPos pos) {
+    public static long getPowerExpiry(World world, BlockPos pos) {
         Map<Long, Long> positions = POWER_EXPIRY.get(world);
         Long tick = positions == null ? null : positions.get(pos.toLong());
         return tick == null ? Long.MIN_VALUE : tick;
     }
 
-    private static void clearPowerExpiry(World world, BlockPos pos) {
+    public static void clearPowerExpiry(World world, BlockPos pos) {
         Map<Long, Long> positions = POWER_EXPIRY.get(world);
         if (positions != null) {
             positions.remove(pos.toLong());
@@ -185,7 +185,7 @@ public class BlockLightningRod extends BlockDirectional
         }
     }
 
-    private static void spawnSparks(World world, BlockPos pos, IBlockState state, int count) {
+    public static void spawnSparks(World world, BlockPos pos, IBlockState state, int count) {
         EnumFacing.Axis axis = state.getValue(FACING).getAxis();
         Random random = world.rand;
         for (int i = 0; i < count; i++) {
@@ -315,11 +315,11 @@ public class BlockLightningRod extends BlockDirectional
                 .withProperty(POWERED, state.getValue(POWERED));
     }
 
-    private BlockLightningRod dryVariant() {
+    public BlockLightningRod dryVariant() {
         return variant(false);
     }
 
-    private BlockLightningRod variant(boolean waterlogged) {
+    public BlockLightningRod variant(boolean waterlogged) {
         int index = weatherState.ordinal();
         if (waxed) {
             return waterlogged ? FFDBlocks.WAXED_LIGHTNING_RODS_WATERLOGGED[index]

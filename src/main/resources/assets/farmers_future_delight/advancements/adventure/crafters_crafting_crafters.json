@@ -1,0 +1,27 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:crafter" }
+  ],
+  "parent": "minecraft:adventure/root",
+  "criteria": {
+    "crafter_crafted_crafter": {
+      "trigger": "farmers_future_delight:crafter_crafted_crafter"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.adventure.crafters_crafting_crafters.description"
+    },
+    "icon": {
+      "item": "farmers_future_delight:crafter"
+    },
+    "title": {
+      "translate": "advancements.adventure.crafters_crafting_crafters.title"
+    }
+  },
+  "requirements": [
+    [
+      "crafter_crafted_crafter"
+    ]
+  ]
+}

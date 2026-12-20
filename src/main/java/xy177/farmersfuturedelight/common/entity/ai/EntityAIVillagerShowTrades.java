@@ -38,7 +38,7 @@ public final class EntityAIVillagerShowTrades extends EntityAIBase {
                 : DISPLAYED_ITEMS.getOrDefault(villager, ItemStack.EMPTY);
     }
 
-    private boolean available() {
+    public boolean available() {
         if (!villager.isEntityAlive() || villager.isChild() || villager.isAIDisabled()
                 || villager.isTrading() || !villager.getHeldItemMainhand().isEmpty()
                 || FFDVillagerHomes.isSleeping(villager)) return false;
@@ -117,12 +117,12 @@ public final class EntityAIVillagerShowTrades extends EntityAIBase {
         --remaining;
     }
 
-    private static boolean sameItem(ItemStack first, ItemStack second) {
+    public static boolean sameItem(ItemStack first, ItemStack second) {
         if (first.isEmpty() || second.isEmpty()) return first.isEmpty() && second.isEmpty();
         return first.getItem() == second.getItem();
     }
 
-    private boolean hasMatchingTrade(EntityPlayer candidate) {
+    public boolean hasMatchingTrade(EntityPlayer candidate) {
         ItemStack held = candidate.getHeldItemMainhand();
         if (held.isEmpty()) return false;
         MerchantRecipeList recipes = villager.getRecipes(candidate);
@@ -135,7 +135,7 @@ public final class EntityAIVillagerShowTrades extends EntityAIBase {
         return false;
     }
 
-    private void display(ItemStack stack) {
+    public void display(ItemStack stack) {
         if (ItemStack.areItemStacksEqual(DISPLAYED_ITEMS.getOrDefault(villager, ItemStack.EMPTY), stack)) return;
         if (stack.isEmpty()) DISPLAYED_ITEMS.remove(villager);
         else DISPLAYED_ITEMS.put(villager, stack.copy());

@@ -51,7 +51,7 @@ public class RenderGlowItemFrame extends Render<EntityGlowItemFrame> {
         GlStateManager.popAttrib();
     }
 
-    private void renderFrame(EntityGlowItemFrame entity, double x, double y, double z) {
+    public void renderFrame(EntityGlowItemFrame entity, double x, double y, double z) {
         GlStateManager.pushMatrix();
         BlockPos hanging = entity.getHangingPosition();
         double dx = hanging.getX() - entity.posX + x;
@@ -82,7 +82,7 @@ public class RenderGlowItemFrame extends Render<EntityGlowItemFrame> {
         GlStateManager.popMatrix();
     }
 
-    private void renderItem(EntityGlowItemFrame frame) {
+    public void renderItem(EntityGlowItemFrame frame) {
         ItemStack stack = frame.getDisplayedItem();
         if (stack.isEmpty()) {
             return;

@@ -37,7 +37,7 @@ final class OptiFineWaterColorCompat {
         return current.getColor(world, pos, fallback);
     }
 
-    private static Accessor resolve() {
+    public static Accessor resolve() {
         try {
             ClassLoader loader = OptiFineWaterColorCompat.class.getClassLoader();
             Class<?> customColors = Class.forName("net.optifine.CustomColors", true, loader);
@@ -64,7 +64,7 @@ final class OptiFineWaterColorCompat {
         }
     }
 
-    private static Field findSmoothBiomesField() {
+    public static Field findSmoothBiomesField() {
         try {
             Field field = Minecraft.getMinecraft().gameSettings.getClass()
                     .getField("ofSmoothBiomes");
@@ -100,7 +100,7 @@ final class OptiFineWaterColorCompat {
             this.getColor = getColor;
         }
 
-        private int getColor(IBlockAccess world, BlockPos pos, int fallback) {
+        public int getColor(IBlockAccess world, BlockPos pos, int fallback) {
             if (waterColorizer == null || failed) {
                 return fallback;
             }
@@ -134,7 +134,7 @@ final class OptiFineWaterColorCompat {
             }
         }
 
-        private int colorAt(IBlockAccess world, BlockPos pos) throws ReflectiveOperationException {
+        public int colorAt(IBlockAccess world, BlockPos pos) throws ReflectiveOperationException {
             return (Integer) getColor.invoke(waterColorizer,
                     net.minecraft.init.Blocks.WATER.getDefaultState(), world, pos);
         }

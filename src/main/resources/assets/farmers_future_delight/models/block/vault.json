@@ -1,0 +1,9 @@
+{
+  "parent": "farmers_future_delight:block/template_vault",
+  "textures": {
+    "bottom": "farmers_future_delight:block/vault_bottom",
+    "front": "farmers_future_delight:block/vault_front_off",
+    "side": "farmers_future_delight:block/vault_side_off",
+    "top": "farmers_future_delight:block/vault_top"
+  }
+}

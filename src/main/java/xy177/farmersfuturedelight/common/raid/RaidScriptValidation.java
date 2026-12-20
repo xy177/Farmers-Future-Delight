@@ -87,7 +87,7 @@ public final class RaidScriptValidation {
         return new ArrayList<>(errors);
     }
 
-    private static void checkNumber(Set<String> errors, Path file, String source, int offset, String id, String number) {
+    public static void checkNumber(Set<String> errors, Path file, String source, int offset, String id, String number) {
         int wave;
         try { wave = Integer.parseInt(number); } catch (NumberFormatException exception) { wave = -1; }
         if (!knownWave(id, wave)) {
@@ -97,7 +97,7 @@ public final class RaidScriptValidation {
         }
     }
 
-    private static String stripComments(String input) {
+    public static String stripComments(String input) {
         StringBuilder output = new StringBuilder(input);
         char quote = 0;
         boolean line = false;
@@ -126,7 +126,7 @@ public final class RaidScriptValidation {
         return output.toString();
     }
 
-    private static void report(ICommandSender sender, String message) {
+    public static void report(ICommandSender sender, String message) {
         TextComponentString text = new TextComponentString("[FFD] " + message);
         text.getStyle().setColor(TextFormatting.RED);
         sender.sendMessage(text);

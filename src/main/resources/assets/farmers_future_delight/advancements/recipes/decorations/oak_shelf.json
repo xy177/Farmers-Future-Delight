@@ -1,0 +1,36 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:oak_shelf" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:stripped_oak_log" }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_stripped_oak_log": {
+      "conditions": {
+        "items": [
+          {
+            "item": "farmers_future_delight:stripped_oak_log"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "farmers_future_delight:oak_shelf"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_stripped_oak_log"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "farmers_future_delight:oak_shelf"
+    ]
+  }
+}

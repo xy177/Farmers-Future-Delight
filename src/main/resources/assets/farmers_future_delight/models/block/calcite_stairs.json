@@ -1,0 +1,8 @@
+{
+  "parent": "farmers_future_delight:block/deep_freeze/stairs",
+  "textures": {
+    "bottom": "farmers_future_delight:block/calcite",
+    "side": "farmers_future_delight:block/calcite",
+    "top": "farmers_future_delight:block/calcite"
+  }
+}

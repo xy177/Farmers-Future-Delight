@@ -33,7 +33,7 @@ public class TileEntityCampfire extends TileEntity implements ITickable {
         if (world != null) wasLit = isLit();
     }
 
-    private boolean isLit() {
+    public boolean isLit() {
         IBlockState state = world.getBlockState(pos);
         return BlockCampfire.isLit(state, world, pos);
     }
@@ -157,7 +157,7 @@ public class TileEntityCampfire extends TileEntity implements ITickable {
         return true;
     }
 
-    private int firstEmptySlot() {
+    public int firstEmptySlot() {
         for (int index = 0; index < items.size(); index++) {
             if (items.get(index).isEmpty()) return index;
         }
@@ -173,7 +173,7 @@ public class TileEntityCampfire extends TileEntity implements ITickable {
         readArray(tag, "CookingTime", cookingTime);
     }
 
-    private static void readArray(NBTTagCompound tag, String key, int[] destination) {
+    public static void readArray(NBTTagCompound tag, String key, int[] destination) {
         int[] values = tag.getIntArray(key);
         for (int index = 0; index < destination.length; index++) {
             destination[index] = index < values.length ? Math.max(0, values[index]) : 0;

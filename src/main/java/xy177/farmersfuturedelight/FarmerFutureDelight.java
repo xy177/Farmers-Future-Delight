@@ -10,10 +10,12 @@ import net.minecraftforge.fml.common.event.FMLModIdMappingEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartedEvent;
+import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.FFDAxolotlSpawner;
 import xy177.farmersfuturedelight.common.FFDDispenserBehaviors;
+import xy177.farmersfuturedelight.common.registry.FFDVanillaSpawnEggs;
 import xy177.farmersfuturedelight.common.FFDWorldGenerator;
 import xy177.farmersfuturedelight.core.FFDGameplayHooks;
 import xy177.farmersfuturedelight.common.advancement.FFDAdvancements;
@@ -46,11 +48,12 @@ import xy177.farmersfuturedelight.core.FFDHeightHooks;
 import xy177.farmersfuturedelight.proxy.CommonProxy;
 
 @Mod(modid = FarmerFutureDelight.MODID, name = FarmerFutureDelight.NAME, version = FarmerFutureDelight.VERSION,
-        acceptedMinecraftVersions = "[1.12.2]", dependencies = "before:jei")
+        acceptedMinecraftVersions = "[1.12.2]", dependencies = "before:jei",
+        guiFactory = "xy177.farmersfuturedelight.client.FFDConfigGui")
 public class FarmerFutureDelight {
     public static final String MODID = "farmers_future_delight";
     public static final String NAME = "Farmer's Future Delight";
-    public static final String VERSION = "1.6.1";
+    public static final String VERSION = "1.8.2";
 
     @Mod.Instance(MODID)
     public static FarmerFutureDelight instance;
@@ -88,9 +91,12 @@ public class FarmerFutureDelight {
         FFDAdvancements.init();
         xy177.farmersfuturedelight.common.advancement.FFDCookingRecipeAdvancements.init();
         FFDTileEntities.register();
+        xy177.farmersfuturedelight.common.registry.FFDPaintings.register();
         FFDOceanStructures.init();
         FFDArchaeology.registerLootTables();
+        xy177.farmersfuturedelight.common.worldgen.FFDTrialLootTables.register();
         xy177.farmersfuturedelight.common.FFDEntityLootTables.register();
+        xy177.farmersfuturedelight.common.FFDConfiguredLoot.register();
         MinecraftForge.EVENT_BUS.register(FFDVerticalBiomeManager.class);
         MinecraftForge.EVENT_BUS.register(FFDFluidloggedData.class);
         MinecraftForge.EVENT_BUS.register(xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates.class);
@@ -110,8 +116,10 @@ public class FarmerFutureDelight {
                 FFDHeightHooks.MIN_Y, FFDHeightHooks.MAX_Y_EXCLUSIVE);
         FFDCoreCompat.validateDepthsUpdateHeightRange(
                 FFDHeightHooks.MIN_Y, FFDHeightHooks.MAX_Y_EXCLUSIVE);
+        FFDVanillaSpawnEggs.register();
         proxy.init();
         xy177.farmersfuturedelight.common.FFDGrowthSounds.initialize();
+        xy177.farmersfuturedelight.common.SpringBlockSounds.initialize();
         FFDDispenserBehaviors.register();
         FFDRecipes.init();
         xy177.farmersfuturedelight.common.FFDGameplayEvents.registerSeedFoods();
@@ -131,6 +139,7 @@ public class FarmerFutureDelight {
                 new xy177.farmersfuturedelight.api.biome.VerticalBiomeRegistrationEvent());
         xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome.freeze();
         xy177.farmersfuturedelight.common.registry.FFDWorkstationDefaults.finishLoading();
+        proxy.refreshArmorTrimMaterials();
         xy177.farmersfuturedelight.common.raid.RaidEventConfiguration.finishLoading(
                 xy177.farmersfuturedelight.common.raid.FFDRaidManager.defaultDefinitions());
         FFDRawOreOreDictionaryCompat.register();
@@ -183,5 +192,10 @@ public class FarmerFutureDelight {
         if (server != null) {
             server.getFunctionManager().reload();
         }
+    }
+
+    @Mod.EventHandler
+    public void serverStopping(FMLServerStoppingEvent event) {
+        CommandLocateBiome.clearSearches();
     }
 }

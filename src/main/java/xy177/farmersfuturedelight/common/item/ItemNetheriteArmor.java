@@ -42,7 +42,7 @@ public final class ItemNetheriteArmor extends ItemArmor implements INetheriteIte
         return modifiers;
     }
 
-    private UUID knockbackUuid() {
+    public UUID knockbackUuid() {
         switch (armorType) {
             case FEET:
                 return BOOTS_KNOCKBACK;

@@ -117,7 +117,7 @@ public class EntityAIPillagerCrossbowAttack extends EntityAIBase {
         }
     }
 
-    private boolean holdsCrossbow() {
+    public boolean holdsCrossbow() {
         return pillager.getHeldItemMainhand().getItem() instanceof ItemCrossbow
                 || pillager.getHeldItemOffhand().getItem() instanceof ItemCrossbow;
     }

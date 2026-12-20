@@ -1,8 +1,11 @@
 package xy177.farmersfuturedelight.common.block;
 
+import java.util.ArrayDeque;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import net.minecraft.block.Block;
@@ -34,6 +37,7 @@ import xy177.farmersfuturedelight.common.FFDCreativeTab;
 
 public class BlockModernLeaves extends BlockLeaves implements IWaterloggableBlock {
     public static final PropertyBool WATERLOGGED = PropertyBool.create("waterlogged");
+    private static final int MAX_DISTANCE = 6;
     private static final int[] STICK_DROP_DENOMINATORS = {50, 45, 40, 30, 10};
 
     private final Supplier<Block> sapling;
@@ -136,6 +140,56 @@ public class BlockModernLeaves extends BlockLeaves implements IWaterloggableBloc
 
     protected void tickDecay(World world, BlockPos pos, IBlockState state, Random random) {
         super.updateTick(world, pos, state, random);
+    }
+
+    protected void checkDecayAfterNeighborChange(World world, BlockPos pos) {
+        IBlockState current = world.getBlockState(pos);
+        if (!world.isRemote && current.getBlock() == this && current.getValue(DECAYABLE)
+                && !current.getValue(CHECK_DECAY)) {
+            world.setBlockState(pos, current.withProperty(CHECK_DECAY, true), 4);
+        }
+    }
+
+    protected void tickDecayWithModernDistance(World world, BlockPos pos, IBlockState state) {
+        if (world.isRemote || !state.getValue(DECAYABLE) || !state.getValue(CHECK_DECAY)
+                || !world.isAreaLoaded(pos.add(-MAX_DISTANCE, 0, -MAX_DISTANCE),
+                        pos.add(MAX_DISTANCE, 0, MAX_DISTANCE))) {
+            return;
+        }
+        if (hasSupport(world, pos)) {
+            world.setBlockState(pos, state.withProperty(CHECK_DECAY, false), 4);
+        } else {
+            dropBlockAsItem(world, pos, state, 0);
+            WaterloggedBlockApi.restoreFluid(world, pos, state, 3);
+        }
+    }
+
+    public static boolean hasSupport(World world, BlockPos origin) {
+        ArrayDeque<BlockPos> frontier = new ArrayDeque<>();
+        Set<BlockPos> visited = new HashSet<>();
+        frontier.add(origin);
+        visited.add(origin);
+        for (int distance = 1; distance <= MAX_DISTANCE && !frontier.isEmpty(); distance++) {
+            int layerSize = frontier.size();
+            for (int index = 0; index < layerSize; index++) {
+                BlockPos pos = frontier.removeFirst();
+                for (EnumFacing facing : EnumFacing.values()) {
+                    BlockPos adjacent = pos.offset(facing);
+                    if (!visited.add(adjacent)) {
+                        continue;
+                    }
+                    IBlockState state = world.getBlockState(adjacent);
+                    Block block = state.getBlock();
+                    if (block.canSustainLeaves(state, world, adjacent)) {
+                        return true;
+                    }
+                    if (distance < MAX_DISTANCE && block.isLeaves(state, world, adjacent)) {
+                        frontier.addLast(adjacent);
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     @Override

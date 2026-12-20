@@ -59,7 +59,7 @@ public final class FFDBlockLootTables {
         registerCondition(new LocationCheck.Serializer());
     }
 
-    private static void registerCondition(LootCondition.Serializer<?> serializer) {
+    public static void registerCondition(LootCondition.Serializer<?> serializer) {
         try {
             LootConditionManager.getSerializerForName(serializer.getLootTableLocation());
         } catch (IllegalArgumentException exception) {
@@ -124,7 +124,7 @@ public final class FFDBlockLootTables {
         return generateTableLoot(world, tableId, null, tool, player, origin);
     }
 
-    private static List<ItemStack> generateTableLoot(WorldServer world, ResourceLocation tableId,
+    public static List<ItemStack> generateTableLoot(WorldServer world, ResourceLocation tableId,
                                                       IBlockState state, ItemStack tool,
                                                       EntityPlayer player, Vec3d origin) {
         registerTable(tableId);
@@ -169,7 +169,7 @@ public final class FFDBlockLootTables {
                 != LootTable.EMPTY_LOOT_TABLE;
     }
 
-    private static ResourceLocation tableId(Block block) {
+    public static ResourceLocation tableId(Block block) {
         ResourceLocation blockId = block.getRegistryName();
         if (blockId == null || blockId.getResourcePath().contains("..")) {
             return null;
@@ -177,7 +177,7 @@ public final class FFDBlockLootTables {
         return new ResourceLocation(blockId.getResourceDomain(), "blocks/" + blockId.getResourcePath());
     }
 
-    private static boolean hasResource(WorldServer world, ResourceLocation tableId) {
+    public static boolean hasResource(WorldServer world, ResourceLocation tableId) {
         String path = tableId.getResourcePath();
         if (path.contains("..") || path.indexOf('.') >= 0) {
             return false;
@@ -211,7 +211,7 @@ public final class FFDBlockLootTables {
         }
     }
 
-    private static BlockLootContext context() {
+    public static BlockLootContext context() {
         return ACTIVE_CONTEXT.get();
     }
 
@@ -255,7 +255,7 @@ public final class FFDBlockLootTables {
             return true;
         }
 
-        private static IProperty<?> findProperty(Block block, String name) {
+        public static IProperty<?> findProperty(Block block, String name) {
             for (IProperty<?> property : block.getBlockState().getProperties()) {
                 if (name.equals(property.getName())) {
                     return property;
@@ -264,7 +264,7 @@ public final class FFDBlockLootTables {
             return null;
         }
 
-        private static <T extends Comparable<T>> String propertyName(IBlockState state,
+        public static <T extends Comparable<T>> String propertyName(IBlockState state,
                                                                       IProperty<T> property) {
             return property.getName(state.getValue(property));
         }
@@ -310,7 +310,7 @@ public final class FFDBlockLootTables {
                 return new BlockStateProperty(blockId, properties);
             }
 
-            private static <T extends Comparable<T>> boolean hasPropertyValue(IProperty<T> property,
+            public static <T extends Comparable<T>> boolean hasPropertyValue(IProperty<T> property,
                                                                                String value) {
                 return property.parseValue(value).isPresent();
             }

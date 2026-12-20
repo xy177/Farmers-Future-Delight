@@ -57,7 +57,7 @@ public final class ArmorTrimTextures {
         return result;
     }
 
-    private static int pixel(BufferedImage image, int x, int y) {
+    public static int pixel(BufferedImage image, int x, int y) {
         int argb = image.getRGB(x, y);
         if (image.getColorModel().getColorSpace().getType() == ColorSpace.TYPE_GRAY
                 && image.getRaster().getTransferType() == DataBuffer.TYPE_BYTE) {
@@ -67,7 +67,7 @@ public final class ArmorTrimTextures {
         return argb;
     }
 
-    private static BufferedImage read(IResourceManager resources, ResourceLocation path) throws IOException {
+    public static BufferedImage read(IResourceManager resources, ResourceLocation path) throws IOException {
         try (IResource resource = resources.getResource(path);
              ImageInputStream input = new MemoryCacheImageInputStream(resource.getInputStream())) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
@@ -76,8 +76,7 @@ public final class ArmorTrimTextures {
             try {
                 reader.setInput(input);
                 BufferedImage source = reader.read(0);
-                if (source.getColorModel().getColorSpace().getType() != ColorSpace.TYPE_GRAY
-                        || source.getColorModel().hasAlpha()) return source;
+                if (source.getColorModel().hasAlpha()) return source;
                 IIOMetadata metadata = reader.getImageMetadata(0);
                 String format = "javax_imageio_png_1.0";
                 if (metadata == null || !format.equals(metadata.getNativeMetadataFormatName())) return source;

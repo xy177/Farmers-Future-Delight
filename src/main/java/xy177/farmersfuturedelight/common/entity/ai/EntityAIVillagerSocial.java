@@ -79,12 +79,12 @@ public final class EntityAIVillagerSocial extends EntityAIBase {
         return true;
     }
 
-    private static EntityVillager chasedBy(EntityVillager chaser) {
+    public static EntityVillager chasedBy(EntityVillager chaser) {
         WeakReference<EntityVillager> reference = CHASING.get(chaser);
         return reference == null ? null : reference.get();
     }
 
-    private boolean nearVillage(BlockPos position) {
+    public boolean nearVillage(BlockPos position) {
         BlockPos[] remembered = {FFDVillagerHomes.getHome(villager), FFDWorkstationLifecycle.getWorkstation(villager),
                 FFDVillagerRoutines.getMeeting(villager)};
         for (BlockPos poi : remembered) {
@@ -97,7 +97,7 @@ public final class EntityAIVillagerSocial extends EntityAIBase {
         return villager.world.getVillageCollection().getNearestVillage(position, 0) != null;
     }
 
-    private static boolean available(EntityVillager entity) {
+    public static boolean available(EntityVillager entity) {
         return entity.isEntityAlive() && !entity.isAIDisabled() && !entity.isTrading()
                 && !entity.isRiding() && !entity.isInWater() && !FFDVillagerHomes.isSleeping(entity)
                 && !FFDVillagerRoutines.isPanicking(entity);

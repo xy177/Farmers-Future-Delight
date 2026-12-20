@@ -1,0 +1,23 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:dried_ghast" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "group": "dry_ghast",
+  "pattern": [
+    "###",
+    "#X#",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:ghast_tear"
+    },
+    "X": {
+      "item": "minecraft:soul_sand"
+    }
+  },
+  "result": {
+    "item": "farmers_future_delight:dried_ghast"
+  }
+}

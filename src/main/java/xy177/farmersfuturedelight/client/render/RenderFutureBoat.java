@@ -37,7 +37,7 @@ public final class RenderFutureBoat extends RenderBoat {
         return futureBoat.getWood().texture(futureBoat.hasChest());
     }
 
-    private void selectModel(EntityFutureBoat entity) {
+    public void selectModel(EntityFutureBoat entity) {
         if (entity.getWood() == Wood.BAMBOO) modelBoat = entity.hasChest() ? chestRaft : raft;
         else modelBoat = entity.hasChest() ? chestBoat : boat;
     }

@@ -1,0 +1,21 @@
+{
+  "conditions": [
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:cinnabar" },
+    { "type": "minecraft:item_exists", "item": "farmers_future_delight:cinnabar_stairs" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "farmers_future_delight:cinnabar"
+    }
+  },
+  "result": {
+    "item": "farmers_future_delight:cinnabar_stairs",
+    "count": 4
+  }
+}

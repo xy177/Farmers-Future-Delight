@@ -6,52 +6,52 @@
       "entries": [
         {
           "type": "item",
-          "name": "farmers_future_delight:ominous_bottle",
-          "entryName": "amplifier_0"
+          "name": "minecraft:stick",
+          "entryName": "amplifier_0", "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:ominous_bottle" }], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:ominous_bottle" }]
         },
         {
           "type": "item",
-          "name": "farmers_future_delight:ominous_bottle",
+          "name": "minecraft:stick",
           "entryName": "amplifier_1",
-          "functions": [
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:ominous_bottle" },
             {
               "function": "set_nbt",
               "tag": "{OminousBottleAmplifier:1}"
             }
-          ]
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:ominous_bottle" }]
         },
         {
           "type": "item",
-          "name": "farmers_future_delight:ominous_bottle",
+          "name": "minecraft:stick",
           "entryName": "amplifier_2",
-          "functions": [
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:ominous_bottle" },
             {
               "function": "set_nbt",
               "tag": "{OminousBottleAmplifier:2}"
             }
-          ]
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:ominous_bottle" }]
         },
         {
           "type": "item",
-          "name": "farmers_future_delight:ominous_bottle",
+          "name": "minecraft:stick",
           "entryName": "amplifier_3",
-          "functions": [
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:ominous_bottle" },
             {
               "function": "set_nbt",
               "tag": "{OminousBottleAmplifier:3}"
             }
-          ]
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:ominous_bottle" }]
         },
         {
           "type": "item",
-          "name": "farmers_future_delight:ominous_bottle",
+          "name": "minecraft:stick",
           "entryName": "amplifier_4",
-          "functions": [
+          "functions": [{ "function": "farmers_future_delight:resolve_item", "item": "farmers_future_delight:ominous_bottle" },
             {
               "function": "set_nbt",
               "tag": "{OminousBottleAmplifier:4}"
             }
-          ]
+          ], "conditions": [{ "condition": "farmers_future_delight:item_exists", "item": "farmers_future_delight:ominous_bottle" }]
         }
       ]
     }

@@ -98,7 +98,7 @@ public final class CommandSchedule extends FFDServerCommand {
         return Collections.emptyList();
     }
 
-    private static String parseTarget(MinecraftServer server, String value) throws CommandException {
+    public static String parseTarget(MinecraftServer server, String value) throws CommandException {
         boolean tag = value.startsWith("#");
         String idValue = tag ? value.substring(1) : value;
         ResourceLocation id;
@@ -116,7 +116,7 @@ public final class CommandSchedule extends FFDServerCommand {
         return (tag ? "#" : "") + id;
     }
 
-    private static String parseClearTarget(String value) throws CommandException {
+    public static String parseClearTarget(String value) throws CommandException {
         boolean tag = value.startsWith("#");
         String idValue = tag ? value.substring(1) : value;
         try {
@@ -127,7 +127,7 @@ public final class CommandSchedule extends FFDServerCommand {
         }
     }
 
-    private static int parseDelay(String value) throws CommandException {
+    public static int parseDelay(String value) throws CommandException {
         Matcher matcher = TIME_PATTERN.matcher(value);
         if (!matcher.matches()) {
             throw new CommandException("commands.farmers_future_delight.schedule.invalid_time", value);

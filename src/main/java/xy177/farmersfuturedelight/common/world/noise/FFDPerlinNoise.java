@@ -83,7 +83,7 @@ public final class FFDPerlinNoise {
         return edgeValue(yScale + 2.0D);
     }
 
-    private double edgeValue(double noiseValue) {
+    public double edgeValue(double noiseValue) {
         double value = 0.0D;
         double factor = lowestFrequencyValueFactor;
         for (int i = 0; i < levels.length; i++) {

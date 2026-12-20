@@ -47,11 +47,11 @@ public final class ParticleVibration extends Particle {
         }
     }
 
-    private static ResourceLocation frameName(int frame) {
+    public static ResourceLocation frameName(int frame) {
         return new ResourceLocation(FarmerFutureDelight.MODID, "particle/vibration_frame_" + frame);
     }
 
-    private static TextureAtlasSprite sprite(int frame) {
+    public static TextureAtlasSprite sprite(int frame) {
         return Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(frameName(frame).toString());
     }
 
@@ -86,7 +86,7 @@ public final class ParticleVibration extends Particle {
         quad(buffer, x, y, z, yaw - (float) Math.PI, swing, partial);
     }
 
-    private void quad(BufferBuilder buffer, double x, double y, double z, float angle, float swing, float partial) {
+    public void quad(BufferBuilder buffer, double x, double y, double z, float angle, float swing, float partial) {
         float minU = particleTexture.getMinU();
         float minV = particleTexture.getMinV();
         float maxU = particleTexture.getInterpolatedU(16.0D * SIZE / particleTexture.getIconWidth());
@@ -98,7 +98,7 @@ public final class ParticleVibration extends Particle {
         vertex(buffer, x, y, z, 0.3D, -0.3D, angle, swing, minU, maxV, sky);
     }
 
-    private void vertex(BufferBuilder buffer, double x, double y, double z, double dx, double dy,
+    public void vertex(BufferBuilder buffer, double x, double y, double z, double dx, double dy,
                         float yaw, float swing, float u, float v, int sky) {
         Vec3d offset = new Vec3d(dx, dy, 0.0D).rotateYaw(swing).rotatePitch(-pitch).rotateYaw(yaw);
         buffer.pos(x + offset.x, y + offset.y, z + offset.z).tex(u, v)

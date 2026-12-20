@@ -27,7 +27,7 @@ public final class WorldGenAncientDebris {
         }
     }
 
-    private static void generateLarge(World world, Chunk targetChunk, int chunkX, int chunkZ) {
+    public static void generateLarge(World world, Chunk targetChunk, int chunkX, int chunkZ) {
         Random random = newRandom(world, chunkX, chunkZ, LARGE_SALT);
         BlockPos origin = new BlockPos(chunkX * 16 + random.nextInt(16),
                 8 + random.nextInt(9) + random.nextInt(9),
@@ -35,7 +35,7 @@ public final class WorldGenAncientDebris {
         placeScattered(world, targetChunk, random, origin, 3);
     }
 
-    private static void generateSmall(World world, Chunk targetChunk, int chunkX, int chunkZ) {
+    public static void generateSmall(World world, Chunk targetChunk, int chunkX, int chunkZ) {
         Random random = newRandom(world, chunkX, chunkZ, SMALL_SALT);
         int maximumY = Math.min(119, world.getActualHeight() - 9);
         if (maximumY < 8) {
@@ -47,12 +47,12 @@ public final class WorldGenAncientDebris {
         placeScattered(world, targetChunk, random, origin, 2);
     }
 
-    private static Random newRandom(World world, int chunkX, int chunkZ, long salt) {
+    public static Random newRandom(World world, int chunkX, int chunkZ, long salt) {
         return new Random(world.getSeed() ^ ((long) chunkX * 341873128712L)
                 ^ ((long) chunkZ * 132897987541L) ^ salt);
     }
 
-    private static void placeScattered(World world, Chunk targetChunk, Random random,
+    public static void placeScattered(World world, Chunk targetChunk, Random random,
                                        BlockPos origin, int size) {
         int placements = random.nextInt(size + 1);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -72,7 +72,7 @@ public final class WorldGenAncientDebris {
         }
     }
 
-    private static boolean isNetherBaseStone(Block block) {
+    public static boolean isNetherBaseStone(Block block) {
         if (block.getRegistryName() == null) {
             return false;
         }
@@ -84,7 +84,7 @@ public final class WorldGenAncientDebris {
                 || "blackstone".equals(path);
     }
 
-    private static boolean isAirExposed(World world, BlockPos pos) {
+    public static boolean isAirExposed(World world, BlockPos pos) {
         for (EnumFacing facing : EnumFacing.values()) {
             BlockPos neighbor = pos.offset(facing);
             if (!world.isBlockLoaded(neighbor, false)) {

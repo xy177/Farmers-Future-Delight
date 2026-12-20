@@ -45,7 +45,7 @@ public final class ParticleSporeBlossom extends Particle {
         return particle;
     }
 
-    private static synchronized boolean reserveAmbient(World world, int maxAge) {
+    public static synchronized boolean reserveAmbient(World world, int maxAge) {
         if (ambientWorld.get() != world) {
             ambientWorld = new WeakReference<>(world);
             AMBIENT_EXPIRATIONS.clear();
