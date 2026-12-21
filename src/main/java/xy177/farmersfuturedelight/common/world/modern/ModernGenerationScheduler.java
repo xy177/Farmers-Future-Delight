@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class ModernGenerationScheduler implements AutoCloseable {
     private final ModernGenerationSettings settings;
     private static final int CONSUMED_LIMIT = 4096;
+    private static final int TERRAIN_HINT = 2;
     private final long seed;
     private final boolean skylight;
     private final boolean deepCaves;
@@ -71,6 +72,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     private long playerTickStart;
     private long playerDeadline = Long.MAX_VALUE;
     private int explicitGenerationDepth;
+    private int inputDepth;
     private World structureDecorationWorld;
     private FFDStructureBeard.Previews structurePreviews;
 
@@ -151,33 +153,36 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         Task task = pending.getAndMoveToLast(key);
         if (task != null) {
             reused++;
-            if (!task.started && executor != null && executor.remove(task)) {
-                task.priority = 0;
-                executor.execute(task);
-            }
-        } else {
-            makeRoom();
-            task = createTask(chunkX, chunkZ, 0);
-            pending.putAndMoveToLast(key, task);
-            peakPending = Math.max(peakPending, pending.size());
-            if (executor == null) task.run();
-            else executor.execute(task);
+            promote(task);
         }
-        long start = System.nanoTime();
-        try {
-            ModernProtoChunk result = task.get();
-            consumed.addAndMoveToLast(key);
-            if (consumed.size() > CONSUMED_LIMIT) consumed.removeFirstLong();
-            return result;
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted awaiting modern chunk " + chunkX + "," + chunkZ, exception);
-        } catch (ExecutionException | CancellationException exception) {
-            throw new IllegalStateException("Modern generation failed at " + chunkX + "," + chunkZ + " seed=" + seed,
-                    exception instanceof ExecutionException ? exception.getCause() : exception);
-        } finally {
-            waitNanos += System.nanoTime() - start;
-            pending.remove(key);
+        while (true) {
+            if (task == null) {
+                makeRoom();
+                task = createTask(chunkX, chunkZ, 0);
+                pending.putAndMoveToLast(key, task);
+                peakPending = Math.max(peakPending, pending.size());
+                if (executor == null) task.run();
+                else executor.execute(task);
+            }
+            long start = System.nanoTime();
+            try {
+                ModernProtoChunk result = task.get();
+                consumed.addAndMoveToLast(key);
+                if (consumed.size() > CONSUMED_LIMIT) consumed.removeFirstLong();
+                return result;
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted awaiting modern chunk " + chunkX + "," + chunkZ, exception);
+            } catch (ExecutionException | CancellationException exception) {
+                if (!task.hinted || closed) {
+                    throw new IllegalStateException("Modern generation failed at " + chunkX + "," + chunkZ + " seed=" + seed,
+                            exception instanceof ExecutionException ? exception.getCause() : exception);
+                }
+                task = null;
+            } finally {
+                waitNanos += System.nanoTime() - start;
+                pending.remove(key);
+            }
         }
     }
 
@@ -211,10 +216,16 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         checkOwner();
         int x = source.getChunkX();
         int z = source.getChunkZ();
-        ModernGenerationInput input = deepCaves
-            ? new ModernGenerationInput(x, z, Biomes.PLAINS, FFDStructureBeard.EMPTY,
-                        source.isMapFeaturesEnabled())
-                : inputs.apply(x, z);
+        ModernGenerationInput input;
+        inputDepth++;
+        try {
+            input = deepCaves
+                    ? new ModernGenerationInput(x, z, Biomes.PLAINS, FFDStructureBeard.EMPTY,
+                            source.isMapFeaturesEnabled())
+                    : inputs.apply(x, z);
+        } finally {
+            inputDepth--;
+        }
         if (beforeStage == Stage.LOCAL_MODIFICATIONS) {
             Task task = pending.get(key(x, z));
             if (task != null) {
@@ -240,8 +251,8 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         Iterator<Task> iterator = pending.values().iterator();
         while (iterator.hasNext()) {
             Task task = iterator.next();
-            if (task.priority == 0 && !needed.test(task.chunkX, task.chunkZ)
-                    && (task.isDone() || executor.remove(task))) {
+            if (task.failedHint() || (task.priority == 0 && !needed.test(task.chunkX, task.chunkZ)
+                    && (task.isDone() || executor.remove(task)))) {
                 task.cancel(false);
                 iterator.remove();
             }
@@ -258,22 +269,26 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         if (budgetMillis > PLAYER_BUDGET_MILLIS) {
             playerDeadline = Math.max(playerDeadline, playerTickStart + TimeUnit.MILLISECONDS.toNanos(budgetMillis));
         }
+        int hints = 0;
         Iterator<Task> iterator = pending.values().iterator();
         while (iterator.hasNext()) {
             Task task = iterator.next();
+            if (task.priority == TERRAIN_HINT) hints++;
             if (task.priority != 0 || !task.isDone() || task.isCancelled() || !task.success
                 || ModernSpawnPreparation.hasPendingRequest(world, task.chunkX, task.chunkZ)) continue;
             PlayerChunkMapEntry entry = world.getPlayerChunkMap().getEntry(task.chunkX, task.chunkZ);
             if (entry == null || entry.getChunk() != null || !entry.hasPlayerMatching(canGenerate)) iterator.remove();
         }
         int limit = Math.min(missing.size(), settings.capacity * 2);
-        int remaining = settings.capacity - pending.size();
+        int remaining = settings.capacity - pending.size() + hints;
         Object[] entries = missing instanceof ObjectArrayList ? ((ObjectArrayList<?>) missing).elements() : null;
         for (int i = 0; i < limit && remaining > 0 && canPreparePlayerChunk(); i++) {
             PlayerChunkMapEntry entry = entries == null ? missing.get(i) : (PlayerChunkMapEntry) entries[i];
             if (entry.getChunk() != null || !entry.hasPlayerMatching(canGenerate)) continue;
             ChunkPos pos = entry.getPos();
-            if (!pending.containsKey(key(pos.x, pos.z)) && !world.getChunkProvider().isChunkGeneratedAt(pos.x, pos.z)) {
+            Task task = pending.get(key(pos.x, pos.z));
+            if ((task == null || task.priority == TERRAIN_HINT)
+                    && !world.getChunkProvider().isChunkGeneratedAt(pos.x, pos.z)) {
                 requestReady(pos.x, pos.z);
                 remaining--;
             }
@@ -286,35 +301,27 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         if (executor == null) return true;
         long key = key(chunkX, chunkZ);
         Task task = pending.getAndMoveToLast(key);
+        if (task != null && task.failedHint()) {
+            pending.remove(key);
+            task = null;
+        }
         if (task == null) {
-            if (pending.size() >= settings.capacity) {
-                Iterator<Task> iterator = pending.values().iterator();
-                boolean reserved = false;
-                while (iterator.hasNext()) {
-                    Task candidate = iterator.next();
-                    if (candidate.priority != 0 && (candidate.isDone() || !candidate.started)) {
-                        candidate.cancel(false);
-                        executor.remove(candidate);
-                        iterator.remove();
-                        reserved = true;
-                        break;
-                    }
-                }
-                if (!reserved) return false;
-            }
+            if (!reserveSlot(false)) return false;
             task = createTask(chunkX, chunkZ, 0);
             pending.putAndMoveToLast(key, task);
             peakPending = Math.max(peakPending, pending.size());
             executor.execute(task);
-        } else if (task.priority != 0) {
-            if (!task.started && executor.remove(task)) {
-                task.priority = 0;
-                executor.execute(task);
-            } else {
-                task.priority = 0;
-            }
+        } else {
+            promote(task);
         }
         return task.isDone();
+    }
+
+    private void promote(Task task) {
+        if (task.priority == 0) return;
+        boolean requeue = !task.started && executor != null && executor.remove(task);
+        task.priority = 0;
+        if (requeue) executor.execute(task);
     }
 
     public boolean canPreparePlayerChunk() {
@@ -357,7 +364,24 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         }
     }
 
+    private boolean canOffer() {
+        return Thread.currentThread() == owner && !closed && executor != null && !executor.isShutdown()
+                && inputDepth == 0;
+    }
+
+    public boolean offerTerrainHint(int chunkX, int chunkZ) {
+        if (deepCaves || !canOffer() || pending.size() >= settings.capacity) return false;
+        long key = key(chunkX, chunkZ);
+        if (pending.containsKey(key) || consumed.contains(key)) return false;
+        try {
+            return submitOffer(key, createTask(chunkX, chunkZ, TERRAIN_HINT));
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
     public boolean offer(int chunkX, int chunkZ) {
+        if (!canOffer()) return false;
         long key = key(chunkX, chunkZ);
         if (pending.containsKey(key) || consumed.contains(key)) return false;
         if (pending.size() >= settings.capacity) {
@@ -378,26 +402,41 @@ public final class ModernGenerationScheduler implements AutoCloseable {
             executor.remove(farthest);
             pending.remove(farthestKey);
         }
-        Task task = createTask(chunkX, chunkZ, 1);
+        return submitOffer(key, createTask(chunkX, chunkZ, 1));
+    }
+
+    private boolean submitOffer(long key, Task task) {
+        if (!canOffer() || pending.size() >= settings.capacity || pending.containsKey(key) || consumed.contains(key)) {
+            return false;
+        }
+        executor.execute(task);
         pending.putAndMoveToLast(key, task);
         peakPending = Math.max(peakPending, pending.size());
-        executor.execute(task);
+        return true;
+    }
+
+    private boolean reserveSlot(boolean required) {
+        if (pending.size() < settings.capacity) return true;
+        Task victim = null;
+        for (Task task : pending.values()) {
+            if (task.priority == TERRAIN_HINT) {
+                victim = task;
+                if (task.isDone() || !task.started) break;
+            } else if (victim == null && (required || task.priority != 0) && (task.isDone() || !task.started)) {
+                victim = task;
+            }
+        }
+        if (victim == null) return false;
+        victim.cancel(false);
+        if (executor != null) executor.remove(victim);
+        pending.remove(key(victim.chunkX, victim.chunkZ));
         return true;
     }
 
     public void makeRoom() {
-        if (pending.size() < settings.capacity) return;
-        Iterator<Task> iterator = pending.values().iterator();
-        while (iterator.hasNext()) {
-            Task candidate = iterator.next();
-            if (candidate.isDone() || !candidate.started) {
-                candidate.cancel(false);
-                if (executor != null) executor.remove(candidate);
-                iterator.remove();
-                return;
-            }
+        if (!reserveSlot(true)) {
+            throw new IllegalStateException("Modern generation capacity exhausted by running tasks");
         }
-        throw new IllegalStateException("Modern generation capacity exhausted by running tasks");
     }
 
     public long distance(int chunkX, int chunkZ) {
@@ -440,7 +479,16 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     }
 
     public Task createTask(int chunkX, int chunkZ, int priority) {
-        FFDChunkLoadProgress progress = loadingProgress;
+        inputDepth++;
+        try {
+            return buildTask(chunkX, chunkZ, priority);
+        } finally {
+            inputDepth--;
+        }
+    }
+
+    private Task buildTask(int chunkX, int chunkZ, int priority) {
+        FFDChunkLoadProgress progress = priority == TERRAIN_HINT ? null : loadingProgress;
         int progressIndex = progress == null ? -1 : progress.index(chunkX, chunkZ);
         if (progressIndex >= 0) progress.advance(progressIndex, FFDChunkLoadProgress.QUEUED);
         long inputStart = System.nanoTime();
@@ -500,6 +548,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         private final int chunkX;
         private final int chunkZ;
         private final ModernGenerationInput input;
+        private final boolean hinted;
         private int priority;
         private volatile boolean started;
         private boolean success;
@@ -509,10 +558,15 @@ public final class ModernGenerationScheduler implements AutoCloseable {
                      int chunkX, int chunkZ, ModernGenerationInput input) {
             super(action);
             this.priority = priority;
+            hinted = priority == TERRAIN_HINT;
             this.order = order;
             this.chunkX = chunkX;
             this.chunkZ = chunkZ;
             this.input = input;
+        }
+
+        private boolean failedHint() {
+            return hinted && isDone() && (isCancelled() || !success);
         }
 
         @Override
