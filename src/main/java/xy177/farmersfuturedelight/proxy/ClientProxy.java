@@ -1358,6 +1358,7 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void init() {
+        xy177.farmersfuturedelight.client.FFDGalacticraftSwimmingCompat.install();
         xy177.farmersfuturedelight.client.FFDLodestoneNeedle.install(
                 FFDItems.isBlockRegistered(FFDBlocks.LODESTONE));
         xy177.farmersfuturedelight.client.FFDCreativeInventory.refreshTabSnapshot();

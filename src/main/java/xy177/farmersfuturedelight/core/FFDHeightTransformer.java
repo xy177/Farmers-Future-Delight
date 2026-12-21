@@ -8628,14 +8628,21 @@ public final class FFDHeightTransformer implements IClassTransformer {
         MethodNode travel = findMethod(node, "travel", "func_191986_a", "(FFF)V");
         int patched = 0;
         for (AbstractInsnNode instruction : travel.instructions.toArray()) {
-            if (!(instruction instanceof LdcInsnNode)
-                    || !Double.valueOf(0.08D).equals(((LdcInsnNode) instruction).cst)) {
-                continue;
-            }
             AbstractInsnNode subtraction = nextReal(instruction);
             if (subtraction == null || subtraction.getOpcode() != Opcodes.DSUB) {
                 continue;
             }
+            boolean vanillaGravity = instruction instanceof LdcInsnNode
+                    && Double.valueOf(0.08D).equals(((LdcInsnNode) instruction).cst);
+            boolean galacticraftGravity = false;
+            if (instruction instanceof MethodInsnNode) {
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                galacticraftGravity = call.getOpcode() == Opcodes.INVOKESTATIC
+                        && "micdoodle8/mods/galacticraft/core/TransformerHooks".equals(call.owner)
+                        && "getGravityForEntity".equals(call.name)
+                        && "(Lnet/minecraft/entity/Entity;)D".equals(call.desc);
+            }
+            if (!vanillaGravity && !galacticraftGravity) continue;
             travel.instructions.insertBefore(subtraction, list(new VarInsnNode(Opcodes.ALOAD, 0),
                     new MethodInsnNode(Opcodes.INVOKESTATIC,
                             "xy177/farmersfuturedelight/common/FFDGameplayEvents", "slowFallingAirGravity",
