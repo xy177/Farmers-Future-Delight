@@ -1,58 +1,45 @@
 package xy177.farmersfuturedelight.common.world.modern;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockLiquid;
-import net.minecraft.block.BlockVine;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.BlockFaceShape;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.Chunk;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage;
+import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
+import xy177.farmersfuturedelight.common.world.FFDGeneratedBlockEntities;
 import xy177.farmersfuturedelight.common.world.FFDGeneratedFluidTicks;
+import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeSampler;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeZoomer;
 import xy177.farmersfuturedelight.common.world.terrain.FFDBiomeTerrainBridge;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernAquifer;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
-import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
-import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeSampler;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeZoomer;
-import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
-import xy177.farmersfuturedelight.common.world.FFDGeneratedBlockEntities;
-import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenAmethystGeodes;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernOreVeins;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernFossils;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernIcebergs;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernOres;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenUnderwaterMagma;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernMountainBiomes;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernBamboo;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenVerticalCaveBiomes;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernCarvers;
-import xy177.farmersfuturedelight.common.worldgen.FFDStructureHooks;
-import xy177.farmersfuturedelight.common.worldgen.FFDStructureBeard;
-import xy177.farmersfuturedelight.common.worldgen.FFDModernStructures;
 import xy177.farmersfuturedelight.common.worldgen.FFDLushCaveBlockProvider;
 import xy177.farmersfuturedelight.common.worldgen.FFDModernStoneProvider;
-import xy177.farmersfuturedelight.common.worldgen.MapGenLushCaves;
-import xy177.farmersfuturedelight.common.registry.FFDBlocks;
-import xy177.farmersfuturedelight.common.registry.FFDItems;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenAmethystGeodes;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenModernCarvers;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenModernOres;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenUnderwaterMagma;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenVerticalCaveBiomes;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import java.util.BitSet;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.CancellationException;
+import java.util.function.LongFunction;
 
 public final class ModernTerrainPipeline {
     private static final IBlockState STONE = Blocks.STONE.getDefaultState();
@@ -94,6 +81,63 @@ public final class ModernTerrainPipeline {
         biomeZoomSeed = FFDVerticalBiomeZoomer.obfuscateSeed(seed);
     }
 
+    public static long chunkKey(int chunkX, int chunkZ) {
+        return (chunkX & 0xFFFFFFFFL) | (long) chunkZ << 32;
+    }
+
+    void finishStructureDecoration(ModernProtoChunk prepared, Chunk target, boolean skylight,
+                                   FFDChunkLoadProgress progress, int progressIndex) {
+        DecorationTerrain terrain = prepared.decorationTerrain;
+        ModernGenerationInput input = terrain.input;
+        ModernTerrainBuffer chunk = prepared.terrainBuffer(input, skylight);
+        NeighborAwareCaveAccess access = decorationAccess(prepared, chunk, progress);
+        int maxYExclusive = decorationMaxY();
+        StructureDecorationStage.Selection selection = prepared.decorationSelection;
+        if (selection.readsDecorationTerrain()) {
+            long stageStart = beginStage();
+            caveBiomes.generateUndergroundDecoration(input.chunkX, input.chunkZ, terrain.verticalBiomes, access,
+                selection.beforeUnderground(access, maxYExclusive));
+            ModernTerrainProfiler.record(5, System.nanoTime() - stageStart);
+        }
+        selection.decorate(target, access, maxYExclusive);
+        finishVegetation(prepared, input, chunk, terrain.verticalBiomes,
+            terrain.generatedGlowLichen, access, selection.beforeVegetation(target, access, maxYExclusive),
+            progress, progressIndex);
+        prepared.decorationTerrain = null;
+        prepared.decorationSelection = null;
+    }
+
+    DecorationTerrainSnapshots.Terrain prepareDecorationPreview(ModernProtoChunk prepared, ModernGenerationInput input,
+                                                                boolean skylight, Stage beforeStage) {
+        boolean localOnly = beforeStage == Stage.LOCAL_MODIFICATIONS;
+        finish(prepared, input, skylight, null, -1, true, localOnly);
+        StructureDecorationStage.Selection source = prepared.decorationSelection;
+        if (localOnly) return source.localPreview(decorationMaxY());
+        DecorationTerrain terrain = prepared.decorationTerrain;
+        ModernTerrainBuffer chunk = prepared.terrainBuffer(input, skylight);
+        NeighborAwareCaveAccess access = decorationAccess(prepared, chunk, null);
+        return source.preparePreview(access, decorationMaxY(), () ->
+            caveBiomes.generateUndergroundDecoration(input.chunkX, input.chunkZ, terrain.verticalBiomes,
+                access, source.previewReader()));
+    }
+
+    private NeighborAwareCaveAccess decorationAccess(ModernProtoChunk prepared, ModernTerrainBuffer chunk,
+                                                     FFDChunkLoadProgress progress) {
+        DecorationTerrain terrain = prepared.decorationTerrain;
+        ModernGenerationInput input = terrain.input;
+        remember(prepared.noise).rememberSurfaceHeights(prepared.surfaceHeights());
+        NeighborAwareCaveAccess access = caveBiomeAccess(chunk, input.chunkX, input.chunkZ, terrain.verticalBiomes,
+            prepared.fluidUpdates(), terrain.oceanFloorY, new GenerationRegion(), terrain.generatedGlowLichen,
+            terrain.decorationOverlay, progress);
+        chunk.setNeighborReader(access::getState);
+        return access;
+    }
+
+    private int decorationMaxY() {
+        return noiseContext.deepCaves ? ModernProtoChunk.DEEP_CAVES_TOP + 1
+            : FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT;
+    }
+
     void finish(ModernProtoChunk prepared, ModernGenerationInput input, boolean skylight,
                 FFDChunkLoadProgress progress, int progressIndex, boolean pauseForStructureDecoration,
                 boolean localOnly) {
@@ -107,9 +151,8 @@ public final class ModernTerrainPipeline {
         terrainSample.rememberSurfaceHeights(prepared.surfaceHeights());
         FFDModernAquifer aquifer = terrainSample.aquifer();
         GenerationRegion generationRegion = new GenerationRegion();
-        int[] oceanFloorY = prepared.surfaceHeights();
-        List<Integer> fluidUpdates = new ArrayList<>();
-        for (int packed : prepared.fluidUpdates()) fluidUpdates.add(packed);
+        int[] oceanFloorY = prepared.surfaceHeights().clone();
+        IntArrayList fluidUpdates = prepared.fluidUpdates();
         biomes = input.biomes();
         FFDVerticalBiomeData verticalBiomes = verticalBiomeSampler.sampleChunkForGeneration(chunkX, chunkZ);
         if (progressIndex >= 0) progress.advance(progressIndex, FFDChunkLoadProgress.BIOMES);
@@ -180,110 +223,18 @@ public final class ModernTerrainPipeline {
             ModernTerrainProfiler.record(5, System.nanoTime() - stageStart);
         }
         if (pauseForStructureDecoration) {
-            prepared.decorationTerrain = new DecorationTerrain(input, verticalBiomes, fluidUpdates,
+            prepared.decorationTerrain = new DecorationTerrain(input, verticalBiomes,
                     oceanFloorY, generatedGlowLichen, decorationOverlay,
                     decoration == null ? null : decoration.reusableLocalPreview(decorationMaxY()));
             return;
         }
-        finishVegetation(prepared, input, chunk, verticalBiomes, fluidUpdates,
+        finishVegetation(prepared, input, chunk, verticalBiomes,
                 generatedGlowLichen, caveAccess, null, progress, progressIndex);
-    }
-
-    void finishStructureDecoration(ModernProtoChunk prepared, net.minecraft.world.chunk.Chunk target, boolean skylight,
-                                   FFDChunkLoadProgress progress, int progressIndex) {
-        DecorationTerrain terrain = prepared.decorationTerrain;
-        ModernGenerationInput input = terrain.input;
-        ModernTerrainBuffer chunk = prepared.terrainBuffer(input, skylight);
-        NeighborAwareCaveAccess access = decorationAccess(prepared, chunk, progress);
-        int maxYExclusive = decorationMaxY();
-        StructureDecorationStage.Selection selection = prepared.decorationSelection;
-        if (selection.readsDecorationTerrain()) {
-            long stageStart = beginStage();
-            caveBiomes.generateUndergroundDecoration(input.chunkX, input.chunkZ, terrain.verticalBiomes, access,
-                    selection.beforeUnderground(access, maxYExclusive));
-            ModernTerrainProfiler.record(5, System.nanoTime() - stageStart);
-        }
-        selection.decorate(target, access, maxYExclusive);
-        finishVegetation(prepared, input, chunk, terrain.verticalBiomes, terrain.fluidUpdates,
-                terrain.generatedGlowLichen, access, selection.beforeVegetation(target, access, maxYExclusive),
-                progress, progressIndex);
-        prepared.decorationTerrain = null;
-        prepared.decorationSelection = null;
-    }
-
-    DecorationTerrainSnapshots.Terrain prepareDecorationPreview(ModernProtoChunk prepared, ModernGenerationInput input,
-                                                                 boolean skylight, Stage beforeStage) {
-        boolean localOnly = beforeStage == Stage.LOCAL_MODIFICATIONS;
-        finish(prepared, input, skylight, null, -1, true, localOnly);
-        StructureDecorationStage.Selection source = prepared.decorationSelection;
-        if (localOnly) return source.localPreview(decorationMaxY());
-        DecorationTerrain terrain = prepared.decorationTerrain;
-        ModernTerrainBuffer chunk = prepared.terrainBuffer(input, skylight);
-        NeighborAwareCaveAccess access = decorationAccess(prepared, chunk, null);
-        return source.preparePreview(access, decorationMaxY(), () ->
-                caveBiomes.generateUndergroundDecoration(input.chunkX, input.chunkZ, terrain.verticalBiomes,
-                        access, source.previewReader()));
-    }
-
-    private NeighborAwareCaveAccess decorationAccess(ModernProtoChunk prepared, ModernTerrainBuffer chunk,
-                                                    FFDChunkLoadProgress progress) {
-        DecorationTerrain terrain = prepared.decorationTerrain;
-        ModernGenerationInput input = terrain.input;
-        remember(prepared.noise).rememberSurfaceHeights(prepared.surfaceHeights());
-        NeighborAwareCaveAccess access = caveBiomeAccess(chunk, input.chunkX, input.chunkZ, terrain.verticalBiomes,
-                terrain.fluidUpdates, terrain.oceanFloorY, new GenerationRegion(), terrain.generatedGlowLichen,
-                terrain.decorationOverlay, progress);
-        chunk.setNeighborReader(access::getState);
-        return access;
-    }
-
-    private int decorationMaxY() {
-        return noiseContext.deepCaves ? ModernProtoChunk.DEEP_CAVES_TOP + 1
-                : FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT;
-    }
-
-    private void finishVegetation(ModernProtoChunk prepared, ModernGenerationInput input, ModernTerrainBuffer chunk,
-                                  FFDVerticalBiomeData verticalBiomes, List<Integer> fluidUpdates,
-                                  Set<Integer> generatedGlowLichen, NeighborAwareCaveAccess caveAccess,
-                                  DecorationTerrainSnapshots.Reader terrain,
-                                  FFDChunkLoadProgress progress, int progressIndex) {
-        long stageStart = beginStage();
-        caveAccess.setPostCarverNeighbors(false);
-        verticalBiomes.setTrialCaveVinesPending(input.structureTerrain.hasTrialChamber());
-        caveBiomes.generateVegetation(input.chunkX, input.chunkZ, verticalBiomes, caveAccess, terrain);
-        caveAccess.setPostCarverNeighbors(true);
-        validateGeneratedGlowLichen(chunk, caveAccess, generatedGlowLichen, input.chunkX, input.chunkZ);
-        ModernTerrainProfiler.record(6, System.nanoTime() - stageStart);
-        if (progressIndex >= 0) progress.advance(progressIndex, FFDChunkLoadProgress.FEATURES);
-        prepared.completeTerrain(verticalBiomes, fluidUpdates);
-    }
-
-    static final class DecorationTerrain {
-        final ModernGenerationInput input;
-        final FFDVerticalBiomeData verticalBiomes;
-        final List<Integer> fluidUpdates;
-        final int[] oceanFloorY;
-        final Set<Integer> generatedGlowLichen;
-        final Long2ObjectOpenHashMap<IBlockState> decorationOverlay;
-        final DecorationTerrainSnapshots.Terrain localPreview;
-
-        DecorationTerrain(ModernGenerationInput input, FFDVerticalBiomeData verticalBiomes,
-                          List<Integer> fluidUpdates, int[] oceanFloorY, Set<Integer> generatedGlowLichen,
-                          Long2ObjectOpenHashMap<IBlockState> decorationOverlay,
-                          DecorationTerrainSnapshots.Terrain localPreview) {
-            this.input = input;
-            this.verticalBiomes = verticalBiomes;
-            this.fluidUpdates = fluidUpdates;
-            this.oceanFloorY = oceanFloorY;
-            this.generatedGlowLichen = generatedGlowLichen;
-            this.decorationOverlay = decorationOverlay;
-            this.localPreview = localPreview;
-        }
     }
 
     public static long beginStage() {
         if (Thread.currentThread().isInterrupted()) {
-            throw new java.util.concurrent.CancellationException("Modern terrain generation interrupted");
+            throw new CancellationException("Modern terrain generation interrupted");
         }
         return System.nanoTime();
     }
@@ -404,8 +355,24 @@ public final class ModernTerrainPipeline {
         }, biomes);
     }
 
+    private void finishVegetation(ModernProtoChunk prepared, ModernGenerationInput input, ModernTerrainBuffer chunk,
+                                  FFDVerticalBiomeData verticalBiomes,
+                                  Set<Integer> generatedGlowLichen, NeighborAwareCaveAccess caveAccess,
+                                  DecorationTerrainSnapshots.Reader terrain,
+                                  FFDChunkLoadProgress progress, int progressIndex) {
+        long stageStart = beginStage();
+        caveAccess.setPostCarverNeighbors(false);
+        verticalBiomes.setTrialCaveVinesPending(input.structureTerrain.hasTrialChamber());
+        caveBiomes.generateVegetation(input.chunkX, input.chunkZ, verticalBiomes, caveAccess, terrain);
+        caveAccess.setPostCarverNeighbors(true);
+        validateGeneratedGlowLichen(chunk, caveAccess, generatedGlowLichen, input.chunkX, input.chunkZ);
+        ModernTerrainProfiler.record(6, System.nanoTime() - stageStart);
+        if (progressIndex >= 0) progress.advance(progressIndex, FFDChunkLoadProgress.FEATURES);
+        prepared.completeTerrain(verticalBiomes);
+    }
+
     public void generateAmethystGeodes(ModernTerrainBuffer chunk, int chunkX, int chunkZ,
-                                        List<Integer> fluidUpdates,
+                                        IntArrayList fluidUpdates,
                                         GenerationRegion generationRegion) {
         amethystGeodes.generateChunk(chunkX, chunkZ, new WorldGenAmethystGeodes.Access() {
             @Override
@@ -445,7 +412,7 @@ public final class ModernTerrainPipeline {
 
     public NeighborAwareCaveAccess caveBiomeAccess(ModernTerrainBuffer chunk, int chunkX, int chunkZ,
                                                     FFDVerticalBiomeData verticalBiomes,
-                                                    List<Integer> fluidUpdates,
+                                                    IntArrayList fluidUpdates,
                                                     int[] oceanFloorY,
                                                     GenerationRegion generationRegion,
                                                     Set<Integer> generatedGlowLichen,
@@ -453,7 +420,7 @@ public final class ModernTerrainPipeline {
                                                     FFDChunkLoadProgress progress) {
         Long2ObjectOpenHashMap<FFDVerticalBiomeData> verticalBiomeCache = new Long2ObjectOpenHashMap<>();
         verticalBiomeCache.put(chunkKey(chunkX, chunkZ), verticalBiomes);
-        java.util.function.LongFunction<FFDVerticalBiomeData> biomesAt = key -> {
+        LongFunction<FFDVerticalBiomeData> biomesAt = key -> {
             FFDVerticalBiomeData data = verticalBiomeCache.get(key);
             if (data == null) {
                 int sampleChunkX = (int) key;
@@ -539,7 +506,7 @@ public final class ModernTerrainPipeline {
 
             @Override
             public BlockFaceShape getFaceShape(int blockX, int blockY, int blockZ,
-                                               net.minecraft.util.EnumFacing face) {
+                                               EnumFacing face) {
                 BlockPos pos = new BlockPos(blockX, blockY, blockZ);
                 return getState(blockX, blockY, blockZ).getBlockFaceShape(chunk, pos, face);
             }
@@ -585,7 +552,7 @@ public final class ModernTerrainPipeline {
                     int packed = FFDHeightHooks.packLocalBlockChange(blockX & 15, blockY, blockZ & 15);
                     if (BlockGlowLichen.isGlowLichen(state)) {
                         generatedGlowLichen.add(packed);
-                    } else {
+                    } else if (!generatedGlowLichen.isEmpty()) {
                         generatedGlowLichen.remove(packed);
                     }
                     setDirect(chunk, blockX & 15, blockY, blockZ & 15, state);
@@ -841,9 +808,9 @@ public final class ModernTerrainPipeline {
     }
 
     public static boolean isCaveOpening(IBlockState state) {
-        return state.getMaterial() == net.minecraft.block.material.Material.AIR
-                || state.getMaterial() == net.minecraft.block.material.Material.WATER
-                || state.getMaterial() == net.minecraft.block.material.Material.LAVA;
+        return state.getMaterial() == Material.AIR
+                || state.getMaterial() == Material.WATER
+                || state.getMaterial() == Material.LAVA;
     }
 
     @Nullable
@@ -856,9 +823,12 @@ public final class ModernTerrainPipeline {
     }
 
     public void validateGeneratedGlowLichen(ModernTerrainBuffer chunk, WorldGenVerticalCaveBiomes.Access access,
-                                             Set<Integer> generatedGlowLichen,
-                                             int chunkX, int chunkZ) {
-        for (int packed : new ArrayList<>(generatedGlowLichen)) {
+                                            Set<Integer> generatedGlowLichen,
+                                            int chunkX, int chunkZ) {
+        IntArrayList positions = new IntArrayList(generatedGlowLichen);
+        int[] packedPositions = positions.elements();
+        for (int i = 0, count = positions.size(); i < count; i++) {
+            int packed = packedPositions[i];
             int localX = packed >> 12 & 15;
             int localZ = packed >> 8 & 15;
             int blockY = FFDHeightHooks.unpackLocalBlockY(packed);
@@ -879,10 +849,10 @@ public final class ModernTerrainPipeline {
                 int supportZ = blockZ + face.getDirectionVec().getZ();
                 BlockPos supportPos = new BlockPos(supportX, supportY, supportZ);
                 IBlockState support = access.getState(supportX, supportY, supportZ);
-                net.minecraft.util.EnumFacing supportFace = face.getOpposite();
+                EnumFacing supportFace = face.getOpposite();
                 if (!support.isSideSolid(chunk, supportPos, supportFace)
-                        && access.getFaceShape(supportX, supportY, supportZ,
-                        supportFace) != BlockFaceShape.SOLID) {
+                    && access.getFaceShape(supportX, supportY, supportZ,
+                    supportFace) != BlockFaceShape.SOLID) {
                     validMask &= ~BlockGlowLichen.faceBit(face);
                 }
             }
@@ -896,13 +866,9 @@ public final class ModernTerrainPipeline {
         }
     }
 
-    public static long chunkKey(int chunkX, int chunkZ) {
-        return (chunkX & 0xFFFFFFFFL) | (long) chunkZ << 32;
-    }
-
     public void clearLegacyBedrock(ModernTerrainBuffer chunk, ModernNoiseChunk noise,
                                     FFDModernAquifer aquifer, int startX, int startZ,
-                                    List<Integer> fluidUpdates) {
+                                    IntArrayList fluidUpdates) {
         for (int localX = 0; localX < 16; localX++) {
             for (int localZ = 0; localZ < 16; localZ++) {
                 for (int blockY = 0; blockY < 5; blockY++) {
@@ -917,6 +883,13 @@ public final class ModernTerrainPipeline {
                 }
             }
         }
+    }
+
+    public TerrainSample terrainSample(int chunkX, int chunkZ) {
+        long key = chunkKey(chunkX, chunkZ);
+        TerrainSample sample = terrainSamples.getAndMoveToLast(key);
+        if (sample == null) sample = remember(noiseContext.sampleNeighbor(chunkX, chunkZ));
+        return sample;
     }
 
     public static long blockKey(int blockX, int blockY, int blockZ) {
@@ -964,21 +937,41 @@ public final class ModernTerrainPipeline {
                 + blockY - FFDModernWorldgenData.MIN_Y;
     }
 
-    public TerrainSample terrainSample(int chunkX, int chunkZ) {
-        long key = chunkKey(chunkX, chunkZ);
-        TerrainSample sample = terrainSamples.getAndMoveToLast(key);
-        if (sample == null) sample = remember(noiseContext.sample(chunkX, chunkZ));
-        return sample;
-    }
-
     public TerrainSample remember(ModernNoiseChunk noise) {
         long key = chunkKey(noise.chunkX, noise.chunkZ);
         TerrainSample cached = terrainSamples.getAndMoveToLast(key);
-        if (cached != null) return cached;
+        if (cached != null) {
+            if (cached.densitySampler.isNeighbor() && !noise.isNeighbor()) {
+                cached.densitySampler = noise;
+                Arrays.fill(cached.densityColumns, null);
+            }
+            return cached;
+        }
         TerrainSample sample = new TerrainSample(noiseContext, noise, modernCarvers, noise.chunkX, noise.chunkZ);
         terrainSamples.put(key, sample);
         if (terrainSamples.size() > 128) terrainSamples.removeFirst();
         return sample;
+    }
+
+    static final class DecorationTerrain {
+        final ModernGenerationInput input;
+        final FFDVerticalBiomeData verticalBiomes;
+        final int[] oceanFloorY;
+        final Set<Integer> generatedGlowLichen;
+        final Long2ObjectOpenHashMap<IBlockState> decorationOverlay;
+        final DecorationTerrainSnapshots.Terrain localPreview;
+
+        DecorationTerrain(ModernGenerationInput input, FFDVerticalBiomeData verticalBiomes,
+                          int[] oceanFloorY, Set<Integer> generatedGlowLichen,
+                          Long2ObjectOpenHashMap<IBlockState> decorationOverlay,
+                          DecorationTerrainSnapshots.Terrain localPreview) {
+            this.input = input;
+            this.verticalBiomes = verticalBiomes;
+            this.oceanFloorY = oceanFloorY;
+            this.generatedGlowLichen = generatedGlowLichen;
+            this.decorationOverlay = decorationOverlay;
+            this.localPreview = localPreview;
+        }
     }
 
     private final class GenerationRegion {
@@ -998,7 +991,7 @@ public final class ModernTerrainPipeline {
     private static final class TerrainSample {
         private final ModernNoiseContext context;
         private final ModernNeighborStates baseStates;
-        private final ModernNoiseChunk densitySampler;
+        private ModernNoiseChunk densitySampler;
         private FFDModernAquifer aquifer;
         private final WorldGenModernCarvers modernCarvers;
         private final int chunkX;

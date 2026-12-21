@@ -1,16 +1,14 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Random;
-import java.util.WeakHashMap;
-import java.util.function.IntBinaryOperator;
-import javax.annotation.Nullable;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.BlockSlab;
 import net.minecraft.block.BlockStairs;
 import net.minecraft.block.BlockStoneBrick;
+import net.minecraft.block.BlockStoneSlab;
 import net.minecraft.block.BlockVine;
+import net.minecraft.block.BlockWall;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -37,13 +35,20 @@ import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.IntIntFunction;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
-import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
 import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
+import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
 import xy177.farmersfuturedelight.common.world.nether.NetherNoise;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
+
+import javax.annotation.Nullable;
+import java.util.Map;
+import java.util.Random;
+import java.util.WeakHashMap;
+import java.util.function.IntBinaryOperator;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class MapGenFFDRuinedPortal extends MapGenStructure {
@@ -173,9 +178,40 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
             int height = random.nextFloat() < .5F ? inclusive(random, 27, 29) : inclusive(random, 29, 100);
             for (; height > minimum; height--) {
                 int supported = 0;
-                for (int blockX : new int[]{box.minX, box.maxX}) for (int blockZ : new int[]{box.minZ, box.maxZ}) {
+                for (int corner = 0; corner < 4; corner++) {
+                    int blockX = corner < 2 ? box.minX : box.maxX;
+                    int blockZ = (corner & 1) == 0 ? box.minZ : box.maxZ;
                     IBlockState state = world.getBlockState(new BlockPos(blockX, height, blockZ));
                     if (state.getMaterial() != Material.AIR) supported++;
+                }
+                if (supported >= 3) break;
+            }
+            return height;
+        }
+
+        static int modernNetherHeight(NetherNoise noise, Random random, StructureBoundingBox box, int minimum) {
+            int height = random.nextFloat() < .5F ? inclusive(random, 27, 29) : inclusive(random, 29, 100);
+            if (height <= minimum || height < NetherGeneration.SEA_LEVEL) return height;
+            Long2ObjectOpenHashMap<float[]> lattices = new Long2ObjectOpenHashMap<>(4);
+            float[][] corners = new float[4][];
+            for (int corner = 0; corner < 4; corner++) {
+                int chunkX = (corner < 2 ? box.minX : box.maxX) >> 4;
+                int chunkZ = ((corner & 1) == 0 ? box.minZ : box.maxZ) >> 4;
+                long key = ChunkPos.asLong(chunkX, chunkZ);
+                float[] lattice = lattices.get(key);
+                if (lattice == null) {
+                    lattice = noise.lattice(chunkX, chunkZ);
+                    lattices.put(key, lattice);
+                }
+                corners[corner] = lattice;
+            }
+            for (; height > minimum; height--) {
+                int supported = 0;
+                for (int corner = 0; corner < 4; corner++) {
+                    int blockX = corner < 2 ? box.minX : box.maxX;
+                    int blockZ = (corner & 1) == 0 ? box.minZ : box.maxZ;
+                    if (height < NetherGeneration.SEA_LEVEL
+                        || NetherNoise.density(corners[corner], blockX & 15, height, blockZ & 15) > 0) supported++;
                 }
                 if (supported >= 3) break;
             }
@@ -187,26 +223,14 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
             BlockPos center = center(box);
             if (site == Site.NETHER) {
                 if (!NetherGeneration.isModern(world)) return existingNetherHeight(world, random, box, minimum);
-                NetherNoise noise = NetherGeneration.source(world).noise();
-                Map<Long, float[]> lattices = new HashMap<>();
-                int height = random.nextFloat() < .5F ? inclusive(random, 27, 29) : inclusive(random, 29, 100);
-                for (; height > minimum; height--) {
-                    int supported = 0;
-                    for (int blockX : new int[]{box.minX, box.maxX}) for (int blockZ : new int[]{box.minZ, box.maxZ}) {
-                        float[] lattice = lattices.computeIfAbsent(ChunkPos.asLong(blockX >> 4, blockZ >> 4),
-                                ignored -> noise.lattice(blockX >> 4, blockZ >> 4));
-                        if (height < NetherGeneration.SEA_LEVEL || NetherNoise.density(lattice, blockX & 15, height, blockZ & 15) > 0) supported++;
-                    }
-                    if (supported >= 3) break;
-                }
-                return height;
+                return modernNetherHeight(NetherGeneration.source(world).noise(), random, box, minimum);
             }
             IntBinaryOperator heights = site.floor() ? FFDStructureTerrain.floorHeights(world) : FFDStructureTerrain.heights(world);
             int surface = heights.applyAsInt(center.getX(), center.getZ()) - 1;
             int maximum = surface - box.getYSize();
             int height = site == Site.DESERT ? maximum + inclusive(random, 2, 8)
                     : site.airPocket() ? inclusive(random, site == Site.MOUNTAIN ? 70 : minimum, maximum) : surface;
-            java.util.function.BiFunction<Integer, Integer, IBlockState[]> sampler = FFDStructureTerrain.columns(world);
+            IntIntFunction<IBlockState[]> sampler = FFDStructureTerrain.columns(world);
             IBlockState[][] columns = {sampler.apply(box.minX, box.minZ), sampler.apply(box.minX, box.maxZ),
                     sampler.apply(box.maxX, box.minZ), sampler.apply(box.maxX, box.maxZ)};
             int bottom = FFDHeightHooks.minY(world);
@@ -323,7 +347,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
                 IBlockState mossy = decor(((BlockSlab) state.getBlock()).isDouble() ? "mossy_stone_brick_double_slab"
                         : "mossy_stone_brick_slab", state);
                 state = mossy.getPropertyKeys().contains(BlockSlab.HALF) ? mossy.withProperty(BlockSlab.HALF, state.getValue(BlockSlab.HALF)) : mossy;
-            } else if (state.getBlock() instanceof net.minecraft.block.BlockWall && random.nextFloat() < site.moss()) {
+            } else if (state.getBlock() instanceof BlockWall && random.nextFloat() < site.moss()) {
                 state = decor("mossy_stone_brick_wall", state);
             }
             if (site != Site.NETHER) return state;
@@ -341,7 +365,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
             if (state.getBlock() instanceof BlockSlab) {
                 boolean brick = "mossy_stone_brick_slab".equals(path) || "mossy_stone_brick_double_slab".equals(path)
                         || (state.getBlock() == Blocks.STONE_SLAB || state.getBlock() == Blocks.DOUBLE_STONE_SLAB)
-                        && state.getValue(net.minecraft.block.BlockStoneSlab.VARIANT).getMetadata() == 5;
+                        && state.getValue(BlockStoneSlab.VARIANT).getMetadata() == 5;
                 boolean doubled = ((BlockSlab) state.getBlock()).isDouble();
                 IBlockState replacement = material(brick ? doubled ? FFDBlocks.POLISHED_BLACKSTONE_BRICK_DOUBLE_SLAB : FFDBlocks.POLISHED_BLACKSTONE_BRICK_SLAB
                         : doubled ? FFDBlocks.POLISHED_BLACKSTONE_DOUBLE_SLAB : FFDBlocks.POLISHED_BLACKSTONE_SLAB, state);
@@ -441,7 +465,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
                 || state.getBlock() == Blocks.CHEST || state.getBlock() == Blocks.END_PORTAL_FRAME;
     }
 
-    public static IBlockState material(net.minecraft.block.Block block, IBlockState fallback) {
+    public static IBlockState material(Block block, IBlockState fallback) {
         IBlockState state = FFDItems.effectiveBlockState(block);
         return state == null ? fallback : state;
     }

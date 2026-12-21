@@ -1,12 +1,10 @@
 package xy177.farmersfuturedelight.common.registry;
 
-import java.util.HashMap;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.math.BlockPos;
@@ -14,10 +12,16 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
 public final class FFDWorkstationData extends WorldSavedData {
     private static final String DATA_NAME = "farmers_future_delight_workstations";
-    private final Map<BlockPos, UUID> claims = new HashMap<>();
-    private final Map<BlockPos, Set<BlockPos>> sections = new HashMap<>();
+    private final Object2ObjectLinkedOpenHashMap<BlockPos, UUID> claims = new Object2ObjectLinkedOpenHashMap<>();
+    private final Map<BlockPos, Set<BlockPos>> sections = new Object2ObjectOpenHashMap<>();
 
     public FFDWorkstationData(String name) {
         super(name);
@@ -55,12 +59,15 @@ public final class FFDWorkstationData extends WorldSavedData {
         if (sectionRadius < 0 || sectionRadius > 6) {
             throw new IllegalArgumentException("Section radius must be between zero and six");
         }
-        List<BlockPos> positions = new ArrayList<>();
+        List<BlockPos> positions = new ObjectArrayList<>();
         BlockPos center = section(origin);
+        BlockPos.MutableBlockPos probe = sectionRadius > 0 ? new BlockPos.MutableBlockPos() : null;
         for (int offsetX = -sectionRadius; offsetX <= sectionRadius; offsetX++) {
             for (int offsetY = -sectionRadius; offsetY <= sectionRadius; offsetY++) {
                 for (int offsetZ = -sectionRadius; offsetZ <= sectionRadius; offsetZ++) {
-                    Set<BlockPos> entries = sections.get(center.add(offsetX, offsetY, offsetZ));
+                    BlockPos key = probe == null ? center
+                        : probe.setPos(center.getX() + offsetX, center.getY() + offsetY, center.getZ() + offsetZ);
+                    Set<BlockPos> entries = sections.get(key);
                     if (entries != null) positions.addAll(entries);
                 }
             }
@@ -133,7 +140,9 @@ public final class FFDWorkstationData extends WorldSavedData {
     @Override
     public synchronized NBTTagCompound writeToNBT(NBTTagCompound compound) {
         NBTTagList savedClaims = new NBTTagList();
-        for (Map.Entry<BlockPos, UUID> claim : claims.entrySet()) {
+        for (ObjectIterator<Object2ObjectMap.Entry<BlockPos, UUID>> it =
+                claims.object2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+            Object2ObjectMap.Entry<BlockPos, UUID> claim = it.next();
             NBTTagCompound entry = new NBTTagCompound();
             BlockPos position = claim.getKey();
             UUID owner = claim.getValue();

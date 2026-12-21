@@ -1,31 +1,35 @@
 package xy177.farmersfuturedelight.common.registry;
 
-import java.util.List;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.Comparator;
-import javax.annotation.Nullable;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.pathfinding.Path;
+import net.minecraft.pathfinding.PathPoint;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
-import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
+
+import javax.annotation.Nullable;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDWorkstationLifecycle {
@@ -34,7 +38,7 @@ public final class FFDWorkstationLifecycle {
     private static final int SEARCH_RADIUS = 48;
     private static final int SEARCH_INTERVAL = 20;
     private static final int TRAVEL_LIMIT = 1200;
-    private static final Map<EntityVillager, Map<BlockPos, Long>> FAILED_PATHS = new WeakHashMap<>();
+    private static final Map<EntityVillager, FFDVillagerPathFailures> FAILED_PATHS = new WeakHashMap<>();
 
     private FFDWorkstationLifecycle() {
     }
@@ -126,12 +130,12 @@ public final class FFDWorkstationLifecycle {
     public static void findWorkstation(EntityVillager villager) {
         World world = villager.world;
         BlockPos origin = villager.getPosition();
-        List<BlockPos> chestCandidates = new ArrayList<>();
-        List<BlockPos> candidates = new ArrayList<>();
+        ObjectArrayList<BlockPos> chestCandidates = new ObjectArrayList<>();
+        ObjectArrayList<BlockPos> candidates = new ObjectArrayList<>();
         long now = world.getTotalWorldTime();
-        Map<BlockPos, Long> failures = FAILED_PATHS.computeIfAbsent(villager, ignored -> new HashMap<>());
-        failures.values().removeIf(expires -> expires <= now);
-        Map<IBlockState, List<FFDProfessionWorkstations.WorkstationMapping>> stateMappings = new HashMap<>();
+        FFDVillagerPathFailures failures = FAILED_PATHS.computeIfAbsent(villager, ignored -> new FFDVillagerPathFailures());
+        failures.expire(now);
+        Map<IBlockState, List<FFDProfessionWorkstations.WorkstationMapping>> stateMappings = new Object2ObjectOpenHashMap<>();
         for (int chunkX = (origin.getX() - SEARCH_RADIUS) >> 4;
                 chunkX <= (origin.getX() + SEARCH_RADIUS) >> 4; chunkX++) {
             for (int chunkZ = (origin.getZ() - SEARCH_RADIUS) >> 4;
@@ -140,7 +144,7 @@ public final class FFDWorkstationLifecycle {
                 if (chunk == null) continue;
                 for (BlockPos position : FFDWorkstationIndex.getWorkstations((WorldServer) world, chunk)) {
                     if (origin.distanceSq(position) > SEARCH_RADIUS * SEARCH_RADIUS
-                            || failures.containsKey(position)) continue;
+                        || failures.contains(position)) continue;
                     IBlockState state = world.getBlockState(position);
                     if (isClaimedByOther(villager, position)) continue;
                     List<FFDProfessionWorkstations.WorkstationMapping> mappings = stateMappings.computeIfAbsent(state, candidate -> {
@@ -149,8 +153,8 @@ public final class FFDWorkstationLifecycle {
                         }
                         FFDProfessionWorkstations.WorkstationMapping mapping =
                                 FFDProfessionWorkstations.findMapping(villager, candidate);
-                        return mapping == null ? java.util.Collections.emptyList()
-                                : java.util.Collections.singletonList(mapping);
+                        return mapping == null ? Collections.emptyList()
+                                : Collections.singletonList(mapping);
                     });
                     if (mappings.isEmpty()) continue;
                     if (state.getBlock() == Blocks.CHEST) chestCandidates.add(position);
@@ -161,10 +165,11 @@ public final class FFDWorkstationLifecycle {
         candidates.sort(Comparator.comparingDouble(villager::getDistanceSqToCenter));
         chestCandidates.sort(Comparator.comparingDouble(villager::getDistanceSqToCenter));
         if (candidates.isEmpty()) candidates = chestCandidates;
-        for (int index = 0; index < Math.min(5, candidates.size()); index++) {
-            BlockPos position = candidates.get(index);
+        Object[] positions = candidates.elements();
+        for (int index = 0, count = Math.min(5, candidates.size()); index < count; index++) {
+            BlockPos position = (BlockPos) positions[index];
             if (tryBind(villager, position, world.getBlockState(position))) return;
-            failures.put(position, now + 40L + villager.getRNG().nextInt(361));
+            failures.record(position, now + 40L + villager.getRNG().nextInt(361));
         }
     }
 
@@ -210,7 +215,7 @@ public final class FFDWorkstationLifecycle {
 
     public static boolean reachesWorkstation(@Nullable Path path, BlockPos position) {
         if (path == null || path.getFinalPathPoint() == null) return false;
-        net.minecraft.pathfinding.PathPoint end = path.getFinalPathPoint();
+        PathPoint end = path.getFinalPathPoint();
         double offsetX = end.x + 0.5D - (position.getX() + 0.5D);
         double offsetY = end.y - (position.getY() + 0.5D);
         double offsetZ = end.z + 0.5D - (position.getZ() + 0.5D);
@@ -223,20 +228,22 @@ public final class FFDWorkstationLifecycle {
     }
 
     public static FFDWorkstationData workstationData(World world) {
-        return FFDWorkstationData.get((net.minecraft.world.WorldServer) world);
+        return FFDWorkstationData.get((WorldServer) world);
     }
 
     public static BlockPos getWorkstation(EntityVillager villager) {
-        NBTTagCompound site = villager.getEntityData().getCompoundTag(WORKSITE_TAG);
-        if (!site.hasKey("x") || site.getInteger("dimension") != villager.dimension
-                || site.getBoolean("pending")) return null;
-        return new BlockPos(site.getInteger("x"), site.getInteger("y"), site.getInteger("z"));
+        return readWorkstation(villager, false);
     }
 
     public static BlockPos getPotentialWorkstation(EntityVillager villager) {
-        NBTTagCompound site = villager.getEntityData().getCompoundTag(WORKSITE_TAG);
-        if (!site.hasKey("x") || site.getInteger("dimension") != villager.dimension
-                || !site.getBoolean("pending")) return null;
+        return readWorkstation(villager, true);
+    }
+
+    @Nullable
+    private static BlockPos readWorkstation(EntityVillager villager, boolean pending) {
+        NBTTagCompound site = FFDVillagerVillageMemory.readMemory(villager.getEntityData(), WORKSITE_TAG);
+        if (site == null || !site.hasKey("x") || site.getInteger("dimension") != villager.dimension
+            || site.getBoolean("pending") != pending) return null;
         return new BlockPos(site.getInteger("x"), site.getInteger("y"), site.getInteger("z"));
     }
 
@@ -288,9 +295,9 @@ public final class FFDWorkstationLifecycle {
             return true;
         }
         long retryAt = villager.world.getTotalWorldTime() + 400L;
-        Map<BlockPos, Long> failures = FAILED_PATHS.computeIfAbsent(villager, ignored -> new HashMap<>());
-        failures.replaceAll((failed, expires) -> Math.max(expires, retryAt));
-        failures.put(position.toImmutable(), retryAt);
+        FFDVillagerPathFailures failures = FAILED_PATHS.computeIfAbsent(villager, ignored -> new FFDVillagerPathFailures());
+        failures.postpone(retryAt);
+        failures.record(position.toImmutable(), retryAt);
         loseWorkstation(villager);
         FFDProfessionWorkstations.resetUntradedAssignedProfession(villager);
         villager.getNavigator().clearPath();
@@ -301,7 +308,7 @@ public final class FFDWorkstationLifecycle {
         boolean bound = getWorkstation(villager) != null;
         clearWorkstation(villager);
         if (bound && villager.isEntityAlive()
-                && xy177.farmersfuturedelight.common.FFDConfig.villagerWorkstationLossParticles) {
+                && FFDConfig.villagerWorkstationLossParticles) {
             villager.world.setEntityState(villager, (byte) 13);
         }
     }
@@ -318,15 +325,15 @@ public final class FFDWorkstationLifecycle {
         FFDProfessionWorkstations.clearBinding(villager);
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onWorkstationBroken(BlockEvent.BreakEvent event) {
         if (!event.getWorld().isRemote && event.getWorld() instanceof World) {
-            World world = (World) event.getWorld();
+            World world = event.getWorld();
             workstationData(world).releaseAt(event.getPos());
         }
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onVillagerDeath(LivingDeathEvent event) {
         if (!(event.getEntityLiving() instanceof EntityVillager)
                 || event.getEntityLiving().world.isRemote) return;
@@ -335,7 +342,7 @@ public final class FFDWorkstationLifecycle {
         clearWorkstation(villager);
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onVillagerTravel(EntityTravelToDimensionEvent event) {
         if (event.getEntity() instanceof EntityVillager && !event.getEntity().world.isRemote) {
             if (event.getEntity().getClass() == EntityVillager.class) {

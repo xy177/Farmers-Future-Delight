@@ -1,9 +1,8 @@
 package xy177.farmersfuturedelight.common;
 
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.WeakHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.block.state.IBlockState;
@@ -14,7 +13,6 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.event.world.ChunkDataEvent;
-import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
@@ -23,10 +21,13 @@ import xy177.farmersfuturedelight.common.block.BlockNetherTrapDoor;
 import xy177.farmersfuturedelight.common.block.BlockOverworldTrapDoor;
 import xy177.farmersfuturedelight.core.FFDGameplayHooks;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDTrapdoorPower {
     private static final String TAG = "FFDPoweredTrapdoors";
-    private static final Map<Chunk, Set<Long>> POWERED = new WeakHashMap<>();
+    private static final Map<Chunk, LongSet> POWERED = new WeakHashMap<>();
 
     private FFDTrapdoorPower() {}
 
@@ -35,7 +36,7 @@ public final class FFDTrapdoorPower {
         boolean signal = world.isBlockPowered(pos);
         if (!setPowered(world.getChunkFromBlockCoords(pos), pos, signal)
                 || signal == state.getValue(BlockTrapDoor.OPEN)) return -1;
-        int flags = Loader.isModLoaded("fluidlogged_api") ? 6 : 2;
+        int flags = FFDCompat.isFluidloggedApiLoaded() ? 6 : 2;
         boolean changed = world.setBlockState(pos, state.withProperty(BlockTrapDoor.OPEN, signal), flags);
         FFDGameplayHooks.updateWaterloggedTrapdoor(changed, world, pos);
         return changed ? (signal ? 1 : 0) : -1;
@@ -70,9 +71,9 @@ public final class FFDTrapdoorPower {
     }
 
     public static synchronized boolean setPowered(Chunk chunk, BlockPos pos, boolean signal) {
-        Set<Long> positions = POWERED.get(chunk);
+        LongSet positions = POWERED.get(chunk);
         if (signal && positions == null) {
-            positions = new HashSet<>();
+            positions = new LongLinkedOpenHashSet();
             POWERED.put(chunk, positions);
         }
         if (positions == null) return false;
@@ -87,7 +88,7 @@ public final class FFDTrapdoorPower {
         if (event.getWorld().isRemote) return;
         NBTTagList list = event.getData().getTagList(TAG, Constants.NBT.TAG_LONG);
         if (list.hasNoTags()) return;
-        Set<Long> positions = new HashSet<>();
+        LongSet positions = new LongLinkedOpenHashSet();
         for (int index = 0; index < list.tagCount(); index++) {
             positions.add(((NBTTagLong) list.get(index)).getLong());
         }
@@ -97,13 +98,15 @@ public final class FFDTrapdoorPower {
     @SubscribeEvent
     public static synchronized void save(ChunkDataEvent.Save event) {
         if (event.getWorld().isRemote) return;
-        Set<Long> positions = POWERED.get(event.getChunk());
+        LongSet positions = POWERED.get(event.getChunk());
         if (positions == null) {
             event.getData().removeTag(TAG);
             return;
         }
         NBTTagList list = new NBTTagList();
-        for (long position : positions) list.appendTag(new NBTTagLong(position));
+        for (LongIterator iterator = positions.iterator(); iterator.hasNext(); ) {
+            list.appendTag(new NBTTagLong(iterator.nextLong()));
+        }
         event.getData().setTag(TAG, list);
     }
 }

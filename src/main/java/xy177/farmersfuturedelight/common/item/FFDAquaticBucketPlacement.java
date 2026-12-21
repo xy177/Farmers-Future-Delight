@@ -1,13 +1,12 @@
 package xy177.farmersfuturedelight.common.item;
 
-import java.lang.reflect.Method;
-
-import javax.annotation.Nullable;
-
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemBucket;
 import net.minecraft.item.ItemStack;
 import net.minecraft.stats.StatList;
@@ -19,11 +18,15 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.fml.common.Loader;
-
+import net.minecraftforge.fluids.FluidRegistry;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.FFDCompat;
+
+import javax.annotation.Nullable;
+import java.lang.reflect.Method;
 
 final class FFDAquaticBucketPlacement {
     private FFDAquaticBucketPlacement() {
@@ -140,7 +143,7 @@ final class FFDAquaticBucketPlacement {
 
     public static boolean containsWater(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
-        if (state.getMaterial() == net.minecraft.block.material.Material.WATER
+        if (state.getMaterial() == Material.WATER
                 || WaterloggedBlockApi.containsWater(world, pos)) {
             return true;
         }
@@ -183,7 +186,7 @@ final class FFDAquaticBucketPlacement {
         public static PlacementResult tryEmpty(ItemBucket bucket, World world,
                                                 EntityPlayer player, ItemStack held,
                                                 RayTraceResult hit) {
-            if (unavailable || !Loader.isModLoaded("fluidlogged_api")) {
+            if (unavailable || !FFDCompat.isFluidloggedApiLoaded()) {
                 return null;
             }
             try {
@@ -216,15 +219,15 @@ final class FFDAquaticBucketPlacement {
                     "git.jbredwards.fluidlogged_api.mod.asm.plugins.vanilla.item."
                             + "PluginItemBucket$Hooks");
             placeFluid = hooks.getMethod("placeFluid", World.class, EntityPlayer.class,
-                    net.minecraft.block.Block.class, ItemStack.class,
-                    RayTraceResult.class, net.minecraft.item.Item.class);
+                    Block.class, ItemStack.class,
+                    RayTraceResult.class, Item.class);
 
             Class<?> utils = Class.forName(
                     "git.jbredwards.fluidlogged_api.api.util.FluidloggedUtils");
             Class<?> fluidState = Class.forName(
                     "git.jbredwards.fluidlogged_api.api.util.FluidState");
             getFluidState = utils.getMethod("getFluidState",
-                    net.minecraft.world.IBlockAccess.class, BlockPos.class);
+                    IBlockAccess.class, BlockPos.class);
             getFluid = fluidState.getMethod("getFluid");
         }
 
@@ -232,11 +235,11 @@ final class FFDAquaticBucketPlacement {
                 throws ReflectiveOperationException {
             Object state = getFluidState.invoke(null, world, pos);
             Object fluid = getFluid.invoke(state);
-            return fluid == net.minecraftforge.fluids.FluidRegistry.WATER;
+            return fluid == FluidRegistry.WATER;
         }
 
         public static boolean containsWater(World world, BlockPos pos) {
-            if (unavailable || !Loader.isModLoaded("fluidlogged_api")) {
+            if (unavailable || !FFDCompat.isFluidloggedApiLoaded()) {
                 return false;
             }
             try {

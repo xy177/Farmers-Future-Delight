@@ -1,11 +1,10 @@
 package xy177.farmersfuturedelight.common.block;
 
-import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.IGrowable;
 import net.minecraft.block.material.EnumPushReaction;
-import net.minecraft.block.material.Material;
 import net.minecraft.block.material.MapColor;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockFaceShape;
@@ -34,6 +33,9 @@ import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.worldgen.FFDLushCaveBlockProvider;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import java.util.Locale;
+import java.util.Random;
+
 public class BlockBamboo extends Block implements IGrowable {
     public static final PropertyInteger AGE = PropertyInteger.create("age", 0, 1);
     public static final PropertyInteger STAGE = PropertyInteger.create("stage", 0, 1);
@@ -60,11 +62,11 @@ public class BlockBamboo extends Block implements IGrowable {
 
     public static boolean supportsBamboo(IBlockState state) {
         Block block = state.getBlock();
+        if (block == Blocks.DIRT || block == Blocks.GRASS || block == Blocks.MYCELIUM
+            || block == Blocks.SAND || block == Blocks.GRAVEL
+            || block == FFDBlocks.BAMBOO || block == FFDBlocks.BAMBOO_SAPLING) return true;
         FFDLushCaveBlockProvider provider = FFDLushCaveBlockProvider.get();
-        return block == FFDBlocks.BAMBOO || block == FFDBlocks.BAMBOO_SAPLING
-                || block == Blocks.DIRT || block == Blocks.GRASS || block == Blocks.MYCELIUM
-                || block == Blocks.SAND || block == Blocks.GRAVEL
-                || provider.isMossBlock(state) || provider.isRootedDirt(state);
+        return provider.isMossBlock(state) || provider.isRootedDirt(state);
     }
 
     @Override
@@ -273,7 +275,7 @@ public class BlockBamboo extends Block implements IGrowable {
 
         @Override
         public String getName() {
-            return name().toLowerCase(java.util.Locale.ROOT);
+            return name().toLowerCase(Locale.ROOT);
         }
     }
 }

@@ -1,5 +1,7 @@
 package xy177.farmersfuturedelight.common.world.biome;
 
+import it.unimi.dsi.fastutil.HashCommon;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.init.Biomes;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
@@ -8,7 +10,6 @@ import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.common.world.terrain.FFDNoiseRouter;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,12 +27,8 @@ public final class FFDModernBiomeResolver {
     private final FFDNoiseRouter router;
     private final long zoomSeed;
     private final boolean stableTies;
-    private final Map<Long, Sample> cache = new LinkedHashMap<Long, Sample>(MAX_CACHE_ENTRIES, 0.75F, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, Sample> eldest) {
-            return size() > MAX_CACHE_ENTRIES;
-        }
-    };
+    private final Long2ObjectLinkedOpenHashMap<Sample> cache =
+        new Long2ObjectLinkedOpenHashMap<>(MAX_CACHE_ENTRIES);
 
     public FFDModernBiomeResolver(FFDModernWorldgenData data) {
         this(data, 0L);
@@ -48,12 +45,32 @@ public final class FFDModernBiomeResolver {
         zoomSeed = FFDVerticalBiomeZoomer.obfuscateSeed(worldSeed);
     }
 
+    public static long key(int x, int z) {
+        return HashCommon.mix(packed(x, z));
+    }
+
+    static long packed(int x, int z) {
+        return (x & 0xFFFFFFFFL) | (long) z << 32;
+    }
+
+    public Sample sampleFuzzy(int blockX, int blockZ) {
+        long quart = FFDVerticalBiomeZoomer.nearestQuartXZ(
+            zoomSeed, blockX, FFDModernWorldgenData.SEA_LEVEL, blockZ);
+        int quartX = (int) (quart >> 32);
+        int quartZ = (int) quart;
+        return sample(quartX * SAMPLE_STEP, quartZ * SAMPLE_STEP);
+    }
+
+    public boolean hasStableTies() {
+        return stableTies;
+    }
+
     public Sample sample(int blockX, int blockZ) {
         int x = Math.floorDiv(blockX, SAMPLE_STEP) * SAMPLE_STEP;
         int z = Math.floorDiv(blockZ, SAMPLE_STEP) * SAMPLE_STEP;
-        long key = key(x, z);
+        long key = packed(x, z);
         synchronized (cache) {
-            Sample cached = cache.get(key);
+            Sample cached = cache.getAndMoveToLast(key);
             if (cached != null) {
                 return cached;
             }
@@ -86,21 +103,14 @@ public final class FFDModernBiomeResolver {
         Sample created = new Sample(temperature, humidity, continentalness, erosion, weirdness,
                 biome, role, x, z);
         synchronized (cache) {
-            Sample cached = cache.get(key);
+            Sample cached = cache.getAndMoveToLast(key);
             if (cached != null) {
                 return cached;
             }
             cache.put(key, created);
+            if (cache.size() > MAX_CACHE_ENTRIES) cache.removeFirst();
         }
         return created;
-    }
-
-    public Sample sampleFuzzy(int blockX, int blockZ) {
-        long quart = FFDVerticalBiomeZoomer.nearestQuartXZ(
-                zoomSeed, blockX, FFDModernWorldgenData.SEA_LEVEL, blockZ);
-        int quartX = (int) (quart >> 32);
-        int quartZ = (int) quart;
-        return sample(quartX * SAMPLE_STEP, quartZ * SAMPLE_STEP);
     }
 
     public Biome resolveLegacy(Sample sample, Biome candidate) {
@@ -337,8 +347,63 @@ public final class FFDModernBiomeResolver {
         return thresholds.length;
     }
 
-    public static long key(int x, int z) {
-        return it.unimi.dsi.fastutil.HashCommon.mix((x & 0xFFFFFFFFL) | (long) z << 32);
+    public FuzzySampler fuzzySampler() {
+        return new FuzzySampler();
+    }
+
+    public final class FuzzySampler {
+        private final long[] columns = new long[64];
+        private final double[] fiddleX = new double[128];
+        private final double[] fiddleZ = new double[128];
+        private final double[] distanceY = new double[128];
+
+        private FuzzySampler() {
+        }
+
+        public Sample sampleFuzzy(int blockX, int blockZ) {
+            int offsetX = blockX - 2;
+            int offsetZ = blockZ - 2;
+            int parentX = offsetX >> 2;
+            int parentZ = offsetZ >> 2;
+            double fractionX = (offsetX & 3) * 0.25D;
+            double fractionZ = (offsetZ & 3) * 0.25D;
+            int nearest = 0;
+            double min = Double.POSITIVE_INFINITY;
+            for (int corner = 0; corner < 8; corner++) {
+                int dx = corner >> 2;
+                int dz = corner & 1;
+                int x = parentX + dx;
+                int z = parentZ + dz;
+                int slot = (x & 7) | ((z & 7) << 3);
+                long tag = packed(x, z) ^ Long.MIN_VALUE;
+                if (columns[slot] != tag) {
+                    prepare(slot, x, z);
+                    columns[slot] = tag;
+                }
+                int i = (slot << 1) | ((corner >> 1) & 1);
+                double distance = FFDVerticalBiomeZoomer.square(fractionZ - dz + fiddleZ[i])
+                    + distanceY[i] + FFDVerticalBiomeZoomer.square(fractionX - dx + fiddleX[i]);
+                if (distance < min) {
+                    nearest = corner;
+                    min = distance;
+                }
+            }
+            return sample((parentX + (nearest >> 2)) * SAMPLE_STEP, (parentZ + (nearest & 1)) * SAMPLE_STEP);
+        }
+
+        private void prepare(int slot, int x, int z) {
+            final int offsetY = FFDModernWorldgenData.SEA_LEVEL - 2;
+            for (int dy = 0; dy < 2; dy++) {
+                int i = (slot << 1) | dy;
+                long random = FFDVerticalBiomeZoomer.cornerRandom(zoomSeed, x, (offsetY >> 2) + dy, z);
+                fiddleX[i] = FFDVerticalBiomeZoomer.fiddle(random);
+                random = FFDVerticalBiomeZoomer.next(random, zoomSeed);
+                distanceY[i] = FFDVerticalBiomeZoomer.square((offsetY & 3) * 0.25D - dy
+                    + FFDVerticalBiomeZoomer.fiddle(random));
+                random = FFDVerticalBiomeZoomer.next(random, zoomSeed);
+                fiddleZ[i] = FFDVerticalBiomeZoomer.fiddle(random);
+            }
+        }
     }
 
     public enum TerrainRole {
@@ -462,13 +527,14 @@ public final class FFDModernBiomeResolver {
         public Biome fallbackBiome() {
             switch (biome) {
                 case MUSHROOM_FIELDS: return Biomes.MUSHROOM_ISLAND;
-                case DEEP_FROZEN_OCEAN: return Biomes.FROZEN_OCEAN;
+                case DEEP_FROZEN_OCEAN:
+                case FROZEN_OCEAN:
+                case COLD_OCEAN:
+                    return Biomes.FROZEN_OCEAN;
                 case DEEP_COLD_OCEAN:
                 case DEEP_OCEAN:
                 case DEEP_LUKEWARM_OCEAN:
                 case WARM_OCEAN: return Biomes.DEEP_OCEAN;
-                case FROZEN_OCEAN:
-                case COLD_OCEAN: return Biomes.FROZEN_OCEAN;
                 case OCEAN:
                 case LUKEWARM_OCEAN: return Biomes.OCEAN;
                 case SNOWY_PLAINS:

@@ -1,12 +1,10 @@
 package xy177.farmersfuturedelight.common.fluid;
 
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.WeakHashMap;
-
-import javax.annotation.Nullable;
-
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -24,17 +22,21 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.FFDMapIterators;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
+
+import javax.annotation.Nullable;
+import java.util.Map;
+import java.util.Objects;
+import java.util.WeakHashMap;
 
 public final class FFDFluidloggedData {
     private static final String NBT_DATA = "FFDFluidloggedFluids";
     private static final String NBT_POS = "Pos";
     private static final String NBT_FLUID = "Fluid";
     private static final Object LOCK = new Object();
-    private static final Map<World, Map<Long, Map<Long, String>>> WORLD_DATA =
-            new WeakHashMap<>();
-    private static final Map<Chunk, Map<Long, String>> UNLOADED_CHUNK_DATA =
-            new WeakHashMap<>();
+    private static final Map<World, Long2ObjectMap<Long2ObjectMap<String>>> WORLD_DATA = new WeakHashMap<>();
+    private static final Map<Chunk, Long2ObjectMap<String>> UNLOADED_CHUNK_DATA = new WeakHashMap<>();
 
     private FFDFluidloggedData() {
     }
@@ -47,10 +49,8 @@ public final class FFDFluidloggedData {
         }
         String name;
         synchronized (LOCK) {
-            Map<Long, Map<Long, String>> worldData = dataFor(world, false);
-            Map<Long, String> chunkData = worldData == null ? null
-                    : worldData.get(chunkKey(pos.getX() >> 4, pos.getZ() >> 4));
-            name = chunkData == null ? null : chunkData.get(pos.toLong());
+            Long2ObjectMap<String> data = chunkData(world, pos.getX() >> 4, pos.getZ() >> 4);
+            name = data == null ? null : data.get(pos.toLong());
         }
         return name == null ? null : FluidRegistry.getFluid(name);
     }
@@ -60,26 +60,7 @@ public final class FFDFluidloggedData {
             return;
         }
         String name = fluid == null || fluid == FluidRegistry.WATER ? null : fluid.getName();
-        boolean changed;
-        synchronized (LOCK) {
-            Map<Long, Map<Long, String>> worldData = dataFor(world, name != null);
-            long chunkKey = chunkKey(pos.getX() >> 4, pos.getZ() >> 4);
-            Map<Long, String> chunkData = worldData == null ? null : worldData.get(chunkKey);
-            if (name == null) {
-                changed = chunkData != null && chunkData.remove(pos.toLong()) != null;
-                if (chunkData != null && chunkData.isEmpty()) {
-                    worldData.remove(chunkKey);
-                }
-            } else {
-                if (chunkData == null) {
-                    chunkData = new LinkedHashMap<>();
-                    worldData.put(chunkKey, chunkData);
-                }
-                String previous = chunkData.put(pos.toLong(), name);
-                changed = !name.equals(previous);
-            }
-        }
-        if (!changed) {
+        if (!update(world, pos, name)) {
             return;
         }
         Chunk chunk = world.getChunkFromBlockCoords(pos);
@@ -90,20 +71,38 @@ public final class FFDFluidloggedData {
         }
     }
 
-    public static Map<Long, String> snapshot(World world, int chunkX, int chunkZ) {
+    public static Long2ObjectMap<String> snapshot(World world, int chunkX, int chunkZ) {
         synchronized (LOCK) {
-            Map<Long, Map<Long, String>> worldData = dataFor(world, false);
-            Map<Long, String> chunkData = worldData == null ? null
-                    : worldData.get(chunkKey(chunkX, chunkZ));
-            return chunkData == null ? new LinkedHashMap<>()
-                    : new LinkedHashMap<>(chunkData);
+            Long2ObjectMap<String> data = chunkData(world, chunkX, chunkZ);
+            return data == null || data.isEmpty() ? Long2ObjectMaps.emptyMap()
+                    : copy(data);
         }
+    }
+
+    private static Long2ObjectLinkedOpenHashMap<String> copy(Long2ObjectMap<String> data) {
+        Long2ObjectLinkedOpenHashMap<String> result = new Long2ObjectLinkedOpenHashMap<>(data.size());
+        ObjectIterator<Long2ObjectMap.Entry<String>> entries = FFDMapIterators.fastIterator(data);
+        while (entries.hasNext()) {
+            Long2ObjectMap.Entry<String> entry = entries.next();
+            result.put(entry.getLongKey(), entry.getValue());
+        }
+        return result;
+    }
+
+    @Nullable
+    private static Long2ObjectMap<String> chunkData(World world, int chunkX, int chunkZ) {
+        Long2ObjectMap<Long2ObjectMap<String>> chunks = WORLD_DATA.get(world);
+        return chunks == null ? null : chunks.get(chunkKey(chunkX, chunkZ));
     }
 
     @SubscribeEvent
     public static void loadChunkData(ChunkDataEvent.Load event) {
         NBTTagList list = event.getData().getTagList(NBT_DATA, Constants.NBT.TAG_COMPOUND);
-        Map<Long, String> loaded = new LinkedHashMap<>();
+        if (list.tagCount() == 0) {
+            putChunk(event.getWorld(), event.getChunk().x, event.getChunk().z, Long2ObjectMaps.emptyMap());
+            return;
+        }
+        Long2ObjectLinkedOpenHashMap<String> loaded = new Long2ObjectLinkedOpenHashMap<>(list.tagCount());
         for (int index = 0; index < list.tagCount(); index++) {
             NBTTagCompound entry = list.getCompoundTagAt(index);
             String fluidName = entry.getString(NBT_FLUID);
@@ -120,37 +119,46 @@ public final class FFDFluidloggedData {
             return;
         }
         Chunk chunk = event.getChunk();
-        Map<Long, String> stored;
+        Long2ObjectMap<String> source;
+        Long2ObjectLinkedOpenHashMap<String> stored;
         synchronized (LOCK) {
-            Map<Long, String> unloaded = UNLOADED_CHUNK_DATA.get(chunk);
-            stored = unloaded == null ? snapshot(event.getWorld(), chunk.x, chunk.z)
-                    : new LinkedHashMap<>(unloaded);
+            source = UNLOADED_CHUNK_DATA.get(chunk);
+            if (source == null) source = chunkData(event.getWorld(), chunk.x, chunk.z);
+            if (source == null || source.isEmpty()) {
+                event.getData().removeTag(NBT_DATA);
+                return;
+            }
+            stored = copy(source);
         }
         NBTTagList list = new NBTTagList();
-        Map<Long, String> retained = new LinkedHashMap<>();
-        for (Map.Entry<Long, String> entry : stored.entrySet()) {
-            BlockPos pos = BlockPos.fromLong(entry.getKey());
+        ObjectIterator<Long2ObjectMap.Entry<String>> entries = stored.long2ObjectEntrySet().fastIterator();
+        while (entries.hasNext()) {
+            Long2ObjectMap.Entry<String> entry = entries.next();
+            BlockPos pos = BlockPos.fromLong(entry.getLongKey());
             IBlockState state = chunk.getBlockState(pos);
             if (!WaterloggedBlockApi.isWaterlogged(state)
                     || FluidRegistry.getFluid(entry.getValue()) == null) {
-                removeLocal(event.getWorld(), pos);
+                synchronized (LOCK) {
+                    if (entry.getValue().equals(source.get(entry.getLongKey()))) {
+                        source.remove(entry.getLongKey());
+                        if (source.isEmpty()) {
+                            Long2ObjectMap<Long2ObjectMap<String>> chunks = WORLD_DATA.get(chunk.getWorld());
+                            long key = chunkKey(chunk.x, chunk.z);
+                            if (chunks != null && chunks.get(key) == source) chunks.remove(key);
+                        }
+                    }
+                }
                 continue;
             }
             NBTTagCompound tag = new NBTTagCompound();
-            tag.setLong(NBT_POS, entry.getKey());
+            tag.setLong(NBT_POS, entry.getLongKey());
             tag.setString(NBT_FLUID, entry.getValue());
             list.appendTag(tag);
-            retained.put(entry.getKey(), entry.getValue());
         }
         if (list.tagCount() > 0) {
             event.getData().setTag(NBT_DATA, list);
         } else {
             event.getData().removeTag(NBT_DATA);
-        }
-        synchronized (LOCK) {
-            if (UNLOADED_CHUNK_DATA.containsKey(chunk)) {
-                UNLOADED_CHUNK_DATA.put(chunk, retained);
-            }
         }
     }
 
@@ -166,9 +174,9 @@ public final class FFDFluidloggedData {
     @SubscribeEvent
     public static void unloadChunk(ChunkEvent.Unload event) {
         synchronized (LOCK) {
-            Map<Long, Map<Long, String>> worldData = dataFor(event.getWorld(), false);
+            Long2ObjectMap<Long2ObjectMap<String>> worldData = WORLD_DATA.get(event.getWorld());
             if (worldData != null) {
-                Map<Long, String> removed = worldData.remove(
+                Long2ObjectMap<String> removed = worldData.remove(
                         chunkKey(event.getChunk().x, event.getChunk().z));
                 if (!event.getWorld().isRemote && removed != null) {
                     UNLOADED_CHUNK_DATA.put(event.getChunk(), removed);
@@ -180,7 +188,7 @@ public final class FFDFluidloggedData {
     @SubscribeEvent
     public static void loadChunk(ChunkEvent.Load event) {
         synchronized (LOCK) {
-            Map<Long, String> retained = UNLOADED_CHUNK_DATA.remove(event.getChunk());
+            Long2ObjectMap<String> retained = UNLOADED_CHUNK_DATA.remove(event.getChunk());
             if (retained != null) {
                 putChunk(event.getWorld(), event.getChunk().x, event.getChunk().z, retained);
             }
@@ -196,7 +204,7 @@ public final class FFDFluidloggedData {
     }
 
     public static void receiveChunk(World world, int chunkX, int chunkZ,
-                                    Map<Long, String> fluids) {
+                                    Long2ObjectMap<String> fluids) {
         putChunk(world, chunkX, chunkZ, fluids);
         world.markBlockRangeForRenderUpdate(chunkX << 4, -64, chunkZ << 4,
                 (chunkX << 4) + 15, 319, (chunkZ << 4) + 15);
@@ -205,31 +213,13 @@ public final class FFDFluidloggedData {
     public static void receiveUpdate(World world, BlockPos pos, @Nullable String fluidName) {
         Fluid fluid = fluidName == null || fluidName.isEmpty()
                 ? null : FluidRegistry.getFluid(fluidName);
-        synchronized (LOCK) {
-            Map<Long, Map<Long, String>> worldData = dataFor(world, fluid != null);
-            long chunkKey = chunkKey(pos.getX() >> 4, pos.getZ() >> 4);
-            Map<Long, String> chunkData = worldData == null ? null : worldData.get(chunkKey);
-            if (fluid == null) {
-                if (chunkData != null) {
-                    chunkData.remove(pos.toLong());
-                    if (chunkData.isEmpty()) {
-                        worldData.remove(chunkKey);
-                    }
-                }
-            } else {
-                if (chunkData == null) {
-                    chunkData = new LinkedHashMap<>();
-                    worldData.put(chunkKey, chunkData);
-                }
-                chunkData.put(pos.toLong(), fluid.getName());
-            }
-        }
+        update(world, pos, fluid == null ? null : fluid.getName());
         world.markBlockRangeForRenderUpdate(pos, pos);
     }
 
-    public static void putChunk(World world, int chunkX, int chunkZ, Map<Long, String> data) {
+    public static void putChunk(World world, int chunkX, int chunkZ, Long2ObjectMap<String> data) {
         synchronized (LOCK) {
-            Map<Long, Map<Long, String>> worldData = dataFor(world, !data.isEmpty());
+            Long2ObjectMap<Long2ObjectMap<String>> worldData = chunks(world, !data.isEmpty());
             if (worldData == null) {
                 return;
             }
@@ -237,25 +227,29 @@ public final class FFDFluidloggedData {
             if (data.isEmpty()) {
                 worldData.remove(key);
             } else {
-                worldData.put(key, new LinkedHashMap<>(data));
+                worldData.put(key, data);
             }
         }
     }
 
     public static void removeLocal(World world, BlockPos pos) {
+        update(world, pos, null);
+    }
+
+    static boolean update(World world, BlockPos pos, @Nullable String name) {
         synchronized (LOCK) {
-            Map<Long, Map<Long, String>> worldData = dataFor(world, false);
-            if (worldData == null) {
-                return;
-            }
+            Long2ObjectMap<Long2ObjectMap<String>> chunks = chunks(world, name != null);
+            if (chunks == null) return false;
             long key = chunkKey(pos.getX() >> 4, pos.getZ() >> 4);
-            Map<Long, String> chunkData = worldData.get(key);
-            if (chunkData != null) {
-                chunkData.remove(pos.toLong());
-                if (chunkData.isEmpty()) {
-                    worldData.remove(key);
-                }
+            Long2ObjectMap<String> data = chunks.get(key);
+            if (data == null) {
+                if (name == null) return false;
+                data = new Long2ObjectLinkedOpenHashMap<>();
+                chunks.put(key, data);
             }
+            String previous = name == null ? data.remove(pos.toLong()) : data.put(pos.toLong(), name);
+            if (data.isEmpty()) chunks.remove(key);
+            return !Objects.equals(previous, name);
         }
     }
 
@@ -269,13 +263,16 @@ public final class FFDFluidloggedData {
     }
 
     @Nullable
-    public static Map<Long, Map<Long, String>> dataFor(World world, boolean create) {
-        Map<Long, Map<Long, String>> data = WORLD_DATA.get(world);
-        if (data == null && create) {
-            data = new HashMap<>();
-            WORLD_DATA.put(world, data);
+    public static Long2ObjectMap<Long2ObjectMap<String>> dataFor(World world, boolean create) {
+        synchronized (LOCK) {
+            return chunks(world, create);
         }
-        return data;
+    }
+
+    @Nullable
+    private static Long2ObjectMap<Long2ObjectMap<String>> chunks(World world, boolean create) {
+        return create ? WORLD_DATA.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>())
+                : WORLD_DATA.get(world);
     }
 
     public static long chunkKey(int chunkX, int chunkZ) {

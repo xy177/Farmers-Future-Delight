@@ -1,23 +1,18 @@
 package xy177.farmersfuturedelight.common.registry;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Set;
-import java.util.WeakHashMap;
-import javax.annotation.Nullable;
 import net.minecraft.block.BlockBed;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.EntityAIAvoidEntity;
 import net.minecraft.entity.ai.EntityAIFollowGolem;
 import net.minecraft.entity.ai.EntityAIHarvestFarmland;
-import net.minecraft.entity.ai.EntityAIPlay;
-import net.minecraft.entity.ai.EntityAIVillagerInteract;
 import net.minecraft.entity.ai.EntityAIMoveIndoors;
 import net.minecraft.entity.ai.EntityAIMoveTowardsRestriction;
+import net.minecraft.entity.ai.EntityAIPlay;
 import net.minecraft.entity.ai.EntityAIRestrictOpenDoor;
 import net.minecraft.entity.ai.EntityAITasks;
+import net.minecraft.entity.ai.EntityAIVillagerInteract;
 import net.minecraft.entity.ai.EntityAIVillagerMate;
 import net.minecraft.entity.monster.EntityIllusionIllager;
 import net.minecraft.entity.passive.EntityVillager;
@@ -39,11 +34,16 @@ import xy177.farmersfuturedelight.common.entity.EntityDrowned;
 import xy177.farmersfuturedelight.common.entity.EntityPillager;
 import xy177.farmersfuturedelight.common.entity.EntityRavager;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerBreed;
-import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerRoutine;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerFarm;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerJumpOnBed;
-import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerSocial;
+import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerRoutine;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerShowTrades;
+import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerSocial;
+
+import javax.annotation.Nullable;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDVillagerRoutines {
@@ -89,7 +89,7 @@ public final class FFDVillagerRoutines {
     public static void onGrowingAdult(EntityVillager villager) {
         if (!FFDConfig.modernVillagerSystem || villager.world.isRemote
                 || villager.getClass() != EntityVillager.class || !usesModernWorkGoals(villager)) return;
-        for (EntityAITasks.EntityAITaskEntry task : new ArrayList<>(villager.tasks.taskEntries)) {
+        for (EntityAITasks.EntityAITaskEntry task : villager.tasks.taskEntries.toArray(new EntityAITasks.EntityAITaskEntry[0])) {
             if (task.action.getClass() == EntityAIHarvestFarmland.class) villager.tasks.removeTask(task.action);
         }
     }
@@ -114,7 +114,7 @@ public final class FFDVillagerRoutines {
     public static void install(EntityVillager villager) {
         if (!FFDConfig.modernVillagerSystem) return;
         if (!INSTALLED.add(villager)) return;
-        for (EntityAITasks.EntityAITaskEntry task : new ArrayList<>(villager.tasks.taskEntries)) {
+        for (EntityAITasks.EntityAITaskEntry task : villager.tasks.taskEntries.toArray(new EntityAITasks.EntityAITaskEntry[0])) {
             Class<?> type = task.action.getClass();
             if (type == EntityAIMoveIndoors.class || type == EntityAIRestrictOpenDoor.class
                     || type == EntityAIMoveTowardsRestriction.class || type == EntityAIVillagerMate.class
@@ -186,7 +186,7 @@ public final class FFDVillagerRoutines {
         if (Math.floorMod(villager.ticksExisted + villager.getEntityId(), 20) != 0) return;
         FFDVillagerTypes.sync(villager);
         if (usesModernWorkGoals(villager)) {
-            for (EntityAITasks.EntityAITaskEntry task : new ArrayList<>(villager.tasks.taskEntries)) {
+            for (EntityAITasks.EntityAITaskEntry task : villager.tasks.taskEntries.toArray(new EntityAITasks.EntityAITaskEntry[0])) {
                 if (task.action.getClass() == EntityAIHarvestFarmland.class || task.action.getClass() == EntityAIPlay.class
                         || task.action.getClass() == EntityAIVillagerInteract.class
                         && FFDVillagerRestocking.isManaged(villager)) villager.tasks.removeTask(task.action);
@@ -203,8 +203,9 @@ public final class FFDVillagerRoutines {
 
     @Nullable
     public static BlockPos getMeeting(EntityVillager villager) {
-        NBTTagCompound meeting = villager.getEntityData().getCompoundTag(MEETING_TAG);
-        if (!meeting.hasKey("position", 99) || meeting.getInteger("dimension") != villager.dimension) return null;
+        NBTTagCompound meeting = FFDVillagerVillageMemory.readMemory(villager.getEntityData(), MEETING_TAG);
+        if (meeting == null || !meeting.hasKey("position", 99)
+            || meeting.getInteger("dimension") != villager.dimension) return null;
         BlockPos position = BlockPos.fromLong(meeting.getLong("position"));
         if (!villager.world.isBlockLoaded(position)) return null;
         return villager.world.getBlockState(position).getBlock() instanceof BlockBell ? position : null;

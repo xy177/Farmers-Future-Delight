@@ -3,26 +3,35 @@ package xy177.farmersfuturedelight.common.worldgen;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Random;
-import java.util.function.BiPredicate;
-import java.util.function.Predicate;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.nbt.JsonToNBT;
+import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.gen.structure.template.PlacementSettings;
 import net.minecraft.world.gen.structure.template.Template;
+
+import javax.annotation.Nullable;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 final class FFDStructureProcessors {
     private static final BiPredicate<IBlockState, Random> ALWAYS_TRUE = (state, random) -> true;
@@ -45,48 +54,76 @@ final class FFDStructureProcessors {
         }
     }
 
-    static List<Processor> read(WorldServer world, JsonElement definition) {
-        List<Processor> result = new ArrayList<>();
-        if (definition == null) return result;
-        JsonArray processors;
-        if (definition.isJsonArray()) processors = definition.getAsJsonArray();
-        else {
-            JsonObject object;
-            if (definition.isJsonPrimitive()) {
-                ResourceLocation id = new ResourceLocation(definition.getAsString());
-                if ("minecraft:empty".equals(id.toString())) return result;
-                String path = id.getResourcePath();
-                if (path.startsWith("/") || path.contains("..") || path.contains("\\")
-                        || ".".equals(id.getResourceDomain()) || "..".equals(id.getResourceDomain())) {
-                    throw new IllegalArgumentException("Invalid processor list " + id);
-                }
-                File root = new File(world.getSaveHandler().getWorldDirectory(), "data/ffd_processor_lists");
-                File file = new File(root, id.getResourceDomain() + "/" + path + ".json");
-                try (InputStream input = file.isFile() ? new FileInputStream(file)
-                        : FFDStructureProcessors.class.getResourceAsStream("/assets/" + id.getResourceDomain()
-                                + "/processor_lists/" + path + ".json")) {
-                    if (input == null) throw new IllegalArgumentException("Unknown processor list " + id);
-                    object = FFDStructureResources.readJson(input, "Oversized processor list " + id);
-                } catch (IOException exception) {
-                    throw new IllegalArgumentException("Cannot load processor list " + id, exception);
-                }
-            } else object = definition.getAsJsonObject();
-            processors = object.getAsJsonArray("processors");
+    private static final Processor[] EMPTY = new Processor[0];
+
+    static Processor[] read(WorldServer world, JsonElement definition,
+                                @Nullable Map<ResourceLocation, Processor[]> bundled) {
+        if (definition == null) return EMPTY;
+        if (!definition.isJsonPrimitive()) {
+            return parse(definition.isJsonArray() ? definition.getAsJsonArray()
+                : definition.getAsJsonObject().getAsJsonArray("processors"));
         }
-        if (processors == null || processors.size() > 128) throw new IllegalArgumentException("Invalid processor count");
-        for (JsonElement entry : processors) result.add(readProcessor(entry.getAsJsonObject()));
-        if (hasCapped(result) && result.stream().anyMatch(Processor::readsTerrain)) {
+        ResourceLocation id = new ResourceLocation(definition.getAsString());
+        if ("minecraft:empty".equals(id.toString())) return EMPTY;
+        File root = new File(world.getSaveHandler().getWorldDirectory(), "data/ffd_processor_lists");
+        return readNamed(root, id, definition.getAsJsonPrimitive().isString() ? bundled : null);
+    }
+
+    static Processor[] readNamed(File root, ResourceLocation id,
+                                     @Nullable Map<ResourceLocation, Processor[]> bundled) {
+        String path = id.getResourcePath();
+        if (path.startsWith("/") || path.contains("..") || path.contains("\\")
+            || ".".equals(id.getResourceDomain()) || "..".equals(id.getResourceDomain())) {
+            throw new IllegalArgumentException("Invalid processor list " + id);
+        }
+        boolean cacheable = bundled != null && !root.isDirectory();
+        if (cacheable) {
+            Processor[] cached = bundled.get(id);
+            if (cached != null) return cached;
+        }
+        File file = new File(root, id.getResourceDomain() + "/" + path + ".json");
+        boolean custom = file.isFile();
+        JsonObject object;
+        try (InputStream input = custom ? Files.newInputStream(file.toPath())
+            : FFDStructureProcessors.class.getResourceAsStream("/assets/" + id.getResourceDomain()
+            + "/processor_lists/" + path + ".json")) {
+            if (input == null) throw new IllegalArgumentException("Unknown processor list " + id);
+            object = FFDStructureResources.readJson(input, "Oversized processor list " + id);
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("Cannot load processor list " + id, exception);
+        }
+        Processor[] result = parse(object.getAsJsonArray("processors"));
+        if (cacheable && !custom && !root.isDirectory()) {
+            bundled.put(id, result);
+        }
+        return result;
+    }
+
+    private static Processor[] parse(JsonArray processors) {
+        int count = processors == null ? -1 : processors.size();
+        if (count < 0 || count > 128) throw new IllegalArgumentException("Invalid processor count");
+        Processor[] result = new Processor[count];
+        boolean capped = false;
+        boolean terrain = false;
+        for (int i = 0; i < count; i++) {
+            Processor processor = readProcessor(processors.get(i).getAsJsonObject());
+            result[i] = processor;
+            capped |= processor instanceof CappedProcessor;
+            terrain |= processor.readsTerrain();
+        }
+        if (capped && terrain) {
             throw new IllegalArgumentException("Capped structure processor requires terrain-independent rules");
         }
         return result;
     }
 
-    static boolean hasCapped(List<Processor> processors) {
-        return processors.stream().anyMatch(CappedProcessor.class::isInstance);
+    static boolean hasCapped(Processor[] processors) {
+        for (Processor processor : processors) if (processor instanceof CappedProcessor) return true;
+        return false;
     }
 
-    static void finalizeBlocks(List<Processor> processors, World world, BlockPos origin,
-                               PlacementSettings settings, List<Template.BlockInfo> blocks) {
+    static void finalizeBlocks(Processor[] processors, World world, BlockPos origin,
+                               PlacementSettings settings, Template.BlockInfo[] blocks) {
         long seed = new Random(world.getSeed()).nextLong() ^ positionSeed(origin);
         for (Processor processor : processors) {
             if (processor instanceof CappedProcessor) {
@@ -127,45 +164,15 @@ final class FFDStructureProcessors {
         throw new IllegalArgumentException("Unsupported structure processor " + type);
     }
 
-    private static final class RuleProcessor implements Processor {
-        private final List<Rule> rules = new ArrayList<>();
-        private final boolean readsTerrain;
-
-        private RuleProcessor(JsonObject definition) {
-            JsonArray entries = definition.getAsJsonArray("rules");
-            if (entries == null || entries.size() > 1024) throw new IllegalArgumentException("Invalid structure rules");
-            for (JsonElement entry : entries) rules.add(new Rule(entry.getAsJsonObject()));
-            readsTerrain = rules.stream().anyMatch(rule -> rule.location != ALWAYS_TRUE);
-        }
-
-        @Override
-        public boolean readsTerrain() {
-            return readsTerrain;
-        }
-
-        @Override
-        public Template.BlockInfo apply(World world, BlockPos position, Template.BlockInfo block) {
-            Random random = random(position);
-            IBlockState location = readsTerrain ? world.getBlockState(position) : null;
-            for (Rule rule : rules) {
-                if (!rule.input.test(block.blockState, random) || !rule.location.test(location, random)
-                        || !rule.position.test(block.pos, random)) continue;
-                NBTTagCompound data = block.tileentityData;
-                if (rule.appendLoot != null) {
-                    data = data == null ? new NBTTagCompound() : data.copy();
-                    data.setString("LootTable", rule.appendLoot.toString());
-                    data.setLong("LootTableSeed", random.nextLong());
-                    data = FFDStructureBlockStates.tileData(world, rule.output, data);
-                    if (data == null) throw new IllegalArgumentException(
-                            "Loot processor output has no tile entity " + rule.output.getBlock());
-                } else if (rule.output.getBlock() != block.blockState.getBlock()) {
-                    data = FFDStructureBlockStates.tileData(world, rule.output, data);
-                }
-                if (rule.output.equals(block.blockState) && Objects.equals(data, block.tileentityData)) return block;
-                return new Template.BlockInfo(block.pos, rule.output, data);
-            }
-            return block;
-        }
+    public static Predicate<IBlockState> blockSet(JsonElement selector) {
+        if (selector == null) throw new IllegalArgumentException("Missing structure block set");
+        if (!selector.isJsonArray()) return blockSet(selector.getAsString());
+        JsonArray entries = selector.getAsJsonArray();
+        int count = entries.size();
+        if (count > 1024) throw new IllegalArgumentException("Oversized structure block set");
+        List<Predicate<IBlockState>> matches = new ObjectArrayList<>(count);
+        for (JsonElement entry : entries) matches.add(blockSet(entry.getAsString()));
+        return anyBlock(matches);
     }
 
     private static final class CappedProcessor implements Processor {
@@ -188,10 +195,10 @@ final class FFDStructureProcessors {
         }
 
         public void finalizeBlocks(World world, BlockPos origin, PlacementSettings settings,
-                                    List<Template.BlockInfo> blocks, long seed) {
-            if (limit == 0 || blocks.isEmpty()) return;
+                                    Template.BlockInfo[] blocks, long seed) {
+            if (limit == 0 || blocks.length == 0) return;
             Random random = new Random(seed);
-            int[] order = new int[blocks.size()];
+            int[] order = new int[blocks.length];
             for (int index = 0; index < order.length; index++) order[index] = index;
             for (int index = order.length - 1; index > 0; index--) {
                 int other = random.nextInt(index + 1);
@@ -201,24 +208,20 @@ final class FFDStructureProcessors {
             }
             int remaining = limit;
             for (int index : order) {
-                Template.BlockInfo block = blocks.get(index);
+                Template.BlockInfo block = blocks[index];
                 if (block == null) continue;
                 BlockPos position = origin.add(Template.transformedBlockPos(settings, block.pos));
                 Template.BlockInfo result = delegate.apply(world, position, block);
                 if (result == null || result == block) continue;
-                blocks.set(index, result);
+                blocks[index] = result;
                 if (--remaining == 0) break;
             }
         }
     }
 
-    public static Predicate<IBlockState> blockSet(JsonElement selector) {
-        if (selector == null) throw new IllegalArgumentException("Missing structure block set");
-        if (!selector.isJsonArray()) return blockSet(selector.getAsString());
-        JsonArray entries = selector.getAsJsonArray();
-        if (entries.size() > 1024) throw new IllegalArgumentException("Oversized structure block set");
-        List<Predicate<IBlockState>> matches = new ArrayList<>();
-        for (JsonElement entry : entries) matches.add(blockSet(entry.getAsString()));
+    public static Predicate<IBlockState> blockSet(String... selectors) {
+        List<Predicate<IBlockState>> matches = new ObjectArrayList<>(selectors.length);
+        for (String selector : selectors) matches.add(blockMatch(selector));
         return anyBlock(matches);
     }
 
@@ -241,15 +244,61 @@ final class FFDStructureProcessors {
         return blockMatch(selector);
     }
 
-    public static Predicate<IBlockState> blockSet(String... selectors) {
-        List<Predicate<IBlockState>> matches = new ArrayList<>();
-        for (String selector : selectors) matches.add(blockMatch(selector));
-        return anyBlock(matches);
+    private static final class RuleProcessor implements Processor {
+        private final Rule[] rules;
+        private final boolean readsTerrain;
+
+        private RuleProcessor(JsonObject definition) {
+            JsonArray entries = definition.getAsJsonArray("rules");
+            int count = entries == null ? -1 : entries.size();
+            if (count < 0 || count > 1024) throw new IllegalArgumentException("Invalid structure rules");
+            rules = new Rule[count];
+            boolean needsTerrain = false;
+            for (int i = 0; i < rules.length; i++) {
+                rules[i] = new Rule(entries.get(i).getAsJsonObject());
+                needsTerrain |= rules[i].location != ALWAYS_TRUE;
+            }
+            readsTerrain = needsTerrain;
+        }
+
+        @Override
+        public boolean readsTerrain() {
+            return readsTerrain;
+        }
+
+        @Override
+        public Template.BlockInfo apply(World world, BlockPos position, Template.BlockInfo block) {
+            Random random = random(position);
+            IBlockState location = readsTerrain ? world.getBlockState(position) : null;
+            for (Rule rule : rules) {
+                if (!rule.input.test(block.blockState, random) || !rule.location.test(location, random)
+                    || !rule.position.test(block.pos, random)) continue;
+                NBTTagCompound data = block.tileentityData;
+                if (rule.appendLoot != null) {
+                    data = data == null ? new NBTTagCompound() : data.copy();
+                    data.setString("LootTable", rule.appendLoot.toString());
+                    data.setLong("LootTableSeed", random.nextLong());
+                    data = FFDStructureBlockStates.tileData(world, rule.output, data);
+                    if (data == null) throw new IllegalArgumentException(
+                        "Loot processor output has no tile entity " + rule.output.getBlock());
+                } else if (rule.output.getBlock() != block.blockState.getBlock()) {
+                    data = FFDStructureBlockStates.tileData(world, rule.output, data);
+                }
+                if (rule.output.equals(block.blockState) && Objects.equals(data, block.tileentityData)) return block;
+                return new Template.BlockInfo(block.pos, rule.output, data);
+            }
+            return block;
+        }
     }
 
     public static Predicate<IBlockState> anyBlock(List<Predicate<IBlockState>> matches) {
         return state -> {
-            for (Predicate<IBlockState> match : matches) if (match.test(state)) return true;
+            Object[] matchArray = matches instanceof ObjectArrayList ? ((ObjectArrayList<?>) matches).elements() : null;
+            int matchCount = matches.size();
+            for (int matchIndex = 0; matchIndex < matchCount; matchIndex++) {
+                Predicate<IBlockState> match = matchArray == null ? matches.get(matchIndex) : (Predicate<IBlockState>) matchArray[matchIndex];
+                if (match.test(state)) return true;
+            }
             return false;
         };
     }
@@ -283,11 +332,11 @@ final class FFDStructureProcessors {
 
     public static Predicate<IBlockState> blockMatch(String encoded) {
         IBlockState expected = FFDJigsawPlacement.parseFinalState(encoded);
-        java.util.Set<IProperty<?>> properties = FFDStructureBlockStates.matchedProperties(encoded, expected);
+        Set<IProperty<?>> properties = FFDStructureBlockStates.matchedProperties(encoded, expected);
         return state -> {
             if (state.getBlock() != expected.getBlock()) {
-                if (!(state.getBlock() == net.minecraft.init.Blocks.FLOWING_WATER
-                        && expected.getBlock() == net.minecraft.init.Blocks.WATER)) return false;
+                if (!(state.getBlock() == Blocks.FLOWING_WATER
+                        && expected.getBlock() == Blocks.WATER)) return false;
             }
             for (IProperty<?> property : properties) {
                 if (!state.getValue(property).equals(expected.getValue(property))) return false;
@@ -299,8 +348,8 @@ final class FFDStructureProcessors {
     public static String stateString(JsonElement definition) {
         if (definition.isJsonPrimitive()) return definition.getAsString();
         try {
-            return FFDJigsawPlacement.stateString(net.minecraft.nbt.JsonToNBT.getTagFromJson(definition.toString()));
-        } catch (net.minecraft.nbt.NBTException exception) {
+            return FFDJigsawPlacement.stateString(JsonToNBT.getTagFromJson(definition.toString()));
+        } catch (NBTException exception) {
             throw new IllegalArgumentException("Invalid structure processor block state " + definition, exception);
         }
     }
@@ -334,8 +383,8 @@ final class FFDStructureProcessors {
         if (!"minecraft:axis_aligned_linear_pos".equals(definition.get("predicate_type").getAsString())) {
             throw new IllegalArgumentException("Unsupported structure position predicate");
         }
-        net.minecraft.util.EnumFacing.Axis axis = definition.has("axis")
-                ? net.minecraft.util.EnumFacing.Axis.byName(definition.get("axis").getAsString()) : net.minecraft.util.EnumFacing.Axis.Y;
+        EnumFacing.Axis axis = definition.has("axis")
+                ? EnumFacing.Axis.byName(definition.get("axis").getAsString()) : EnumFacing.Axis.Y;
         int minimum = definition.has("min_dist") ? definition.get("min_dist").getAsInt() : 0;
         int maximum = definition.has("max_dist") ? definition.get("max_dist").getAsInt() : 0;
         float low = definition.has("min_chance") ? definition.get("min_chance").getAsFloat() : 0.0F;
@@ -345,8 +394,8 @@ final class FFDStructureProcessors {
             throw new IllegalArgumentException("Invalid structure position predicate");
         }
         return (position, random) -> {
-            int distance = Math.abs(axis == net.minecraft.util.EnumFacing.Axis.X ? position.getX()
-                    : axis == net.minecraft.util.EnumFacing.Axis.Z ? position.getZ() : position.getY());
+            int distance = Math.abs(axis == EnumFacing.Axis.X ? position.getX()
+                    : axis == EnumFacing.Axis.Z ? position.getZ() : position.getY());
             float progress = Math.max(0.0F, Math.min(1.0F, (float) (distance - minimum) / (maximum - minimum)));
             return random.nextFloat() <= low + (high - low) * progress;
         };

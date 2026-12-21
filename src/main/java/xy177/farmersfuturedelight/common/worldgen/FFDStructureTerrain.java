@@ -1,18 +1,10 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Random;
-import java.util.Set;
-import java.util.function.BiFunction;
-import java.util.function.IntBinaryOperator;
-import net.minecraft.block.state.IBlockState;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.WorldServer;
@@ -20,11 +12,19 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraft.world.gen.ChunkGeneratorFlat;
 import net.minecraft.world.gen.ChunkGeneratorOverworld;
+import net.minecraft.world.gen.ChunkProviderServer;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
-import xy177.farmersfuturedelight.common.world.ChunkGeneratorExtended;
+import xy177.farmersfuturedelight.api.IntIntFunction;
 import xy177.farmersfuturedelight.common.world.FFDWorldgenTerrain;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.IntBinaryOperator;
 
 final class FFDStructureTerrain {
     private static final String BOP_GENERATOR = "biomesoplenty.common.world.ChunkGeneratorOverworldBOP";
@@ -86,7 +86,7 @@ final class FFDStructureTerrain {
         return heights(world, false, true);
     }
 
-    static BiFunction<Integer, Integer, IBlockState[]> columns(WorldServer world) {
+    static IntIntFunction<IBlockState[]> columns(WorldServer world) {
         IChunkGenerator generator = generator(world);
         if (generator instanceof FFDWorldgenTerrain) return ((FFDWorldgenTerrain) generator)::structureBaseColumn;
         if (generator == null) return (blockX, blockZ) -> null;
@@ -96,11 +96,14 @@ final class FFDStructureTerrain {
         }
         Optional<BopTerrainAccess> access = BOP_TERRAIN_ACCESS.get(generator.getClass());
         if (!access.isPresent() && generator.getClass() != ChunkGeneratorOverworld.class) return (blockX, blockZ) -> null;
-        Map<Long, ChunkPrimer> cache = new HashMap<>();
+        Long2ObjectOpenHashMap<ChunkPrimer> cache = new Long2ObjectOpenHashMap<>();
         return (blockX, blockZ) -> {
-            ChunkPrimer terrain = cache.computeIfAbsent(ChunkPos.asLong(blockX >> 4, blockZ >> 4), ignored ->
-                    access.isPresent() ? terrain(access.get(), generator, world, blockX >> 4, blockZ >> 4)
-                            : terrain((ChunkGeneratorOverworld) generator, blockX >> 4, blockZ >> 4, false));
+            long key = ChunkPos.asLong(blockX >> 4, blockZ >> 4);
+            ChunkPrimer terrain = cache.get(key);
+            if (terrain == null) {
+                terrain = access.map(bopTerrainAccess -> terrain(bopTerrainAccess, generator, world, blockX >> 4, blockZ >> 4)).orElseGet(() -> terrain((ChunkGeneratorOverworld) generator, blockX >> 4, blockZ >> 4, false));
+                cache.put(key, terrain);
+            }
             int minimum = FFDHeightHooks.minY(world);
             IBlockState[] states = new IBlockState[FFDHeightHooks.maxYExclusive(world) - minimum];
             for (int offset = 0; offset < states.length; offset++) {
@@ -155,42 +158,62 @@ final class FFDStructureTerrain {
         if (generator instanceof FFDWorldgenTerrain && generator instanceof ChunkGeneratorOverworld) {
             FFDWorldgenTerrain extended = (FFDWorldgenTerrain) generator;
             if (!includeStructures) return solid ? extended::structureFloorHeight : extended::structureSurfaceHeight;
-            Map<Long, FFDStructureBeard> beards = new HashMap<>();
-            Map<Long, Integer> surfaces = new HashMap<>();
-            return (blockX, blockZ) -> surfaces.computeIfAbsent((long) blockX << 32 ^ blockZ & 0xffffffffL,
-                    ignored -> extended.structureSurfaceHeight(blockX, blockZ,
-                            beards.computeIfAbsent(ChunkPos.asLong(blockX >> 4, blockZ >> 4),
-                                    chunk -> FFDModernStructures.prepareTerrain(world, (ChunkGeneratorOverworld) generator, blockX >> 4, blockZ >> 4))));
+            Long2ObjectOpenHashMap<FFDStructureBeard> beards = new Long2ObjectOpenHashMap<>();
+            Long2IntOpenHashMap surfaces = new Long2IntOpenHashMap();
+            surfaces.defaultReturnValue(Integer.MIN_VALUE);
+            return (blockX, blockZ) -> {
+                long key = (long) blockX << 32 ^ blockZ & 0xffffffffL;
+                int height = surfaces.get(key);
+                if (height != Integer.MIN_VALUE || surfaces.containsKey(key)) return height;
+                long chunkKey = ChunkPos.asLong(blockX >> 4, blockZ >> 4);
+                FFDStructureBeard beard = beards.get(chunkKey);
+                if (beard == null) {
+                    beard = FFDModernStructures.prepareTerrain(world, (ChunkGeneratorOverworld) generator,
+                        blockX >> 4, blockZ >> 4);
+                    beards.put(chunkKey, beard);
+                }
+                height = extended.structureSurfaceHeight(blockX, blockZ, beard);
+                surfaces.put(key, height);
+                return height;
+            };
         }
         Optional<BopTerrainAccess> bopAccess = BOP_TERRAIN_ACCESS.get(generator.getClass());
         if (bopAccess.isPresent()) {
             BopTerrainAccess access = bopAccess.get();
-            Map<Long, int[]> cache = new HashMap<>();
+            Long2ObjectOpenHashMap<int[]> cache = new Long2ObjectOpenHashMap<>();
             return (blockX, blockZ) -> {
                 int chunkX = blockX >> 4;
                 int chunkZ = blockZ >> 4;
-                int[] heights = cache.computeIfAbsent(ChunkPos.asLong(chunkX, chunkZ),
-                        ignored -> surfaceHeights(terrain(access, generator, world, chunkX, chunkZ), solid));
+                long key = ChunkPos.asLong(chunkX, chunkZ);
+                int[] heights = cache.get(key);
+                if (heights == null) {
+                    heights = surfaceHeights(terrain(access, generator, world, chunkX, chunkZ), solid);
+                    cache.put(key, heights);
+                }
                 return heights[(blockZ & 15) * 16 + (blockX & 15)];
             };
         }
         if (generator.getClass() != ChunkGeneratorOverworld.class) return null;
         ChunkGeneratorOverworld overworld = (ChunkGeneratorOverworld) generator;
-        Map<Long, int[]> cache = new HashMap<>();
+        Long2ObjectOpenHashMap<int[]> cache = new Long2ObjectOpenHashMap<>();
         return (blockX, blockZ) -> {
-            int[] heights = cache.computeIfAbsent(ChunkPos.asLong(blockX >> 4, blockZ >> 4),
-                    ignored -> surfaceHeights(terrain(overworld, blockX >> 4, blockZ >> 4, includeStructures), solid));
+            long key = ChunkPos.asLong(blockX >> 4, blockZ >> 4);
+            int[] heights = cache.get(key);
+            if (heights == null) {
+                heights = surfaceHeights(terrain(overworld, blockX >> 4, blockZ >> 4, includeStructures), solid);
+                cache.put(key, heights);
+            }
             return heights[(blockZ & 15) * 16 + (blockX & 15)];
         };
     }
 
     static IChunkGenerator generator(WorldServer world) {
         if (world == null || world.getChunkProvider() == null) return null;
-        IChunkGenerator generator = ObfuscationReflectionHelper.getPrivateValue(net.minecraft.world.gen.ChunkProviderServer.class,
+        IChunkGenerator generator = ObfuscationReflectionHelper.getPrivateValue(ChunkProviderServer.class,
                 world.getChunkProvider(), "field_186029_c");
         if (generator == null) return null;
         if (!GENERATOR_DELEGATES.get(generator.getClass()).isPresent()) return generator;
-        Set<IChunkGenerator> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<IChunkGenerator> visited = new ReferenceOpenHashSet<>();
         for (int depth = 0; depth < 16 && visited.add(generator); depth++) {
             Optional<Field> field = GENERATOR_DELEGATES.get(generator.getClass());
             if (!field.isPresent()) break;

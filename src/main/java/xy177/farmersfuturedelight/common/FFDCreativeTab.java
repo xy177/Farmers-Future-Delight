@@ -1,10 +1,6 @@
 package xy177.farmersfuturedelight.common;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-import net.minecraft.creativetab.CreativeTabs;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentData;
 import net.minecraft.init.Items;
@@ -18,6 +14,9 @@ import xy177.farmersfuturedelight.common.registry.FFDCustomRawOres;
 import xy177.farmersfuturedelight.common.registry.FFDDeepslateOreCompat;
 import xy177.farmersfuturedelight.common.registry.FFDEnchantments;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+
+import java.util.Collections;
+import java.util.List;
 
 public final class FFDCreativeTab extends FFDDeferredCreativeTab {
     public static final FFDCreativeTab INSTANCE = new FFDCreativeTab();
@@ -66,7 +65,7 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
     }
 
     public static void regroupDeepslateOres(NonNullList<ItemStack> items) {
-        List<Item> order = new ArrayList<>();
+        List<Item> order = new ObjectArrayList<>();
         order.add(FFDItems.COPPER_ORE);
         order.add(FFDItems.DEEPSLATE_COAL_ORE);
         order.add(FFDItems.DEEPSLATE_IRON_ORE);
@@ -81,7 +80,7 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
     }
 
     public static void regroupWoodItems(NonNullList<ItemStack> items) {
-        List<Item> order = new ArrayList<>();
+        List<Item> order = new ObjectArrayList<>();
         Collections.addAll(order, FFDItems.CHERRY_LOG, FFDItems.CHERRY_WOOD, FFDItems.STRIPPED_CHERRY_LOG,
                 FFDItems.STRIPPED_CHERRY_WOOD, FFDItems.CHERRY_PLANKS, FFDItems.CHERRY_STAIRS, FFDItems.CHERRY_SLAB,
                 FFDItems.CHERRY_FENCE, FFDItems.CHERRY_FENCE_GATE, FFDItems.CHERRY_DOOR, FFDItems.CHERRY_TRAPDOOR,
@@ -125,10 +124,14 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
     }
 
     public static void regroupItems(NonNullList<ItemStack> items, List<Item> order) {
-        List<ItemStack> grouped = new ArrayList<>();
+        List<ItemStack> grouped = new ObjectArrayList<>();
         int firstIndex = -1;
-        for (Item item : order) {
-            for (int index = 0; index < items.size(); index++) {
+        int itemCountBeforeGrouping = items.size();
+        Object[] itemArray = order instanceof ObjectArrayList ? ((ObjectArrayList<?>) order).elements() : null;
+        int itemCount = order.size();
+        for (int itemIndex = 0; itemIndex < itemCount; itemIndex++) {
+            Item item = itemArray == null ? order.get(itemIndex) : (Item) itemArray[itemIndex];
+            for (int index = 0; index < itemCountBeforeGrouping; index++) {
                 if (items.get(index).getItem() == item) {
                     if (firstIndex < 0 || index < firstIndex) {
                         firstIndex = index;
@@ -146,10 +149,10 @@ public final class FFDCreativeTab extends FFDDeferredCreativeTab {
     }
 
     public static void regroupRawOres(NonNullList<ItemStack> items) {
-        List<ItemStack> rawOres = new ArrayList<>();
-        List<ItemStack> rawOreBlocks = new ArrayList<>();
+        List<ItemStack> rawOres = new ObjectArrayList<>();
+        List<ItemStack> rawOreBlocks = new ObjectArrayList<>();
         int firstRawIndex = -1;
-        for (int i = 0; i < items.size(); i++) {
+        for (int i = 0, count = items.size(); i < count; i++) {
             Item item = items.get(i).getItem();
             if (isRawOre(item)) {
                 if (firstRawIndex < 0) {

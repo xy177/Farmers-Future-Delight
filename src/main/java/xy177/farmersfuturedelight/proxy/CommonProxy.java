@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.proxy;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import xy177.farmersfuturedelight.common.entity.EntityGlowSquid;
 import xy177.farmersfuturedelight.common.entity.EntityRavager;
 import net.minecraft.entity.passive.EntitySquid;
@@ -9,8 +10,6 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
-
-import java.util.Map;
 
 public class CommonProxy {
     public boolean isRedstoneDot(BlockPos pos) {
@@ -185,7 +184,7 @@ public class CommonProxy {
     }
 
     public void handleFluidloggedChunk(int dimension, int chunkX, int chunkZ,
-                                       Map<Long, String> fluids) {
+                                       Long2ObjectMap<String> fluids) {
     }
 
     public void handleFluidloggedUpdate(int dimension, BlockPos pos, String fluidName) {

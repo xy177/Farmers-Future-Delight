@@ -1,6 +1,6 @@
 package xy177.farmersfuturedelight.common;
 
-import java.util.UUID;
+import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.enchantment.Enchantment;
@@ -10,21 +10,27 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
-import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDEnchantments;
+import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
+
+import java.util.Map;
+import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid=FarmerFutureDelight.MODID)
 public final class FFDNetherMaterials {
@@ -39,9 +45,9 @@ public final class FFDNetherMaterials {
             IBlockState neighbor=world.getBlockState(pos.offset(side));
             if(neighbor.getMaterial()==Material.WATER)return false;
             if(!path(neighbor,"blue_ice"))continue;
-            net.minecraft.block.Block block=FFDItems.effectiveBlock(FFDBlocks.BASALT);
+            Block block=FFDItems.effectiveBlock(FFDBlocks.BASALT);
             if(block==null||block==Blocks.AIR)return false;
-            IBlockState replacement=net.minecraftforge.event.ForgeEventFactory.fireFluidPlaceBlockEvent(world,pos,pos,block.getDefaultState());
+            IBlockState replacement= ForgeEventFactory.fireFluidPlaceBlockEvent(world,pos,pos,block.getDefaultState());
             world.setBlockState(pos,replacement,3);world.playEvent(1501,pos,0);return true;
         }
         return false;
@@ -52,11 +58,21 @@ public final class FFDNetherMaterials {
     }
 
     public static int soulSpeed(EntityLivingBase entity) {
-        if(FFDConfig.soulSpeedMode==FFDConfig.FeatureMode.DISABLED)return 0;
-        int level=0;
-        for(java.util.Map.Entry<Enchantment,Integer> entry:EnchantmentHelper.getEnchantments(entity.getItemStackFromSlot(EntityEquipmentSlot.FEET)).entrySet())
-            if(entry.getKey()==FFDEnchantments.SOUL_SPEED)level=Math.max(level,entry.getValue());
+        if (FFDConfig.soulSpeedMode == FFDConfig.FeatureMode.DISABLED) return 0;
+        ItemStack feet = entity.getItemStackFromSlot(EntityEquipmentSlot.FEET);
+        if (feet != null && feet.getClass() == ItemStack.class && !mayHaveEnchantments(feet.getTagCompound())) {
+            return 0;
+        }
+        int level = 0;
+        for (Map.Entry<Enchantment, Integer> entry : EnchantmentHelper.getEnchantments(feet).entrySet()) {
+            if (entry.getKey() == FFDEnchantments.SOUL_SPEED) level = Math.max(level, entry.getValue());
+        }
         return level;
+    }
+
+    static boolean mayHaveEnchantments(NBTTagCompound data) {
+        return data != null && (data.getClass() != NBTTagCompound.class
+            || data.hasKey("ench") || data.hasKey("StoredEnchantments"));
     }
 
     public static boolean soulGround(EntityLivingBase entity) {
@@ -73,7 +89,7 @@ public final class FFDNetherMaterials {
         IAttributeInstance speed=entity.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED);
         if(speed==null)return;
         AttributeModifier old=speed.getModifier(SOUL_SPEED_ID);
-        boolean flying=entity.isElytraFlying()||entity instanceof net.minecraft.entity.player.EntityPlayer&&((net.minecraft.entity.player.EntityPlayer)entity).capabilities.isFlying;
+        boolean flying=entity.isElytraFlying()||entity instanceof EntityPlayer&&((EntityPlayer)entity).capabilities.isFlying;
         boolean ground=soulGround(entity);
         boolean active=level>0&&!entity.isRiding()&&!flying&&(ground||old!=null&&!entity.onGround);
         boolean moving=entity.motionX*entity.motionX+entity.motionZ*entity.motionZ>=1.0E-10D;

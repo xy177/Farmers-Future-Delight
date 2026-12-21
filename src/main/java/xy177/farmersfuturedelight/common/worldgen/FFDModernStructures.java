@@ -1,15 +1,9 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
-import java.util.WeakHashMap;
-import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.WorldType;
@@ -19,29 +13,36 @@ import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraft.world.gen.structure.MapGenStructureData;
 import net.minecraft.world.gen.structure.MapGenStructureIO;
 import net.minecraft.world.gen.structure.MapGenVillage;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.BlockPos;
-import xy177.farmersfuturedelight.core.FFDHeightHooks;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.terraingen.InitMapGenEvent;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
-import net.minecraftforge.event.terraingen.InitMapGenEvent;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.registry.EntityEntry;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.registry.EntityEntry;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.entity.EntityPillager;
-import xy177.farmersfuturedelight.common.registry.FFDEntities;
 import xy177.farmersfuturedelight.common.raid.RaiderSpawnConfiguration;
-import xy177.farmersfuturedelight.common.world.ChunkGeneratorExtended;
-import xy177.farmersfuturedelight.common.world.FFDWorldgenTerrain;
+import xy177.farmersfuturedelight.common.registry.FFDEntities;
 import xy177.farmersfuturedelight.common.world.FFDWorldTypes;
+import xy177.farmersfuturedelight.common.world.FFDWorldgenTerrain;
 import xy177.farmersfuturedelight.common.world.modern.FFDChunkLoadProgress;
+import xy177.farmersfuturedelight.core.FFDHeightHooks;
+
+import javax.annotation.Nullable;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDModernStructures {
@@ -99,11 +100,17 @@ public final class FFDModernStructures {
 
     public static FFDStructureBeard prepareTerrain(World world, ChunkGeneratorOverworld generator, int chunkX, int chunkZ,
                                                    @Nullable FFDChunkLoadProgress progress) {
+        return prepareTerrain(world, generator, chunkX, chunkZ, progress, null);
+    }
+
+    public static FFDStructureBeard prepareTerrain(World world, ChunkGeneratorOverworld generator, int chunkX, int chunkZ,
+                                                   @Nullable FFDChunkLoadProgress progress,
+                                                   @Nullable FFDStructureBeard.Previews previews) {
         if (!supported(world, generator)) return FFDStructureBeard.EMPTY;
         FFDStructureBeard.Builder builder;
         try (FFDHeightHooks.WorldgenHeightScope ignored = FFDHeightHooks.enterExtendedWorldgenHeight()) {
             builder = new FFDStructureBeard.Builder(chunkX, chunkZ,
-                    FFDHeightHooks.minY(world), FFDHeightHooks.maxYExclusive(world));
+                FFDHeightHooks.minY(world), FFDHeightHooks.maxYExclusive(world), previews);
         }
         int scanRadius = -1;
         FFDModernVillageGenerator villages = FFDStructureHooks.villages(generator);
@@ -224,7 +231,7 @@ public final class FFDModernStructures {
     @SubscribeEvent
     public static void onPotentialSpawns(WorldEvent.PotentialSpawns event) {
         MapGenFFDPillagerOutpost outpost = OUTPOSTS.get(event.getWorld());
-        java.util.List<Biome.SpawnListEntry> spawns = RaiderSpawnConfiguration.outpostSpawns(event.getType());
+        List<Biome.SpawnListEntry> spawns = RaiderSpawnConfiguration.outpostSpawns(event.getType());
         if (outpost == null || spawns == null
                 || !outpost.isPositionInStructure(event.getWorld(), event.getPos())) return;
         event.getList().clear();

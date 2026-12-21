@@ -1,16 +1,18 @@
 package xy177.farmersfuturedelight.common.world.biome;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeSample;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.common.world.terrain.FFDNoiseRouter;
 
 public final class FFDVerticalBiomeSampler {
     private static final int CURRENT_CAVE_GENERATION = 2;
     private static final int MAX_CACHED_CHUNKS = 256;
+    private static final int MAX_PREDICTED_COLUMNS = MAX_CACHED_CHUNKS
+        * FFDVerticalBiomeData.CELLS_X * FFDVerticalBiomeData.CELLS_Z;
     private static final double[] TEMPERATURE_THRESHOLDS = {
             -0.45D, -0.15D, 0.2D, 0.55D
     };
@@ -34,13 +36,11 @@ public final class FFDVerticalBiomeSampler {
 
     private final FFDNoiseRouter router;
     private final FFDModernWorldgenData worldgenData;
-    private final Map<Long, FFDVerticalBiomeData> chunkCache =
-            new LinkedHashMap<Long, FFDVerticalBiomeData>(MAX_CACHED_CHUNKS, 0.75F, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<Long, FFDVerticalBiomeData> eldest) {
-                    return size() > MAX_CACHED_CHUNKS;
-                }
-            };
+    private final Long2ObjectLinkedOpenHashMap<FFDVerticalBiomeData> chunkCache =
+        new Long2ObjectLinkedOpenHashMap<>(MAX_CACHED_CHUNKS);
+    private final Long2ObjectLinkedOpenHashMap<FFDVerticalBiome[]> predictedColumns =
+        new Long2ObjectLinkedOpenHashMap<>();
+    private int cachedRevision;
 
     public FFDVerticalBiomeSampler(FFDModernWorldgenData worldgenData) {
         this.worldgenData = worldgenData;
@@ -53,21 +53,63 @@ public final class FFDVerticalBiomeSampler {
 
     public FFDVerticalBiomeData sampleChunk(int chunkX, int chunkZ) {
         long key = chunkKey(chunkX, chunkZ);
+        int revision;
         synchronized (chunkCache) {
-            FFDVerticalBiomeData cached = chunkCache.get(key);
+            revision = checkRevision();
+            FFDVerticalBiomeData cached = chunkCache.getAndMoveToLast(key);
             if (cached != null) {
                 return cached;
             }
         }
         FFDVerticalBiomeData generated = generateChunk(chunkX, chunkZ, CURRENT_CAVE_GENERATION);
         synchronized (chunkCache) {
-            FFDVerticalBiomeData cached = chunkCache.get(key);
+            if (revision != checkRevision()) return generated;
+            FFDVerticalBiomeData cached = chunkCache.getAndMoveToLast(key);
             if (cached != null) {
                 return cached;
             }
             chunkCache.put(key, generated);
+            if (chunkCache.size() > MAX_CACHED_CHUNKS) chunkCache.removeFirst();
         }
         return generated;
+    }
+
+    private int checkRevision() {
+        int revision = FFDConfig.configurationRevision();
+        if (cachedRevision != revision) {
+            chunkCache.clear();
+            predictedColumns.clear();
+            cachedRevision = revision;
+        }
+        return revision;
+    }
+
+    FFDVerticalBiome predictBiome(int quartX, int quartY, int quartZ) {
+        int cellY = quartY - FFDModernWorldgenData.MIN_Y / FFDVerticalBiomeData.CELL_SIZE;
+        if (cellY < 0 || cellY >= FFDVerticalBiomeData.CELLS_Y) return FFDVerticalBiome.NONE;
+        long key = chunkKey(quartX, quartZ);
+        int revision;
+        synchronized (chunkCache) {
+            revision = checkRevision();
+            FFDVerticalBiome[] cached = predictedColumns.getAndMoveToLast(key);
+            if (cached != null) return cached[cellY];
+        }
+        int blockX = quartX * FFDVerticalBiomeData.CELL_SIZE;
+        int blockZ = quartZ * FFDVerticalBiomeData.CELL_SIZE;
+        ColumnClimate climate = sampleColumnClimate(blockX, blockZ);
+        FFDVerticalBiome[] generated = new FFDVerticalBiome[FFDVerticalBiomeData.CELLS_Y];
+        for (int y = 0; y < generated.length; y++) {
+            int blockY = FFDModernWorldgenData.MIN_Y + y * FFDVerticalBiomeData.CELL_SIZE;
+            generated[y] = sampleAtBlock(blockX, blockY, blockZ, climate, CURRENT_CAVE_GENERATION);
+        }
+        synchronized (chunkCache) {
+            if (revision != checkRevision()) return generated[cellY];
+            FFDVerticalBiome[] cached = predictedColumns.getAndMoveToLast(key);
+            if (cached != null) return cached[cellY];
+            predictedColumns.put(key, generated);
+            if (predictedColumns.size() > MAX_PREDICTED_COLUMNS) predictedColumns.removeFirst();
+        }
+        return generated[cellY];
     }
 
     public FFDVerticalBiome sampleNoiseBiome(int quartX, int quartY, int quartZ) {

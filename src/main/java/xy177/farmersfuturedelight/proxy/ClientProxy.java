@@ -1,6 +1,7 @@
 package xy177.farmersfuturedelight.proxy;
 
-import java.util.HashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.Map;
 
 import net.minecraft.block.BlockLeaves;
@@ -1055,7 +1056,7 @@ public class ClientProxy extends CommonProxy {
                     new ModelResourceLocation(FarmerFutureDelight.MODID
                             + ":custom_raw_ore_block/" + entry.material(), "inventory"));
             ModelLoader.setCustomStateMapper(entry.block(), block -> {
-                Map<IBlockState, ModelResourceLocation> models = new HashMap<>();
+                Map<IBlockState, ModelResourceLocation> models = new Object2ObjectOpenHashMap<>();
                 ModelResourceLocation location = new ModelResourceLocation(
                         FarmerFutureDelight.MODID + ":custom_raw_ore_block/"
                                 + entry.material(), "normal");
@@ -1098,7 +1099,7 @@ public class ClientProxy extends CommonProxy {
             return;
         }
         ModelLoader.setCustomStateMapper(block, source -> {
-            Map<IBlockState, ModelResourceLocation> models = new HashMap<>();
+            Map<IBlockState, ModelResourceLocation> models = new Object2ObjectOpenHashMap<>();
             for (IBlockState state : source.getBlockState().getValidStates()) {
                 String variant = "axis=" + state.getValue(
                         net.minecraft.block.BlockRotatedPillar.AXIS).getName();
@@ -1126,7 +1127,7 @@ public class ClientProxy extends CommonProxy {
         Map<IBlockState, ModelResourceLocation> targetModels =
                 mapper.putStateModelLocations(target);
         ModelLoader.setCustomStateMapper(source, block -> {
-            Map<IBlockState, ModelResourceLocation> models = new HashMap<>();
+            Map<IBlockState, ModelResourceLocation> models = new Object2ObjectOpenHashMap<>();
             for (IBlockState state : block.getBlockState().getValidStates()) {
                 IBlockState targetState = target.getStateFromMeta(block.getMetaFromState(state));
                 ModelResourceLocation location = targetModels.get(targetState);
@@ -1889,7 +1890,7 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void handleFluidloggedChunk(int dimension, int chunkX, int chunkZ,
-                                       java.util.Map<Long, String> fluids) {
+                                       Long2ObjectMap<String> fluids) {
         Minecraft.getMinecraft().addScheduledTask(() -> {
             net.minecraft.world.World world = Minecraft.getMinecraft().world;
             if (world != null && world.provider.getDimension() == dimension) {

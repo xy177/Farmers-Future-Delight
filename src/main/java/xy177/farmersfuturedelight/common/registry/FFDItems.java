@@ -1,65 +1,82 @@
 package xy177.farmersfuturedelight.common.registry;
 
-import java.util.HashMap;
-import java.util.IdentityHashMap;
-import java.util.Map;
-import java.util.stream.Stream;
-
+import com.google.common.collect.Iterables;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockSlab;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.init.Blocks;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
-import xy177.farmersfuturedelight.common.block.BlockHangingSign;
-import xy177.farmersfuturedelight.common.block.BlockWoodStandingSign;
-import xy177.farmersfuturedelight.common.block.BlockWoodWallSign;
 import net.minecraft.item.Item.ToolMaterial;
-import xy177.farmersfuturedelight.common.item.ItemScaffolding;
-import xy177.farmersfuturedelight.common.item.ItemSpear;
-import xy177.farmersfuturedelight.common.item.ItemNautilusArmor;
+import net.minecraft.item.ItemArmor.ArmorMaterial;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemDoor;
+import net.minecraft.item.ItemSeeds;
 import net.minecraft.item.ItemSlab;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.EnumDyeColor;
-import net.minecraft.item.ItemArmor.ArmorMaterial;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.tileentity.BannerPattern;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.common.util.EnumHelper;
-
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.registries.IForgeRegistryEntry;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
+import xy177.farmersfuturedelight.common.block.BlockCandle;
+import xy177.farmersfuturedelight.common.block.BlockCoralPlant;
+import xy177.farmersfuturedelight.common.block.BlockCoralWallFan;
+import xy177.farmersfuturedelight.common.block.BlockHangingSign;
+import xy177.farmersfuturedelight.common.block.BlockNetherVine;
+import xy177.farmersfuturedelight.common.block.BlockSegmentedPlant;
+import xy177.farmersfuturedelight.common.block.BlockSurfaceLog;
+import xy177.farmersfuturedelight.common.block.BlockSurfacePlanks;
+import xy177.farmersfuturedelight.common.block.BlockWoodStandingSign;
+import xy177.farmersfuturedelight.common.block.BlockWoodWallSign;
+import xy177.farmersfuturedelight.common.entity.FFDSpringAnimals;
 import xy177.farmersfuturedelight.common.item.ItemAxolotlBucket;
+import xy177.farmersfuturedelight.common.item.ItemBannerPattern;
 import xy177.farmersfuturedelight.common.item.ItemBigDripleaf;
-import xy177.farmersfuturedelight.common.item.ItemCandle;
-import xy177.farmersfuturedelight.common.item.ItemCrossbow;
 import xy177.farmersfuturedelight.common.item.ItemBlockDriedKelp;
-import xy177.farmersfuturedelight.common.item.ItemWoodSign;
+import xy177.farmersfuturedelight.common.item.ItemBrush;
+import xy177.farmersfuturedelight.common.item.ItemBundle;
+import xy177.farmersfuturedelight.common.item.ItemCandle;
+import xy177.farmersfuturedelight.common.item.ItemColoredEgg;
 import xy177.farmersfuturedelight.common.item.ItemCoralFan;
+import xy177.farmersfuturedelight.common.item.ItemCrossbow;
+import xy177.farmersfuturedelight.common.item.ItemDecoratedPot;
+import xy177.farmersfuturedelight.common.item.ItemDiscFragment;
 import xy177.farmersfuturedelight.common.item.ItemDriedKelp;
 import xy177.farmersfuturedelight.common.item.ItemFishBucket;
+import xy177.farmersfuturedelight.common.item.ItemFutureBoat;
 import xy177.farmersfuturedelight.common.item.ItemGlowBerries;
 import xy177.farmersfuturedelight.common.item.ItemGlowInkSac;
 import xy177.farmersfuturedelight.common.item.ItemGlowItemFrame;
 import xy177.farmersfuturedelight.common.item.ItemGoatHorn;
-import xy177.farmersfuturedelight.common.item.ItemBrush;
-import xy177.farmersfuturedelight.common.item.ItemDecoratedPot;
+import xy177.farmersfuturedelight.common.item.ItemHangingRoots;
+import xy177.farmersfuturedelight.common.item.ItemHangingSign;
 import xy177.farmersfuturedelight.common.item.ItemHeartOfTheSea;
 import xy177.farmersfuturedelight.common.item.ItemHoneyBottle;
 import xy177.farmersfuturedelight.common.item.ItemHoneycomb;
-import xy177.farmersfuturedelight.common.item.ItemHangingRoots;
+import xy177.farmersfuturedelight.common.item.ItemIceBall;
 import xy177.farmersfuturedelight.common.item.ItemKelp;
+import xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor;
 import xy177.farmersfuturedelight.common.item.ItemLightBlock;
+import xy177.farmersfuturedelight.common.item.ItemMace;
+import xy177.farmersfuturedelight.common.item.ItemModernDye;
 import xy177.farmersfuturedelight.common.item.ItemMusicDisc;
+import xy177.farmersfuturedelight.common.item.ItemNautilusArmor;
 import xy177.farmersfuturedelight.common.item.ItemNetherPlant;
-import xy177.farmersfuturedelight.common.item.ItemNetheriteAxe;
+import xy177.farmersfuturedelight.common.item.ItemNetherVine;
 import xy177.farmersfuturedelight.common.item.ItemNetheriteArmor;
+import xy177.farmersfuturedelight.common.item.ItemNetheriteAxe;
 import xy177.farmersfuturedelight.common.item.ItemNetheriteBlock;
 import xy177.farmersfuturedelight.common.item.ItemNetheriteComponent;
 import xy177.farmersfuturedelight.common.item.ItemNetheriteHoe;
@@ -67,27 +84,36 @@ import xy177.farmersfuturedelight.common.item.ItemNetheriteHorseArmor;
 import xy177.farmersfuturedelight.common.item.ItemNetheritePickaxe;
 import xy177.farmersfuturedelight.common.item.ItemNetheriteShovel;
 import xy177.farmersfuturedelight.common.item.ItemNetheriteSword;
-import xy177.farmersfuturedelight.common.item.ItemNetherVine;
+import xy177.farmersfuturedelight.common.item.ItemPiglinHead;
+import xy177.farmersfuturedelight.common.item.ItemPinkPetals;
 import xy177.farmersfuturedelight.common.item.ItemPowderSnowBucket;
-import xy177.farmersfuturedelight.common.item.ItemSeagrass;
+import xy177.farmersfuturedelight.common.item.ItemScaffolding;
 import xy177.farmersfuturedelight.common.item.ItemSeaPickle;
+import xy177.farmersfuturedelight.common.item.ItemSeagrass;
+import xy177.farmersfuturedelight.common.item.ItemSegmentedPlant;
 import xy177.farmersfuturedelight.common.item.ItemSmallDripleaf;
-import xy177.farmersfuturedelight.common.item.ItemSweetBerries;
+import xy177.farmersfuturedelight.common.item.ItemSpear;
 import xy177.farmersfuturedelight.common.item.ItemSpyglass;
 import xy177.farmersfuturedelight.common.item.ItemSuspiciousStew;
-import xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor;
+import xy177.farmersfuturedelight.common.item.ItemSweetBerries;
+import xy177.farmersfuturedelight.common.item.ItemTrident;
 import xy177.farmersfuturedelight.common.item.ItemTurtleEgg;
 import xy177.farmersfuturedelight.common.item.ItemTurtleHelmet;
-import xy177.farmersfuturedelight.common.item.ItemTrident;
-import xy177.farmersfuturedelight.common.item.ItemModernDye;
-import xy177.farmersfuturedelight.common.item.ItemBannerPattern;
-import net.minecraft.tileentity.BannerPattern;
+import xy177.farmersfuturedelight.common.item.ItemWarpedFungusOnAStick;
+import xy177.farmersfuturedelight.common.item.ItemWindCharge;
+import xy177.farmersfuturedelight.common.item.ItemWolfArmor;
+import xy177.farmersfuturedelight.common.item.ItemWoodSign;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.stream.Stream;
 
 public final class FFDItems {
-    private static final Map<Item, Block> LOCAL_ITEM_BLOCKS = new IdentityHashMap<>();
-    private static final Map<ResourceLocation, Block> LOCAL_BLOCKS_BY_NAME = new HashMap<>();
-    private static final Map<net.minecraft.util.ResourceLocation, Item> LOCAL_BLOCK_ITEMS_BY_NAME =
-            new HashMap<>();
+    private static final String[] CROSSBOW_ALIASES = {"crossbow"};
+    private static final Map<Item, Block> LOCAL_ITEM_BLOCKS = new Reference2ObjectOpenHashMap<>();
+    private static final Map<ResourceLocation, Block> LOCAL_BLOCKS_BY_NAME = new Object2ObjectOpenHashMap<>();
+    private static final Map<ResourceLocation, Item> LOCAL_BLOCK_ITEMS_BY_NAME =
+        new Object2ObjectOpenHashMap<>();
 
     public static final ArmorMaterial TURTLE_SCUTE_ARMOR = EnumHelper.addArmorMaterial(
             "turtle_scute", FarmerFutureDelight.MODID + ":turtle_scute", 25,
@@ -99,7 +125,7 @@ public final class FFDItems {
             new int[] {3, 6, 8, 3},
             15, FFDSounds.NETHERITE_ARMOR_EQUIP, 3.0F);
 
-    public static final Item BUNDLE = new xy177.farmersfuturedelight.common.item.ItemBundle()
+    public static final Item BUNDLE = new ItemBundle()
             .setRegistryName(FarmerFutureDelight.MODID, "bundle")
             .setUnlocalizedName(FarmerFutureDelight.MODID + ".bundle")
             .setCreativeTab(FFDCreativeTab.INSTANCE);
@@ -130,13 +156,13 @@ public final class FFDItems {
     public static final Item NETHERITE_HOE = netheriteGear(
             new ItemNetheriteHoe(NETHERITE_TOOL_MATERIAL), "netherite_hoe");
     public static final Item NETHERITE_HELMET = netheriteArmor(
-            net.minecraft.inventory.EntityEquipmentSlot.HEAD, "netherite_helmet");
+            EntityEquipmentSlot.HEAD, "netherite_helmet");
     public static final Item NETHERITE_CHESTPLATE = netheriteArmor(
-            net.minecraft.inventory.EntityEquipmentSlot.CHEST, "netherite_chestplate");
+            EntityEquipmentSlot.CHEST, "netherite_chestplate");
     public static final Item NETHERITE_LEGGINGS = netheriteArmor(
-            net.minecraft.inventory.EntityEquipmentSlot.LEGS, "netherite_leggings");
+            EntityEquipmentSlot.LEGS, "netherite_leggings");
     public static final Item NETHERITE_BOOTS = netheriteArmor(
-            net.minecraft.inventory.EntityEquipmentSlot.FEET, "netherite_boots");
+            EntityEquipmentSlot.FEET, "netherite_boots");
     public static final Item NETHERITE_HORSE_ARMOR = netheriteGear(
             new ItemNetheriteHorseArmor(), "netherite_horse_armor");
     public static final Item[] NETHERITE_ITEMS = {
@@ -221,7 +247,7 @@ public final class FFDItems {
             new ItemMusicDisc("otherside", FFDSounds.MUSIC_DISC_OTHERSIDE);
     public static final Item MUSIC_DISC_5 = new ItemMusicDisc("5", FFDSounds.MUSIC_DISC_5);
     public static final Item MUSIC_DISC_RELIC = new ItemMusicDisc("relic", FFDSounds.MUSIC_DISC_RELIC);
-    public static final Item DISC_FRAGMENT_5 = new xy177.farmersfuturedelight.common.item.ItemDiscFragment();
+    public static final Item DISC_FRAGMENT_5 = new ItemDiscFragment();
     public static final Item MUSIC_DISC_PIGSTEP = new ItemMusicDisc("pigstep", FFDSounds.MUSIC_DISC_PIGSTEP);
     public static final Item AMETHYST_BLOCK = blockItem(FFDBlocks.AMETHYST_BLOCK);
     public static final Item BUDDING_AMETHYST = blockItem(FFDBlocks.BUDDING_AMETHYST);
@@ -240,9 +266,9 @@ public final class FFDItems {
     public static final Item ICE_CRYSTAL = blockItem(FFDBlocks.ICE_CRYSTAL);
     public static final Item ICICLE = blockItem(FFDBlocks.ICICLE);
     public static final Item BRITTLE_ICE = blockItem(FFDBlocks.BRITTLE_ICE);
-    public static final Item ICE_BALL = new xy177.farmersfuturedelight.common.item.ItemIceBall();
-    public static final Item WIND_CHARGE = new xy177.farmersfuturedelight.common.item.ItemWindCharge();
-    public static final Item MACE = new xy177.farmersfuturedelight.common.item.ItemMace();
+    public static final Item ICE_BALL = new ItemIceBall();
+    public static final Item WIND_CHARGE = new ItemWindCharge();
+    public static final Item MACE = new ItemMace();
     public static final ItemSpear[] SPEARS = Stream.of(ItemSpear.Tier.values())
             .map(ItemSpear::new).toArray(ItemSpear[]::new);
     public static final Item BREEZE_ROD = new Item().setRegistryName(FarmerFutureDelight.MODID, "breeze_rod")
@@ -357,7 +383,7 @@ public final class FFDItems {
             FFDBlocks.DECORATED_POT);
     public static final Item CHISELED_BOOKSHELF = blockItem(FFDBlocks.CHISELED_BOOKSHELF);
     public static final Item PIGLIN_HEAD = rememberBlockItem(
-            new xy177.farmersfuturedelight.common.item.ItemPiglinHead(FFDBlocks.PIGLIN_HEAD)
+            new ItemPiglinHead(FFDBlocks.PIGLIN_HEAD)
                     .setRegistryName(FarmerFutureDelight.MODID, "piglin_head")
                     .setUnlocalizedName(FarmerFutureDelight.MODID + ".piglin_head")
                     .setCreativeTab(FFDCreativeTab.INSTANCE), FFDBlocks.PIGLIN_HEAD);
@@ -485,9 +511,9 @@ public final class FFDItems {
     public static final Item BAMBOO_BUTTON = blockItem(FFDBlocks.BAMBOO_BUTTON, 100);
     public static final Item BAMBOO_PRESSURE_PLATE = blockItem(FFDBlocks.BAMBOO_PRESSURE_PLATE, 300);
     public static final Item BAMBOO_SIGN = woodSignItem(FFDBlocks.BAMBOO_SIGN, FFDBlocks.BAMBOO_WALL_SIGN);
-    public static final Item[] FUTURE_BOATS = xy177.farmersfuturedelight.common.item.ItemFutureBoat.createItems();
+    public static final Item[] FUTURE_BOATS = ItemFutureBoat.createItems();
     public static final Item PINK_PETALS = rememberBlockItem(
-            new xy177.farmersfuturedelight.common.item.ItemPinkPetals(FFDBlocks.PINK_PETALS)
+            new ItemPinkPetals(FFDBlocks.PINK_PETALS)
                     .setCreativeTab(FFDCreativeTab.INSTANCE), FFDBlocks.PINK_PETALS);
     public static final Item WILDFLOWERS = segmentedPlantItem(FFDBlocks.WILDFLOWERS, 0);
     public static final Item LEAF_LITTER = segmentedPlantItem(FFDBlocks.LEAF_LITTER, 100);
@@ -496,12 +522,12 @@ public final class FFDItems {
     public static final Item TALL_DRY_GRASS = blockItem(FFDBlocks.TALL_DRY_GRASS);
     public static final Item CACTUS_FLOWER = blockItem(FFDBlocks.CACTUS_FLOWER);
     public static final Item FIREFLY_BUSH = blockItem(FFDBlocks.FIREFLY_BUSH);
-    public static final xy177.farmersfuturedelight.common.item.ItemColoredEgg BLUE_EGG =
-            new xy177.farmersfuturedelight.common.item.ItemColoredEgg("blue_egg",
-                    xy177.farmersfuturedelight.common.entity.FFDSpringAnimals.Climate.COLD);
-    public static final xy177.farmersfuturedelight.common.item.ItemColoredEgg BROWN_EGG =
-            new xy177.farmersfuturedelight.common.item.ItemColoredEgg("brown_egg",
-                    xy177.farmersfuturedelight.common.entity.FFDSpringAnimals.Climate.WARM);
+    public static final ItemColoredEgg BLUE_EGG =
+            new ItemColoredEgg("blue_egg",
+                    FFDSpringAnimals.Climate.COLD);
+    public static final ItemColoredEgg BROWN_EGG =
+            new ItemColoredEgg("brown_egg",
+                    FFDSpringAnimals.Climate.WARM);
     public static final Item PACKED_MUD = blockItem(FFDBlocks.PACKED_MUD);
     public static final Item MUD_BRICKS = blockItem(FFDBlocks.MUD_BRICKS);
     public static final Item MUD_BRICK_STAIRS = blockItem(FFDBlocks.MUD_BRICK_STAIRS);
@@ -651,7 +677,7 @@ public final class FFDItems {
             DIAMOND_NAUTILUS_ARMOR, NETHERITE_NAUTILUS_ARMOR
     };
     public static final Item ARMADILLO_SCUTE = simpleItem("armadillo_scute");
-    public static final Item WOLF_ARMOR = new xy177.farmersfuturedelight.common.item.ItemWolfArmor()
+    public static final Item WOLF_ARMOR = new ItemWolfArmor()
             .setRegistryName(FarmerFutureDelight.MODID, "wolf_armor")
             .setUnlocalizedName(FarmerFutureDelight.MODID + ".wolf_armor");
     public static final Item HEART_OF_THE_SEA = new ItemHeartOfTheSea()
@@ -662,7 +688,7 @@ public final class FFDItems {
             .setRegistryName(FarmerFutureDelight.MODID, "trident")
             .setUnlocalizedName(FarmerFutureDelight.MODID + ".trident")
             .setCreativeTab(FFDCreativeTab.INSTANCE);
-    public static final Item WARPED_FUNGUS_ON_A_STICK = new xy177.farmersfuturedelight.common.item.ItemWarpedFungusOnAStick()
+    public static final Item WARPED_FUNGUS_ON_A_STICK = new ItemWarpedFungusOnAStick()
             .setRegistryName(FarmerFutureDelight.MODID, "warped_fungus_on_a_stick")
             .setUnlocalizedName(FarmerFutureDelight.MODID + ".warped_fungus_on_a_stick")
             .setCreativeTab(FFDCreativeTab.INSTANCE);
@@ -893,14 +919,14 @@ public final class FFDItems {
 
     public static boolean isLocalCrossbowEnabled() {
         return FFDCompat.isLocalItemEnabled(FFDConfig.crossbowMode,
-                FFDCompat.Feature.CROSSBOW, CROSSBOW, null, "crossbow");
+            FFDCompat.Feature.CROSSBOW, CROSSBOW, null, CROSSBOW_ALIASES);
     }
 
     public static boolean isCrossbowItem(Item item) {
         if (item == null || item.getRegistryName() == null) {
             return false;
         }
-        net.minecraft.util.ResourceLocation id = item.getRegistryName();
+        ResourceLocation id = item.getRegistryName();
         return item == CROSSBOW || "futuremc".equals(id.getResourceDomain())
                 && "crossbow".equals(id.getResourcePath());
     }
@@ -916,7 +942,7 @@ public final class FFDItems {
         if (item == null || item.getRegistryName() == null) {
             return false;
         }
-        net.minecraft.util.ResourceLocation id = item.getRegistryName();
+        ResourceLocation id = item.getRegistryName();
         return item == TRIDENT
                 || ("futuremc".equals(id.getResourceDomain()) && "trident".equals(id.getResourcePath()))
                 || ("oe".equals(id.getResourceDomain()) && "trident".equals(id.getResourcePath()));
@@ -1011,7 +1037,7 @@ public final class FFDItems {
     }
 
     public static Item seedItem(String name, Block crop) {
-        return new net.minecraft.item.ItemSeeds(crop, Blocks.FARMLAND)
+        return new ItemSeeds(crop, Blocks.FARMLAND)
                 .setRegistryName(FarmerFutureDelight.MODID, name)
                 .setUnlocalizedName(FarmerFutureDelight.MODID + "." + name)
                 .setCreativeTab(FFDCreativeTab.INSTANCE);
@@ -1081,7 +1107,7 @@ public final class FFDItems {
                 FFDBlocks.STRIPPED_WARPED_STEM, FFDBlocks.STRIPPED_WARPED_HYPHAE);
     }
 
-    public static boolean isConfiguredContent(net.minecraftforge.registries.IForgeRegistryEntry<?> entry) {
+    public static boolean isConfiguredContent(IForgeRegistryEntry<?> entry) {
         ResourceLocation id = entry.getRegistryName();
         if (id == null || !FarmerFutureDelight.MODID.equals(id.getResourceDomain())) return true;
         String path = id.getResourcePath();
@@ -1120,8 +1146,7 @@ public final class FFDItems {
     }
 
     public static boolean isBlockRegistered(Block block) {
-        return block.getRegistryName() != null
-                && ForgeRegistries.BLOCKS.getValue(block.getRegistryName()) == block;
+        return FFDCompat.isBlockRegistered(block);
     }
 
     public static boolean isPotterySherd(Item item) {
@@ -1176,9 +1201,9 @@ public final class FFDItems {
         for (Block candidate : FFDStoneDecor.blocks()) {
             if (name.equals(candidate.getRegistryName())) return candidate;
         }
-        for (Block candidate : com.google.common.collect.Iterables.concat(
-                java.util.Arrays.asList(FFDBlocks.WOOD_WALL_SIGNS),
-                java.util.Arrays.asList(FFDBlocks.CRIMSON_WALL_SIGN, FFDBlocks.WARPED_WALL_SIGN,
+        for (Block candidate : Iterables.concat(
+                Arrays.asList(FFDBlocks.WOOD_WALL_SIGNS),
+                Arrays.asList(FFDBlocks.CRIMSON_WALL_SIGN, FFDBlocks.WARPED_WALL_SIGN,
                         FFDBlocks.CHERRY_WALL_SIGN, FFDBlocks.PALE_OAK_WALL_SIGN, FFDBlocks.POPLAR_WALL_SIGN))) {
             if (name.equals(candidate.getRegistryName())) return candidate;
         }
@@ -1723,9 +1748,9 @@ public final class FFDItems {
         return blockItem(block, 0);
     }
 
-    public static Item segmentedPlantItem(xy177.farmersfuturedelight.common.block.BlockSegmentedPlant block,
-                                           int burnTime) {
-        return rememberBlockItem(new xy177.farmersfuturedelight.common.item.ItemSegmentedPlant(block, burnTime)
+    public static Item segmentedPlantItem(BlockSegmentedPlant block,
+                                          int burnTime) {
+        return rememberBlockItem(new ItemSegmentedPlant(block, burnTime)
                 .setCreativeTab(FFDCreativeTab.INSTANCE), block);
     }
 
@@ -1760,8 +1785,8 @@ public final class FFDItems {
                         || block == FFDBlocks.SMITHING_TABLE) {
                     return 300;
                 }
-                if (block instanceof xy177.farmersfuturedelight.common.block.BlockSurfaceLog
-                        || block instanceof xy177.farmersfuturedelight.common.block.BlockSurfacePlanks) {
+                if (block instanceof BlockSurfaceLog
+                        || block instanceof BlockSurfacePlanks) {
                     return 300;
                 }
                 return burnTime;
@@ -1800,8 +1825,8 @@ public final class FFDItems {
         return item;
     }
 
-    public static Item netheriteArmor(net.minecraft.inventory.EntityEquipmentSlot slot,
-                                       String name) {
+    public static Item netheriteArmor(EntityEquipmentSlot slot,
+                                      String name) {
         return netheriteGear(new ItemNetheriteArmor(NETHERITE_ARMOR_MATERIAL, slot), name);
     }
 
@@ -1844,8 +1869,8 @@ public final class FFDItems {
     }
 
     public static Item[] coralFanItems(
-            xy177.farmersfuturedelight.common.block.BlockCoralPlant[] floorFans,
-            xy177.farmersfuturedelight.common.block.BlockCoralWallFan[] wallFans) {
+            BlockCoralPlant[] floorFans,
+            BlockCoralWallFan[] wallFans) {
         Item[] items = new Item[floorFans.length];
         for (int i = 0; i < items.length; i++) {
             ItemCoralFan item = new ItemCoralFan(floorFans[i], wallFans[i]);
@@ -1869,7 +1894,7 @@ public final class FFDItems {
     public static Item[] hangingSignItems() {
         Item[] items = new Item[FFDBlocks.HANGING_SIGN_NAMES.length];
         for (int index = 0; index < items.length; index++) {
-            items[index] = rememberBlockItem(new xy177.farmersfuturedelight.common.item.ItemHangingSign(
+            items[index] = rememberBlockItem(new ItemHangingSign(
                     FFDBlocks.HANGING_SIGNS[index], FFDBlocks.WALL_HANGING_SIGNS[index]),
                     FFDBlocks.HANGING_SIGNS[index]);
             rememberBlockItem(items[index], FFDBlocks.WALL_HANGING_SIGNS[index]);
@@ -1907,7 +1932,7 @@ public final class FFDItems {
         return items;
     }
 
-    public static Item[] candleItems(xy177.farmersfuturedelight.common.block.BlockCandle[] blocks) {
+    public static Item[] candleItems(BlockCandle[] blocks) {
         Item[] items = new Item[blocks.length];
         for (int i = 0; i < blocks.length; i++) {
             ItemCandle item = new ItemCandle(blocks[i]);
@@ -1920,8 +1945,8 @@ public final class FFDItems {
         return items;
     }
 
-    public static Item[] slabItems(net.minecraft.block.BlockSlab[] slabs,
-                                    net.minecraft.block.BlockSlab[] doubleSlabs) {
+    public static Item[] slabItems(BlockSlab[] slabs,
+                                   BlockSlab[] doubleSlabs) {
         Item[] items = new Item[slabs.length];
         for (int i = 0; i < slabs.length; i++) {
             items[i] = slabItem(slabs[i], doubleSlabs[i]);
@@ -1939,7 +1964,7 @@ public final class FFDItems {
     }
 
     public static ItemNetherVine netherVineItem(
-            xy177.farmersfuturedelight.common.block.BlockNetherVine block) {
+            BlockNetherVine block) {
         ItemNetherVine item = new ItemNetherVine(block);
         item.setRegistryName(block.getRegistryName());
         item.setUnlocalizedName(FarmerFutureDelight.MODID + "."
@@ -1948,11 +1973,11 @@ public final class FFDItems {
         return rememberBlockItem(item, block);
     }
 
-    static ItemSlab slabItem(net.minecraft.block.BlockSlab slab, net.minecraft.block.BlockSlab doubleSlab) {
+    static ItemSlab slabItem(BlockSlab slab, BlockSlab doubleSlab) {
         return slabItem(slab, doubleSlab, 0);
     }
 
-    public static ItemSlab slabItem(net.minecraft.block.BlockSlab slab, net.minecraft.block.BlockSlab doubleSlab,
+    public static ItemSlab slabItem(BlockSlab slab, BlockSlab doubleSlab,
                                     int burnTime) {
         ItemSlab item = new ItemSlab(slab, slab, doubleSlab) {
             @Override

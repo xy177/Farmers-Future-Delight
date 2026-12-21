@@ -1,17 +1,13 @@
 package xy177.farmersfuturedelight.common.fluid;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.UUID;
-import java.util.WeakHashMap;
-
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTPrimitive;
 import net.minecraft.nbt.NBTTagCompound;
@@ -20,6 +16,7 @@ import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -29,31 +26,38 @@ import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.event.world.ChunkDataEvent;
 import net.minecraftforge.fluids.Fluid;
-import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
+
+import java.io.IOException;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
 
 public final class FFDFluidMigration {
     public static final String CAPABILITY = "fluidlogged_api:fluid_states";
     public static final String PENDING_TAG = "FFDFluidMigrationPending";
     private static final Logger LOG = LogManager.getLogger("FFD Fluid Migration");
     private static final Map<Chunk, NBTTagCompound> PENDING = new WeakHashMap<>();
-    private static final Map<World, Map<Long, Chunk>> QUEUED = new WeakHashMap<>();
-    private static final Map<String, Offer> OFFERS = new LinkedHashMap<>();
-    private static final Map<UUID, String> NOTIFIED = new HashMap<>();
+    private static final Map<World, Long2ObjectLinkedOpenHashMap<Chunk>> QUEUED = new WeakHashMap<>();
+    private static final Map<String, Offer> OFFERS = new Object2ObjectLinkedOpenHashMap<>();
+    private static final Map<UUID, String> NOTIFIED = new Object2ObjectOpenHashMap<>();
+    private static volatile boolean hasPending;
     private static final int MAX_PER_TICK = 16;
 
     private FFDFluidMigration() {}
 
     public static synchronized void load(ChunkDataEvent.Load event) {
-        if (event.getWorld().isRemote || Loader.isModLoaded("fluidlogged_api")) return;
+        if (event.getWorld().isRemote || FFDCompat.isFluidloggedApiLoaded()) return;
         NBTTagCompound root = event.getData();
         NBTTagCompound pending = root.hasKey(PENDING_TAG, Constants.NBT.TAG_COMPOUND)
                 ? root.getCompoundTag(PENDING_TAG).copy() : null;
@@ -64,7 +68,10 @@ public final class FFDFluidMigration {
             if (old == null) return;
             pending = decode(event.getChunk(), old);
         }
-        if (!pending.hasNoTags()) PENDING.put(event.getChunk(), pending);
+        if (!pending.hasNoTags()) {
+            PENDING.put(event.getChunk(), pending);
+            hasPending = true;
+        }
     }
 
     public static NBTTagCompound decode(Chunk chunk, NBTBase old) {
@@ -120,7 +127,7 @@ public final class FFDFluidMigration {
     }
 
     public static synchronized void save(ChunkDataEvent.Save event) {
-        if (Loader.isModLoaded("fluidlogged_api")) return;
+        if (FFDCompat.isFluidloggedApiLoaded()) return;
         NBTTagCompound pending = PENDING.get(event.getChunk());
         if (pending != null && !pending.hasNoTags()) {
             event.getData().setTag(PENDING_TAG, pending.copy());
@@ -134,31 +141,29 @@ public final class FFDFluidMigration {
 
     public static synchronized void queue(Chunk chunk) {
         if (chunk.getWorld().isRemote || !PENDING.containsKey(chunk)) return;
-        QUEUED.computeIfAbsent(chunk.getWorld(), ignored -> new LinkedHashMap<>())
+        QUEUED.computeIfAbsent(chunk.getWorld(), ignored -> new Long2ObjectLinkedOpenHashMap<>())
                 .put(chunk.x & 0xffffffffL | (long) chunk.z << 32, chunk);
     }
 
     @SubscribeEvent
     public static void tick(TickEvent.WorldTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.world.isRemote
-                || Loader.isModLoaded("fluidlogged_api")) return;
-        ArrayList<Chunk> work = new ArrayList<>();
+            || FFDCompat.isFluidloggedApiLoaded()) return;
+        Chunk[] work = null;
         synchronized (FFDFluidMigration.class) {
-            Map<Long, Chunk> queued = QUEUED.get(event.world);
-            if (queued != null) {
-                java.util.Iterator<Chunk> iterator = queued.values().iterator();
-                while (iterator.hasNext() && work.size() < MAX_PER_TICK) {
-                    work.add(iterator.next());
-                    iterator.remove();
-                }
+            Long2ObjectLinkedOpenHashMap<Chunk> queued = QUEUED.get(event.world);
+            if (queued != null && !queued.isEmpty()) {
+                work = new Chunk[Math.min(queued.size(), MAX_PER_TICK)];
+                for (int i = 0; i < work.length; i++) work[i] = queued.removeFirst();
+                if (queued.isEmpty()) QUEUED.remove(event.world);
             }
         }
-        for (Chunk chunk : work) if (chunk.isLoaded()) process(chunk);
+        if (work != null) for (Chunk chunk : work) if (chunk.isLoaded()) process(chunk);
         if (event.world.getTotalWorldTime() % 40 == 0) notifyPlayers((WorldServer) event.world);
     }
 
     public static synchronized void process(Chunk chunk) {
-        if (Loader.isModLoaded("fluidlogged_api") || chunk.getWorld().isRemote) return;
+        if (FFDCompat.isFluidloggedApiLoaded() || chunk.getWorld().isRemote) return;
         NBTTagCompound pending = PENDING.get(chunk);
         if (pending == null) return;
         NBTTagList list = pending.getTagList("Entries", Constants.NBT.TAG_COMPOUND);
@@ -182,7 +187,10 @@ public final class FFDFluidMigration {
                 retained.appendTag(entry);
                 boolean exists = false;
                 for (Offer offer : OFFERS.values()) {
-                    if (offer.world == chunk.getWorld() && offer.pair.equals(pair)) exists = true;
+                    if (offer.world == chunk.getWorld() && offer.pair.equals(pair)) {
+                        exists = true;
+                        break;
+                    }
                 }
                 if (!exists) {
                     Offer offer = new Offer(chunk.getWorld(), pair, entry, fluid != null && hostMatches);
@@ -201,7 +209,10 @@ public final class FFDFluidMigration {
             LOG.warn("Unrecognized Fluidlogged API data at {},{} preserved in {}. No data discarded.",
                     chunk.x, chunk.z, PENDING_TAG);
         }
-        if (pending.hasNoTags()) PENDING.remove(chunk);
+        if (pending.hasNoTags()) {
+            PENDING.remove(chunk);
+            hasPending = !PENDING.isEmpty();
+        }
         pruneOffers();
         chunk.markDirty();
     }
@@ -224,7 +235,7 @@ public final class FFDFluidMigration {
 
     public static boolean hostMatches(Chunk chunk, NBTTagCompound entry) {
         IBlockState host = chunk.getBlockState(BlockPos.fromLong(entry.getLong("Pos")));
-        return host.getBlock() != net.minecraft.init.Blocks.AIR
+        return host.getBlock() != Blocks.AIR
                 && WaterloggedBlockApi.getFluidForBlock(host.getBlock()) == null
                 && !entry.getBoolean("HostChanged") && entry.getString("Host").equals(
                         String.valueOf(host.getBlock().getRegistryName()));
@@ -247,7 +258,11 @@ public final class FFDFluidMigration {
         }
     }
 
-    public static synchronized void hostChanged(Chunk chunk, BlockPos pos) {
+    public static void hostChanged(Chunk chunk, BlockPos pos) {
+        if (hasPending) markHostChanged(chunk, pos);
+    }
+
+    private static synchronized void markHostChanged(Chunk chunk, BlockPos pos) {
         NBTTagCompound pending = PENDING.get(chunk);
         if (pending == null) return;
         for (NBTBase raw : pending.getTagList("Entries", 10)) {
@@ -321,7 +336,7 @@ public final class FFDFluidMigration {
         }
         OFFERS.remove(token);
         NOTIFIED.values().removeIf(value -> value.equals(token));
-        for (Chunk chunk : new ArrayList<>(PENDING.keySet())) {
+        for (Chunk chunk : PENDING.keySet().toArray(new Chunk[0])) {
             if (chunk.getWorld().getMinecraftServer() == server && chunk.isLoaded()) queue(chunk);
         }
         return convert ? "ffd.migration.converted" : "ffd.migration.discarded";
@@ -350,17 +365,16 @@ public final class FFDFluidMigration {
         for (Offer offer : OFFERS.values()) {
             if (offer.world.getMinecraftServer() != server) continue;
             if (first == null) first = offer;
-            sender.sendMessage(new net.minecraft.util.text.TextComponentString(
+            sender.sendMessage(new TextComponentString(
                     offer.pair + " : /ffd_fluidmigration convert " + offer.token
                             + " | /ffd_fluidmigration discard " + offer.token));
         }
         if (first == null) sender.sendMessage(new TextComponentTranslation("ffd.migration.none"));
         else if (sender instanceof EntityPlayerMP) {
             NOTIFIED.remove(((EntityPlayerMP) sender).getUniqueID());
-            Offer offer = first;
-            NOTIFIED.put(((EntityPlayerMP) sender).getUniqueID(), offer.token);
-            FFDNetwork.sendMigrationPrompt((EntityPlayerMP) sender, offer.token,
-                    offer.entry.getString("Host"), offer.entry.getString("id"), offer.convertible);
+            NOTIFIED.put(((EntityPlayerMP) sender).getUniqueID(), first.token);
+            FFDNetwork.sendMigrationPrompt((EntityPlayerMP) sender, first.token,
+                    first.entry.getString("Host"), first.entry.getString("id"), first.convertible);
         }
         int unparsed = 0;
         for (NBTTagCompound pending : PENDING.values()) if (pending.hasKey("Unparsed")) unparsed++;
@@ -369,13 +383,14 @@ public final class FFDFluidMigration {
 
     @SubscribeEvent
     public static synchronized void logout(
-            net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent event) {
+            PlayerEvent.PlayerLoggedOutEvent event) {
         NOTIFIED.remove(event.player.getUniqueID());
     }
 
     public static synchronized void unload(World world) {
         QUEUED.remove(world);
         PENDING.keySet().removeIf(chunk -> chunk.getWorld() == world);
+        hasPending = !PENDING.isEmpty();
         OFFERS.values().removeIf(offer -> offer.world == world);
         NOTIFIED.clear();
     }

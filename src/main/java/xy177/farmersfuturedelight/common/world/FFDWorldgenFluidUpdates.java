@@ -1,9 +1,6 @@
 package xy177.farmersfuturedelight.common.world;
 
-import java.util.Iterator;
-import java.util.LinkedHashSet;
-import java.util.Map;
-import java.util.WeakHashMap;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
@@ -19,10 +16,13 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDWorldgenFluidUpdates {
     private static final int CHUNKS_PER_TICK = 8;
-    private static final Map<World, LinkedHashSet<Long>> PENDING = new WeakHashMap<>();
+    private static final Map<World, LongLinkedOpenHashSet> PENDING = new WeakHashMap<>();
 
     private FFDWorldgenFluidUpdates() {
     }
@@ -35,7 +35,7 @@ public final class FFDWorldgenFluidUpdates {
         if (world.isRemote || !FFDHeightHooks.isExtended(world)) {
             return;
         }
-        PENDING.computeIfAbsent(world, ignored -> new LinkedHashSet<>())
+        PENDING.computeIfAbsent(world, ignored -> new LongLinkedOpenHashSet())
                 .add(((long) z << 32) | (x & 0xFFFFFFFFL));
     }
 
@@ -58,7 +58,7 @@ public final class FFDWorldgenFluidUpdates {
 
     @SubscribeEvent
     public static synchronized void onChunkUnload(ChunkEvent.Unload event) {
-        LinkedHashSet<Long> pending = PENDING.get(event.getWorld());
+        LongLinkedOpenHashSet pending = PENDING.get(event.getWorld());
         if (pending != null) {
             Chunk chunk = event.getChunk();
             pending.remove(((long) chunk.z << 32) | (chunk.x & 0xFFFFFFFFL));
@@ -81,11 +81,13 @@ public final class FFDWorldgenFluidUpdates {
             return;
         }
         for (int i = 0; i < CHUNKS_PER_TICK; i++) {
-            Long key = poll(world);
-            if (key == null) {
-                return;
+            long key;
+            synchronized (FFDWorldgenFluidUpdates.class) {
+                LongLinkedOpenHashSet pending = PENDING.get(world);
+                if (pending == null || pending.isEmpty()) return;
+                key = removeFirst(world, pending);
             }
-            Chunk chunk = world.getChunkProvider().getLoadedChunk((int) (long) key,
+            Chunk chunk = world.getChunkProvider().getLoadedChunk((int) key,
                     (int) (key >> 32));
             if (chunk != null) {
                 resume(chunk);
@@ -94,13 +96,12 @@ public final class FFDWorldgenFluidUpdates {
     }
 
     public static synchronized Long poll(World world) {
-        LinkedHashSet<Long> pending = PENDING.get(world);
-        if (pending == null || pending.isEmpty()) {
-            return null;
-        }
-        Iterator<Long> iterator = pending.iterator();
-        Long key = iterator.next();
-        iterator.remove();
+        LongLinkedOpenHashSet pending = PENDING.get(world);
+        return pending == null || pending.isEmpty() ? null : removeFirst(world, pending);
+    }
+
+    private static long removeFirst(World world, LongLinkedOpenHashSet pending) {
+        long key = pending.removeFirstLong();
         if (pending.isEmpty()) {
             PENDING.remove(world);
         }

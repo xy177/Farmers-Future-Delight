@@ -1,10 +1,7 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.HashSet;
-import java.util.Random;
-import java.util.Set;
-import java.util.function.IntBinaryOperator;
-import javax.annotation.Nullable;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagLong;
@@ -18,8 +15,12 @@ import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureStart;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import javax.annotation.Nullable;
+import java.util.Random;
+import java.util.function.IntBinaryOperator;
+
 public final class FFDJigsawStructureStart extends StructureStart {
-    private final Set<Long> processed = new HashSet<>();
+    private final LongLinkedOpenHashSet processed = new LongLinkedOpenHashSet();
     private String storage;
 
     public FFDJigsawStructureStart() {
@@ -93,12 +94,18 @@ public final class FFDJigsawStructureStart extends StructureStart {
         processed.add(ChunkPos.asLong(chunk.x, chunk.z));
     }
 
+    static NBTTagList savedCoordinates(LongLinkedOpenHashSet positions) {
+        NBTTagList result = new NBTTagList();
+        for (LongIterator it = positions.iterator(); it.hasNext(); ) {
+            result.appendTag(new NBTTagLong(it.nextLong()));
+        }
+        return result;
+    }
+
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         tag.setString("Storage", storage);
-        NBTTagList chunks = new NBTTagList();
-        for (long chunk : processed) chunks.appendTag(new NBTTagLong(chunk));
-        tag.setTag("Processed", chunks);
+        tag.setTag("Processed", savedCoordinates(processed));
     }
 
     @Override
@@ -153,6 +160,7 @@ public final class FFDJigsawStructureStart extends StructureStart {
     }
 
     void addTerrain(FFDStructureBeard.Builder builder, FFDStructureBeard.Adjustment adjustment) {
+        builder.observe(this, adjustment);
         for (StructureComponent component : components) {
             if (component instanceof FFDJigsawPlacement.SavedPiece) {
                 ((FFDJigsawPlacement.SavedPiece) component).addTerrain(builder, adjustment);

@@ -40,9 +40,10 @@ public final class WorldGenModernOreVeins {
 
     @Nullable
     public IBlockState stateAt(int x, int y, int z) {
-        return stateAt(x, y, z,
-                density.toggleFunction().sample(x, y, z),
-                density.ridgedFunction().sample(x, y, z));
+        if (y < -60 || y > 50) return null;
+        double ridged = density.ridgedFunction().sample(x, y, z);
+        if (ridged >= 0.0D) return null;
+        return stateAt(x, y, z, density.toggleFunction().sample(x, y, z), ridged);
     }
 
     public Sampler sampler(int startX, int startZ) {
@@ -51,7 +52,7 @@ public final class WorldGenModernOreVeins {
 
     @Nullable
     public IBlockState stateAt(int x, int y, int z, double toggle, double ridged) {
-        if (y < -60 || y > 50) {
+        if (y < -60 || y > 50 || ridged >= 0.0D) {
             return null;
         }
 
@@ -71,7 +72,7 @@ public final class WorldGenModernOreVeins {
         }
 
         FFDXoroshiroRandom random = oreRandom.at(x, y, z);
-        if (random.nextFloat() > VEIN_SOLIDNESS || ridged >= 0.0D) {
+        if (random.nextFloat() > VEIN_SOLIDNESS) {
             return null;
         }
 
@@ -122,10 +123,11 @@ public final class WorldGenModernOreVeins {
             }
             int localX = x - startX;
             int localZ = z - startZ;
-            double toggleValue = interpolate(toggle, localX, y, localZ);
             double ridgedValue = density.combineRidged(
                     interpolate(ridgeA, localX, y, localZ),
                     interpolate(ridgeB, localX, y, localZ));
+            if (ridgedValue >= 0.0D) return null;
+            double toggleValue = interpolate(toggle, localX, y, localZ);
             return WorldGenModernOreVeins.this.stateAt(x, y, z, toggleValue, ridgedValue);
         }
 

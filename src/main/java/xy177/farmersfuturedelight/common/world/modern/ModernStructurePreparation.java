@@ -1,13 +1,8 @@
 package xy177.farmersfuturedelight.common.world.modern;
 
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.concurrent.CancellationException;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
@@ -16,8 +11,16 @@ import net.minecraft.world.gen.structure.MapGenStronghold;
 import net.minecraft.world.gen.structure.StructureStart;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+
 public final class ModernStructurePreparation {
-    private static final Map<World, Map<MapGenStronghold, Preparation>> PREPARATIONS = new IdentityHashMap<>();
+    private static final Map<World, Map<MapGenStronghold, Preparation>> PREPARATIONS =
+        new Reference2ObjectOpenHashMap<>();
 
     private ModernStructurePreparation() {
     }
@@ -30,8 +33,10 @@ public final class ModernStructurePreparation {
         boolean skip = minimumRadius > 0.0D
                 && (double) chunkX * chunkX + (double) chunkZ * chunkZ < minimumRadius * minimumRadius;
         if (skip && count <= 4096 && world.getBiomeProvider() instanceof FFDModernBiomeProvider) {
-            Map<MapGenStronghold, Preparation> preparations = PREPARATIONS.computeIfAbsent(world,
-                    ignored -> new IdentityHashMap<>());
+            Map<MapGenStronghold, Preparation> preparations = PREPARATIONS.get(world);
+            if (preparations == null) {
+                PREPARATIONS.put(world, preparations = new Reference2ObjectOpenHashMap<>());
+            }
             if (!preparations.containsKey(generator)) {
                 preparations.put(generator, new Preparation(world, generator, spacing, count, spread));
             }
@@ -40,7 +45,7 @@ public final class ModernStructurePreparation {
     }
 
     public static boolean applyPositions(MapGenStronghold generator, World world, ChunkPos[] coordinates,
-                                         Map<Long, StructureStart> existing, double spacing, int spread) {
+                                         Long2ObjectMap<StructureStart> existing, double spacing, int spread) {
         Map<MapGenStronghold, Preparation> preparations = PREPARATIONS.get(world);
         Preparation preparation = preparations == null ? null : preparations.remove(generator);
         if (preparation == null) return false;
@@ -56,8 +61,8 @@ public final class ModernStructurePreparation {
             for (StructureStart start : existing.values()) {
                 if (index < coordinates.length) coordinates[index++] = new ChunkPos(start.getChunkPosX(), start.getChunkPosZ());
             }
-            if (existing.size() < coordinates.length) {
-                System.arraycopy(prepared, existing.size(), coordinates, existing.size(), coordinates.length - existing.size());
+            if (index < coordinates.length) {
+                System.arraycopy(prepared, index, coordinates, index, coordinates.length - index);
             }
             return true;
         } catch (InterruptedException failure) {
@@ -86,7 +91,7 @@ public final class ModernStructurePreparation {
             this.spacing = spacing;
             this.count = count;
             this.spread = spread;
-            allowed = new ArrayList<>(generator.allowedBiomes);
+            allowed = new ObjectArrayList<>(generator.allowedBiomes);
             FFDModernBiomeProvider provider = FFDModernBiomeProvider.snapshot(world);
             long seed = world.getSeed();
             positions = new FutureTask<>(() -> calculate(provider, seed));

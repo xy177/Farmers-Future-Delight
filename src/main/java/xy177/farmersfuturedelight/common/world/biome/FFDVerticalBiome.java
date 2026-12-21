@@ -1,26 +1,26 @@
 package xy177.farmersfuturedelight.common.world.biome;
 
-import xy177.farmersfuturedelight.common.FFDConfig;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
-
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeClimate;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeRegistry;
+import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.registry.FFDBiomes;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 
 public final class FFDVerticalBiome {
-    private static final List<FFDVerticalBiome> BY_ID = new ArrayList<>();
-    private static final Map<ResourceLocation, FFDVerticalBiome> BY_NAME = new LinkedHashMap<>();
+    private static final List<FFDVerticalBiome> BY_ID = new ObjectArrayList<>();
+    private static final Map<ResourceLocation, FFDVerticalBiome> BY_NAME = new Object2ObjectLinkedOpenHashMap<>();
     private static volatile FFDVerticalBiome[] samplingEntries = new FFDVerticalBiome[0];
     private static volatile FFDVerticalBiome[] featureEntries = new FFDVerticalBiome[0];
     private static boolean frozen;
@@ -127,8 +127,8 @@ public final class FFDVerticalBiome {
         FFDVerticalBiome biome = new FFDVerticalBiome(BY_ID.size(), definition);
         BY_ID.add(biome);
         BY_NAME.put(name, biome);
-        List<FFDVerticalBiome> samples = new ArrayList<>();
-        List<FFDVerticalBiome> features = new ArrayList<>();
+        List<FFDVerticalBiome> samples = new ObjectArrayList<>();
+        List<FFDVerticalBiome> features = new ObjectArrayList<>();
         for (FFDVerticalBiome entry : BY_NAME.values()) {
             if (entry.definition.getSelectionRule() != null) {
                 samples.add(entry);
@@ -193,7 +193,7 @@ public final class FFDVerticalBiome {
     }
 
     public static Collection<VerticalBiomeDefinition> definitions() {
-        List<VerticalBiomeDefinition> result = new ArrayList<>();
+        List<VerticalBiomeDefinition> result = new ObjectArrayList<>(BY_NAME.size());
         for (FFDVerticalBiome biome : BY_NAME.values()) {
             result.add(biome.definition);
         }
@@ -215,7 +215,7 @@ public final class FFDVerticalBiome {
         if (!candidate.isMountain()) {
             return candidate;
         }
-        if (legacyBiome == xy177.farmersfuturedelight.common.registry.FFDBiomes.CHERRY_GROVE
+        if (legacyBiome == FFDBiomes.CHERRY_GROVE
                 || BiomeDictionary.hasType(legacyBiome, BiomeDictionary.Type.OCEAN)
                 || BiomeDictionary.hasType(legacyBiome, BiomeDictionary.Type.RIVER)
                 || BiomeDictionary.hasType(legacyBiome, BiomeDictionary.Type.BEACH)

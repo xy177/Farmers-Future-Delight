@@ -1,16 +1,19 @@
 package xy177.farmersfuturedelight.common;
 
-import java.io.File;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
+import it.unimi.dsi.fastutil.objects.Object2BooleanLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanMaps;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.minecraftforge.common.config.ConfigCategory;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
+
+import java.io.File;
+import java.util.Arrays;
+import java.util.List;
 
 public final class FFDConfiguration extends Configuration {
     public static final String AUTO_COMPATIBILITY = "automatic_compatibility";
@@ -23,10 +26,10 @@ public final class FFDConfiguration extends Configuration {
     private static final String[] LEGACY_CATEGORIES = {
             "features", "gameplay", "worldgen", "growth", "particles", "compatibility", "commands", "debug"
     };
-    private static final Map<String, String[]> GROUPS = new LinkedHashMap<>();
-    private static final Map<String, String> MATCHES = new LinkedHashMap<>();
-    private static final Map<String, String> CONTENT = new LinkedHashMap<>();
-    private static final Map<String, String> CONTENT_ALIASES = new LinkedHashMap<>();
+    private static final Object2ObjectLinkedOpenHashMap<String, String[]> GROUPS = new Object2ObjectLinkedOpenHashMap<>();
+    private static final Object2ObjectLinkedOpenHashMap<String, String> MATCHES = new Object2ObjectLinkedOpenHashMap<>();
+    private static final Object2ObjectLinkedOpenHashMap<String, String> CONTENT = new Object2ObjectLinkedOpenHashMap<>();
+    private static final Object2ObjectLinkedOpenHashMap<String, String> CONTENT_ALIASES = new Object2ObjectLinkedOpenHashMap<>();
 
     static {
         theme("aquatic", "mobs plants blocks items mechanics");
@@ -190,7 +193,9 @@ public final class FFDConfiguration extends Configuration {
         if (CONTENT.containsKey(path)) return path;
         String exact = CONTENT_ALIASES.get(path);
         if (exact != null) return exact;
-        for (Map.Entry<String, String> alias : CONTENT_ALIASES.entrySet()) {
+        for (ObjectIterator<Object2ObjectMap.Entry<String, String>> it =
+                CONTENT_ALIASES.object2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+            Object2ObjectMap.Entry<String, String> alias = it.next();
             String pattern = alias.getKey();
             int wildcard = pattern.indexOf('*');
             if (wildcard >= 0 && path.startsWith(pattern.substring(0, wildcard))
@@ -199,18 +204,28 @@ public final class FFDConfiguration extends Configuration {
         return path;
     }
 
-    private final Map<String, Boolean> groupStates = new LinkedHashMap<>();
-    private final Map<String, Boolean> contentStates = new LinkedHashMap<>();
+    private final Object2BooleanLinkedOpenHashMap<String> groupStates = new Object2BooleanLinkedOpenHashMap<>();
+    private final Object2BooleanLinkedOpenHashMap<String> contentStates = new Object2BooleanLinkedOpenHashMap<>();
 
     public FFDConfiguration(File file) {
         super(file);
+        groupStates.defaultReturnValue(true);
+        contentStates.defaultReturnValue(true);
+    }
+
+    public static List<String> themes() {
+        return new ObjectArrayList<>(GROUPS.keySet());
+    }
+
+    private boolean readSwitch(String category, String key) {
+        return super.get(category, key, true).setRequiresMcRestart(true).getBoolean();
     }
 
     public void prepare() {
         for (String legacy : LEGACY_CATEGORIES) {
             if (!hasCategory(legacy)) continue;
             ConfigCategory category = getCategory(legacy);
-            for (String key : new ArrayList<>(category.keySet())) {
+            for (String key : category.keySet().toArray(new String[0])) {
                 if ("autoCompatibilityToggles".equals(key)) continue;
                 String destination = destination(legacy, key);
                 if (hasKey(destination, key)) category.remove(key);
@@ -218,10 +233,12 @@ public final class FFDConfiguration extends Configuration {
             }
             if (category.isEmpty() && category.getChildren().isEmpty()) removeCategory(category);
         }
-        for (Map.Entry<String, String[]> entry : GROUPS.entrySet()) {
+        for (ObjectIterator<Object2ObjectMap.Entry<String, String[]>> it =
+                GROUPS.object2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+            Object2ObjectMap.Entry<String, String[]> entry = it.next();
             String theme = entry.getKey();
             ConfigCategory category = getCategory(theme);
-            List<String> order = new ArrayList<>();
+            List<String> order = new ObjectArrayList<>();
             if (!"general".equals(theme)) groupStates.put(theme, readSwitch(theme, ENABLED));
             order.add(ENABLED);
             for (String group : entry.getValue()) {
@@ -232,29 +249,27 @@ public final class FFDConfiguration extends Configuration {
             }
             category.setPropertyOrder(order);
         }
-        for (Map.Entry<String, String> entry : CONTENT.entrySet()) {
+        for (ObjectIterator<Object2ObjectMap.Entry<String, String>> it =
+                CONTENT.object2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+            Object2ObjectMap.Entry<String, String> entry = it.next();
             String key = "enable_" + entry.getKey();
             String category = entry.getValue();
             contentStates.put(entry.getKey(), readSwitch(category, key) && enabled(category));
         }
     }
 
-    private boolean readSwitch(String category, String key) {
-        return super.get(category, key, true).setRequiresMcRestart(true).getBoolean();
-    }
-
     public boolean enabled(String category) {
         int split = category.indexOf('.');
-        return groupStates.getOrDefault(category, true)
-                && (split < 0 || groupStates.getOrDefault(category.substring(0, split), true));
+        return groupStates.getBoolean(category)
+            && (split < 0 || groupStates.getBoolean(category.substring(0, split)));
     }
 
-    public Map<String, Boolean> contentStates() {
-        return Collections.unmodifiableMap(contentStates);
+    public Object2BooleanMap<String> contentStates() {
+        return Object2BooleanMaps.unmodifiable(contentStates);
     }
 
-    public static List<String> themes() {
-        return new ArrayList<>(GROUPS.keySet());
+    boolean contentEnabled(String path) {
+        return contentStates.getBoolean(contentKey(path));
     }
 
     public static String[] groups(String theme) {
@@ -266,7 +281,9 @@ public final class FFDConfiguration extends Configuration {
         if ("autoCompatibilityToggles".equals(key)) return category;
         String match = null;
         int length = 0;
-        for (Map.Entry<String, String> entry : MATCHES.entrySet()) {
+        for (ObjectIterator<Object2ObjectMap.Entry<String, String>> it =
+                MATCHES.object2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+            Object2ObjectMap.Entry<String, String> entry = it.next();
             if (entry.getKey().length() > length && key.startsWith(entry.getKey())) {
                 match = entry.getValue();
                 length = entry.getKey().length();

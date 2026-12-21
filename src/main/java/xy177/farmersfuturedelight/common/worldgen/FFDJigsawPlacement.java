@@ -4,35 +4,26 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.BufferedInputStream;
-import java.io.DataInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.PriorityQueue;
-import java.util.Random;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.function.IntBinaryOperator;
-import java.util.zip.GZIPInputStream;
-import javax.annotation.Nullable;
-import net.minecraft.block.Block;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectHeapPriorityQueue;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.block.BlockBed;
+import net.minecraft.block.BlockBush;
+import net.minecraft.block.BlockCarpet;
+import net.minecraft.block.BlockDoublePlant;
+import net.minecraft.block.BlockTorch;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTSizeTracker;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagIntArray;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.nbt.NBTUtil;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -41,21 +32,48 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.WorldServer;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
+import net.minecraft.world.gen.structure.StructureVillagePieces;
 import net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight;
+import net.minecraft.world.gen.structure.template.ITemplateProcessor;
 import net.minecraft.world.gen.structure.template.PlacementSettings;
 import net.minecraft.world.gen.structure.template.Template;
-import net.minecraft.world.gen.structure.template.ITemplateProcessor;
 import net.minecraft.world.gen.structure.template.TemplateManager;
+import net.minecraftforge.common.IPlantable;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.block.BlockJigsaw;
 import xy177.farmersfuturedelight.common.tile.TileEntityJigsaw;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
+
+import javax.annotation.Nullable;
+import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.function.IntBinaryOperator;
+import java.util.zip.GZIPInputStream;
 
 public final class FFDJigsawPlacement {
     private static final ResourceLocation EMPTY = new ResourceLocation("minecraft:empty");
@@ -65,59 +83,11 @@ public final class FFDJigsawPlacement {
     private static final int MAX_EXTERNAL_POOL_WEIGHT = 8192;
     private static final Logger LOGGER = LogManager.getLogger("FFD Village Generation");
     private static final Set<String> LOGGED_EXTERNAL_POOL_LIMITS =
-            Collections.synchronizedSet(new HashSet<>());
-    private static final Field TEMPLATE_BLOCKS = ObfuscationReflectionHelper.findField(Template.class, "field_186270_a");
-    private static final Field TEMPLATE_FOLDER = ObfuscationReflectionHelper.findField(TemplateManager.class, "field_186241_b");
-    private static final Map<TemplateManager, Map<ResourceLocation, Template>> MATERIAL_TEMPLATES = new java.util.WeakHashMap<>();
-    private static final Map<WorldServer, Map<ResourceLocation, Template>> WORLD_TEMPLATES = new java.util.WeakHashMap<>();
+        Collections.synchronizedSet(new ObjectOpenHashSet<>());
+    private static final Map<TemplateManager, Map<ResourceLocation, Template>> MATERIAL_TEMPLATES = new WeakHashMap<>();
+    private static final Map<WorldServer, Map<ResourceLocation, Template>> WORLD_TEMPLATES = new WeakHashMap<>();
 
     private FFDJigsawPlacement() {
-    }
-
-    public static int generate(WorldServer world, TileEntityJigsaw source, int levels, boolean keepJigsaws) {
-        NBTTagCompound data = source.getDefinition();
-        IBlockState state = world.getBlockState(source.getPos());
-        if (!(state.getBlock() instanceof BlockJigsaw)) throw new IllegalArgumentException("jigsaw");
-        BlockPos start = source.getPos().offset(state.getValue(BlockJigsaw.ORIENTATION).front);
-        Plan plan = plan(world, new ResourceLocation(data.getString("pool")),
-                new ResourceLocation(data.getString("target")), levels, start, world.rand);
-        plan.place(world, keepJigsaws);
-        return plan.pieces.size();
-    }
-
-    public static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
-                             BlockPos position, Random random) {
-        return plan(world, pool, target, levels, position, random, (blockX, blockZ) -> {
-            BlockPos column = new BlockPos(blockX, 0, blockZ);
-            if (!world.isBlockLoaded(column)) throw new IllegalArgumentException("Jigsaw terrain requires loaded chunks");
-            return world.getHeight(blockX, blockZ);
-        }, false);
-    }
-
-    public static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
-                            BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart) {
-        return plan(world, pool, target, levels, position, random, heights, projectStart, null);
-    }
-
-    static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
-                     BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart,
-                     FFDVillageExtensions extensions) {
-        return plan(world, pool, target, levels, position, random, heights, projectStart,
-                extensions, projectStart ? 80 : MAX_DISTANCE);
-    }
-
-    static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
-                     BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart,
-                     FFDVillageExtensions extensions, int maxDistance) {
-        return plan(world, pool, target, levels, position, random, heights, projectStart, extensions,
-                maxDistance, projectStart);
-    }
-
-    static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
-                     BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart,
-                     FFDVillageExtensions extensions, int maxDistance, boolean expandPieces) {
-        return plan(world, pool, target, levels, position, random, heights, projectStart, extensions, maxDistance,
-                expandPieces, Collections.emptyMap(), FFDHeightHooks.minY(world), FFDHeightHooks.maxYExclusive(world));
     }
 
     static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
@@ -132,7 +102,7 @@ public final class FFDJigsawPlacement {
         Pool starting = context.pool(pool);
         Rotation rotation = Rotation.values()[random.nextInt(4)];
         Element rootElement = starting.random(random);
-        if (rootElement == null || rootElement.isEmpty()) return new Plan(Collections.emptyList(), Collections.emptyList());
+        if (rootElement == null || rootElement.isEmpty()) return new Plan(context.pieces, context.externalPieces);
         Template rootTemplate = context.template(rootElement);
         Piece root = new Piece(rootElement, rootTemplate, rotation, position);
         Connector anchor = null;
@@ -154,7 +124,7 @@ public final class FFDJigsawPlacement {
             root = new Piece(rootElement, rootTemplate, rotation, root.origin.add(0, offset, 0));
         }
         if (root.bounds.minY < minY || root.bounds.maxY >= maxY) {
-            return new Plan(Collections.emptyList(), Collections.emptyList());
+            return new Plan(context.pieces, context.externalPieces);
         }
         root.space = context.space;
         context.center = new BlockPos((root.bounds.minX + root.bounds.maxX) / 2,
@@ -162,18 +132,18 @@ public final class FFDJigsawPlacement {
         context.maxDistance = maxDistance;
         context.space.occupied.add(root.bounds);
         context.pieces.add(root);
-        PriorityQueue<Expansion> queue = new PriorityQueue<>(Comparator
+        ObjectHeapPriorityQueue<Expansion> queue = new ObjectHeapPriorityQueue<>(Comparator
                 .comparingInt((Expansion expansion) -> expansion.priority).reversed()
                 .thenComparingLong(expansion -> expansion.order));
         long sequence = 0;
-        if (levels > 0) queue.add(new Expansion(root, 0, 0, sequence++));
+        if (levels > 0) queue.enqueue(new Expansion(root, 0, 0, sequence++));
         PieceWeight toroQuestKeep = extensions == null ? null : extensions.toroQuestKeep();
         while (!queue.isEmpty()) {
-            Expansion expansion = queue.remove();
+            Expansion expansion = queue.dequeue();
             for (Connector source : expansion.parent.connectors(random)) {
             if (EMPTY.equals(source.pool)) continue;
             Pool choices = context.pool(source.pool);
-            List<Element> elements = expansion.depth == levels ? new ArrayList<>() : choices.shuffled(random);
+            ObjectArrayList<Element> elements = expansion.depth == levels ? new ObjectArrayList<>() : choices.shuffled(random);
             if (extensions != null && expansion.depth < levels
                     && source.pool.getResourcePath().endsWith("/houses")) {
                 appendExternalCandidates(elements, extensions.available(), source.pool, random);
@@ -187,7 +157,10 @@ public final class FFDJigsawPlacement {
             }
             elements.addAll(context.pool(choices.fallback).shuffled(random));
             boolean accepted = false;
-            for (Element element : elements) {
+            Object[] elementArray = elements.elements();
+            int elementCount = elements.size();
+            for (int elementIndex = 0; elementIndex < elementCount; elementIndex++) {
+                Element element = (Element) elementArray[elementIndex];
                 if (element.external != null) {
                     if (element.external == toroQuestKeep) {
                         BlockPos entrance = source.position.offset(source.front);
@@ -202,21 +175,24 @@ public final class FFDJigsawPlacement {
                         break;
                     }
                     CollisionSpace space = expansion.parent.childSpace(source);
-                    List<StructureBoundingBox> occupied = new ArrayList<>(space.occupied);
+                    ObjectArrayList<StructureBoundingBox> occupied = new ObjectArrayList<>(space.occupied);
                     List<StructureComponent> additions = extensions.build(element.external,
                             source.position.offset(source.front), source.front,
                             expansion.depth + 1, occupied, space.enclosing, random);
                     if (additions.isEmpty()) continue;
                     context.externalPieces.addAll(additions);
-                    for (StructureComponent addition : additions) space.occupied.add(addition.getBoundingBox());
+                    Object[] added = additions instanceof ObjectArrayList ? ((ObjectArrayList<?>) additions).elements() : null;
+                    for (int i = 0, count = additions.size(); i < count; i++) {
+                        StructureComponent addition = added == null ? additions.get(i) : (StructureComponent) added[i];
+                        space.occupied.add(addition.getBoundingBox());
+                    }
                     accepted = true;
                     break;
                 }
                 if (element.isEmpty()) break;
                 Template template = context.template(element);
-                List<Rotation> rotations = new ArrayList<>();
-                Collections.addAll(rotations, Rotation.values());
-                Collections.shuffle(rotations, random);
+                Rotation[] rotations = Rotation.values();
+                Collections.shuffle(ObjectArrayList.wrap(rotations), random);
                 for (Rotation candidateRotation : rotations) {
                     for (Connector candidate : connectors(template, candidateRotation, BlockPos.ORIGIN, random)) {
                         if (!source.canAttach(candidate)) continue;
@@ -248,7 +224,7 @@ public final class FFDJigsawPlacement {
                         placed.junctions.add(new BlockPos(source.position.getX(),
                                 junctionY - targetLocalY + placed.groundDelta, source.position.getZ()));
                         if (expansion.depth + 1 <= levels) {
-                            queue.add(new Expansion(placed, expansion.depth + 1, source.placementPriority, sequence++));
+                            queue.enqueue(new Expansion(placed, expansion.depth + 1, source.placementPriority, sequence++));
                         }
                         accepted = true;
                         break;
@@ -262,36 +238,87 @@ public final class FFDJigsawPlacement {
         return new Plan(context.pieces, context.externalPieces);
     }
 
+    public static int generate(WorldServer world, TileEntityJigsaw source, int levels, boolean keepJigsaws) {
+        NBTTagCompound data = source.getDefinition();
+        IBlockState state = world.getBlockState(source.getPos());
+        if (!(state.getBlock() instanceof BlockJigsaw)) throw new IllegalArgumentException("jigsaw");
+        BlockPos start = source.getPos().offset(state.getValue(BlockJigsaw.ORIENTATION).front);
+        Plan plan = plan(world, new ResourceLocation(data.getString("pool")),
+            new ResourceLocation(data.getString("target")), levels, start, world.rand);
+        plan.place(world, keepJigsaws);
+        return plan.pieces.size();
+    }
+
+    public static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
+                            BlockPos position, Random random) {
+        return plan(world, pool, target, levels, position, random, (blockX, blockZ) -> {
+            BlockPos column = new BlockPos(blockX, 0, blockZ);
+            if (!world.isBlockLoaded(column))
+                throw new IllegalArgumentException("Jigsaw terrain requires loaded chunks");
+            return world.getHeight(blockX, blockZ);
+        }, false);
+    }
+
+    public static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
+                            BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart) {
+        return plan(world, pool, target, levels, position, random, heights, projectStart, null);
+    }
+
+    static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
+                     BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart,
+                     FFDVillageExtensions extensions) {
+        return plan(world, pool, target, levels, position, random, heights, projectStart,
+            extensions, projectStart ? 80 : MAX_DISTANCE);
+    }
+
+    static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
+                     BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart,
+                     FFDVillageExtensions extensions, int maxDistance) {
+        return plan(world, pool, target, levels, position, random, heights, projectStart, extensions,
+            maxDistance, projectStart);
+    }
+
+    static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
+                     BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart,
+                     FFDVillageExtensions extensions, int maxDistance, boolean expandPieces) {
+        return plan(world, pool, target, levels, position, random, heights, projectStart, extensions, maxDistance,
+            expandPieces, Collections.emptyMap(), FFDHeightHooks.minY(world), FFDHeightHooks.maxYExclusive(world));
+    }
+
     public static void appendExternalCandidates(List<Element> elements,
-                                                 List<net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight> weights,
+                                                List<StructureVillagePieces.PieceWeight> weights,
                                                  ResourceLocation pool, Random random) {
-        if (weights.isEmpty()) return;
-        int capacity = MAX_EXTERNAL_POOL_WEIGHT - elements.size();
+        int weightCount = weights.size();
+        if (weightCount == 0) return;
+        int elementCount = elements.size();
+        int capacity = MAX_EXTERNAL_POOL_WEIGHT - elementCount;
         if (capacity <= 0) {
             warnExternalPool(pool + ":capacity",
                     "Skipping external village buildings for pool {} because its native candidate weight already uses {} of the {}-entry safety budget",
-                    pool, elements.size(), MAX_EXTERNAL_POOL_WEIGHT);
+                    pool, elementCount, MAX_EXTERNAL_POOL_WEIGHT);
             return;
         }
-        if (weights.size() > capacity) {
-            List<net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight> selected =
-                    new ArrayList<>(weights);
-            Collections.shuffle(selected, random);
+        if (weightCount > capacity) {
+            StructureVillagePieces.PieceWeight[] selected = weights.toArray(new StructureVillagePieces.PieceWeight[0]);
+            Collections.shuffle(ObjectArrayList.wrap(selected), random);
             warnExternalPool(pool + ":types",
                     "External village pool {} exposes {} building types but only {} candidate slots remain; selecting a bounded subset without aborting world generation",
-                    pool, weights.size(), capacity);
+                    pool, weightCount, capacity);
             for (int index = 0; index < capacity; index++) {
-                elements.add(Element.external(selected.get(index)));
+                elements.add(Element.external(selected[index]));
             }
             return;
         }
 
+        Object[] weightArray = weights instanceof ObjectArrayList ? ((ObjectArrayList<?>) weights).elements() : null;
         long totalWeight = 0L;
-        for (net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight weight : weights) {
+        for (int weightIndex = 0; weightIndex < weightCount; weightIndex++) {
+            PieceWeight weight = weightArray == null ? weights.get(weightIndex) : (PieceWeight) weightArray[weightIndex];
             totalWeight += weight.villagePieceWeight;
         }
         if (totalWeight <= capacity) {
-            for (net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight weight : weights) {
+            for (int weightIndex = 0; weightIndex < weightCount; weightIndex++) {
+                PieceWeight weight = weightArray == null ? weights.get(weightIndex) : (PieceWeight) weightArray[weightIndex];
                 for (int index = 0; index < weight.villagePieceWeight; index++) {
                     elements.add(Element.external(weight));
                 }
@@ -302,10 +329,11 @@ public final class FFDJigsawPlacement {
         warnExternalPool(pool + ":weight",
                 "External village pool {} has total building weight {} but only {} candidate slots remain; normalizing external weights",
                 pool, totalWeight, capacity);
-        List<ExternalCandidate> candidates = new ArrayList<>(weights.size());
-        int extraCapacity = capacity - weights.size();
+        ObjectArrayList<ExternalCandidate> candidates = new ObjectArrayList<>(weightCount);
+        int extraCapacity = capacity - weightCount;
         int assignedExtra = 0;
-        for (net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight weight : weights) {
+        for (int weightIndex = 0; weightIndex < weightCount; weightIndex++) {
+            PieceWeight weight = weightArray == null ? weights.get(weightIndex) : (PieceWeight) weightArray[weightIndex];
             long share = (long) weight.villagePieceWeight * extraCapacity;
             int copies = 1 + (int) (share / totalWeight);
             assignedExtra += copies - 1;
@@ -317,12 +345,60 @@ public final class FFDJigsawPlacement {
             if (result != 0) return result;
             return left.weight.villagePieceClass.getName().compareTo(right.weight.villagePieceClass.getName());
         });
-        for (int index = 0; index < remaining; index++) candidates.get(index).copies++;
-        for (ExternalCandidate candidate : candidates) {
+        Object[] candidateArray = candidates.elements();
+        int candidateCount = candidates.size();
+        for (int index = 0; index < remaining; index++) ((ExternalCandidate) candidateArray[index]).copies++;
+        for (int candidateIndex = 0; candidateIndex < candidateCount; candidateIndex++) {
+            ExternalCandidate candidate = (ExternalCandidate) candidateArray[candidateIndex];
             for (int index = 0; index < candidate.copies; index++) {
                 elements.add(Element.external(candidate.weight));
             }
         }
+    }
+
+    public static boolean placeBeds(WorldServer world, Map<BlockPos, Template.BlockInfo> beds) {
+        if (beds.isEmpty()) return false;
+        boolean changed = false;
+        ObjectArrayList<Template.BlockInfo> deferred = new ObjectArrayList<>(beds.values());
+        deferred.sort(Comparator.comparingInt(block -> block.pos.getY()));
+        Object[] bedArray = deferred.elements();
+        int bedCount = deferred.size();
+        for (int bedIndex = 0; bedIndex < bedCount; bedIndex++) {
+            Template.BlockInfo bed = (Template.BlockInfo) bedArray[bedIndex];
+            if (isAttachment(bed.blockState)) {
+                BlockPos support = attachmentSupport(bed.pos, bed.blockState);
+                if (!world.isBlockLoaded(bed.pos) || !world.isBlockLoaded(support)) continue;
+                if (canPlaceAttachment(world, bed.pos, bed.blockState)) {
+                    world.setBlockState(bed.pos, bed.blockState, 2);
+                } else if (!world.getChunkFromBlockCoords(support).isTerrainPopulated()) {
+                    continue;
+                }
+                beds.remove(bed.pos);
+                changed = true;
+                continue;
+            }
+            if (!beds.containsKey(bed.pos) || !hasBedPartner(bed, beds)
+                || !world.isBlockLoaded(bed.pos) || !world.isBlockLoaded(bedPartner(bed))) continue;
+            Template.BlockInfo partner = beds.remove(bedPartner(bed));
+            beds.remove(bed.pos);
+            for (Template.BlockInfo half : new Template.BlockInfo[]{bed, partner}) {
+                world.setBlockState(half.pos, half.blockState, 2);
+                TileEntity tile = world.getTileEntity(half.pos);
+                if (tile != null && half.tileentityData != null) {
+                    NBTTagCompound data = half.tileentityData.copy();
+                    data.setInteger("x", half.pos.getX());
+                    data.setInteger("y", half.pos.getY());
+                    data.setInteger("z", half.pos.getZ());
+                    tile.readFromNBT(data);
+                    tile.markDirty();
+                    world.notifyBlockUpdate(half.pos, half.blockState, half.blockState, 2);
+                }
+            }
+            world.notifyNeighborsRespectDebug(bed.pos, bed.blockState.getBlock(), false);
+            world.notifyNeighborsRespectDebug(partner.pos, partner.blockState.getBlock(), false);
+            changed = true;
+        }
+        return changed;
     }
 
     public static void warnExternalPool(String key, String message, Object... arguments) {
@@ -349,11 +425,11 @@ public final class FFDJigsawPlacement {
         String[] flowers = {"poppy", "blue_orchid", "allium", "azure_bluet", "red_tulip",
                 "orange_tulip", "white_tulip", "pink_tulip", "oxeye_daisy"};
         if (plant.endsWith("_sapling")) {
-            metadata = java.util.Arrays.asList(woods).indexOf(plant.substring(0, plant.length() - 8));
+            metadata = Arrays.asList(woods).indexOf(plant.substring(0, plant.length() - 8));
             if (metadata < 0) throw new IllegalArgumentException("Unknown potted plant " + value);
             item = "sapling";
-        } else if (java.util.Arrays.asList(flowers).contains(plant)) {
-            metadata = java.util.Arrays.asList(flowers).indexOf(plant);
+        } else if (Arrays.asList(flowers).contains(plant)) {
+            metadata = Arrays.asList(flowers).indexOf(plant);
             item = "red_flower";
         } else if ("dandelion".equals(plant)) {
             item = "yellow_flower";
@@ -374,46 +450,29 @@ public final class FFDJigsawPlacement {
         return data;
     }
 
-    public static final class Plan {
-        private final List<Piece> pieces;
-        private final List<StructureComponent> externalPieces;
-
-        private Plan(List<Piece> pieces, List<StructureComponent> externalPieces) {
-            this.pieces = Collections.unmodifiableList(new ArrayList<>(pieces));
-            this.externalPieces = Collections.unmodifiableList(new ArrayList<>(externalPieces));
-        }
-
-        public int size() {
-            return pieces.size() + externalPieces.size();
-        }
-
-        public List<StructureComponent> components(Random random) {
-            List<StructureComponent> result = new ArrayList<>();
-            for (Piece piece : pieces) result.add(new SavedPiece(piece, random.nextLong()));
-            result.addAll(externalPieces);
-            return result;
-        }
-
-        public void place(WorldServer world, boolean keepJigsaws) {
-            for (Piece piece : pieces) {
-                StructureBoundingBox bounds = piece.bounds;
-                if (piece.template instanceof FeatureTemplate) {
-                    if (!((FeatureTemplate) piece.template).isAreaLoaded(world, piece.origin)) {
-                        throw new IllegalArgumentException("Jigsaw feature requires loaded neighboring chunks");
-                    }
-                }
-                if (bounds.minY < FFDHeightHooks.minY(world) || bounds.maxY >= FFDHeightHooks.maxYExclusive(world)
-                        || !world.isAreaLoaded(new BlockPos(bounds.minX - 1, bounds.minY, bounds.minZ - 1),
-                        new BlockPos(bounds.maxX + 1, bounds.maxY, bounds.maxZ + 1))) {
-                    throw new IllegalArgumentException("Jigsaw generation requires loaded chunks within build height");
-                }
-                for (Connector connector : piece.connectors(new Random(0L))) parseFinalState(connector.finalState);
+    static Pool readPool(WorldServer world, ResourceLocation id) {
+        File file = poolFile(world, id);
+        try (InputStream input = file.isFile() ? Files.newInputStream(file.toPath())
+            : FFDJigsawPlacement.class.getResourceAsStream(poolResource(id))) {
+            if (input == null) throw new IllegalArgumentException("Unknown template pool " + id);
+            JsonObject json = FFDStructureResources.readJson(input, "Oversized template pool " + id);
+            ResourceLocation fallback = json.has("fallback") ? new ResourceLocation(json.get("fallback").getAsString()) : EMPTY;
+            JsonArray entries = json.getAsJsonArray("elements");
+            int count = entries == null ? -1 : entries.size();
+            if (count < 0 || count > 1024)
+                throw new IllegalArgumentException("Invalid pool elements " + id);
+            Element[] elements = new Element[count];
+            int totalWeight = 0;
+            for (int i = 0; i < count; i++) {
+                JsonObject weighted = entries.get(i).getAsJsonObject();
+                int weight = weighted.get("weight").getAsInt();
+                if (weight < 1 || weight > 150 || (totalWeight += weight) > 8192)
+                    throw new IllegalArgumentException("Invalid pool weight " + id);
+                elements[i] = readElement(weighted.getAsJsonObject("element"), weight, 0);
             }
-            Map<BlockPos, Template.BlockInfo> deferred = new HashMap<>();
-            for (Piece piece : pieces) {
-                placePiece(world, piece, null, keepJigsaws, world.rand.nextLong(), deferred);
-            }
-            placeBeds(world, deferred);
+            return new Pool(fallback, elements, totalWeight);
+        } catch (IOException | RuntimeException exception) {
+            throw new IllegalArgumentException("Cannot load template pool " + id + ": " + exception.getMessage(), exception);
         }
     }
 
@@ -459,23 +518,23 @@ public final class FFDJigsawPlacement {
     }
 
     public static boolean isAttachment(IBlockState state) {
-        return state.getBlock() instanceof net.minecraft.block.BlockBush
-                || state.getBlock() instanceof net.minecraft.block.BlockTorch
-                || state.getBlock() instanceof net.minecraft.block.BlockCarpet;
+        return state.getBlock() instanceof BlockBush
+                || state.getBlock() instanceof BlockTorch
+                || state.getBlock() instanceof BlockCarpet;
     }
 
     public static BlockPos attachmentSupport(BlockPos position, IBlockState state) {
-        return state.getBlock() instanceof net.minecraft.block.BlockTorch
-                ? position.offset(state.getValue(net.minecraft.block.BlockTorch.FACING).getOpposite()) : position.down();
+        return state.getBlock() instanceof BlockTorch
+                ? position.offset(state.getValue(BlockTorch.FACING).getOpposite()) : position.down();
     }
 
     public static boolean canPlaceAttachment(World world, BlockPos position, IBlockState state) {
-        if (state.getBlock() instanceof net.minecraft.block.BlockTorch) {
+        if (state.getBlock() instanceof BlockTorch) {
             return state.getBlock().canPlaceBlockOnSide(world, position,
-                    state.getValue(net.minecraft.block.BlockTorch.FACING));
+                    state.getValue(BlockTorch.FACING));
         }
-        if (state.getBlock() instanceof net.minecraft.block.BlockBush) {
-            return ((net.minecraft.block.BlockBush) state.getBlock()).canBlockStay(world, position, state);
+        if (state.getBlock() instanceof BlockBush) {
+            return ((BlockBush) state.getBlock()).canBlockStay(world, position, state);
         }
         return state.getBlock().canPlaceBlockAt(world, position);
     }
@@ -488,17 +547,17 @@ public final class FFDJigsawPlacement {
             IBlockState attachment = world.getBlockState(adjacent);
             if (!isAttachment(attachment) || !attachmentSupport(adjacent, attachment).equals(position)) continue;
             boolean supported;
-            if (attachment.getBlock() instanceof net.minecraftforge.common.IPlantable) {
+            if (attachment.getBlock() instanceof IPlantable) {
                 supported = replacement.getBlock().canSustainPlant(replacement, world, position, EnumFacing.UP,
-                        (net.minecraftforge.common.IPlantable) attachment.getBlock());
-            } else if (attachment.getBlock() instanceof net.minecraft.block.BlockTorch) {
+                        (IPlantable) attachment.getBlock());
+            } else if (attachment.getBlock() instanceof BlockTorch) {
                 supported = direction == EnumFacing.UP ? replacement.getBlock().canPlaceTorchOnTop(replacement, world, position)
                         : replacement.isSideSolid(world, position, direction);
             } else {
                 supported = !replacement.getBlock().isAir(replacement, world, position);
             }
             if (supported) continue;
-            if (attachment.getBlock() instanceof net.minecraft.block.BlockDoublePlant
+            if (attachment.getBlock() instanceof BlockDoublePlant
                     && world.getBlockState(adjacent.up()).getBlock() == attachment.getBlock()) {
                 world.setBlockState(adjacent.up(), Blocks.AIR.getDefaultState(), 2);
             }
@@ -519,46 +578,38 @@ public final class FFDJigsawPlacement {
                 && partner.blockState.getValue(BlockBed.FACING) == bed.blockState.getValue(BlockBed.FACING);
     }
 
-    public static boolean placeBeds(WorldServer world, Map<BlockPos, Template.BlockInfo> beds) {
-        if (beds.isEmpty()) return false;
-        boolean changed = false;
-        List<Template.BlockInfo> deferred = new ArrayList<>(beds.values());
-        deferred.sort(Comparator.comparingInt(block -> block.pos.getY()));
-        for (Template.BlockInfo bed : deferred) {
-            if (isAttachment(bed.blockState)) {
-                BlockPos support = attachmentSupport(bed.pos, bed.blockState);
-                if (!world.isBlockLoaded(bed.pos) || !world.isBlockLoaded(support)) continue;
-                if (canPlaceAttachment(world, bed.pos, bed.blockState)) {
-                    world.setBlockState(bed.pos, bed.blockState, 2);
-                } else if (!world.getChunkFromBlockCoords(support).isTerrainPopulated()) {
-                    continue;
-                }
-                beds.remove(bed.pos);
-                changed = true;
-                continue;
-            }
-            if (!beds.containsKey(bed.pos) || !hasBedPartner(bed, beds)
-                    || !world.isBlockLoaded(bed.pos) || !world.isBlockLoaded(bedPartner(bed))) continue;
-            Template.BlockInfo partner = beds.remove(bedPartner(bed));
-            beds.remove(bed.pos);
-            for (Template.BlockInfo half : new Template.BlockInfo[]{bed, partner}) {
-                world.setBlockState(half.pos, half.blockState, 2);
-                TileEntity tile = world.getTileEntity(half.pos);
-                if (tile != null && half.tileentityData != null) {
-                    NBTTagCompound data = half.tileentityData.copy();
-                    data.setInteger("x", half.pos.getX());
-                    data.setInteger("y", half.pos.getY());
-                    data.setInteger("z", half.pos.getZ());
-                    tile.readFromNBT(data);
-                    tile.markDirty();
-                    world.notifyBlockUpdate(half.pos, half.blockState, half.blockState, 2);
-                }
-            }
-            world.notifyNeighborsRespectDebug(bed.pos, bed.blockState.getBlock(), false);
-            world.notifyNeighborsRespectDebug(partner.pos, partner.blockState.getBlock(), false);
-            changed = true;
+    public static Element readElement(JsonObject definition, int weight, int depth) {
+        if (depth > 8) throw new IllegalArgumentException("Nested structure template group limit exceeded");
+        String type = definition.get("element_type").getAsString();
+        String projection = definition.has("projection") ? definition.get("projection").getAsString() : "rigid";
+        if (!"rigid".equals(projection) && !"terrain_matching".equals(projection)) {
+            throw new IllegalArgumentException("Unsupported pool projection " + projection);
         }
-        return changed;
+        Element[] children = Element.NO_CHILDREN;
+        ResourceLocation location = null;
+        ResourceLocation feature = null;
+        if ("minecraft:list_pool_element".equals(type)) {
+            JsonArray elements = definition.getAsJsonArray("elements");
+            int count = elements == null ? 0 : elements.size();
+            if (count == 0 || count > 64)
+                throw new IllegalArgumentException("Invalid template group");
+            children = new Element[count];
+            for (int i = 0; i < count; i++) {
+                JsonElement element = elements.get(i);
+                JsonObject child = new JsonParser().parse(element.toString()).getAsJsonObject();
+                child.addProperty("projection", projection);
+                children[i] = readElement(child, 1, depth + 1);
+            }
+        } else if ("minecraft:single_pool_element".equals(type) || "minecraft:legacy_single_pool_element".equals(type)) {
+            location = new ResourceLocation(definition.get("location").getAsString());
+        } else if ("minecraft:feature_pool_element".equals(type)) {
+            feature = new ResourceLocation(definition.get("feature").getAsString());
+            FFDJigsawFeatures.requireSupported(feature);
+        } else if (!"minecraft:empty_pool_element".equals(type))
+            throw new IllegalArgumentException("Unsupported pool element " + type);
+        return new Element(location, weight, definition.get("processors"),
+            "minecraft:legacy_single_pool_element".equals(type), children,
+            "terrain_matching".equals(projection), feature, definition);
     }
 
     private static final class BedPlacement extends PlacementSettings {
@@ -569,6 +620,322 @@ public final class FFDJigsawPlacement {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    static List<Template.BlockInfo> blocks(Template template) {
+        try {
+            return (List<Template.BlockInfo>) TemplateFields.BLOCKS.get(primary(template));
+        } catch (IllegalAccessException exception) {
+            throw new IllegalStateException("Cannot inspect structure template blocks", exception);
+        }
+    }
+
+    public static long columnKey(int blockX, int blockZ) {
+        return (long) blockX << 32 ^ blockZ & 0xffffffffL;
+    }
+
+    public static void applyFluids(World world, Template template, BlockPos origin, PlacementSettings settings) {
+        if (template instanceof LayeredTemplate) {
+            ObjectArrayList<Template> layers = ((LayeredTemplate) template).layers;
+            Object[] values = layers.elements();
+            for (int i = 0, count = layers.size(); i < count; i++) {
+                applyFluids(world, (Template) values[i], origin, settings);
+            }
+            return;
+        }
+        Template source = primary(template);
+        if (!(source instanceof LoadedTemplate)) return;
+        NBTTagList fluids = ((LoadedTemplate) source).fluids;
+        for (int index = 0; index < fluids.tagCount(); index++) {
+            NBTTagCompound fluid = fluids.getCompoundTagAt(index);
+            NBTTagList coordinates = fluid.getTagList("pos", 3);
+            BlockPos position = origin.add(Template.transformedBlockPos(settings,
+                new BlockPos(coordinates.getIntAt(0), coordinates.getIntAt(1), coordinates.getIntAt(2))));
+            StructureBoundingBox bounds = settings.getBoundingBox();
+            if (bounds != null && (position.getX() < bounds.minX || position.getX() > bounds.maxX
+                || position.getZ() < bounds.minZ || position.getZ() > bounds.maxZ)) continue;
+            if (template instanceof ProcessedTemplate && ((ProcessedTemplate) template).terrainMatching) {
+                int surface = ((ProcessedTemplate) template).projectedHeights.projected(position);
+                position = new BlockPos(position.getX(), surface - 1 + coordinates.getIntAt(1), position.getZ());
+            }
+            if (bounds != null && !bounds.isVecInside(position)) continue;
+            Fluid contained = FluidRegistry.getFluid(
+                new ResourceLocation(fluid.getString("fluid")).getResourcePath());
+            if (contained != null) WaterloggedBlockApi.setContainedFluid(
+                world, position, world.getBlockState(position), contained, 2);
+        }
+    }
+
+    public static Template readWorldTemplate(WorldServer world, @Nullable File directory, ResourceLocation id) {
+        File file = directory == null ? null : templateFile(world, directory, id);
+        if (file != null) return loadTemplate(world, file, id);
+        synchronized (WORLD_TEMPLATES) {
+            Map<ResourceLocation, Template> templates = WORLD_TEMPLATES.computeIfAbsent(world, ignored -> new Object2ObjectOpenHashMap<>());
+            return templates.computeIfAbsent(id, key -> loadTemplate(world, null, key));
+        }
+    }
+
+    public static File poolFile(WorldServer world, ResourceLocation id) {
+        File root = new File(world.getSaveHandler().getWorldDirectory(), "data/ffd_template_pools");
+        return new File(root, id.getResourceDomain() + "/" + safePath(id) + ".json");
+    }
+
+    public static String poolResource(ResourceLocation id) {
+        return "/assets/" + id.getResourceDomain() + "/template_pools/" + safePath(id) + ".json";
+    }
+
+    static boolean hasPool(WorldServer world, ResourceLocation id) {
+        return poolFile(world, id).isFile() || FFDJigsawPlacement.class.getResource(poolResource(id)) != null;
+    }
+
+    static Template readTemplate(TemplateManager manager, ResourceLocation id) {
+        synchronized (MATERIAL_TEMPLATES) {
+            Map<ResourceLocation, Template> templates = MATERIAL_TEMPLATES.computeIfAbsent(manager, ignored -> new Object2ObjectOpenHashMap<>());
+            return templates.computeIfAbsent(id, key -> {
+                try {
+                    File directory = new File((String) TemplateFields.FOLDER.get(manager));
+                    return loadTemplate(null, templateFile(null, directory, key), key);
+                } catch (IllegalAccessException exception) {
+                    throw new IllegalStateException("Cannot read structure template directory", exception);
+                }
+            });
+        }
+    }
+
+    public static List<Connector> readConnectors(Template template, Rotation rotation) {
+        List<Connector> result = new ObjectArrayList<>();
+        PlacementSettings settings = new PlacementSettings().setRotation(rotation).setMirror(Mirror.NONE);
+        for (Template.BlockInfo block : blocks(template)) {
+            if (!(block.blockState.getBlock() instanceof BlockJigsaw)) continue;
+            NBTTagCompound data = block.tileentityData == null ? new NBTTagCompound() : block.tileentityData;
+            BlockJigsaw.Orientation orientation = block.blockState.withRotation(rotation).getValue(BlockJigsaw.ORIENTATION);
+            result.add(new Connector(Template.transformedBlockPos(settings, block.pos), orientation, data));
+        }
+        return result;
+    }
+
+    public static Template primary(Template template) {
+        if (template instanceof ProcessedTemplate) return primary(((ProcessedTemplate) template).source);
+        if (template instanceof LayeredTemplate) return primary(((LayeredTemplate) template).layers.get(0));
+        return template;
+    }
+
+    public static Connector[] connectors(Template template, Rotation rotation, BlockPos origin, Random random) {
+        if (template instanceof FeatureTemplate) {
+            return new Connector[]{new Connector(origin, BlockJigsaw.Orientation.DOWN_SOUTH,
+                new NBTTagCompound(), true)};
+        }
+        Template source = primary(template);
+        LocalConnectors local = source instanceof LoadedTemplate ? ((LoadedTemplate) source).connectors(rotation)
+            : new LocalConnectors(readConnectors(source, rotation));
+        return local.shuffled(origin, random);
+    }
+
+    public static Rotation inverse(Rotation rotation) {
+        return rotation == Rotation.CLOCKWISE_90 ? Rotation.COUNTERCLOCKWISE_90
+            : rotation == Rotation.COUNTERCLOCKWISE_90 ? Rotation.CLOCKWISE_90 : rotation;
+    }
+
+    public static String safePath(ResourceLocation id) {
+        String path = id.getResourcePath();
+        if (path.startsWith("/") || path.contains("..") || path.contains("\\")
+            || ".".equals(id.getResourceDomain()) || "..".equals(id.getResourceDomain())) {
+            throw new IllegalArgumentException("Invalid structure resource " + id);
+        }
+        return path;
+    }
+
+    @Nullable
+    public static File templateFile(WorldServer world, File directory, ResourceLocation id) {
+        String path = safePath(id);
+        File file = new File(directory, id.getResourceDomain() + "/" + path + ".nbt");
+        if (file.isFile()) return file;
+        if (world == null || "minecraft".equals(id.getResourceDomain())) {
+            file = new File(directory, path + ".nbt");
+            if (file.isFile()) return file;
+        }
+        return null;
+    }
+
+    static Template readBundledTemplate(ResourceLocation id) {
+        return loadTemplate(null, null, id);
+    }
+
+    public static Template loadTemplate(WorldServer world, @Nullable File file, ResourceLocation id) {
+        String path = safePath(id);
+        String resource = "/assets/" + id.getResourceDomain() + "/structures/" + path + ".nbt";
+        try (InputStream input = file != null ? Files.newInputStream(file.toPath())
+            : FFDJigsawPlacement.class.getResourceAsStream(resource)) {
+            if (input == null) throw new IllegalArgumentException("Unknown structure template " + id);
+            try (DataInputStream compressed = new DataInputStream(new BufferedInputStream(new GZIPInputStream(input)))) {
+                NBTTagCompound data = CompressedStreamTools.read(compressed, new NBTSizeTracker(16777216L));
+                NBTTagList palette = data.getTagList("palette", 10);
+                IBlockState[] states = new IBlockState[palette.tagCount()];
+                NBTTagCompound[] originalPalette = new NBTTagCompound[palette.tagCount()];
+                boolean[] replaced = new boolean[palette.tagCount()];
+                for (int index = 0; index < palette.tagCount(); index++) {
+                    NBTTagCompound entry = palette.getCompoundTagAt(index);
+                    originalPalette[index] = entry;
+                    states[index] = parseFinalState(stateString(entry));
+                    replaced[index] = !FFDStructureBlockStates.paletteName(entry)
+                                                              .equals(states[index].getBlock().getRegistryName().toString());
+                    palette.set(index, NBTUtil.writeBlockState(new NBTTagCompound(), states[index]));
+                }
+                NBTTagList blocks = data.getTagList("blocks", 10);
+                for (int index = 0; index < blocks.tagCount(); index++) {
+                    NBTTagCompound block = blocks.getCompoundTagAt(index);
+                    int state = block.getInteger("state");
+                    if (state < 0 || state >= states.length)
+                        throw new IllegalArgumentException("Invalid template palette index " + state);
+                    boolean hasData = block.hasKey("nbt", 10);
+                    if (!hasData && states[state].getBlock() != Blocks.NOTEBLOCK && states[state].getBlock() != Blocks.BED)
+                        continue;
+                    NBTTagCompound tile = FFDStructureBlockStates.templateTileData(world, states[state], originalPalette[state],
+                        hasData ? block.getCompoundTag("nbt") : null, replaced[state]);
+                    if (tile == null) block.removeTag("nbt");
+                    else block.setTag("nbt", tile);
+                }
+                LoadedTemplate template = new LoadedTemplate(data.getTagList("ffd_contained_fluids", 10));
+                template.read(data);
+                return template;
+            }
+        } catch (IOException | RuntimeException exception) {
+            throw new IllegalArgumentException("Cannot load template " + id + ": " + exception.getMessage(), exception);
+        }
+    }
+
+    static String stateString(NBTTagCompound entry) {
+        StringBuilder state = new StringBuilder(FFDStructureBlockStates.paletteName(entry));
+        NBTTagCompound properties = FFDStructureBlockStates.paletteProperties(entry);
+        if (!properties.hasNoTags()) {
+            state.append('[');
+            boolean first = true;
+            for (String property : properties.getKeySet()) {
+                if (!first) state.append(',');
+                state.append(property).append('=').append(properties.getString(property));
+                first = false;
+            }
+            state.append(']');
+        }
+        return state.toString();
+    }
+
+    private static final class TemplateFields {
+        static final Field BLOCKS = ObfuscationReflectionHelper.findField(Template.class, "field_186270_a");
+        static final Field FOLDER = ObfuscationReflectionHelper.findField(TemplateManager.class, "field_186241_b");
+    }
+
+    public static final class Plan {
+        private final ObjectArrayList<Piece> pieces;
+        private final List<StructureComponent> externalPieces;
+
+        private Plan(ObjectArrayList<Piece> pieces, List<StructureComponent> externalPieces) {
+            this.pieces = pieces;
+            this.externalPieces = externalPieces;
+        }
+
+        public int size() {
+            return pieces.size() + externalPieces.size();
+        }
+
+        public List<StructureComponent> components(Random random) {
+            List<StructureComponent> result = new ObjectArrayList<>();
+            Object[] pieceArray = pieces.elements();
+            int pieceCount = pieces.size();
+            for (int pieceIndex = 0; pieceIndex < pieceCount; pieceIndex++) {
+                Piece piece = (Piece) pieceArray[pieceIndex];
+                result.add(new SavedPiece(piece, random.nextLong()));
+            }
+            result.addAll(externalPieces);
+            return result;
+        }
+
+        public void place(WorldServer world, boolean keepJigsaws) {
+            Object[] pieceArray = pieces.elements();
+            int pieceCount = pieces.size();
+            for (int pieceIndex = 0; pieceIndex < pieceCount; pieceIndex++) {
+                Piece piece = (Piece) pieceArray[pieceIndex];
+                StructureBoundingBox bounds = piece.bounds;
+                if (piece.template instanceof FeatureTemplate) {
+                    if (!((FeatureTemplate) piece.template).isAreaLoaded(world, piece.origin)) {
+                        throw new IllegalArgumentException("Jigsaw feature requires loaded neighboring chunks");
+                    }
+                }
+                if (bounds.minY < FFDHeightHooks.minY(world) || bounds.maxY >= FFDHeightHooks.maxYExclusive(world)
+                    || !world.isAreaLoaded(new BlockPos(bounds.minX - 1, bounds.minY, bounds.minZ - 1),
+                    new BlockPos(bounds.maxX + 1, bounds.maxY, bounds.maxZ + 1))) {
+                    throw new IllegalArgumentException("Jigsaw generation requires loaded chunks within build height");
+                }
+                for (Connector connector : piece.connectors(new Random(0L))) parseFinalState(connector.finalState);
+            }
+            Map<BlockPos, Template.BlockInfo> deferred = new HashMap<>();
+            for (int pieceIndex = 0; pieceIndex < pieceCount; pieceIndex++) {
+                Piece piece = (Piece) pieceArray[pieceIndex];
+                placePiece(world, piece, null, keepJigsaws, world.rand.nextLong(), deferred);
+            }
+            placeBeds(world, deferred);
+        }
+    }
+
+    private static final class FeatureTemplate extends Template {
+        private final ResourceLocation feature;
+
+        private FeatureTemplate(ResourceLocation feature) {
+            this.feature = feature;
+        }
+
+        public boolean isAreaLoaded(World world, BlockPos origin) {
+            return FFDJigsawFeatures.isAreaLoaded(world, feature, origin);
+        }
+
+        @Override
+        public BlockPos getSize() {
+            return new BlockPos(1, 1, 1);
+        }
+
+        @Override
+        public void addBlocksToWorld(World world, BlockPos position, ITemplateProcessor processor, PlacementSettings settings, int flags) {
+            StructureBoundingBox bounds = settings.getBoundingBox();
+            if (bounds == null || bounds.isVecInside(position)) {
+                FFDJigsawFeatures.place(world, feature, position, settings.getRandom(position));
+            }
+        }
+    }
+
+    private static final class LayeredTemplate extends Template {
+        private final ObjectArrayList<Template> layers;
+
+        private LayeredTemplate(ObjectArrayList<Template> layers) {
+            this.layers = layers;
+        }
+
+        @Override
+        public BlockPos getSize() {
+            int width = 0;
+            int height = 0;
+            int depth = 0;
+            Object[] layerArray = layers.elements();
+            int layerCount = layers.size();
+            for (int layerIndex = 0; layerIndex < layerCount; layerIndex++) {
+                Template layer = (Template) layerArray[layerIndex];
+                BlockPos size = layer.getSize();
+                width = Math.max(width, size.getX());
+                height = Math.max(height, size.getY());
+                depth = Math.max(depth, size.getZ());
+            }
+            return new BlockPos(width, height, depth);
+        }
+
+        @Override
+        public void addBlocksToWorld(World world, BlockPos position, ITemplateProcessor processor, PlacementSettings settings, int flags) {
+            Object[] layerArray = layers.elements();
+            int layerCount = layers.size();
+            for (int layerIndex = 0; layerIndex < layerCount; layerIndex++) {
+                Template layer = (Template) layerArray[layerIndex];
+                layer.addBlocksToWorld(world, position, processor, settings, flags);
+            }
+        }
+    }
+
     public static final class SavedPiece extends StructureComponent {
         private String definition;
         private BlockPos origin;
@@ -576,10 +943,10 @@ public final class FFDJigsawPlacement {
         private long seed;
         private int groundDelta = 1;
         private boolean rigid;
-        private final List<BlockPos> junctions = new ArrayList<>();
+        private final ObjectArrayList<BlockPos> junctions = new ObjectArrayList<>();
         private transient Piece piece;
-        private final Set<Long> placed = new HashSet<>();
-        private final List<StructureBoundingBox> pending = new ArrayList<>();
+        private final LongLinkedOpenHashSet placed = new LongLinkedOpenHashSet(4);
+        private final ObjectArrayList<StructureBoundingBox> pending = new ObjectArrayList<>();
         private final Map<BlockPos, Template.BlockInfo> beds = new HashMap<>();
 
         public SavedPiece() {
@@ -607,13 +974,21 @@ public final class FFDJigsawPlacement {
             tag.setInteger("GroundDelta", groundDelta);
             tag.setBoolean("Rigid", rigid);
             NBTTagList connections = new NBTTagList();
-            for (BlockPos junction : junctions) connections.appendTag(new net.minecraft.nbt.NBTTagLong(junction.toLong()));
+            Object[] junctionArray = junctions.elements();
+            int junctionCount = junctions.size();
+            for (int junctionIndex = 0; junctionIndex < junctionCount; junctionIndex++) {
+                BlockPos junction = (BlockPos) junctionArray[junctionIndex];
+                connections.appendTag(new NBTTagLong(junction.toLong()));
+            }
             tag.setTag("Junctions", connections);
-            NBTTagList completed = new NBTTagList();
-            for (long key : placed) completed.appendTag(new net.minecraft.nbt.NBTTagLong(key));
-            tag.setTag("Placed", completed);
+            tag.setTag("Placed", FFDJigsawStructureStart.savedCoordinates(placed));
             NBTTagList queue = new NBTTagList();
-            for (StructureBoundingBox bounds : pending) queue.appendTag(bounds.toNBTTagIntArray());
+            Object[] boundsArray = pending.elements();
+            int boundsCount = pending.size();
+            for (int boundsIndex = 0; boundsIndex < boundsCount; boundsIndex++) {
+                StructureBoundingBox bounds = (StructureBoundingBox) boundsArray[boundsIndex];
+                queue.appendTag(bounds.toNBTTagIntArray());
+            }
             tag.setTag("Pending", queue);
             NBTTagList deferredBeds = new NBTTagList();
             for (Template.BlockInfo bed : beds.values()) {
@@ -638,17 +1013,17 @@ public final class FFDJigsawPlacement {
             junctions.clear();
             NBTTagList connections = tag.getTagList("Junctions", 4);
             for (int index = 0; index < connections.tagCount(); index++) {
-                junctions.add(BlockPos.fromLong(((net.minecraft.nbt.NBTTagLong) connections.get(index)).getLong()));
+                junctions.add(BlockPos.fromLong(((NBTTagLong) connections.get(index)).getLong()));
             }
             placed.clear();
             NBTTagList completed = tag.getTagList("Placed", 4);
             for (int index = 0; index < completed.tagCount(); index++) {
-                placed.add(((net.minecraft.nbt.NBTTagLong) completed.get(index)).getLong());
+                placed.add(((NBTTagLong) completed.get(index)).getLong());
             }
             pending.clear();
             NBTTagList queue = tag.getTagList("Pending", 11);
             for (int index = 0; index < queue.tagCount(); index++) {
-                int[] coordinates = ((net.minecraft.nbt.NBTTagIntArray) queue.get(index)).getIntArray();
+                int[] coordinates = ((NBTTagIntArray) queue.get(index)).getIntArray();
                 if (coordinates.length != 6) throw new IllegalArgumentException("Invalid saved jigsaw bounds");
                 pending.add(new StructureBoundingBox(coordinates));
             }
@@ -671,7 +1046,12 @@ public final class FFDJigsawPlacement {
             long key = columnKey(bounds.minX, bounds.minZ);
             if (placed.contains(key)) return true;
             if (tryPlace((WorldServer) world, bounds)) placed.add(key);
-            else if (pending.stream().noneMatch(entry -> entry.minX == bounds.minX && entry.minZ == bounds.minZ)) {
+            else {
+                Object[] queue = pending.elements();
+                for (int i = 0, count = pending.size(); i < count; i++) {
+                    StructureBoundingBox entry = (StructureBoundingBox) queue[i];
+                    if (entry.minX == bounds.minX && entry.minZ == bounds.minZ) return true;
+                }
                 pending.add(new StructureBoundingBox(bounds.toNBTTagIntArray().getIntArray()));
             }
             return true;
@@ -679,12 +1059,17 @@ public final class FFDJigsawPlacement {
 
         boolean resume(WorldServer world) {
             boolean changed = false;
-            java.util.Iterator<StructureBoundingBox> iterator = pending.iterator();
-            while (iterator.hasNext()) {
-                StructureBoundingBox bounds = iterator.next();
-                if (!tryPlace(world, bounds)) continue;
+            Object[] queue = pending.elements();
+            int count = pending.size();
+            for (int i = 0; i < count; ) {
+                StructureBoundingBox bounds = (StructureBoundingBox) queue[i];
+                if (!tryPlace(world, bounds)) {
+                    i++;
+                    continue;
+                }
                 placed.add(columnKey(bounds.minX, bounds.minZ));
-                iterator.remove();
+                pending.remove(i);
+                count--;
                 changed = true;
             }
             return placeBeds(world, beds) || changed;
@@ -713,13 +1098,18 @@ public final class FFDJigsawPlacement {
 
         void addTerrain(FFDStructureBeard.Builder builder, FFDStructureBeard.Adjustment adjustment) {
             if (rigid) builder.piece(boundingBox, groundDelta, adjustment);
-            for (BlockPos junction : junctions) builder.junction(junction);
+            Object[] junctionArray = junctions.elements();
+            int junctionCount = junctions.size();
+            for (int junctionIndex = 0; junctionIndex < junctionCount; junctionIndex++) {
+                BlockPos junction = (BlockPos) junctionArray[junctionIndex];
+                builder.junction(junction);
+            }
         }
 
         public boolean tryPlace(WorldServer world, StructureBoundingBox bounds) {
             if (piece == null) {
                 Element element = readElement(new JsonParser().parse(definition).getAsJsonObject(), 1, 0);
-                Context context = new Context(world, origin, (blockX, blockZ) -> world.getHeight(blockX, blockZ));
+                Context context = new Context(world, origin, world::getHeight);
                 piece = new Piece(element, context.template(element), rotation, origin);
             }
             if (piece.template instanceof FeatureTemplate && !bounds.isVecInside(origin)) return true;
@@ -727,24 +1117,52 @@ public final class FFDJigsawPlacement {
         }
     }
 
-    public static long columnKey(int blockX, int blockZ) {
-        return (long) blockX << 32 ^ blockZ & 0xffffffffL;
+    static final class ColumnHeights {
+        private final IntBinaryOperator source;
+        private Long2IntOpenHashMap cache;
+
+        ColumnHeights(IntBinaryOperator source) {
+            this.source = source;
+        }
+
+        int height(BlockPos position) {
+            if (cache == null) cache = new Long2IntOpenHashMap();
+            long key = columnKey(position.getX(), position.getZ());
+            int height = cache.get(key);
+            if (height == 0 && !cache.containsKey(key)) {
+                height = source.applyAsInt(position.getX(), position.getZ());
+                cache.put(key, height);
+            }
+            return height;
+        }
+
+        int projected(BlockPos position) {
+            long key = columnKey(position.getX(), position.getZ());
+            if (cache == null || !cache.containsKey(key))
+                throw new IllegalArgumentException("Missing projected fluid column");
+            return cache.get(key);
+        }
+
+        void clear() {
+            if (cache != null) cache.clear();
+        }
     }
 
     private static final class Context {
         private final WorldServer world;
         private final File templateDirectory;
         private BlockPos center;
-        private final IntBinaryOperator heights;
+        private final ColumnHeights heights;
         private final IntBinaryOperator projectedTerrain;
-        private final Map<Long, Integer> heightCache = new HashMap<>();
         private final CollisionSpace space;
-        private final Map<ResourceLocation, Pool> pools = new HashMap<>();
-        private final Map<ResourceLocation, Template> templates = new HashMap<>();
-        private final Map<String, Template> preparedTemplates = new HashMap<>();
-        private final Map<ResourceLocation, Integer> poolHeights = new HashMap<>();
-        private final List<Piece> pieces = new ArrayList<>();
-        private final List<StructureComponent> externalPieces = new ArrayList<>();
+        private final Map<ResourceLocation, Pool> pools = new Object2ObjectOpenHashMap<>();
+        private final Map<ResourceLocation, Template> templates = new Object2ObjectOpenHashMap<>();
+        private final Map<String, Template> preparedTemplates = new Object2ObjectOpenHashMap<>();
+        private final Map<ResourceLocation, FFDStructureProcessors.Processor[]> bundledProcessors =
+            new Object2ObjectOpenHashMap<>(4);
+        private final Object2IntOpenHashMap<ResourceLocation> poolHeights = new Object2IntOpenHashMap<>();
+        private final ObjectArrayList<Piece> pieces = new ObjectArrayList<>();
+        private final List<StructureComponent> externalPieces = new ObjectArrayList<>();
         private Map<ResourceLocation, ResourceLocation> aliases = Collections.emptyMap();
         private int minY;
         private int maxY;
@@ -756,15 +1174,15 @@ public final class FFDJigsawPlacement {
             File directory = new File(world.getSaveHandler().getWorldDirectory(), "structures");
             templateDirectory = directory.isDirectory() ? directory : null;
             this.center = center;
-            this.heights = heights;
+            this.heights = new ColumnHeights(heights);
+            poolHeights.defaultReturnValue(-1);
             IntBinaryOperator terrain = FFDStructureTerrain.projectedHeights(world);
             this.projectedTerrain = terrain == null ? world::getHeight : terrain;
             this.space = new CollisionSpace(null);
         }
 
         public int height(BlockPos position) {
-            return heightCache.computeIfAbsent(columnKey(position.getX(), position.getZ()),
-                    ignored -> heights.applyAsInt(position.getX(), position.getZ()));
+            return heights.height(position);
         }
 
         public void expand(Piece piece) {
@@ -780,17 +1198,18 @@ public final class FFDJigsawPlacement {
         }
 
         public int poolHeight(ResourceLocation id) {
-            return poolHeights.computeIfAbsent(id, key -> {
-                int height = 0;
-                for (Element element : pool(key).elements) {
-                    if (!element.isEmpty()) height = Math.max(height, template(element).getSize().getY());
-                }
-                return height;
-            });
+            int height = poolHeights.getInt(id);
+            if (height >= 0) return height;
+            height = 0;
+            for (Element element : pool(id).elements) {
+                if (!element.isEmpty()) height = Math.max(height, template(element).getSize().getY());
+            }
+            poolHeights.put(id, height);
+            return height;
         }
 
         public Pool pool(ResourceLocation id) {
-            if (EMPTY.equals(id)) return new Pool(EMPTY, Collections.emptyList());
+            if (EMPTY.equals(id)) return Pool.EMPTY_POOL;
             return pools.computeIfAbsent(aliases.getOrDefault(id, id), key -> readPool(world, key));
         }
 
@@ -808,18 +1227,22 @@ public final class FFDJigsawPlacement {
 
         public Template template(Element element) {
             if (element.feature != null) return new FeatureTemplate(element.feature);
-            if (!element.children.isEmpty()) {
-                List<Template> layers = new ArrayList<>();
+            if (element.children.length != 0) {
+                ObjectArrayList<Template> layers = new ObjectArrayList<>();
                 for (Element child : element.children) {
                     if (!child.isEmpty()) layers.add(template(child));
                 }
                 if (layers.isEmpty()) throw new IllegalArgumentException("Empty structure template group");
                 return new LayeredTemplate(layers);
             }
-            String key = element.location + "/" + element.ignoreAir + "/" + element.processors + "/" + element.terrainMatching;
-            return preparedTemplates.computeIfAbsent(key, ignored -> new ProcessedTemplate(template(element.location),
-                    FFDStructureProcessors.read(world, element.processors), element.ignoreAir, element.terrainMatching,
-                    projectedTerrain));
+            Template prepared = preparedTemplates.get(element.templateKey);
+            if (prepared == null) {
+                prepared = new ProcessedTemplate(template(element.location),
+                    FFDStructureProcessors.read(world, element.processors, bundledProcessors),
+                    element.ignoreAir, element.terrainMatching, projectedTerrain);
+                preparedTemplates.put(element.templateKey, prepared);
+            }
+            return prepared;
         }
 
         public boolean withinVillageBounds(StructureBoundingBox bounds) {
@@ -831,7 +1254,10 @@ public final class FFDJigsawPlacement {
 
         public boolean fitsToroQuestKeep(StructureBoundingBox bounds) {
             if (!withinVillageBounds(bounds)) return false;
-            for (StructureBoundingBox other : space.occupied) {
+            Object[] otherArray = space.occupied.elements();
+            int otherCount = space.occupied.size();
+            for (int otherIndex = 0; otherIndex < otherCount; otherIndex++) {
+                StructureBoundingBox other = (StructureBoundingBox) otherArray[otherIndex];
                 if (bounds.intersectsWith(other.minX, other.minZ, other.maxX, other.maxZ)) return false;
             }
             return true;
@@ -845,7 +1271,10 @@ public final class FFDJigsawPlacement {
             if (space.enclosing != null && (bounds.minX < space.enclosing.minX || bounds.maxX > space.enclosing.maxX
                     || bounds.minY < space.enclosing.minY || bounds.maxY > space.enclosing.maxY
                     || bounds.minZ < space.enclosing.minZ || bounds.maxZ > space.enclosing.maxZ)) return false;
-            for (StructureBoundingBox other : space.occupied) {
+            Object[] otherArray = space.occupied.elements();
+            int otherCount = space.occupied.size();
+            for (int otherIndex = 0; otherIndex < otherCount; otherIndex++) {
+                StructureBoundingBox other = (StructureBoundingBox) otherArray[otherIndex];
                 if (candidate.intersects(new AxisAlignedBB(other.minX, other.minY, other.minZ,
                         other.maxX + 1.0D, other.maxY + 1.0D, other.maxZ + 1.0D))) return false;
             }
@@ -853,137 +1282,22 @@ public final class FFDJigsawPlacement {
         }
     }
 
-    public static File poolFile(WorldServer world, ResourceLocation id) {
-        File root = new File(world.getSaveHandler().getWorldDirectory(), "data/ffd_template_pools");
-        return new File(root, id.getResourceDomain() + "/" + safePath(id) + ".json");
-    }
-
-    public static String poolResource(ResourceLocation id) {
-        return "/assets/" + id.getResourceDomain() + "/template_pools/" + safePath(id) + ".json";
-    }
-
-    static boolean hasPool(WorldServer world, ResourceLocation id) {
-        return poolFile(world, id).isFile() || FFDJigsawPlacement.class.getResource(poolResource(id)) != null;
-    }
-
-    public static Pool readPool(WorldServer world, ResourceLocation id) {
-        File file = poolFile(world, id);
-        try (InputStream input = file.isFile() ? new FileInputStream(file)
-                : FFDJigsawPlacement.class.getResourceAsStream(poolResource(id))) {
-            if (input == null) throw new IllegalArgumentException("Unknown template pool " + id);
-            JsonObject json = FFDStructureResources.readJson(input, "Oversized template pool " + id);
-            ResourceLocation fallback = json.has("fallback") ? new ResourceLocation(json.get("fallback").getAsString()) : EMPTY;
-            JsonArray entries = json.getAsJsonArray("elements");
-            if (entries == null || entries.size() > 1024) throw new IllegalArgumentException("Invalid pool elements " + id);
-            List<Element> elements = new ArrayList<>();
-            int totalWeight = 0;
-            for (JsonElement entry : entries) {
-                JsonObject weighted = entry.getAsJsonObject();
-                int weight = weighted.get("weight").getAsInt();
-                if (weight < 1 || weight > 150 || (totalWeight += weight) > 8192) throw new IllegalArgumentException("Invalid pool weight " + id);
-                elements.add(readElement(weighted.getAsJsonObject("element"), weight, 0));
-            }
-            return new Pool(fallback, elements);
-        } catch (IOException | RuntimeException exception) {
-            throw new IllegalArgumentException("Cannot load template pool " + id + ": " + exception.getMessage(), exception);
-        }
-    }
-
-    public static Element readElement(JsonObject definition, int weight, int depth) {
-        if (depth > 8) throw new IllegalArgumentException("Nested structure template group limit exceeded");
-        String type = definition.get("element_type").getAsString();
-        String projection = definition.has("projection") ? definition.get("projection").getAsString() : "rigid";
-        if (!"rigid".equals(projection) && !"terrain_matching".equals(projection)) {
-            throw new IllegalArgumentException("Unsupported pool projection " + projection);
-        }
-        List<Element> children = new ArrayList<>();
-        ResourceLocation location = null;
-        ResourceLocation feature = null;
-        if ("minecraft:list_pool_element".equals(type)) {
-            JsonArray elements = definition.getAsJsonArray("elements");
-            if (elements == null || elements.size() == 0 || elements.size() > 64) throw new IllegalArgumentException("Invalid template group");
-            for (JsonElement element : elements) {
-                JsonObject child = new JsonParser().parse(element.toString()).getAsJsonObject();
-                child.addProperty("projection", projection);
-                children.add(readElement(child, 1, depth + 1));
-            }
-        } else if ("minecraft:single_pool_element".equals(type) || "minecraft:legacy_single_pool_element".equals(type)) {
-            location = new ResourceLocation(definition.get("location").getAsString());
-        } else if ("minecraft:feature_pool_element".equals(type)) {
-            feature = new ResourceLocation(definition.get("feature").getAsString());
-            FFDJigsawFeatures.requireSupported(feature);
-        } else if (!"minecraft:empty_pool_element".equals(type)) throw new IllegalArgumentException("Unsupported pool element " + type);
-        return new Element(location, weight, definition.get("processors"),
-                "minecraft:legacy_single_pool_element".equals(type), children,
-                "terrain_matching".equals(projection), feature, definition);
-    }
-
-    public static Template primary(Template template) {
-        if (template instanceof ProcessedTemplate) return primary(((ProcessedTemplate) template).source);
-        if (template instanceof LayeredTemplate) return primary(((LayeredTemplate) template).layers.get(0));
-        return template;
-    }
-
-    @SuppressWarnings("unchecked")
-    static List<Template.BlockInfo> blocks(Template template) {
-        try {
-            return (List<Template.BlockInfo>) TEMPLATE_BLOCKS.get(primary(template));
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException("Cannot inspect structure template blocks", exception);
-        }
-    }
-
-    public static Rotation inverse(Rotation rotation) {
-        return rotation == Rotation.CLOCKWISE_90 ? Rotation.COUNTERCLOCKWISE_90
-                : rotation == Rotation.COUNTERCLOCKWISE_90 ? Rotation.CLOCKWISE_90 : rotation;
-    }
-
-    public static void applyFluids(World world, Template template, BlockPos origin, PlacementSettings settings) {
-        if (template instanceof LayeredTemplate) {
-            for (Template layer : ((LayeredTemplate) template).layers) applyFluids(world, layer, origin, settings);
-            return;
-        }
-        Template source = primary(template);
-        if (!(source instanceof LoadedTemplate)) return;
-        NBTTagList fluids = ((LoadedTemplate) source).fluids;
-        for (int index = 0; index < fluids.tagCount(); index++) {
-            NBTTagCompound fluid = fluids.getCompoundTagAt(index);
-            NBTTagList coordinates = fluid.getTagList("pos", 3);
-            BlockPos position = origin.add(Template.transformedBlockPos(settings,
-                    new BlockPos(coordinates.getIntAt(0), coordinates.getIntAt(1), coordinates.getIntAt(2))));
-            StructureBoundingBox bounds = settings.getBoundingBox();
-            if (bounds != null && (position.getX() < bounds.minX || position.getX() > bounds.maxX
-                    || position.getZ() < bounds.minZ || position.getZ() > bounds.maxZ)) continue;
-            if (template instanceof ProcessedTemplate && ((ProcessedTemplate) template).terrainMatching) {
-                Integer surface = ((ProcessedTemplate) template).projectedHeights.get(columnKey(position.getX(), position.getZ()));
-                if (surface == null) throw new IllegalArgumentException("Missing projected fluid column");
-                position = new BlockPos(position.getX(), surface - 1 + coordinates.getIntAt(1), position.getZ());
-            }
-            if (bounds != null && !bounds.isVecInside(position)) continue;
-            net.minecraftforge.fluids.Fluid contained = net.minecraftforge.fluids.FluidRegistry.getFluid(
-                    new ResourceLocation(fluid.getString("fluid")).getResourcePath());
-            if (contained != null) xy177.farmersfuturedelight.api.WaterloggedBlockApi.setContainedFluid(
-                    world, position, world.getBlockState(position), contained, 2);
-        }
-    }
-
     private static final class ProcessedTemplate extends Template {
         private final Template source;
-        private final List<FFDStructureProcessors.Processor> processors;
+        private final FFDStructureProcessors.Processor[] processors;
         private final boolean capped;
         private final boolean ignoreAir;
         private final boolean terrainMatching;
-        private final IntBinaryOperator terrain;
-        private final Map<Long, Integer> projectedHeights = new HashMap<>();
+        private final ColumnHeights projectedHeights;
 
-        private ProcessedTemplate(Template source, List<FFDStructureProcessors.Processor> processors,
+        private ProcessedTemplate(Template source, FFDStructureProcessors.Processor[] processors,
                                   boolean ignoreAir, boolean terrainMatching, IntBinaryOperator terrain) {
             this.source = source;
             this.processors = processors;
             this.capped = FFDStructureProcessors.hasCapped(processors);
             this.ignoreAir = ignoreAir;
             this.terrainMatching = terrainMatching;
-            this.terrain = terrain;
+            this.projectedHeights = new ColumnHeights(terrain);
         }
 
         @Override
@@ -1028,15 +1342,16 @@ public final class FFDJigsawPlacement {
             };
             if (!capped) return regular;
             List<Template.BlockInfo> original = blocks(source);
-            List<Template.BlockInfo> processed = new ArrayList<>(original.size());
-            for (Template.BlockInfo block : original) {
+            Template.BlockInfo[] processed = new Template.BlockInfo[original.size()];
+            for (int i = 0; i < processed.length; i++) {
+                Template.BlockInfo block = original.get(i);
                 BlockPos target = origin.add(Template.transformedBlockPos(settings, block.pos));
-                processed.add(regular.processBlock(world, target, block));
+                processed[i] = regular.processBlock(world, target, block);
             }
             FFDStructureProcessors.finalizeBlocks(processors, world, origin, settings, processed);
-            Map<BlockPos, Template.BlockInfo> selected = new HashMap<>();
-            for (int index = 0; index < original.size(); index++) {
-                Template.BlockInfo block = processed.get(index);
+            Map<BlockPos, Template.BlockInfo> selected = new Object2ObjectOpenHashMap<>(processed.length);
+            for (int index = 0; index < processed.length; index++) {
+                Template.BlockInfo block = processed[index];
                 if (block != null) selected.put(original.get(index).pos, block);
             }
             return (level, target, block) -> selected.get(block.pos);
@@ -1045,14 +1360,13 @@ public final class FFDJigsawPlacement {
         public void placeProjected(World world, BlockPos origin, ITemplateProcessor processor,
                                     PlacementSettings settings, int flags) {
             projectedHeights.clear();
-            List<Template.BlockInfo> selected = new ArrayList<>();
+            List<Template.BlockInfo> selected = new ObjectArrayList<>();
             StructureBoundingBox bounds = settings.getBoundingBox();
             for (Template.BlockInfo block : blocks(source)) {
                 BlockPos target = origin.add(Template.transformedBlockPos(settings, block.pos));
                 if (bounds != null && (target.getX() < bounds.minX || target.getX() > bounds.maxX
                         || target.getZ() < bounds.minZ || target.getZ() > bounds.maxZ)) continue;
-                int height = projectedHeights.computeIfAbsent(columnKey(target.getX(), target.getZ()),
-                        ignored -> terrain.applyAsInt(target.getX(), target.getZ()));
+                int height = projectedHeights.height(target);
                 Template.BlockInfo result = processor.processBlock(world, target, block);
                 if (result == null || result.blockState.getBlock() == Blocks.STRUCTURE_VOID
                         || ignoreAir && result.blockState.getBlock() == Blocks.AIR) continue;
@@ -1072,192 +1386,51 @@ public final class FFDJigsawPlacement {
             List<Template.BlockInfo> projectedBlocks = blocks(projected);
             projectedBlocks.clear();
             projectedBlocks.addAll(selected);
-            projected.addBlocksToWorld(world, origin, (ITemplateProcessor) null, settings.copy().setIgnoreEntities(true), flags);
+            projected.addBlocksToWorld(world, origin, null, settings.copy().setIgnoreEntities(true), flags);
             FFDJigsawEntities.place(world, source, origin, settings);
         }
     }
 
-    private static final class FeatureTemplate extends Template {
-        private final ResourceLocation feature;
+    private static final class ExternalCandidate {
+        private final StructureVillagePieces.PieceWeight weight;
+        private final long remainder;
+        private int copies;
 
-        private FeatureTemplate(ResourceLocation feature) {
-            this.feature = feature;
+        private ExternalCandidate(StructureVillagePieces.PieceWeight weight,
+                                  int copies, long remainder) {
+            this.weight = weight;
+            this.copies = copies;
+            this.remainder = remainder;
         }
-
-        public boolean isAreaLoaded(World world, BlockPos origin) {
-            return FFDJigsawFeatures.isAreaLoaded(world, feature, origin);
-        }
-
-        @Override
-        public BlockPos getSize() {
-            return new BlockPos(1, 1, 1);
-        }
-
-        @Override
-        public void addBlocksToWorld(World world, BlockPos position, ITemplateProcessor processor, PlacementSettings settings, int flags) {
-            StructureBoundingBox bounds = settings.getBoundingBox();
-            if (bounds == null || bounds.isVecInside(position)) {
-                FFDJigsawFeatures.place(world, feature, position, settings.getRandom(position));
-            }
-        }
-    }
-
-    private static final class LayeredTemplate extends Template {
-        private final List<Template> layers;
-
-        private LayeredTemplate(List<Template> layers) {
-            this.layers = layers;
-        }
-
-        @Override
-        public BlockPos getSize() {
-            int width = 0;
-            int height = 0;
-            int depth = 0;
-            for (Template layer : layers) {
-                BlockPos size = layer.getSize();
-                width = Math.max(width, size.getX());
-                height = Math.max(height, size.getY());
-                depth = Math.max(depth, size.getZ());
-            }
-            return new BlockPos(width, height, depth);
-        }
-
-        @Override
-        public void addBlocksToWorld(World world, BlockPos position, ITemplateProcessor processor, PlacementSettings settings, int flags) {
-            for (Template layer : layers) layer.addBlocksToWorld(world, position, processor, settings, flags);
-        }
-    }
-
-    public static String safePath(ResourceLocation id) {
-        String path = id.getResourcePath();
-        if (path.startsWith("/") || path.contains("..") || path.contains("\\")
-                || ".".equals(id.getResourceDomain()) || "..".equals(id.getResourceDomain())) {
-            throw new IllegalArgumentException("Invalid structure resource " + id);
-        }
-        return path;
-    }
-
-    public static Template readWorldTemplate(WorldServer world, @Nullable File directory, ResourceLocation id) {
-        File file = directory == null ? null : templateFile(world, directory, id);
-        if (file != null) return loadTemplate(world, file, id);
-        synchronized (WORLD_TEMPLATES) {
-            Map<ResourceLocation, Template> templates = WORLD_TEMPLATES.computeIfAbsent(world, ignored -> new HashMap<>());
-            return templates.computeIfAbsent(id, key -> loadTemplate(world, null, key));
-        }
-    }
-
-    static Template readTemplate(TemplateManager manager, ResourceLocation id) {
-        synchronized (MATERIAL_TEMPLATES) {
-            Map<ResourceLocation, Template> templates = MATERIAL_TEMPLATES.computeIfAbsent(manager, ignored -> new HashMap<>());
-            return templates.computeIfAbsent(id, key -> {
-                try {
-                    File directory = new File((String) TEMPLATE_FOLDER.get(manager));
-                    return loadTemplate(null, templateFile(null, directory, key), key);
-                } catch (IllegalAccessException exception) {
-                    throw new IllegalStateException("Cannot read structure template directory", exception);
-                }
-            });
-        }
-    }
-
-    @Nullable
-    public static File templateFile(WorldServer world, File directory, ResourceLocation id) {
-        String path = safePath(id);
-        File file = new File(directory, id.getResourceDomain() + "/" + path + ".nbt");
-        if (file.isFile()) return file;
-        if (world == null || "minecraft".equals(id.getResourceDomain())) {
-            file = new File(directory, path + ".nbt");
-            if (file.isFile()) return file;
-        }
-        return null;
-    }
-
-    static Template readBundledTemplate(ResourceLocation id) {
-        return loadTemplate(null, null, id);
-    }
-
-    public static Template loadTemplate(WorldServer world, @Nullable File file, ResourceLocation id) {
-        String path = safePath(id);
-        String resource = "/assets/" + id.getResourceDomain() + "/structures/" + path + ".nbt";
-        try (InputStream input = file != null ? new FileInputStream(file)
-                : FFDJigsawPlacement.class.getResourceAsStream(resource)) {
-            if (input == null) throw new IllegalArgumentException("Unknown structure template " + id);
-            try (DataInputStream compressed = new DataInputStream(new BufferedInputStream(new GZIPInputStream(input)))) {
-                NBTTagCompound data = CompressedStreamTools.read(compressed, new NBTSizeTracker(16777216L));
-                NBTTagList palette = data.getTagList("palette", 10);
-                IBlockState[] states = new IBlockState[palette.tagCount()];
-                NBTTagCompound[] originalPalette = new NBTTagCompound[palette.tagCount()];
-                boolean[] replaced = new boolean[palette.tagCount()];
-                for (int index = 0; index < palette.tagCount(); index++) {
-                    NBTTagCompound entry = palette.getCompoundTagAt(index);
-                    originalPalette[index] = entry;
-                    states[index] = parseFinalState(stateString(entry));
-                    replaced[index] = !FFDStructureBlockStates.paletteName(entry)
-                            .equals(states[index].getBlock().getRegistryName().toString());
-                    palette.set(index, NBTUtil.writeBlockState(new NBTTagCompound(), states[index]));
-                }
-                NBTTagList blocks = data.getTagList("blocks", 10);
-                for (int index = 0; index < blocks.tagCount(); index++) {
-                    NBTTagCompound block = blocks.getCompoundTagAt(index);
-                    int state = block.getInteger("state");
-                    if (state < 0 || state >= states.length) throw new IllegalArgumentException("Invalid template palette index " + state);
-                    boolean hasData = block.hasKey("nbt", 10);
-                    if (!hasData && states[state].getBlock() != Blocks.NOTEBLOCK && states[state].getBlock() != Blocks.BED) continue;
-                    NBTTagCompound tile = FFDStructureBlockStates.templateTileData(world, states[state], originalPalette[state],
-                            hasData ? block.getCompoundTag("nbt") : null, replaced[state]);
-                    if (tile == null) block.removeTag("nbt");
-                    else block.setTag("nbt", tile);
-                }
-                LoadedTemplate template = new LoadedTemplate(data.getTagList("ffd_contained_fluids", 10));
-                template.read(data);
-                return template;
-            }
-        } catch (IOException | RuntimeException exception) {
-            throw new IllegalArgumentException("Cannot load template " + id + ": " + exception.getMessage(), exception);
-        }
-    }
-
-    static String stateString(NBTTagCompound entry) {
-        StringBuilder state = new StringBuilder(FFDStructureBlockStates.paletteName(entry));
-        NBTTagCompound properties = FFDStructureBlockStates.paletteProperties(entry);
-        if (!properties.hasNoTags()) {
-            state.append('[');
-            boolean first = true;
-            for (String property : properties.getKeySet()) {
-                if (!first) state.append(',');
-                state.append(property).append('=').append(properties.getString(property));
-                first = false;
-            }
-            state.append(']');
-        }
-        return state.toString();
     }
 
     private static final class LoadedTemplate extends Template {
         private final NBTTagList fluids;
-        private final Map<Rotation, List<Connector>> connectors = new EnumMap<>(Rotation.class);
+        private final Map<Rotation, LocalConnectors> connectors = new EnumMap<>(Rotation.class);
 
         private LoadedTemplate(NBTTagList fluids) {
             this.fluids = fluids;
         }
 
-        public synchronized List<Connector> connectors(Rotation rotation) {
-            return connectors.computeIfAbsent(rotation, key -> readConnectors(this, key));
+        synchronized LocalConnectors connectors(Rotation rotation) {
+            return connectors.computeIfAbsent(rotation, key -> new LocalConnectors(readConnectors(this, key)));
         }
     }
 
     private static final class Pool {
+        private static final Pool EMPTY_POOL = new Pool(EMPTY, Element.NO_CHILDREN, 0);
         private final ResourceLocation fallback;
-        private final List<Element> elements;
+        private final Element[] elements;
+        private final int totalWeight;
 
-        private Pool(ResourceLocation fallback, List<Element> elements) {
+        private Pool(ResourceLocation fallback, Element[] elements, int totalWeight) {
             this.fallback = fallback;
             this.elements = elements;
+            this.totalWeight = totalWeight;
         }
 
-        public List<Element> shuffled(Random random) {
-            List<Element> choices = new ArrayList<>();
+        public ObjectArrayList<Element> shuffled(Random random) {
+            ObjectArrayList<Element> choices = new ObjectArrayList<>(totalWeight);
             for (Element element : elements) {
                 for (int index = 0; index < element.weight; index++) choices.add(element);
             }
@@ -1266,10 +1439,8 @@ public final class FFDJigsawPlacement {
         }
 
         public Element random(Random random) {
-            int weight = 0;
-            for (Element element : elements) weight += element.weight;
-            if (weight == 0) return null;
-            int selected = random.nextInt(weight);
+            if (totalWeight == 0) return null;
+            int selected = random.nextInt(totalWeight);
             for (Element element : elements) {
                 selected -= element.weight;
                 if (selected < 0) return element;
@@ -1278,33 +1449,23 @@ public final class FFDJigsawPlacement {
         }
     }
 
-    private static final class ExternalCandidate {
-        private final net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight weight;
-        private int copies;
-        private final long remainder;
-
-        private ExternalCandidate(net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight weight,
-                                  int copies, long remainder) {
-            this.weight = weight;
-            this.copies = copies;
-            this.remainder = remainder;
-        }
-    }
-
     private static final class Element {
+        private static final Element[] NO_CHILDREN = new Element[0];
+        private final String templateKey;
         private final ResourceLocation location;
         private final int weight;
         private final JsonElement processors;
         private final boolean ignoreAir;
-        private final List<Element> children;
+        private final Element[] children;
         private final boolean terrainMatching;
         private final ResourceLocation feature;
         private final JsonObject definition;
-        private net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight external;
+        private StructureVillagePieces.PieceWeight external;
 
         private Element(ResourceLocation location, int weight, JsonElement processors, boolean ignoreAir,
-                        List<Element> children, boolean terrainMatching, ResourceLocation feature, JsonObject definition) {
+                        Element[] children, boolean terrainMatching, ResourceLocation feature, JsonObject definition) {
             this.location = location;
+            this.templateKey = location == null ? null : location + "/" + ignoreAir + "/" + processors + "/" + terrainMatching;
             this.weight = weight;
             this.processors = processors;
             this.ignoreAir = ignoreAir;
@@ -1315,11 +1476,11 @@ public final class FFDJigsawPlacement {
         }
 
         public boolean isEmpty() {
-            return location == null && feature == null && external == null && children.isEmpty();
+            return location == null && feature == null && external == null && children.length == 0;
         }
 
-        public static Element external(net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight weight) {
-            Element result = new Element(null, 1, null, false, Collections.emptyList(), false, null, new JsonObject());
+        public static Element external(StructureVillagePieces.PieceWeight weight) {
+            Element result = new Element(null, 1, null, false, NO_CHILDREN, false, null, new JsonObject());
             result.external = weight;
             return result;
         }
@@ -1327,43 +1488,54 @@ public final class FFDJigsawPlacement {
 
     private static final class CollisionSpace {
         private final StructureBoundingBox enclosing;
-        private final List<StructureBoundingBox> occupied = new ArrayList<>();
+        private final ObjectArrayList<StructureBoundingBox> occupied = new ObjectArrayList<>();
 
         private CollisionSpace(StructureBoundingBox enclosing) {
             this.enclosing = enclosing;
         }
     }
 
-    public static List<Connector> readConnectors(Template template, Rotation rotation) {
-        List<Connector> result = new ArrayList<>();
-        PlacementSettings settings = new PlacementSettings().setRotation(rotation).setMirror(Mirror.NONE);
-        for (Template.BlockInfo block : blocks(template)) {
-            if (!(block.blockState.getBlock() instanceof BlockJigsaw)) continue;
-            NBTTagCompound data = block.tileentityData == null ? new NBTTagCompound() : block.tileentityData;
-            BlockJigsaw.Orientation orientation = block.blockState.withRotation(rotation).getValue(BlockJigsaw.ORIENTATION);
-            result.add(new Connector(Template.transformedBlockPos(settings, block.pos), orientation, data));
-        }
-        return result;
-    }
+    static final class LocalConnectors {
+        private static final Comparator<Connector> PRIORITY =
+            (left, right) -> Integer.compare(right.selectionPriority, left.selectionPriority);
+        private final Connector[] local;
+        private final boolean uniform;
 
-    public static List<Connector> connectors(Template template, Rotation rotation, BlockPos origin, Random random) {
-        if (template instanceof FeatureTemplate) {
-            return Collections.singletonList(new Connector(origin, BlockJigsaw.Orientation.DOWN_SOUTH,
-                    new NBTTagCompound(), true));
+        LocalConnectors(List<Connector> connectors) {
+            local = connectors.toArray(new Connector[0]);
+            int index = 1;
+            while (index < local.length && local[index].selectionPriority == local[0].selectionPriority) index++;
+            uniform = index >= local.length;
         }
-        Template source = primary(template);
-        List<Connector> local = source instanceof LoadedTemplate ? ((LoadedTemplate) source).connectors(rotation)
-                : readConnectors(source, rotation);
-        List<Connector> result = new ArrayList<>(local);
-        Collections.shuffle(result, random);
-        result.sort(Comparator.comparingInt((Connector connector) -> connector.selectionPriority).reversed());
-        if (!BlockPos.ORIGIN.equals(origin)) {
-            for (int index = 0; index < result.size(); index++) {
-                Connector connector = result.get(index);
-                result.set(index, new Connector(origin.add(connector.position), connector));
+
+        private static void order(Connector[] shuffled) {
+            int moves = 0;
+            for (int index = 1; index < shuffled.length; index++) {
+                Connector next = shuffled[index];
+                if (shuffled[index - 1].selectionPriority >= next.selectionPriority) continue;
+                if (shuffled.length > 64 || ++moves > 4) {
+                    Arrays.sort(shuffled, PRIORITY);
+                    return;
+                }
+                int at = index - 1;
+                while (at > 0 && shuffled[at - 1].selectionPriority < next.selectionPriority) at--;
+                System.arraycopy(shuffled, at, shuffled, at + 1, index - at);
+                shuffled[at] = next;
             }
         }
-        return result;
+
+        Connector[] shuffled(BlockPos origin, Random random) {
+            Connector[] result = local.clone();
+            Collections.shuffle(ObjectArrayList.wrap(result), random);
+            if (!uniform) order(result);
+            if (!BlockPos.ORIGIN.equals(origin)) {
+                for (int index = 0; index < result.length; index++) {
+                    Connector connector = result[index];
+                    result[index] = new Connector(origin.add(connector.position), connector);
+                }
+            }
+            return result;
+        }
     }
 
     private static final class Piece {
@@ -1375,7 +1547,7 @@ public final class FFDJigsawPlacement {
         private CollisionSpace space;
         private CollisionSpace inside;
         private int groundDelta = 1;
-        private final List<BlockPos> junctions = new ArrayList<>();
+        private final ObjectArrayList<BlockPos> junctions = new ObjectArrayList<>();
 
         private Piece(Element element, Template template, Rotation rotation, BlockPos origin) {
             this.element = element;
@@ -1392,7 +1564,7 @@ public final class FFDJigsawPlacement {
             return new PlacementSettings().setRotation(rotation).setMirror(Mirror.NONE);
         }
 
-        public List<Connector> connectors(Random random) {
+        public Connector[] connectors(Random random) {
             return FFDJigsawPlacement.connectors(template, rotation, origin, random);
         }
 
@@ -1403,8 +1575,8 @@ public final class FFDJigsawPlacement {
         }
     }
 
-    private static final class Connector {
-        private final BlockPos position;
+    static final class Connector {
+        final BlockPos position;
         private final EnumFacing front;
         private final EnumFacing top;
         private final ResourceLocation name;
@@ -1413,9 +1585,9 @@ public final class FFDJigsawPlacement {
         private final boolean aligned;
         private final String finalState;
         private final int selectionPriority;
-        private final int placementPriority;
+        final int placementPriority;
 
-        private Connector(BlockPos position, BlockJigsaw.Orientation orientation, NBTTagCompound data) {
+        Connector(BlockPos position, BlockJigsaw.Orientation orientation, NBTTagCompound data) {
             this(position, orientation, data, false);
         }
 

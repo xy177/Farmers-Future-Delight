@@ -1,14 +1,10 @@
 package xy177.farmersfuturedelight.core;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URL;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper;
 import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
@@ -23,23 +19,34 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.FrameNode;
+import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
-import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.LineNumberNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
-import org.objectweb.asm.tree.LdcInsnNode;
-import org.objectweb.asm.tree.FieldNode;
-import org.objectweb.asm.tree.VarInsnNode;
-import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
 import org.objectweb.asm.tree.TryCatchBlockNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+import org.objectweb.asm.tree.VarInsnNode;
+import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDLodestoneCompass;
 import xy177.farmersfuturedelight.common.registry.FFDRawOreDropHooks;
 import xy177.farmersfuturedelight.common.worldgen.FFDMineshaftHooks;
-import xy177.farmersfuturedelight.common.FFDConfig;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public final class FFDHeightTransformer implements IClassTransformer {
     private static final Logger LOGGER = LogManager.getLogger("FFD Height Core");
@@ -371,11 +378,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
             "net.minecraft.network.play.server.SPacketMultiBlockChange$BlockUpdateData");
 
     public static Set<String> names(String... names) {
-        return new HashSet<>(Arrays.asList(names));
+        return new ObjectOpenHashSet<>(Arrays.asList(names));
     }
 
     public static Map<String, String> pulsarDevMixinTargets() {
-        Map<String, String> result = new HashMap<>();
+        Map<String, String> result = new Object2ObjectOpenHashMap<>();
         result.put("com.sumirelabs.pulsar.mixin.MixinBlockFaceLight",
                 "net/minecraft/block/Block");
         result.put("com.sumirelabs.pulsar.mixin.MixinBlockModelRendererLight",
@@ -418,7 +425,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     }
 
     public static Map<String, String> pulsarDevMethodNames() {
-        Map<String, String> result = new HashMap<>();
+        Map<String, String> result = new Object2ObjectOpenHashMap<>();
         putPulsarMethod(result, "net/minecraft/block/Block", "getPackedLightmapCoords",
                 "(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/IBlockAccess;"
                         + "Lnet/minecraft/util/math/BlockPos;)I", "func_185484_c");
@@ -542,7 +549,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     }
 
     public static Map<String, String> pulsarDevFieldNames() {
-        Map<String, String> result = new HashMap<>();
+        Map<String, String> result = new Object2ObjectOpenHashMap<>();
         putPulsarField(result, "net/minecraft/world/chunk/Chunk", "x", "I", "field_76635_g");
         putPulsarField(result, "net/minecraft/world/chunk/Chunk", "z", "I", "field_76647_h");
         putPulsarField(result, "net/minecraft/world/chunk/Chunk", "isLightPopulated", "Z",
@@ -583,7 +590,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     }
 
     public static Map<String, String> pulsarDevClassMethodNames() {
-        Map<String, String> result = new HashMap<>();
+        Map<String, String> result = new Object2ObjectOpenHashMap<>();
         putPulsarMethod(result, "net/minecraft/block/Block", "getDefaultState",
                 "()Lnet/minecraft/block/state/IBlockState;", "func_176223_P");
         putPulsarMethod(result, "net/minecraft/block/Block", "getMetaFromState",
@@ -760,7 +767,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     }
 
     public static Map<String, String> pulsarDevClassFieldNames() {
-        Map<String, String> result = new HashMap<>();
+        Map<String, String> result = new Object2ObjectOpenHashMap<>();
         putPulsarField(result, "net/minecraft/client/Minecraft", "gameSettings",
                 "Lnet/minecraft/client/settings/GameSettings;", "field_71474_y");
         putPulsarField(result, "net/minecraft/client/Minecraft", "player",
@@ -852,12 +859,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 || "mcjty.theoneprobe.apiimpl.providers.DefaultProbeInfoProvider".equals(transformedName)
                 || "mcp.mobius.waila.addons.core.PluginCore".equals(transformedName)
                 || "mcp.mobius.waila.addons.minecraft.HUDHandlerVillager".equals(transformedName)) {
-            return transformOptionalCompat(transformedName, basicClass, new OptionalTransformer() {
-                @Override
-                public byte[] transform(byte[] bytes) {
-                    return transformProbeProviders(bytes);
-                }
-            });
+            return transformOptionalCompat(transformedName, basicClass, FFDHeightTransformer::transformProbeProviders);
         }
         if (FFDTreeGenerationTransformer.handles(transformedName)) {
             basicClass = FFDTreeGenerationTransformer.transform(transformedName, basicClass);
@@ -897,342 +899,159 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if (VINTAGE_FIX_CHUNK_MIXIN_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformVintageFixChunkMixin(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformVintageFixChunkMixin);
         }
         if (STELLAR_CORE_WORLD_POS_MIXIN_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformStellarCoreWorldPosMixin(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformStellarCoreWorldPosMixin);
         }
         if (NOTHIRIUM_WORLD_UTIL_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformNothiriumWorldUtil(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformNothiriumWorldUtil);
         }
         if (NOTHIRIUM_RENDER_CHUNK_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformNothiriumRenderChunk(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformNothiriumRenderChunk);
         }
         if (NOTHIRIUM_RENDER_MANAGER_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformNothiriumRenderManager(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformNothiriumRenderManager);
         }
         if (NOTHIRIUM_COMPILE_TASK_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformNothiriumCompileTask(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformNothiriumCompileTask);
         }
         if (NOTHIRIUM_VERTICAL_DIRECTION_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformNothiriumVerticalDirection(transformedName, bytes);
-                        }
-                    });
+                bytes -> transformNothiriumVerticalDirection(transformedName, bytes));
         }
         if (DISTANT_HORIZONS_CHUNK_WRAPPER_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformDistantHorizonsChunkWrapper(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformDistantHorizonsChunkWrapper);
         }
         if (DISTANT_HORIZONS_LEVEL_WRAPPER_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformDistantHorizonsLevelWrapper(transformedName, bytes);
-                        }
-                    });
+                bytes -> transformDistantHorizonsLevelWrapper(transformedName, bytes));
         }
         if (NETHER_API_CHUNK_GENERATOR_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformNetherApiChunkGenerator(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformNetherApiChunkGenerator);
         }
         if (WEATHER2_STORM_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformWeather2StormObject(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformWeather2StormObject);
         }
         if (YUNG_MINESHAFT_PIECE_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformYungMineshaftPiece(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformYungMineshaftPiece);
         }
         if (DEADLY_WORLD_CONFIG_PROPERTY_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformDeadlyWorldConfigProperty(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformDeadlyWorldConfigProperty);
         }
         if (DEADLY_WORLD_FEATURE_GENERATOR_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformDeadlyWorldFeatureGenerator(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformDeadlyWorldFeatureGenerator);
         }
         if (DEADLY_WORLD_FLOOR_FEATURE_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformDeadlyWorldFloorFeature(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformDeadlyWorldFloorFeature);
         }
         if (DEADLY_WORLD_ORE_GENERATOR_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformDeadlyWorldOreGenerator(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformDeadlyWorldOreGenerator);
         }
         if (CORPSE_ENTITY_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformCorpseEntity(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformCorpseEntity);
         }
         if (LYCANITES_RANDOM_SPAWN_LOCATION_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformLycanitesRandomSpawnLocation(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformLycanitesRandomSpawnLocation);
         }
         if (LYCANITES_BLOCK_SPAWN_LOCATION_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformLycanitesBlockSpawnLocation(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformLycanitesBlockSpawnLocation);
         }
         if ("vazkii.quark.misc.feature.HorseWhistle".equals(transformedName)) {
             return transformQuarkHorseWhistle(basicClass);
         }
         if (FORGIVING_VOID_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformForgivingVoid(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformForgivingVoid);
         }
         if (UNFORGIVING_VOID_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformUnforgivingVoid(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformUnforgivingVoid);
         }
         if (TAIGA_GENERATOR_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformTaigaGenerator(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformTaigaGenerator);
         }
         if (FFDNuclearHeightTransformer.supports(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return FFDNuclearHeightTransformer.transform(bytes);
-                        }
-                    });
+                FFDNuclearHeightTransformer::transform);
         }
         if (HBM_BEDROCK_ORE_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformHbmBedrockOre(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformHbmBedrockOre);
         }
         if (HBM_BEDROCK_OIL_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformHbmBedrockOilDeposit(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformHbmBedrockOilDeposit);
         }
         if (DEEPER_DEPTHS_STRUCTURE_GENERATOR_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformDeeperDepthsStructureGenerator(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformDeeperDepthsStructureGenerator);
         }
         if (OPTIFINE_SHADER_VERTEX_BUILDER_CLASS.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformOptiFineShaderVertexBuilder(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformOptiFineShaderVertexBuilder);
         }
         if (OPTIFINE_CLEAR_WATER_CLASS.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformOptiFineClearWater(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformOptiFineClearWater);
         }
         if (HWYLA_BLOCK_HUD_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformHwylaBlockHud(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformHwylaBlockHud);
         }
         if (FLUIDLOGGED_FLUID_STATE_CLASS.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformFluidloggedFluidState(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformFluidloggedFluidState);
         }
         if (REALISTIC_PHYSICS_CHUNK_CLASS.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformRealisticPhysicsChunk(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformRealisticPhysicsChunk);
         }
         if (REALISTIC_PHYSICS_LEVEL_CLASS.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformRealisticPhysicsLevel(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformRealisticPhysicsLevel);
         }
         if (REALISTIC_PHYSICS_QUEUE_CLASS.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformRealisticPhysicsQueue(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformRealisticPhysicsQueue);
         }
         if (REALISTIC_PHYSICS_TASK_CLASS.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformRealisticPhysicsTask(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformRealisticPhysicsTask);
         }
         if (REALISTIC_PHYSICS_SCHEDULER_CLASS.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformRealisticPhysicsScheduler(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformRealisticPhysicsScheduler);
         }
         if (PULSAR_DEV_MIXIN_TARGETS.containsKey(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformPulsarDevMixin(transformedName, bytes);
-                        }
-                    });
+                bytes -> transformPulsarDevMixin(transformedName, bytes));
         }
         if (transformedName != null
                 && transformedName.startsWith("com.sumirelabs.pulsar.")) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            byte[] transformed = transformPulsarDevClass(transformedName, bytes);
-                            return PULSAR_WORLD_UTIL_CLASSES.contains(transformedName)
-                                    ? transformPulsarWorldUtil(transformed) : transformed;
-                        }
-                    });
+                bytes -> {
+                    byte[] transformed = transformPulsarDevClass(transformedName, bytes);
+                    return PULSAR_WORLD_UTIL_CLASSES.contains(transformedName)
+                            ? transformPulsarWorldUtil(transformed) : transformed;
+                });
         }
         if (FFD_WORLD_TYPE_CLASS.contains(transformedName) && CAVE_BIOMES_HEIGHT_CORE) {
             return transformFfdWorldTypeForCaveBiomes(basicClass);
@@ -1256,12 +1075,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if ("biomesoplenty.common.world.ChunkGeneratorOverworldBOP".equals(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformBiomesOPlentyStructures(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformBiomesOPlentyStructures);
         }
         if (CAVE_BIOMES_HEIGHT_CORE) {
             if (WORLD_PROVIDER_CLASS.contains(transformedName)) {
@@ -1316,21 +1130,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if (FORGE_BLOCK_FLUID_BASE_CLASS.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformForgeBlockFluidBase(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformForgeBlockFluidBase);
         }
         if (FORGE_BLOCK_FLUID_CLASSIC_CLASS.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformForgeBlockFluidClassic(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformForgeBlockFluidClassic);
         }
         if ("net.minecraftforge.fluids.FluidStack".equals(transformedName)) {
             return transformSavedFluidStack(basicClass);
@@ -1370,57 +1174,27 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if ("goblinbob.mobends.standard.animation.bit.biped.item.BipedActionController".equals(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformMoBendsItemActions(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformMoBendsItemActions);
         }
         if ("goblinbob.mobends.core.data.LivingEntityData".equals(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformMoBendsBowChecks(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformMoBendsBowChecks);
         }
         if ("goblinbob.mobends.core.mutators.Mutator".equals(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformMoBendsAnimations(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformMoBendsAnimations);
         }
         if ("goblinbob.mobends.core.client.event.EntityRenderHandler".equals(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformMoBendsEntityRendering(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformMoBendsEntityRendering);
         }
         if ("goblinbob.mobends.standard.client.renderer.entity.layers.LayerCustomHeldItem".equals(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformHeldSpyglass(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformHeldSpyglass);
         }
         if ("goblinbob.mobends.standard.animation.controller.PlayerController".equals(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformMoBendsSwimming(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformMoBendsSwimming);
         }
         if (RENDER_PLAYER_CLASS.contains(transformedName)) {
             return transformRenderPlayerSwimming(basicClass);
@@ -1907,57 +1681,27 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if (ANCIENT_WARFARE_BUILDER_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformAncientWarfareStructureBuilder(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformAncientWarfareStructureBuilder);
         }
         if (ANCIENT_WARFARE_WORLD_STRUCTURE_GENERATOR_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformAncientWarfareWorldStructureGenerator(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformAncientWarfareWorldStructureGenerator);
         }
         if (ANCIENT_WARFARE_SMOOTHING_MATRIX_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformAncientWarfareSmoothingMatrix(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformAncientWarfareSmoothingMatrix);
         }
         if (ANCIENT_WARFARE_QUARRY_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformAncientWarfareQuarry(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformAncientWarfareQuarry);
         }
         if (MINER_GOLEMS_MINER_AI_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformMinerGolemsMinerAi(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformMinerGolemsMinerAi);
         }
         if (ICE_AND_FIRE_WORLDGEN_EVENTS_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformIceAndFireWorldgenEvents(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformIceAndFireWorldgenEvents);
         }
         if (FORGE_HOOKS_CLIENT_CLASS.contains(transformedName)) {
             return transformForgeHooksClient(basicClass);
@@ -1978,134 +1722,64 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if (XAERO_WRITER_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformXaeroWriter(transformedName, bytes);
-                        }
-                    });
+                bytes -> transformXaeroWriter(transformedName, bytes));
         }
         if (XAERO_CAVE_START_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformXaeroCaveStartCalculator(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformXaeroCaveStartCalculator);
         }
         if (XAERO_MAP_PROCESSOR_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformXaeroMapProcessor(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformXaeroMapProcessor);
         }
         if (XAERO_WORLD_DATA_READER_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformXaeroWorldDataReader(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformXaeroWorldDataReader);
         }
         if (XAERO_MAP_SAVE_LOAD_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformXaeroMapSaveLoad(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformXaeroMapSaveLoad);
         }
         if (XAERO_MINIMAP_TILE_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformXaeroMinimapTile(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformXaeroMinimapTile);
         }
         if (XAERO_MAP_TILE_CHUNK_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformXaeroMapTileChunk(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformXaeroMapTileChunk);
         }
         if (XAERO_MAP_BLOCK_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformXaeroMapBlock(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformXaeroMapBlock);
         }
         if (XAERO_CAVE_OPTIONS_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformXaeroCaveOptions(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformXaeroCaveOptions);
         }
         if (VOXELMAP_MAP_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformVoxelMap(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformVoxelMap);
         }
         if (VOXELMAP_DATA_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformVoxelMapData(bytes);
-                        }
-                    });
+                FFDHeightTransformer::transformVoxelMapData);
         }
         if (VOXELMAP_WAYPOINT_GUI_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformVoxelMapWaypointTeleport(bytes,
-                                    "func_146284_a",
-                                    "(Lnet/minecraft/client/gui/GuiButton;)V");
-                        }
-                    });
+                bytes -> transformVoxelMapWaypointTeleport(bytes,
+                        "func_146284_a",
+                        "(Lnet/minecraft/client/gui/GuiButton;)V"));
         }
         if (VOXELMAP_PERSISTENT_GUI_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformVoxelMapWaypointTeleport(bytes,
-                                    "popupAction",
-                                    "(Lcom/mamiyaotaru/voxelmap/gui/overridden/Popup;I)V");
-                        }
-                    });
+                bytes -> transformVoxelMapWaypointTeleport(bytes,
+                        "popupAction",
+                        "(Lcom/mamiyaotaru/voxelmap/gui/overridden/Popup;I)V"));
         }
         if (VOXELMAP_COMMAND_CLASSES.contains(transformedName)) {
             return transformOptionalCompat(transformedName, basicClass,
-                    new OptionalTransformer() {
-                        @Override
-                        public byte[] transform(byte[] bytes) {
-                            return transformVoxelMapWaypointTeleport(bytes,
-                                    "teleport", "(Ljava/lang/String;)V");
-                        }
-                    });
+                bytes -> transformVoxelMapWaypointTeleport(bytes,
+                        "teleport", "(Ljava/lang/String;)V"));
         }
         return basicClass;
     }
@@ -2761,9 +2435,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (annotation == null) annotation = findAnnotation(method.invisibleAnnotations,
                 "Lorg/spongepowered/asm/mixin/transformer/meta/MixinMerged;");
         if (annotation == null || annotation.values == null) return false;
-        for (int index = 0; index + 1 < annotation.values.size(); index += 2) {
-            if ("mixin".equals(annotation.values.get(index))) {
-                return mixin.equals(annotation.values.get(index + 1));
+        Object[] fields = annotation.values instanceof ObjectArrayList
+                ? ((ObjectArrayList<?>) annotation.values).elements() : null;
+        for (int index = 0, limit = annotation.values.size(); index + 1 < limit; index += 2) {
+            if ("mixin".equals((fields == null ? annotation.values.get(index) : fields[index]))) {
+                return mixin.equals((fields == null ? annotation.values.get(index + 1) : fields[index + 1]));
             }
         }
         return false;
@@ -2797,7 +2473,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (overwrite == null) return basicClass;
         replace(overwrite, list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST,
+                new TypeInsnNode(Opcodes.CHECKCAST,
                         "net/minecraft/world/World"),
                 new VarInsnNode(Opcodes.ALOAD, 1),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isOutsideBuildHeight",
@@ -2814,7 +2490,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         replace(findMethod(node, "getBlockState", "func_186032_a",
                 "(III)Lnet/minecraft/block/state/IBlockState;"), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST,
+                new TypeInsnNode(Opcodes.CHECKCAST,
                         "net/minecraft/world/chunk/Chunk"),
                 new VarInsnNode(Opcodes.ILOAD, 1),
                 new VarInsnNode(Opcodes.ILOAD, 2),
@@ -2935,14 +2611,14 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 "Unexpected Nothirium RenderChunkTaskCompile class");
         MethodNode compile = findMethod(node, "compileSection", "compileSection",
                 "()Lmeldexun/nothirium/api/renderer/chunk/RenderChunkTaskResult;");
-        org.objectweb.asm.tree.FieldInsnNode queueField = null;
+        FieldInsnNode queueField = null;
         for (AbstractInsnNode instruction = compile.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
-            if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode
+            if (instruction instanceof FieldInsnNode
                     && instruction.getOpcode() == Opcodes.GETSTATIC
                     && "Ljava/util/concurrent/BlockingQueue;".equals(
-                            ((org.objectweb.asm.tree.FieldInsnNode) instruction).desc)) {
-                queueField = (org.objectweb.asm.tree.FieldInsnNode) instruction;
+                            ((FieldInsnNode) instruction).desc)) {
+                queueField = (FieldInsnNode) instruction;
                 break;
             }
         }
@@ -3181,11 +2857,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "getSkyBlendColour", "getSkyBlendColour",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)I");
-        org.objectweb.asm.tree.LabelNode smoothBlend = new org.objectweb.asm.tree.LabelNode();
+        LabelNode smoothBlend = new LabelNode();
         method.instructions.insertBefore(method.instructions.getFirst(), list(
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETSTATIC, CONFIG,
+                new FieldInsnNode(Opcodes.GETSTATIC, CONFIG,
                         "smoothBiomeSkyColors", "Z"),
-                new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, smoothBlend),
+                new JumpInsnNode(Opcodes.IFNE, smoothBlend),
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ALOAD, 1),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS,
@@ -3441,12 +3117,12 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 return write(node);
             }
         }
-        org.objectweb.asm.tree.FieldInsnNode worldField = null;
+        FieldInsnNode worldField = null;
         for (AbstractInsnNode instruction = maximum.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
-            if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode
+            if (instruction instanceof FieldInsnNode
                     && instruction.getOpcode() == Opcodes.GETFIELD) {
-                org.objectweb.asm.tree.FieldInsnNode field = (org.objectweb.asm.tree.FieldInsnNode) instruction;
+                FieldInsnNode field = (FieldInsnNode) instruction;
                 AbstractInsnNode cast = nextReal(field);
                 if ("Lnet/minecraft/client/multiplayer/WorldClient;".equals(field.desc)
                         || "Lnet/minecraft/world/World;".equals(field.desc)
@@ -3462,9 +3138,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(worldField != null, "Missing optimized renderer world field");
         replace(minimum, list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, worldField.owner,
+                new FieldInsnNode(Opcodes.GETFIELD, worldField.owner,
                         worldField.name, worldField.desc),
-                new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST,
+                new TypeInsnNode(Opcodes.CHECKCAST,
                         "net/minecraft/world/World"),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                         "(Lnet/minecraft/world/World;)I", false),
@@ -3548,21 +3224,21 @@ public final class FFDHeightTransformer implements IClassTransformer {
 
         MethodNode empty = findMethod(node, "isSectionVisuallyEmpty",
                 "isSectionVisuallyEmpty", "(III)Z");
-        org.objectweb.asm.tree.FieldInsnNode worldField = null;
+        FieldInsnNode worldField = null;
         for (AbstractInsnNode instruction = empty.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
-            if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode
+            if (instruction instanceof FieldInsnNode
                     && instruction.getOpcode() == Opcodes.GETFIELD
                     && "Lnet/minecraft/client/multiplayer/WorldClient;".equals(
-                            ((org.objectweb.asm.tree.FieldInsnNode) instruction).desc)) {
-                worldField = (org.objectweb.asm.tree.FieldInsnNode) instruction;
+                            ((FieldInsnNode) instruction).desc)) {
+                worldField = (FieldInsnNode) instruction;
                 break;
             }
         }
         require(worldField != null, "Missing optimized section-manager world field");
         replace(empty, list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, worldField.owner,
+                new FieldInsnNode(Opcodes.GETFIELD, worldField.owner,
                         worldField.name, worldField.desc),
                 new VarInsnNode(Opcodes.ILOAD, 1),
                 new VarInsnNode(Opcodes.ILOAD, 2),
@@ -3703,7 +3379,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, PULSAR_HOOKS, "getHeightContext",
                         "(Lnet/minecraft/world/World;)Ljava/lang/Object;", false),
-                new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST,
+                new TypeInsnNode(Opcodes.CHECKCAST,
                         "com/sumirelabs/pulsar/util/WorldHeightContext"),
                 new InsnNode(Opcodes.ARETURN)));
         LOGGER.info("Patched Pulsar height-context integration");
@@ -3842,9 +3518,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
             return 0;
         }
         int patched = 0;
-        for (int index = 0; index < annotation.values.size(); index += 2) {
-            String key = (String) annotation.values.get(index);
-            Object value = annotation.values.get(index + 1);
+        Object[] fields = annotation.values instanceof ObjectArrayList
+                ? ((ObjectArrayList<?>) annotation.values).elements() : null;
+        for (int index = 0, limit = annotation.values.size(); index < limit; index += 2) {
+            String key = (String) (fields == null ? annotation.values.get(index) : fields[index]);
+            Object value = (fields == null ? annotation.values.get(index + 1) : fields[index + 1]);
             if ("method".equals(key)) {
                 patched += remapPulsarMixinSelectorValue(annotation.values, index + 1, value,
                         targetOwner);
@@ -3881,8 +3559,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         int patched = 0;
         List<Object> entries = (List<Object>) value;
-        for (int index = 0; index < entries.size(); index++) {
-            Object entry = entries.get(index);
+        Object[] values = entries instanceof ObjectArrayList ? ((ObjectArrayList<?>) entries).elements() : null;
+        for (int index = 0, limit = entries.size(); index < limit; index++) {
+            Object entry = values == null ? entries.get(index) : values[index];
             if (!(entry instanceof String)) {
                 continue;
             }
@@ -3923,9 +3602,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (annotation.values == null) {
             return true;
         }
-        for (int index = 0; index < annotation.values.size(); index += 2) {
-            if ("remap".equals(annotation.values.get(index))) {
-                return !Boolean.FALSE.equals(annotation.values.get(index + 1));
+        Object[] fields = annotation.values instanceof ObjectArrayList
+                ? ((ObjectArrayList<?>) annotation.values).elements() : null;
+        for (int index = 0, limit = annotation.values.size(); index < limit; index += 2) {
+            if ("remap".equals((fields == null ? annotation.values.get(index) : fields[index]))) {
+                return !Boolean.FALSE.equals((fields == null ? annotation.values.get(index + 1) : fields[index + 1]));
             }
         }
         return true;
@@ -4039,8 +3720,8 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     "Unexpected Xaero cave clamp upper bound");
             require(isIntConstant(one, 1) && getHeight instanceof MethodInsnNode,
                     "Unexpected Xaero cave clamp height lookup");
-            require(worldGet instanceof org.objectweb.asm.tree.FieldInsnNode
-                    && ((org.objectweb.asm.tree.FieldInsnNode) worldGet).name.equals(worldField)
+            require(worldGet instanceof FieldInsnNode
+                    && ((FieldInsnNode) worldGet).name.equals(worldField)
                     && loadThis != null && loadThis.getOpcode() == Opcodes.ALOAD
                     && isIntConstant(lowerZero, 0),
                     "Unexpected Xaero cave clamp lower bound");
@@ -4066,18 +3747,18 @@ public final class FFDHeightTransformer implements IClassTransformer {
         int detectedCaveStartLocal = -1;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
-            if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode) {
-                org.objectweb.asm.tree.FieldInsnNode field =
-                        (org.objectweb.asm.tree.FieldInsnNode) instruction;
+            if (instruction instanceof FieldInsnNode) {
+                FieldInsnNode field =
+                        (FieldInsnNode) instruction;
                 if (instruction.getOpcode() == Opcodes.GETSTATIC
                         && "CAVE_MODE_START".equals(field.name)) {
                     configuredCaveStartLocal = findNextIntStore(instruction, 8);
                 }
             }
-            if (instruction instanceof org.objectweb.asm.tree.TypeInsnNode
+            if (instruction instanceof TypeInsnNode
                     && instruction.getOpcode() == Opcodes.INSTANCEOF
                     && "xaero/map/gui/GuiMap".equals(
-                            ((org.objectweb.asm.tree.TypeInsnNode) instruction).desc)) {
+                            ((TypeInsnNode) instruction).desc)) {
                 isMapScreenLocal = findNextIntStore(instruction, 16);
             }
             if (instruction instanceof MethodInsnNode) {
@@ -4095,7 +3776,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 && detectedCaveStartLocal >= 0) {
             for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                     instruction = instruction.getNext()) {
-                if (instruction instanceof org.objectweb.asm.tree.JumpInsnNode
+                if (instruction instanceof JumpInsnNode
                         && instruction.getOpcode() == Opcodes.IF_ICMPNE) {
                     AbstractInsnNode minimum = previousReal(instruction);
                     AbstractInsnNode caveStartLoad = previousReal(minimum);
@@ -4113,7 +3794,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                                 new VarInsnNode(Opcodes.ILOAD, isMapScreenLocal),
                                 new VarInsnNode(Opcodes.ILOAD, configuredCaveStartLocal),
                                 new VarInsnNode(Opcodes.ALOAD, 0),
-                                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD,
+                                new FieldInsnNode(Opcodes.GETFIELD,
                                         node.name, worldField,
                                         "Lnet/minecraft/client/multiplayer/WorldClient;"),
                                 new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS,
@@ -4124,10 +3805,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     }
                 }
 
-                if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode
+                if (instruction instanceof FieldInsnNode
                         && instruction.getOpcode() == Opcodes.GETFIELD) {
-                    org.objectweb.asm.tree.FieldInsnNode field =
-                            (org.objectweb.asm.tree.FieldInsnNode) instruction;
+                    FieldInsnNode field =
+                            (FieldInsnNode) instruction;
                     AbstractInsnNode store = nextReal(instruction);
                     if ("localCaveMode".equals(field.name) && "I".equals(field.desc)
                             && store instanceof VarInsnNode
@@ -4138,7 +3819,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                                 new VarInsnNode(Opcodes.ILOAD, configuredCaveStartLocal),
                                 new VarInsnNode(Opcodes.ILOAD, detectedCaveStartLocal),
                                 new VarInsnNode(Opcodes.ALOAD, 0),
-                                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD,
+                                new FieldInsnNode(Opcodes.GETFIELD,
                                         node.name, worldField,
                                         "Lnet/minecraft/client/multiplayer/WorldClient;"),
                                 new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS,
@@ -4254,7 +3935,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
             method.instructions.insert(instruction, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name,
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name,
                             mapProcessorField, "Lxaero/map/MapProcessor;"),
                     new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "xaero/map/MapProcessor",
                             "getWorld", "()Lnet/minecraft/client/multiplayer/WorldClient;", false),
@@ -4280,13 +3961,13 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
             method.instructions.insertBefore(instruction, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name,
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name,
                             "caveLevel", "I"),
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name,
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name,
                             "X", "I"),
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name,
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name,
                             "Z", "I"),
                     new VarInsnNode(Opcodes.ILOAD, 1),
                     new VarInsnNode(Opcodes.ILOAD, 2),
@@ -4496,7 +4177,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         int zeroComparisonsPatched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
-            if (!(instruction instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!(instruction instanceof JumpInsnNode)
                     || instruction.getOpcode() != Opcodes.IFGE) {
                 continue;
             }
@@ -4512,7 +4193,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     new VarInsnNode(Opcodes.ALOAD, worldLocal),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                             "(Lnet/minecraft/world/World;)I", false)));
-            ((org.objectweb.asm.tree.JumpInsnNode) instruction).setOpcode(Opcodes.IF_ICMPGE);
+            ((JumpInsnNode) instruction).setOpcode(Opcodes.IF_ICMPGE);
             zeroComparisonsPatched++;
         }
         require(zeroComparisonsPatched == 2,
@@ -4591,10 +4272,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
             boolean patchInitialValue) {
         int lowYLocal = -1;
         AbstractInsnNode clampAssignment = null;
-        org.objectweb.asm.tree.JumpInsnNode comparison = null;
+        JumpInsnNode comparison = null;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
-            if (!(instruction instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!(instruction instanceof JumpInsnNode)
                     || instruction.getOpcode() != Opcodes.IFGE) {
                 continue;
             }
@@ -4608,7 +4289,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 continue;
             }
             lowYLocal = ((VarInsnNode) load).var;
-            comparison = (org.objectweb.asm.tree.JumpInsnNode) instruction;
+            comparison = (JumpInsnNode) instruction;
             clampAssignment = zero;
             break;
         }
@@ -4723,7 +4404,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             String hook) {
         method.instructions.insertBefore(constant, list(
                 new VarInsnNode(Opcodes.ALOAD, thisLocal),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD,
+                new FieldInsnNode(Opcodes.GETFIELD,
                         "xaero/map/MapProcessor", worldField, worldDesc),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook,
                         "(Lnet/minecraft/world/World;)I", false)));
@@ -4742,7 +4423,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new VarInsnNode(Opcodes.ALOAD, 1),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "maxYExclusive",
                         "(Lnet/minecraft/world/World;)I", false),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.PUTFIELD, node.name,
+                new FieldInsnNode(Opcodes.PUTFIELD, node.name,
                         "worldHeight", "I")));
 
         MethodNode blockHeight = findMethod(node, "getBlockHeight", "getBlockHeight",
@@ -4754,7 +4435,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new VarInsnNode(Opcodes.ILOAD, 4),
                 new VarInsnNode(Opcodes.ILOAD, 5),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name,
+                new FieldInsnNode(Opcodes.GETFIELD, node.name,
                         "lastY", "I"),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "getVoxelMapBlockHeight",
                         "(ZZLnet/minecraft/world/World;III)I", false),
@@ -4887,7 +4568,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     replacement.add(new VarInsnNode(Opcodes.ALOAD, worldLocal));
                 } else {
                     replacement.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                    replacement.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD,
+                    replacement.add(new FieldInsnNode(Opcodes.GETFIELD,
                             node.name, "world", "Lnet/minecraft/world/World;"));
                 }
                 replacement.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS,
@@ -5049,20 +4730,20 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 continue;
             }
             AbstractInsnNode jumpNode = nextReal(instruction);
-            if (!(jumpNode instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!(jumpNode instanceof JumpInsnNode)
                     || jumpNode.getOpcode() != Opcodes.IFLE) {
                 continue;
             }
             placeBlock.instructions.insertBefore(jumpNode, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, "world",
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, "world",
                             "Lnet/minecraft/world/World;"),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                             "(Lnet/minecraft/world/World;)I", false)));
-            org.objectweb.asm.tree.JumpInsnNode jump =
-                    (org.objectweb.asm.tree.JumpInsnNode) jumpNode;
+            JumpInsnNode jump =
+                    (JumpInsnNode) jumpNode;
             placeBlock.instructions.set(jump,
-                    new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IF_ICMPLT, jump.label));
+                    new JumpInsnNode(Opcodes.IF_ICMPLT, jump.label));
             blockLowerBounds++;
             break;
         }
@@ -5085,20 +4766,20 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 continue;
             }
             AbstractInsnNode jumpNode = nextReal(instruction);
-            if (!(jumpNode instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!(jumpNode instanceof JumpInsnNode)
                     || jumpNode.getOpcode() != Opcodes.IFGT) {
                 continue;
             }
             placeRule.instructions.insertBefore(jumpNode, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, "world",
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, "world",
                             "Lnet/minecraft/world/World;"),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                             "(Lnet/minecraft/world/World;)I", false)));
-            org.objectweb.asm.tree.JumpInsnNode jump =
-                    (org.objectweb.asm.tree.JumpInsnNode) jumpNode;
+            JumpInsnNode jump =
+                    (JumpInsnNode) jumpNode;
             placeRule.instructions.set(jump,
-                    new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IF_ICMPGE, jump.label));
+                    new JumpInsnNode(Opcodes.IF_ICMPGE, jump.label));
             ruleLowerBounds++;
             break;
         }
@@ -5110,7 +4791,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         int topSolidLowerBounds = 0;
         for (AbstractInsnNode instruction = topSolid.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
-            if (!(instruction instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!(instruction instanceof JumpInsnNode)
                     || instruction.getOpcode() != Opcodes.IFLT) {
                 continue;
             }
@@ -5118,10 +4799,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     new VarInsnNode(Opcodes.ALOAD, 1),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                             "(Lnet/minecraft/world/World;)I", false)));
-            org.objectweb.asm.tree.JumpInsnNode jump =
-                    (org.objectweb.asm.tree.JumpInsnNode) instruction;
+            JumpInsnNode jump =
+                    (JumpInsnNode) instruction;
             topSolid.instructions.set(jump,
-                    new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IF_ICMPLT, jump.label));
+                    new JumpInsnNode(Opcodes.IF_ICMPLT, jump.label));
             topSolidLowerBounds++;
             break;
         }
@@ -5138,7 +4819,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
-            if (!(instruction instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!(instruction instanceof JumpInsnNode)
                     || instruction.getOpcode() != Opcodes.IFLE) {
                 continue;
             }
@@ -5146,10 +4827,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     new VarInsnNode(Opcodes.ALOAD, 0),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                             "(Lnet/minecraft/world/World;)I", false)));
-            org.objectweb.asm.tree.JumpInsnNode jump =
-                    (org.objectweb.asm.tree.JumpInsnNode) instruction;
+            JumpInsnNode jump =
+                    (JumpInsnNode) instruction;
             method.instructions.set(jump,
-                    new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IF_ICMPLT, jump.label));
+                    new JumpInsnNode(Opcodes.IF_ICMPLT, jump.label));
             patched++;
             break;
         }
@@ -5276,7 +4957,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 continue;
             }
             AbstractInsnNode jumpNode = nextReal(instruction);
-            if (!(jumpNode instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!(jumpNode instanceof JumpInsnNode)
                     || jumpNode.getOpcode() != Opcodes.IF_ICMPLE) {
                 continue;
             }
@@ -5563,7 +5244,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "fillWithRain", "func_176224_k",
                 "(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)V");
-        org.objectweb.asm.tree.LabelNode vanilla = new org.objectweb.asm.tree.LabelNode();
+        LabelNode vanilla = new LabelNode();
         method.instructions.insertBefore(method.instructions.getFirst(), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ALOAD, 1),
@@ -5572,7 +5253,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         "handleCauldronPrecipitation",
                         "(Lnet/minecraft/block/BlockCauldron;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Z",
                         false),
-                new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, vanilla),
+                new JumpInsnNode(Opcodes.IFEQ, vanilla),
                 new InsnNode(Opcodes.RETURN),
                 vanilla,
                 new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
@@ -5790,7 +5471,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
 
     public static byte[] transformBeaconTileEntity(byte[] basicClass) {
         ClassNode node = read(basicClass);
-        java.util.List<String> booleanFields = findFields(node, "Z");
+        List<String> booleanFields = findFields(node, "Z");
         require(booleanFields.size() == 1,
                 "Expected one existing beacon boolean field, found " + booleanFields.size());
         String activeField = booleanFields.get(0);
@@ -5805,15 +5486,15 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name,
+                new FieldInsnNode(Opcodes.GETFIELD, node.name,
                         activeField, "Z"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name,
+                new FieldInsnNode(Opcodes.GETFIELD, node.name,
                         previousField, "Z"),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
                         "updateBeaconSounds",
                         "(Lnet/minecraft/tileentity/TileEntityBeacon;ZZ)Z", false),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.PUTFIELD, node.name,
+                new FieldInsnNode(Opcodes.PUTFIELD, node.name,
                         previousField, "Z")));
         require(updateHooks == 1, "Expected one beacon update return, patched " + updateHooks);
 
@@ -5822,7 +5503,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ILOAD, 1),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name,
+                new FieldInsnNode(Opcodes.GETFIELD, node.name,
                         activeField, "Z"),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
                         "handleBeaconFieldUpdate",
@@ -6332,11 +6013,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     new VarInsnNode(Opcodes.ALOAD, 2),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
                             "blocksFlowingWater",
-                            "(Lnet/minecraft/block/Block;"
+                        "(ZLnet/minecraft/block/Block;"
                                     + "Lnet/minecraft/block/state/IBlockState;"
                                     + "Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)Z",
-                            false),
-                    new InsnNode(Opcodes.IOR)));
+                        false)));
             patched++;
         }
         require(patched > 0, "Missing BlockDynamicLiquid isBlocked returns");
@@ -6910,7 +6590,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     && ("getY".equals(((MethodInsnNode) instruction).name)
                             || "func_177956_o".equals(((MethodInsnNode) instruction).name))) {
                 AbstractInsnNode jump = nextReal(instruction);
-                if (jump instanceof org.objectweb.asm.tree.JumpInsnNode
+                if (jump instanceof JumpInsnNode
                         && (jump.getOpcode() == Opcodes.IFLT || jump.getOpcode() == Opcodes.IFLE)) {
                     int opcode = jump.getOpcode() == Opcodes.IFLT
                             ? Opcodes.IF_ICMPLT : Opcodes.IF_ICMPLE;
@@ -6918,7 +6598,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                             new VarInsnNode(Opcodes.ALOAD, worldLocal),
                             new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                                     "(Lnet/minecraft/world/World;)I", false)));
-                    ((org.objectweb.asm.tree.JumpInsnNode) jump).setOpcode(opcode);
+                    ((JumpInsnNode) jump).setOpcode(opcode);
                     patched++;
                 }
             }
@@ -7054,20 +6734,20 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     && ("getY".equals(((MethodInsnNode) instruction).name)
                             || "func_177956_o".equals(((MethodInsnNode) instruction).name))) {
                 AbstractInsnNode operand = nextReal(instruction);
-                if (operand instanceof org.objectweb.asm.tree.JumpInsnNode
+                if (operand instanceof JumpInsnNode
                         && operand.getOpcode() == Opcodes.IFLT) {
                     method.instructions.insertBefore(operand,
                             new VarInsnNode(Opcodes.ALOAD, worldLocal));
                     method.instructions.insertBefore(operand,
                             new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                                     "(Lnet/minecraft/world/World;)I", false));
-                    ((org.objectweb.asm.tree.JumpInsnNode) operand).setOpcode(Opcodes.IF_ICMPLT);
+                    ((JumpInsnNode) operand).setOpcode(Opcodes.IF_ICMPLT);
                     minPatched++;
                     instruction = next;
                     continue;
                 }
                 AbstractInsnNode jump = nextReal(operand);
-                if (isIntConstant(operand, 0) && jump instanceof org.objectweb.asm.tree.JumpInsnNode
+                if (isIntConstant(operand, 0) && jump instanceof JumpInsnNode
                         && jump.getOpcode() == Opcodes.IF_ICMPLT) {
                     method.instructions.insertBefore(operand,
                             new VarInsnNode(Opcodes.ALOAD, worldLocal));
@@ -7076,7 +6756,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     method.instructions.remove(operand);
                     minPatched++;
                 } else if (isIntConstant(operand, 256)
-                        && jump instanceof org.objectweb.asm.tree.JumpInsnNode
+                        && jump instanceof JumpInsnNode
                         && (jump.getOpcode() == Opcodes.IF_ICMPGE
                                 || jump.getOpcode() == Opcodes.IF_ICMPLT)) {
                     method.instructions.insertBefore(operand,
@@ -7104,8 +6784,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
         boolean bukkitEvents = false;
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (instruction.getOpcode() == Opcodes.NEW && instruction instanceof TypeInsnNode
-                    && "org/bukkit/event/block/BlockFadeEvent".equals(((TypeInsnNode) instruction).desc)) {
+                && "org/bukkit/event/block/BlockFadeEvent".equals(((TypeInsnNode) instruction).desc)) {
                 bukkitEvents = true;
+                break;
             }
         }
         int loadedChecks = 0;
@@ -7586,7 +7267,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         int patched = patchPathNavigateLowerBounds(method, node.name, 2);
         require(patched == 2, "Expected two ground-navigation lower bounds, patched " + patched);
         MethodNode pathableY = findMethod(node, "getPathablePosY", "func_179687_p", "()I");
-        org.objectweb.asm.tree.FieldInsnNode entityField = findReferencedFieldInstruction(
+        FieldInsnNode entityField = findReferencedFieldInstruction(
                 pathableY, "Lnet/minecraft/entity/EntityLiving;");
         int rounded = 0;
         for (AbstractInsnNode instruction = pathableY.instructions.getFirst(); instruction != null;) {
@@ -7594,7 +7275,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             if (instruction.getOpcode() == Opcodes.D2I) {
                 pathableY.instructions.insertBefore(instruction, list(
                         new VarInsnNode(Opcodes.ALOAD, 0),
-                        new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD,
+                        new FieldInsnNode(Opcodes.GETFIELD,
                                 entityField.owner, entityField.name, entityField.desc),
                         new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "pathableY",
                                 "(DLnet/minecraft/entity/Entity;)I", false)));
@@ -7634,7 +7315,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     }
 
     public static int patchPathNavigateLowerBounds(MethodNode method, String owner, int expected) {
-        org.objectweb.asm.tree.FieldInsnNode worldField = findReferencedFieldInstruction(
+        FieldInsnNode worldField = findReferencedFieldInstruction(
                 method, "Lnet/minecraft/world/World;");
         int patched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
@@ -7645,17 +7326,17 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     && ("getY".equals(((MethodInsnNode) instruction).name)
                             || "func_177956_o".equals(((MethodInsnNode) instruction).name))) {
                 AbstractInsnNode jump = nextReal(instruction);
-                if (jump instanceof org.objectweb.asm.tree.JumpInsnNode
+                if (jump instanceof JumpInsnNode
                         && (jump.getOpcode() == Opcodes.IFLE || jump.getOpcode() == Opcodes.IFLT)) {
                     int opcode = jump.getOpcode() == Opcodes.IFLE
                             ? Opcodes.IF_ICMPLE : Opcodes.IF_ICMPLT;
                     method.instructions.insertBefore(jump, list(
                             new VarInsnNode(Opcodes.ALOAD, 0),
-                            new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD,
+                            new FieldInsnNode(Opcodes.GETFIELD,
                                     worldField.owner, worldField.name, worldField.desc),
                             new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                                     "(Lnet/minecraft/world/World;)I", false)));
-                    ((org.objectweb.asm.tree.JumpInsnNode) jump).setOpcode(opcode);
+                    ((JumpInsnNode) jump).setOpcode(opcode);
                     patched++;
                     if (patched == expected) {
                         break;
@@ -7691,12 +7372,12 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     && ("getY".equals(((MethodInsnNode) instruction).name)
                             || "func_177956_o".equals(((MethodInsnNode) instruction).name))) {
                 AbstractInsnNode jump = nextReal(instruction);
-                if (jump instanceof org.objectweb.asm.tree.JumpInsnNode
+                if (jump instanceof JumpInsnNode
                         && jump.getOpcode() == Opcodes.IFLE) {
                     method.instructions.insertBefore(jump, list(
                             new VarInsnNode(Opcodes.ALOAD, 0),
                             new FieldInsnNode(Opcodes.GETFIELD, node.name, pathMinYField, "I")));
-                    ((org.objectweb.asm.tree.JumpInsnNode) jump).setOpcode(Opcodes.IF_ICMPLE);
+                    ((JumpInsnNode) jump).setOpcode(Opcodes.IF_ICMPLE);
                     patched++;
                 }
             }
@@ -9426,9 +9107,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
             for (AbstractInsnNode instruction : data.instructions.toArray()) {
                 if (instruction instanceof FrameNode) {
                     FrameNode frame = (FrameNode) instruction;
-                    frame.local = frame.local == null ? new java.util.ArrayList<Object>()
-                            : new java.util.ArrayList<Object>(frame.local);
-                    while (frame.local.size() < 2) {
+                    frame.local = frame.local == null ? new ObjectArrayList<>()
+                            : new ObjectArrayList<>(frame.local);
+                    for (int slot = frame.local.size(); slot < 2; slot++) {
                         frame.local.add(Opcodes.TOP);
                     }
                     frame.local.set(0, node.name);
@@ -9631,9 +9312,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
         for (AbstractInsnNode instruction : method.instructions.toArray()) {
             if (!(instruction instanceof FrameNode)) continue;
             FrameNode frame = (FrameNode) instruction;
-            frame.local = frame.local == null ? new java.util.ArrayList<Object>()
-                    : new java.util.ArrayList<Object>(frame.local);
-            while (frame.local.size() < arguments.length + 1) frame.local.add(Opcodes.TOP);
+            frame.local = frame.local == null ? new ObjectArrayList<>()
+                    : new ObjectArrayList<>(frame.local);
+            for (int slot = frame.local.size(); slot < arguments.length + 1; slot++) frame.local.add(Opcodes.TOP);
             frame.local.set(0, node.name);
             for (int index = 0; index < arguments.length; index++) frame.local.set(index + 1, arguments[index]);
         }
@@ -9905,9 +9586,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
         for (AbstractInsnNode instruction : finish.instructions.toArray()) {
             if (instruction instanceof FrameNode) {
                 FrameNode frame = (FrameNode) instruction;
-                frame.local = frame.local == null ? new java.util.ArrayList<Object>()
-                        : new java.util.ArrayList<Object>(frame.local);
-                while (frame.local.size() < 4) {
+                frame.local = frame.local == null ? new ObjectArrayList<>()
+                        : new ObjectArrayList<>(frame.local);
+                for (int slot = frame.local.size(); slot < 4; slot++) {
                     frame.local.add(Opcodes.TOP);
                 }
                 frame.local.set(0, node.name);
@@ -10646,7 +10327,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new VarInsnNode(Opcodes.ASTORE, entityLocal));
         AbstractInsnNode insertionPoint = method.instructions.getFirst();
         while (insertionPoint instanceof LabelNode
-                || insertionPoint instanceof org.objectweb.asm.tree.LineNumberNode
+                || insertionPoint instanceof LineNumberNode
                 || insertionPoint instanceof FrameNode) {
             insertionPoint = insertionPoint.getNext();
         }
@@ -10858,10 +10539,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     || !("objectMouseOver".equals(((FieldInsnNode) hit).name)
                             || "field_71476_x".equals(((FieldInsnNode) hit).name))
                     || !(entity instanceof VarInsnNode) || entity.getOpcode() != Opcodes.ALOAD
-                    || !(cast instanceof org.objectweb.asm.tree.TypeInsnNode)
+                    || !(cast instanceof TypeInsnNode)
                     || cast.getOpcode() != Opcodes.CHECKCAST
                     || !"net/minecraft/entity/player/EntityPlayer"
-                            .equals(((org.objectweb.asm.tree.TypeInsnNode) cast).desc)) {
+                            .equals(((TypeInsnNode) cast).desc)) {
                 continue;
             }
             for (AbstractInsnNode cursor = cast.getNext();
@@ -10900,7 +10581,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
             AbstractInsnNode one = nextReal(call);
             AbstractInsnNode branch = nextReal(one);
-            if (!isIntConstant(one, 1) || !(branch instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!isIntConstant(one, 1) || !(branch instanceof JumpInsnNode)
                     || branch.getOpcode() != Opcodes.IF_ICMPGE) {
                 continue;
             }
@@ -10964,17 +10645,17 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         require(jumpSection != null, "Could not find EntityLivingBase jump profiler section");
 
-        org.objectweb.asm.tree.FieldInsnNode jumpingField = null;
+        FieldInsnNode jumpingField = null;
         for (AbstractInsnNode instruction = jumpSection.getNext(); instruction != null;
              instruction = instruction.getNext()) {
             if (instruction instanceof LdcInsnNode
                     && "travel".equals(((LdcInsnNode) instruction).cst)) {
                 break;
             }
-            if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode
+            if (instruction instanceof FieldInsnNode
                     && instruction.getOpcode() == Opcodes.GETFIELD
-                    && "Z".equals(((org.objectweb.asm.tree.FieldInsnNode) instruction).desc)) {
-                jumpingField = (org.objectweb.asm.tree.FieldInsnNode) instruction;
+                    && "Z".equals(((FieldInsnNode) instruction).desc)) {
+                jumpingField = (FieldInsnNode) instruction;
                 break;
             }
         }
@@ -10984,7 +10665,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         && ((VarInsnNode) entityLoad).var == 0,
                 "Unexpected EntityLivingBase jumping-field load pattern");
         AbstractInsnNode falseJump = nextReal(jumpingField);
-        require(falseJump instanceof org.objectweb.asm.tree.JumpInsnNode
+        require(falseJump instanceof JumpInsnNode
                         && falseJump.getOpcode() == Opcodes.IFEQ,
                 "Unexpected EntityLivingBase jumping branch pattern");
         method.instructions.insert(falseJump, list(
@@ -11259,16 +10940,16 @@ public final class FFDHeightTransformer implements IClassTransformer {
         ClassNode node = read(basicClass);
         MethodNode method = findMethod(node, "attackEntityFrom", "func_70097_a",
                 "(Lnet/minecraft/util/DamageSource;F)Z");
-        org.objectweb.asm.tree.LabelNode modernBulletPath = new org.objectweb.asm.tree.LabelNode();
+        LabelNode modernBulletPath = new LabelNode();
         int redirected = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
              instruction = instruction.getNext()) {
-            if (!(instruction instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!(instruction instanceof JumpInsnNode)
                     || (instruction.getOpcode() != Opcodes.IFGE
                             && instruction.getOpcode() != Opcodes.IFNE)) {
                 continue;
             }
-            ((org.objectweb.asm.tree.JumpInsnNode) instruction).label = modernBulletPath;
+            ((JumpInsnNode) instruction).label = modernBulletPath;
             redirected++;
         }
         require(redirected == 2, "Expected two shulker teleport-skip branches, patched " + redirected);
@@ -11302,7 +10983,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     && ("getY".equals(((MethodInsnNode) instruction).name)
                             || "func_177956_o".equals(((MethodInsnNode) instruction).name))) {
                 AbstractInsnNode jump = nextReal(instruction);
-                if (jump instanceof org.objectweb.asm.tree.JumpInsnNode
+                if (jump instanceof JumpInsnNode
                         && (jump.getOpcode() == Opcodes.IFLT || jump.getOpcode() == Opcodes.IFLE)) {
                     int opcode = jump.getOpcode() == Opcodes.IFLE
                             ? Opcodes.IF_ICMPLE : Opcodes.IF_ICMPLT;
@@ -11310,7 +10991,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                             new VarInsnNode(Opcodes.ALOAD, 0),
                             new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                                     "(Lnet/minecraft/entity/Entity;)I", false)));
-                    ((org.objectweb.asm.tree.JumpInsnNode) jump).setOpcode(opcode);
+                    ((JumpInsnNode) jump).setOpcode(opcode);
                     patched++;
                 }
             }
@@ -11391,22 +11072,22 @@ public final class FFDHeightTransformer implements IClassTransformer {
         int maxPatched = 0;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode next = instruction.getNext();
-            if (instruction instanceof org.objectweb.asm.tree.JumpInsnNode
+            if (instruction instanceof JumpInsnNode
                     && instruction.getOpcode() == Opcodes.IFLT
                     && isCommandHeightValue(previousReal(instruction), true)) {
-                org.objectweb.asm.tree.JumpInsnNode jump =
-                        (org.objectweb.asm.tree.JumpInsnNode) instruction;
+                JumpInsnNode jump =
+                        (JumpInsnNode) instruction;
                 method.instructions.insertBefore(instruction, list(
                         new VarInsnNode(Opcodes.ALOAD, 2),
                         new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minCommandY",
                                 "(Lnet/minecraft/command/ICommandSender;)I", false),
-                        new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IF_ICMPLT, jump.label)));
+                        new JumpInsnNode(Opcodes.IF_ICMPLT, jump.label)));
                 method.instructions.remove(instruction);
                 minPatched++;
             } else if (instruction instanceof IntInsnNode
                     && instruction.getOpcode() == Opcodes.SIPUSH
                     && ((IntInsnNode) instruction).operand == 256
-                    && nextReal(instruction) instanceof org.objectweb.asm.tree.JumpInsnNode
+                    && nextReal(instruction) instanceof JumpInsnNode
                     && (nextReal(instruction).getOpcode() == Opcodes.IF_ICMPGE
                             || nextReal(instruction).getOpcode() == Opcodes.IF_ICMPLT)
                     && isCommandHeightValue(previousReal(instruction), false)) {
@@ -11433,9 +11114,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     && "()I".equals(method.desc)
                     && ("getY".equals(method.name) || "func_177956_o".equals(method.name));
         }
-        if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode) {
-            org.objectweb.asm.tree.FieldInsnNode field =
-                    (org.objectweb.asm.tree.FieldInsnNode) instruction;
+        if (instruction instanceof FieldInsnNode) {
+            FieldInsnNode field =
+                    (FieldInsnNode) instruction;
             return "net/minecraft/world/gen/structure/StructureBoundingBox".equals(field.owner)
                     && "I".equals(field.desc)
                     && (minimum
@@ -11955,7 +11636,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         require(chunkReads == 1, "Expected one ChunkCache chunk acquisition, patched " + chunkReads);
         String worldField = findField(node, "Lnet/minecraft/world/World;");
         String chunkArrayField = findField(node, "[[Lnet/minecraft/world/chunk/Chunk;");
-        java.util.List<String> intFields = findFields(node, "I");
+        List<String> intFields = findFields(node, "I");
         require(intFields.size() == 2, "Expected two ChunkCache integer fields, found " + intFields.size());
         String chunkXField = intFields.get(0);
         String chunkZField = intFields.get(1);
@@ -11963,14 +11644,14 @@ public final class FFDHeightTransformer implements IClassTransformer {
         replace(findMethod(node, "getBlockState", "func_180495_p",
                 "(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/block/state/IBlockState;"), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, worldField,
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, worldField,
                         "Lnet/minecraft/world/World;"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, chunkXField, "I"),
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, chunkXField, "I"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, chunkZField, "I"),
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, chunkZField, "I"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, chunkArrayField,
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, chunkArrayField,
                         "[[Lnet/minecraft/world/chunk/Chunk;"),
                 new VarInsnNode(Opcodes.ALOAD, 1),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "getChunkCacheBlockState",
@@ -12011,7 +11692,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         MethodNode isExtended = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC,
                 "ffd$isExtended", "()Z", null, null);
         isExtended.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        isExtended.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD,
+        isExtended.instructions.add(new FieldInsnNode(Opcodes.GETFIELD,
                 node.name, worldField, "Lnet/minecraft/world/World;"));
         isExtended.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS,
                 "isExtended", "(Lnet/minecraft/world/World;)Z", false));
@@ -12034,8 +11715,8 @@ public final class FFDHeightTransformer implements IClassTransformer {
         for (MethodNode method : node.methods) {
             for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
                 AbstractInsnNode next = instruction.getNext();
-                if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode) {
-                    org.objectweb.asm.tree.FieldInsnNode field = (org.objectweb.asm.tree.FieldInsnNode) instruction;
+                if (instruction instanceof FieldInsnNode) {
+                    FieldInsnNode field = (FieldInsnNode) instruction;
                     if (node.name.equals(field.owner) && changedBlocks.equals(field.name)) {
                         field.desc = "[I";
                     }
@@ -12093,7 +11774,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         MethodNode tick = findMethod(node, "tick", "func_72693_b", "()V");
         MethodNode create = findMethod(node, "getOrCreateEntry", "func_187302_c",
                 "(II)Lnet/minecraft/server/management/PlayerChunkMapEntry;");
-        List<String> pendingFields = new java.util.ArrayList<>();
+        List<String> pendingFields = new ObjectArrayList<>(3);
         for (AbstractInsnNode instruction : create.instructions.toArray()) {
             if (!(instruction instanceof FieldInsnNode)) continue;
             FieldInsnNode field = (FieldInsnNode) instruction;
@@ -12102,7 +11783,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         require(pendingFields.size() == 3, "Expected player entry and pending lists");
         tick.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name,
+                new FieldInsnNode(Opcodes.GETFIELD, node.name,
                         worldField, "Lnet/minecraft/world/WorldServer;"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new FieldInsnNode(Opcodes.GETFIELD, node.name, pendingFields.get(1), "Ljava/util/List;"),
@@ -12139,10 +11820,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
         ClassNode node = read(basicClass);
         MethodNode spawn = findMethod(node, "canSpawnStructureAtCoords", "func_75047_a", "(II)Z");
         MethodNode positions = findMethod(node, "generatePositions", "func_189104_c", "()V");
-        org.objectweb.asm.tree.FieldInsnNode worldField = null;
+        FieldInsnNode worldField = null;
         for (AbstractInsnNode instruction : positions.instructions.toArray()) {
-            if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode) {
-                org.objectweb.asm.tree.FieldInsnNode field = (org.objectweb.asm.tree.FieldInsnNode) instruction;
+            if (instruction instanceof FieldInsnNode) {
+                FieldInsnNode field = (FieldInsnNode) instruction;
                 if (field.getOpcode() == Opcodes.GETFIELD && "Lnet/minecraft/world/World;".equals(field.desc)) {
                     worldField = field;
                     break;
@@ -12157,12 +11838,12 @@ public final class FFDHeightTransformer implements IClassTransformer {
         LabelNode fallback = new LabelNode();
         spawn.instructions.insert(list(new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, worldField.owner,
+                new FieldInsnNode(Opcodes.GETFIELD, worldField.owner,
                         worldField.name, worldField.desc),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, checkedField, "Z"),
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, checkedField, "Z"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, distanceField, "D"),
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, distanceField, "D"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new FieldInsnNode(Opcodes.GETFIELD, node.name, coordinatesField, "[Lnet/minecraft/util/math/ChunkPos;"),
                 new InsnNode(Opcodes.ARRAYLENGTH),
@@ -12201,7 +11882,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new FieldInsnNode(Opcodes.GETFIELD, node.name, spreadField, "I"),
                 new MethodInsnNode(Opcodes.INVOKESTATIC,
                         "xy177/farmersfuturedelight/common/world/modern/ModernStructurePreparation", "applyPositions",
-                        "(Lnet/minecraft/world/gen/structure/MapGenStronghold;Lnet/minecraft/world/World;[Lnet/minecraft/util/math/ChunkPos;Ljava/util/Map;DI)Z", false),
+                        "(Lnet/minecraft/world/gen/structure/MapGenStronghold;Lnet/minecraft/world/World;[Lnet/minecraft/util/math/ChunkPos;Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;DI)Z", false),
                 new JumpInsnNode(Opcodes.IFEQ, originalPositions), new InsnNode(Opcodes.RETURN), originalPositions,
                 new FrameNode(Opcodes.F_SAME, 0, null, 0, null)));
         LOGGER.info("Patched stronghold preparation for the modern generation scheduler");
@@ -12267,7 +11948,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
             method.instructions.insertBefore(instruction, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
+                    new FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
                             "Lnet/minecraft/world/World;"),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "adjustProviderHeight",
                             "(ILnet/minecraft/world/World;)I", false)));
@@ -12283,7 +11964,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
             method.instructions.insertBefore(instruction, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
+                    new FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
                             "Lnet/minecraft/world/World;"),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
                             "adjustCloudHeight", "(FLnet/minecraft/world/World;)F", false)));
@@ -12376,7 +12057,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     public static void patchLightningRodSkeletonTrap(MethodNode method) {
         int strikePosLocal = -1;
         AbstractInsnNode skeletonHorseNew = null;
-        org.objectweb.asm.tree.LabelNode normalLightningLabel = null;
+        LabelNode normalLightningLabel = null;
         int lightningBoltNews = 0;
 
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
@@ -12392,21 +12073,21 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     }
                 }
             }
-            if (!(instruction instanceof org.objectweb.asm.tree.TypeInsnNode)
+            if (!(instruction instanceof TypeInsnNode)
                     || instruction.getOpcode() != Opcodes.NEW) {
                 continue;
             }
-            String desc = ((org.objectweb.asm.tree.TypeInsnNode) instruction).desc;
+            String desc = ((TypeInsnNode) instruction).desc;
             if ("net/minecraft/entity/passive/EntitySkeletonHorse".equals(desc)) {
                 skeletonHorseNew = instruction;
             } else if (skeletonHorseNew != null
                     && "net/minecraft/entity/effect/EntityLightningBolt".equals(desc)
                     && ++lightningBoltNews == 2) {
                 AbstractInsnNode cursor = instruction.getPrevious();
-                while (cursor != null && !(cursor instanceof org.objectweb.asm.tree.LabelNode)) {
+                while (cursor != null && !(cursor instanceof LabelNode)) {
                     cursor = cursor.getPrevious();
                 }
-                normalLightningLabel = (org.objectweb.asm.tree.LabelNode) cursor;
+                normalLightningLabel = (LabelNode) cursor;
                 break;
             }
         }
@@ -12420,7 +12101,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new MethodInsnNode(Opcodes.INVOKESTATIC, GAMEPLAY_HOOKS,
                         "isLightningRodStrikeTarget",
                         "(Lnet/minecraft/world/WorldServer;Lnet/minecraft/util/math/BlockPos;)Z", false),
-                new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFNE, normalLightningLabel)));
+                new JumpInsnNode(Opcodes.IFNE, normalLightningLabel)));
     }
 
     public static byte[] transformBiomeCreatureTypeSwitch(byte[] basicClass) {
@@ -12440,11 +12121,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
                             ((MethodInsnNode) ordinal).owner)
                     || !"ordinal".equals(((MethodInsnNode) ordinal).name)
                     || !"()I".equals(((MethodInsnNode) ordinal).desc)
-                    || !(branch instanceof org.objectweb.asm.tree.TableSwitchInsnNode)) {
+                    || !(branch instanceof TableSwitchInsnNode)) {
                 continue;
             }
-            org.objectweb.asm.tree.TableSwitchInsnNode cases =
-                    (org.objectweb.asm.tree.TableSwitchInsnNode) branch;
+            TableSwitchInsnNode cases =
+                    (TableSwitchInsnNode) branch;
             require(cases.min > 0 || cases.max < 0,
                     "Biome creature-type switch must reserve zero for the default branch");
             require(arrayRead == null, "Multiple biome creature-type switch array reads");
@@ -13393,7 +13074,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         MethodNode method = findMethod(node, "onUpdate", "func_70071_h_", "()V");
         int patchedMin = 0;
         int patchedMax = 0;
-        java.util.List<MethodInsnNode> yCalls = new java.util.ArrayList<>();
+        ObjectArrayList<MethodInsnNode> yCalls = new ObjectArrayList<>();
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
             if (instruction instanceof MethodInsnNode
@@ -13402,7 +13083,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 yCalls.add((MethodInsnNode) instruction);
             }
         }
-        for (MethodInsnNode yCall : yCalls) {
+        Object[] yCallArray = yCalls.elements();
+        int yCallCount = yCalls.size();
+        for (int yCallIndex = 0; yCallIndex < yCallCount; yCallIndex++) {
+            MethodInsnNode yCall = (MethodInsnNode) yCallArray[yCallIndex];
             AbstractInsnNode constant = nextReal(yCall);
             if (constant != null && constant.getOpcode() == Opcodes.ICONST_1) {
                 method.instructions.insertBefore(constant, list(
@@ -13509,7 +13193,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 "normalizeItemId", "(Ljava/lang/String;)Ljava/lang/String;", false));
         normalizeId.add(new VarInsnNode(Opcodes.ASTORE, 0));
         lookup.instructions.insert(normalizeId);
-        String hooks = Type.getInternalName(xy177.farmersfuturedelight.common.FFDLodestoneCompass.class);
+        String hooks = Type.getInternalName(FFDLodestoneCompass.class);
         MethodNode name = findMethod(node, "getUnlocalizedName", "func_77667_c",
                 "(Lnet/minecraft/item/ItemStack;)Ljava/lang/String;");
         MethodNode foil = findMethodOptional(node, "hasEffect", "func_77636_d", "(Lnet/minecraft/item/ItemStack;)Z");
@@ -13609,7 +13293,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     && Double.valueOf(value).equals(((LdcInsnNode) instruction).cst)) {
                 AbstractInsnNode field = previousReal(instruction);
                 AbstractInsnNode load = previousReal(field);
-                require(field instanceof org.objectweb.asm.tree.FieldInsnNode
+                require(field instanceof FieldInsnNode
                                 && field.getOpcode() == Opcodes.GETFIELD
                                 && load instanceof VarInsnNode && load.getOpcode() == Opcodes.ALOAD,
                         "Missing entity load before " + hookName);
@@ -13681,8 +13365,8 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         call.desc = readVarInt.desc;
                         shortReads++;
                     } else if ("net/minecraft/network/PacketBuffer".equals(call.owner)
-                            && "(I)Lio/netty/buffer/ByteBuf;".equals(call.desc)
-                            && ("writeShort".equals(call.name) || "writeShort".equals(call.name))) {
+                        && "(I)Lio/netty/buffer/ByteBuf;".equals(call.desc)
+                        && "writeShort".equals(call.name)) {
                         call.name = writeVarInt.name;
                         call.desc = writeVarInt.desc;
                         shortWrites++;
@@ -13728,8 +13412,8 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
             for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                     instruction = instruction.getNext()) {
-                if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode) {
-                    org.objectweb.asm.tree.FieldInsnNode field = (org.objectweb.asm.tree.FieldInsnNode) instruction;
+                if (instruction instanceof FieldInsnNode) {
+                    FieldInsnNode field = (FieldInsnNode) instruction;
                     if (node.name.equals(field.owner) && offsetField.equals(field.name)) {
                         field.desc = "I";
                     }
@@ -13744,8 +13428,8 @@ public final class FFDHeightTransformer implements IClassTransformer {
         int yReads = 0;
         for (AbstractInsnNode instruction = getPos.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode next = nextReal(instruction);
-            if (instruction instanceof org.objectweb.asm.tree.FieldInsnNode) {
-                org.objectweb.asm.tree.FieldInsnNode field = (org.objectweb.asm.tree.FieldInsnNode) instruction;
+            if (instruction instanceof FieldInsnNode) {
+                FieldInsnNode field = (FieldInsnNode) instruction;
                 if (node.name.equals(field.owner) && offsetField.equals(field.name)) {
                     offsetReads++;
                     if (offsetReads == 2 && next instanceof IntInsnNode
@@ -13907,7 +13591,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             replace(clientHeightMap, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, precipitationField, "[I"),
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, precipitationField, "[I"),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "generateHeightMap",
                             "(Lnet/minecraft/world/chunk/Chunk;[I)V", false),
                     new InsnNode(Opcodes.RETURN)));
@@ -13915,7 +13599,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         replace(findMethod(node, "generateSkylightMap", "func_76603_b", "()V"), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, precipitationField, "[I"),
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, precipitationField, "[I"),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "generateSkylightMap",
                         "(Lnet/minecraft/world/chunk/Chunk;[I)V", false),
                 new InsnNode(Opcodes.RETURN)));
@@ -13970,7 +13654,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         replace(precipitationHeight, list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, precipitationField, "[I"),
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, precipitationField, "[I"),
                 new VarInsnNode(Opcodes.ALOAD, 1),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "getPrecipitationHeight",
                         "(Lnet/minecraft/world/chunk/Chunk;[ILnet/minecraft/util/math/BlockPos;)Lnet/minecraft/util/math/BlockPos;", false),
@@ -13986,10 +13670,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, queuedLightChecksField, "I"),
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, queuedLightChecksField, "I"),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "enqueueRelightChecks",
                         "(Lnet/minecraft/world/chunk/Chunk;I)I", false),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.PUTFIELD, node.name, queuedLightChecksField, "I"),
+                new FieldInsnNode(Opcodes.PUTFIELD, node.name, queuedLightChecksField, "I"),
                 new InsnNode(Opcodes.RETURN)));
         replace(findMethod(node, "checkLight", "func_150811_f", "(II)Z"), list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
@@ -14167,13 +13851,13 @@ public final class FFDHeightTransformer implements IClassTransformer {
             String renderDistanceField = findReferencedField(getOffset, node.name, "I");
             replace(getOffset, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, worldField,
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, worldField,
                             "Lnet/minecraft/client/multiplayer/WorldClient;"),
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, viewFrustumField,
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name, viewFrustumField,
                             "Lnet/minecraft/client/renderer/ViewFrustum;"),
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name,
+                    new FieldInsnNode(Opcodes.GETFIELD, node.name,
                             renderDistanceField, "I"),
                     new VarInsnNode(Opcodes.ALOAD, 1),
                     new VarInsnNode(Opcodes.ALOAD, 2),
@@ -14193,11 +13877,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 "(IIIIII)V");
         replace(markRange, list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, worldField,
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, worldField,
                         "Lnet/minecraft/client/multiplayer/WorldClient;"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, viewFrustumField,
+                new FieldInsnNode(Opcodes.GETFIELD, node.name, viewFrustumField,
                         "Lnet/minecraft/client/renderer/ViewFrustum;"),
                 new VarInsnNode(Opcodes.ILOAD, 1),
                 new VarInsnNode(Opcodes.ILOAD, 2),
@@ -15227,11 +14911,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
     }
 
     public static boolean isEntityPosYField(AbstractInsnNode instruction) {
-        if (!(instruction instanceof org.objectweb.asm.tree.FieldInsnNode)) {
+        if (!(instruction instanceof FieldInsnNode)) {
             return false;
         }
-        org.objectweb.asm.tree.FieldInsnNode field =
-                (org.objectweb.asm.tree.FieldInsnNode) instruction;
+        FieldInsnNode field =
+                (FieldInsnNode) instruction;
         return field.getOpcode() == Opcodes.GETFIELD && "D".equals(field.desc)
                 && ("posY".equals(field.name) || "field_70163_u".equals(field.name));
     }
@@ -15240,7 +14924,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             String hookName, String hookDesc, int conversionOpcode) {
         return list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
+                new FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
                         "Lnet/minecraft/client/multiplayer/WorldClient;"),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, hookOwner, hookName, hookDesc, false),
                 new InsnNode(conversionOpcode));
@@ -15309,7 +14993,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             String hookDesc) {
         return list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
+                new FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
                         "Lnet/minecraft/client/multiplayer/WorldClient;"),
                 new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS, hookName, hookDesc, false));
     }
@@ -15328,24 +15012,24 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 continue;
             }
             AbstractInsnNode jumpNode = nextReal(instruction);
-            if (!(jumpNode instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!(jumpNode instanceof JumpInsnNode)
                     || jumpNode.getOpcode() != Opcodes.IFLT) {
                 continue;
             }
             method.instructions.insertBefore(jumpNode, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
+                    new FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
                             "Lnet/minecraft/world/WorldServer;"),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                             "(Lnet/minecraft/world/World;)I", false)));
-            ((org.objectweb.asm.tree.JumpInsnNode) jumpNode).setOpcode(Opcodes.IF_ICMPLT);
+            ((JumpInsnNode) jumpNode).setOpcode(Opcodes.IF_ICMPLT);
             patched++;
         }
         require(patched == 1, "Expected one portal BlockPos lower bound, patched " + patched);
     }
 
     public static void patchPortalVerticalSearch(MethodNode method, String owner, String worldField) {
-        java.util.Set<Integer> heightLocals = new HashSet<>();
+        IntOpenHashSet heightLocals = new IntOpenHashSet(2);
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
             if (!(instruction instanceof MethodInsnNode)) {
@@ -15377,7 +15061,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 continue;
             }
             AbstractInsnNode jumpNode = nextReal(instruction);
-            if (!(jumpNode instanceof org.objectweb.asm.tree.JumpInsnNode)
+            if (!(jumpNode instanceof JumpInsnNode)
                     || (jumpNode.getOpcode() != Opcodes.IFLT && jumpNode.getOpcode() != Opcodes.IFLE)) {
                 continue;
             }
@@ -15385,11 +15069,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     ? Opcodes.IF_ICMPLT : Opcodes.IF_ICMPLE;
             method.instructions.insertBefore(jumpNode, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
+                    new FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
                             "Lnet/minecraft/world/WorldServer;"),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minY",
                             "(Lnet/minecraft/world/World;)I", false)));
-            ((org.objectweb.asm.tree.JumpInsnNode) jumpNode).setOpcode(replacementOpcode);
+            ((JumpInsnNode) jumpNode).setOpcode(replacementOpcode);
             patched++;
         }
         require(patched == 4, "Expected four portal lower-bound checks, patched " + patched);
@@ -15444,7 +15128,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             if (instruction instanceof IntInsnNode && instruction.getOpcode() == Opcodes.BIPUSH
                     && ((IntInsnNode) instruction).operand == 16 && next != null
                     && next.getOpcode() == Opcodes.ANEWARRAY
-                    && STORAGE.equals(((org.objectweb.asm.tree.TypeInsnNode) next).desc)) {
+                    && STORAGE.equals(((TypeInsnNode) next).desc)) {
                 InsnList replacement = new InsnList();
                 replacement.add(new VarInsnNode(Opcodes.ALOAD, 1));
                 replacement.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "sectionCount",
@@ -15691,11 +15375,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;) {
             AbstractInsnNode next = instruction.getNext();
             if (instruction instanceof IntInsnNode && instruction.getOpcode() == Opcodes.BIPUSH
-                    && ((IntInsnNode) instruction).operand == 16 && next instanceof org.objectweb.asm.tree.FieldInsnNode
+                    && ((IntInsnNode) instruction).operand == 16 && next instanceof FieldInsnNode
                     && next.getOpcode() == Opcodes.PUTFIELD) {
                 InsnList replacement = list(
                         new VarInsnNode(Opcodes.ALOAD, 0),
-                        new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, worldField,
+                        new FieldInsnNode(Opcodes.GETFIELD, node.name, worldField,
                                 "Lnet/minecraft/world/World;"),
                         new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "sectionCount",
                                 "(Lnet/minecraft/world/World;)I", false));
@@ -15732,7 +15416,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     AbstractInsnNode after = next.getNext();
                     InsnList replacement = list(
                             new VarInsnNode(Opcodes.ALOAD, 0),
-                            new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
+                            new FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
                                     "Lnet/minecraft/world/World;"),
                             new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "sectionBaseYForStorageIndex",
                                     "(ILnet/minecraft/world/World;)I", false));
@@ -15769,7 +15453,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                             "Unexpected ViewFrustum Y remainder shape");
                     InsnList replacement = list(
                             new VarInsnNode(Opcodes.ALOAD, 0),
-                            new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, node.name, worldField,
+                            new FieldInsnNode(Opcodes.GETFIELD, node.name, worldField,
                                     "Lnet/minecraft/world/World;"),
                             new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS, "renderSectionIndex",
                                     "(IILnet/minecraft/world/World;)I", false));
@@ -15797,7 +15481,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                     if (found == ordinal) {
                         method.instructions.insert(instruction, list(
                                 new VarInsnNode(Opcodes.ALOAD, 0),
-                                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
+                                new FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
                                         "Lnet/minecraft/world/World;"),
                                 new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "storageIndexForSectionY",
                                         "(ILnet/minecraft/world/World;)I", false)));
@@ -15831,7 +15515,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
             method.instructions.insert(instruction, list(
                     new VarInsnNode(Opcodes.ALOAD, 0),
-                    new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
+                    new FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
                             "Lnet/minecraft/world/World;"),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "storageIndexForSectionY",
                             "(ILnet/minecraft/world/World;)I", false)));
@@ -15931,8 +15615,8 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    public static java.util.List<String> findFields(ClassNode node, String desc) {
-        java.util.List<String> result = new java.util.ArrayList<>();
+    public static List<String> findFields(ClassNode node, String desc) {
+        List<String> result = new ObjectArrayList<>();
         for (FieldNode field : node.fields) {
             if (desc.equals(field.desc)) {
                 result.add(field.name);
@@ -15945,14 +15629,14 @@ public final class FFDHeightTransformer implements IClassTransformer {
             String chunkXField, String chunkZField, String chunkArrayField) {
         return list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
+                new FieldInsnNode(Opcodes.GETFIELD, owner, worldField,
                         "Lnet/minecraft/world/World;"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, chunkXField, "I"),
+                new FieldInsnNode(Opcodes.GETFIELD, owner, chunkXField, "I"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, chunkZField, "I"),
+                new FieldInsnNode(Opcodes.GETFIELD, owner, chunkZField, "I"),
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, owner, chunkArrayField,
+                new FieldInsnNode(Opcodes.GETFIELD, owner, chunkArrayField,
                         "[[Lnet/minecraft/world/chunk/Chunk;"));
     }
 
@@ -15960,10 +15644,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
         String result = null;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
-            if (!(instruction instanceof org.objectweb.asm.tree.FieldInsnNode)) {
+            if (!(instruction instanceof FieldInsnNode)) {
                 continue;
             }
-            org.objectweb.asm.tree.FieldInsnNode field = (org.objectweb.asm.tree.FieldInsnNode) instruction;
+            FieldInsnNode field = (FieldInsnNode) instruction;
             if (!owner.equals(field.owner) || !desc.equals(field.desc)) {
                 continue;
             }
@@ -15978,16 +15662,16 @@ public final class FFDHeightTransformer implements IClassTransformer {
         return result;
     }
 
-    public static org.objectweb.asm.tree.FieldInsnNode findReferencedFieldInstruction(
+    public static FieldInsnNode findReferencedFieldInstruction(
             MethodNode method, String desc) {
-        org.objectweb.asm.tree.FieldInsnNode result = null;
+        FieldInsnNode result = null;
         for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
-            if (!(instruction instanceof org.objectweb.asm.tree.FieldInsnNode)) {
+            if (!(instruction instanceof FieldInsnNode)) {
                 continue;
             }
-            org.objectweb.asm.tree.FieldInsnNode field =
-                    (org.objectweb.asm.tree.FieldInsnNode) instruction;
+            FieldInsnNode field =
+                    (FieldInsnNode) instruction;
             if (field.getOpcode() != Opcodes.GETFIELD || !desc.equals(field.desc)) {
                 continue;
             }
@@ -16008,22 +15692,23 @@ public final class FFDHeightTransformer implements IClassTransformer {
         for (MethodNode method : node.methods) {
             for (AbstractInsnNode instruction = method.instructions.getFirst(); instruction != null;
                     instruction = instruction.getNext()) {
-                if (!(instruction instanceof org.objectweb.asm.tree.FrameNode)) {
+                if (!(instruction instanceof FrameNode)) {
                     continue;
                 }
-                org.objectweb.asm.tree.FrameNode frame = (org.objectweb.asm.tree.FrameNode) instruction;
+                FrameNode frame = (FrameNode) instruction;
                 replaceFrameEntries(frame.local, from, to);
                 replaceFrameEntries(frame.stack, from, to);
             }
         }
     }
 
-    public static void replaceFrameEntries(java.util.List<Object> entries, String from, String to) {
+    public static void replaceFrameEntries(List<Object> entries, String from, String to) {
         if (entries == null) {
             return;
         }
-        for (int i = 0; i < entries.size(); i++) {
-            if (from.equals(entries.get(i))) {
+        Object[] values = entries instanceof ObjectArrayList ? ((ObjectArrayList<?>) entries).elements() : null;
+        for (int i = 0, limit = entries.size(); i < limit; i++) {
+            if (from.equals(values == null ? entries.get(i) : values[i])) {
                 entries.set(i, to);
             }
         }
@@ -16045,7 +15730,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 instruction = following;
                 continue;
             }
-            String arrayType = ((org.objectweb.asm.tree.TypeInsnNode) next).desc;
+            String arrayType = ((TypeInsnNode) next).desc;
             if (!STORAGE.equals(arrayType)
                     && !"net/minecraft/util/ClassInheritanceMultiMap".equals(arrayType)) {
                 instruction = following;
@@ -16072,9 +15757,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
             AbstractInsnNode following = nextReal(instruction);
             if (instruction instanceof IntInsnNode && instruction.getOpcode() == Opcodes.SIPUSH
                     && ((IntInsnNode) instruction).operand == 4096
-                    && following instanceof org.objectweb.asm.tree.FieldInsnNode) {
-                org.objectweb.asm.tree.FieldInsnNode field =
-                        (org.objectweb.asm.tree.FieldInsnNode) following;
+                    && following instanceof FieldInsnNode) {
+                FieldInsnNode field =
+                        (FieldInsnNode) following;
                 if (field.getOpcode() == Opcodes.PUTFIELD && node.name.equals(field.owner)
                         && queuedLightChecksField.equals(field.name)) {
                     constructor.instructions.insertBefore(instruction, list(
@@ -16139,7 +15824,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         if (instruction instanceof LdcInsnNode) {
             Object constant = ((LdcInsnNode) instruction).cst;
             return constant instanceof Float
-                    && Float.compare(((Float) constant).floatValue(), value) == 0;
+                    && Float.compare((Float) constant, value) == 0;
         }
         switch (instruction.getOpcode()) {
             case Opcodes.FCONST_0:
@@ -16164,7 +15849,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     public static InsnList loadMixinSelfAsWorld() {
         return list(
                 new VarInsnNode(Opcodes.ALOAD, 0),
-                new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST,
+                new TypeInsnNode(Opcodes.CHECKCAST,
                         "net/minecraft/world/World"));
     }
 
@@ -16193,7 +15878,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     }
 
     public static InsnList copy(InsnList source) {
-        Map<LabelNode, LabelNode> labels = new java.util.IdentityHashMap<>();
+        Map<LabelNode, LabelNode> labels = new Reference2ObjectOpenHashMap<>();
         for (AbstractInsnNode instruction = source.getFirst(); instruction != null;
                 instruction = instruction.getNext()) {
             if (instruction instanceof LabelNode) {
@@ -16229,16 +15914,18 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         require(annotation != null, "Missing annotation " + desc + " on " + method.name);
         if (annotation.values == null) {
-            annotation.values = new java.util.ArrayList<>();
+            annotation.values = new ObjectArrayList<>();
         }
-        for (int index = 0; index < annotation.values.size(); index += 2) {
-            if (key.equals(annotation.values.get(index))) {
-                annotation.values.set(index + 1, Integer.valueOf(value));
+        Object[] fields = annotation.values instanceof ObjectArrayList
+                ? ((ObjectArrayList<?>) annotation.values).elements() : null;
+        for (int index = 0, limit = annotation.values.size(); index < limit; index += 2) {
+            if (key.equals((fields == null ? annotation.values.get(index) : fields[index]))) {
+                annotation.values.set(index + 1, value);
                 return;
             }
         }
         annotation.values.add(key);
-        annotation.values.add(Integer.valueOf(value));
+        annotation.values.add(value);
     }
 
     public static AnnotationNode findAnnotation(List<AnnotationNode> annotations, String desc) {
@@ -16261,7 +15948,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
         access |= Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC;
         MethodNode bridge = new MethodNode(Opcodes.ASM5, access, name, source.desc,
                 source.signature, source.exceptions == null ? null
-                        : source.exceptions.toArray(new String[source.exceptions.size()]));
+                        : source.exceptions.toArray(new String[0]));
         source.accept(bridge);
         node.methods.add(bridge);
     }

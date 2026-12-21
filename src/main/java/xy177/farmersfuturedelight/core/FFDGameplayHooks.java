@@ -1,138 +1,169 @@
 package xy177.farmersfuturedelight.core;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.WeakHashMap;
 import com.google.common.collect.MapMaker;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.Random;
-
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.EntityLiving;
-import net.minecraft.entity.EntityAgeable;
-import net.minecraft.entity.IEntityLivingData;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.IJumpingMount;
-import net.minecraft.entity.MoverType;
-import net.minecraft.entity.item.EntityXPOrb;
-import net.minecraft.entity.monster.EntityShulker;
-import net.minecraft.entity.monster.EntityHusk;
-import net.minecraft.entity.passive.AbstractHorse;
-import net.minecraft.entity.passive.EntityZombieHorse;
-import net.minecraft.entity.projectile.EntityShulkerBullet;
-import net.minecraft.entity.projectile.EntityArrow;
-import net.minecraft.entity.projectile.EntityFireball;
-import net.minecraft.entity.projectile.EntityThrowable;
-import net.minecraft.entity.item.EntityMinecartTNT;
-import net.minecraft.entity.item.EntityTNTPrimed;
-import net.minecraft.entity.monster.AbstractSkeleton;
-import net.minecraft.entity.monster.EntityCreeper;
-import net.minecraft.entity.monster.EntitySkeleton;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.player.EntityPlayerMP;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockCauldron;
 import net.minecraft.block.BlockFenceGate;
 import net.minecraft.block.BlockJukebox;
 import net.minecraft.block.BlockLiquid;
-import net.minecraft.util.EnumFacing;
+import net.minecraft.block.BlockSign;
 import net.minecraft.block.BlockSilverfish;
-import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.BlockSponge;
+import net.minecraft.block.BlockStone;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityAgeable;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.IEntityLivingData;
+import net.minecraft.entity.IJumpingMount;
+import net.minecraft.entity.MoverType;
+import net.minecraft.entity.item.EntityBoat;
+import net.minecraft.entity.item.EntityFireworkRocket;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.EntityMinecartTNT;
+import net.minecraft.entity.item.EntityTNTPrimed;
+import net.minecraft.entity.item.EntityXPOrb;
+import net.minecraft.entity.monster.AbstractSkeleton;
+import net.minecraft.entity.monster.EntityCreeper;
+import net.minecraft.entity.monster.EntityHusk;
+import net.minecraft.entity.monster.EntityShulker;
+import net.minecraft.entity.monster.EntitySkeleton;
+import net.minecraft.entity.passive.AbstractHorse;
+import net.minecraft.entity.passive.EntityBat;
+import net.minecraft.entity.passive.EntitySkeletonHorse;
+import net.minecraft.entity.passive.EntityWaterMob;
+import net.minecraft.entity.passive.EntityZombieHorse;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.projectile.EntityArrow;
+import net.minecraft.entity.projectile.EntityEgg;
+import net.minecraft.entity.projectile.EntityFireball;
+import net.minecraft.entity.projectile.EntityShulkerBullet;
+import net.minecraft.entity.projectile.EntitySnowball;
+import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.network.datasync.DataParameter;
-import net.minecraft.pathfinding.PathNavigate;
-import net.minecraft.pathfinding.PathNavigateFlying;
-import net.minecraft.pathfinding.PathNavigateGround;
-import net.minecraft.pathfinding.PathNodeType;
-import net.minecraft.pathfinding.Path;
-import net.minecraft.pathfinding.PathPoint;
-import net.minecraft.pathfinding.WalkNodeProcessor;
-import net.minecraft.potion.Potion;
-import net.minecraft.util.DamageSource;
-import net.minecraft.util.SoundEvent;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.RayTraceResult;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
-import net.minecraft.world.GameRules;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraft.world.IBlockAccess;
-import net.minecraft.world.World;
-import net.minecraftforge.fluids.Fluid;
-import net.minecraft.world.WorldServer;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityBeacon;
-import net.minecraft.item.ItemStack;
 import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemWritableBook;
 import net.minecraft.item.ItemWrittenBook;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.pathfinding.Path;
+import net.minecraft.pathfinding.PathNavigate;
+import net.minecraft.pathfinding.PathNavigateFlying;
+import net.minecraft.pathfinding.PathNavigateGround;
+import net.minecraft.pathfinding.PathNodeType;
+import net.minecraft.pathfinding.PathPoint;
+import net.minecraft.pathfinding.WalkNodeProcessor;
+import net.minecraft.potion.Potion;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityBeacon;
+import net.minecraft.tileentity.TileEntityPiston;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
-import java.util.Map;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.GameType;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.storage.loot.LootContext;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-
+import xy177.farmersfuturedelight.api.IWaterloggableBlock;
+import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDEntityLootTables;
 import xy177.farmersfuturedelight.common.FFDPowderSnowEvents;
+import xy177.farmersfuturedelight.common.block.BlockAbstractCandle;
+import xy177.farmersfuturedelight.common.block.BlockLightningRod;
 import xy177.farmersfuturedelight.common.block.BlockNoFacePumpkin;
 import xy177.farmersfuturedelight.common.block.BlockPowderSnow;
-import xy177.farmersfuturedelight.common.block.BlockLightningRod;
-import xy177.farmersfuturedelight.common.block.BlockAbstractCandle;
-import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.block.WaterloggedPlantFluid;
 import xy177.farmersfuturedelight.common.compat.FFDWingsCompat;
-import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
+import xy177.farmersfuturedelight.common.entity.EntityCamel;
+import xy177.farmersfuturedelight.common.entity.EntityCamelHusk;
+import xy177.farmersfuturedelight.common.entity.EntityDolphin;
+import xy177.farmersfuturedelight.common.entity.EntityDrowned;
+import xy177.farmersfuturedelight.common.entity.EntityFrostbite;
+import xy177.farmersfuturedelight.common.entity.EntityParched;
+import xy177.farmersfuturedelight.common.entity.FFDWolfVariants;
+import xy177.farmersfuturedelight.common.entity.FFDZombieHorseBehavior;
 import xy177.farmersfuturedelight.common.fluid.FFDFluidloggedApiAccess;
+import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
+import xy177.farmersfuturedelight.common.item.INetheriteItem;
+import xy177.farmersfuturedelight.common.item.ItemSpear;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDPotions;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
-import xy177.farmersfuturedelight.common.item.INetheriteItem;
-import xy177.farmersfuturedelight.common.item.ItemSpear;
-import xy177.farmersfuturedelight.common.entity.EntityCamelHusk;
-import xy177.farmersfuturedelight.common.entity.EntityParched;
-import xy177.farmersfuturedelight.common.entity.FFDZombieHorseBehavior;
+import xy177.farmersfuturedelight.common.registry.FFDSulfurContent;
+import xy177.farmersfuturedelight.common.world.FFDWorldgenFluidUpdates;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationLifecycle;
+import xy177.farmersfuturedelight.common.world.modern.ModernLightAccess;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 public final class FFDGameplayHooks {
     public static boolean canPackIceSupportCaveSnow(World world, BlockPos pos) {
         return world.getBlockState(pos.down()).getBlock() == Blocks.PACKED_ICE
-                && xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager.isBiome(world, pos,
-                        xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome.ICE_CAVES);
+                && FFDVerticalBiomeManager.isBiome(world, pos,
+                        FFDVerticalBiome.ICE_CAVES);
     }
     private static final Logger LOGGER = LogManager.getLogger("FFD Gameplay Hooks");
     public static final String PLAYERS_SLEEPING_PERCENTAGE_RULE = "playersSleepingPercentage";
     private static final int DEFAULT_SLEEPING_PERCENTAGE = 100;
     private static final float MODERN_CLOUD_HEIGHT = 192.0F;
     private static final int LIGHTNING_ROD_RANGE = 128;
-    private static final Map<Chunk, Map<Integer, BlockPos>> SURFACE_LIGHTNING_RODS =
+    private static final Map<Chunk, Int2ObjectMap<BlockPos>> SURFACE_LIGHTNING_RODS =
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final String XP_MERGE_COUNT_TAG = "ffdExperienceOrbCount";
     private static final int MAX_BOOK_PAGES = 100;
     private static final int MAX_BOOK_PAGE_LENGTH = 1024;
-    private static final Map<Entity, Boolean> SWEET_BERRY_SLOWDOWN =
-            new MapMaker().weakKeys().makeMap();
+    private static final Set<Entity> SWEET_BERRY_SLOWDOWN =
+        Collections.newSetFromMap(new MapMaker().weakKeys().makeMap());
     private static final DamageSource SWEET_BERRY_DAMAGE = new DamageSource("sweetBerryBush");
     private static Method shulkerTeleportMethod;
     private static DataParameter<Byte> entityFlags;
     private static boolean entityFlagsResolved;
-    private static net.minecraft.block.Block blockFlowerChorus;
+    private static Block blockFlowerChorus;
     private static final ThreadLocal<FFDSpawnGroupData> NATURAL_SPAWN_GROUP = new ThreadLocal<>();
 
     private FFDGameplayHooks() {
@@ -149,7 +180,7 @@ public final class FFDGameplayHooks {
     }
 
     public static boolean checkMountJumpRider(boolean canJump, IJumpingMount mount, EntityPlayer rider) {
-        return canJump && (!(mount instanceof xy177.farmersfuturedelight.common.entity.EntityCamel)
+        return canJump && (!(mount instanceof EntityCamel)
                 || ((Entity) mount).getControllingPassenger() == rider);
     }
 
@@ -193,7 +224,7 @@ public final class FFDGameplayHooks {
         return allowed && canPistonBlocksStick(first, second);
     }
 
-    public static void moveHoneyPistonEntities(net.minecraft.tileentity.TileEntityPiston piston,
+    public static void moveHoneyPistonEntities(TileEntityPiston piston,
                                                float progress, float newProgress,
                                                ThreadLocal<EnumFacing> movingEntity) {
         if (piston.getPistonState().getBlock() != FFDBlocks.HONEY_BLOCK) return;
@@ -211,7 +242,7 @@ public final class FFDGameplayHooks {
         for (Entity entity : world.getEntitiesWithinAABBExcludingEntity(null, box)) {
             boolean supported = new BlockPos(entity.posX,
                     entity.getEntityBoundingBox().minY - 0.2D, entity.posZ).equals(pos);
-            if (entity.getPushReaction() != net.minecraft.block.material.EnumPushReaction.NORMAL
+            if (entity.getPushReaction() != EnumPushReaction.NORMAL
                     || !entity.onGround || !supported && (entity.posX < box.minX
                     || entity.posX > box.maxX || entity.posZ < box.minZ || entity.posZ > box.maxZ)) {
                 continue;
@@ -242,8 +273,8 @@ public final class FFDGameplayHooks {
             return data;
         }
         group.delegate = data;
-        if (entity instanceof xy177.farmersfuturedelight.common.entity.EntityDrowned) {
-            ((xy177.farmersfuturedelight.common.entity.EntityDrowned) entity).trySpawnNautilusMount(false);
+        if (entity instanceof EntityDrowned) {
+            ((EntityDrowned) entity).trySpawnNautilusMount(false);
         }
         if (entity.getClass() == EntityHusk.class && !group.triedCamelHusk) {
             group.triedCamelHusk = tryCamelHuskJockey((EntityHusk) entity);
@@ -251,7 +282,7 @@ public final class FFDGameplayHooks {
         if (entity.getClass() == EntityZombieHorse.class) {
             FFDZombieHorseBehavior.spawnRider((EntityZombieHorse) entity);
         } else if (entity instanceof EntityAgeable
-                && !(data instanceof xy177.farmersfuturedelight.common.entity.FFDWolfVariants)
+                && !(data instanceof FFDWolfVariants)
                 && group.groupSize > 0
                 && entity.world.rand.nextFloat() < 0.05F) {
             ((EntityAgeable) entity).setGrowingAge(-24000);
@@ -261,7 +292,7 @@ public final class FFDGameplayHooks {
     }
 
     public static boolean tryCamelHuskJockey(EntityHusk husk) {
-        if (!xy177.farmersfuturedelight.common.FFDConfig.isContentEnabled("camel_husk") || husk.isRiding()) return false;
+        if (!FFDConfig.isContentEnabled("camel_husk") || husk.isRiding()) return false;
         World world = husk.world;
         EntityCamelHusk mount = new EntityCamelHusk(world);
         mount.setLocationAndAngles(husk.posX, husk.posY, husk.posZ, husk.rotationYaw, 0.0F);
@@ -321,9 +352,9 @@ public final class FFDGameplayHooks {
     public static boolean isBlockBreakingProjectile(Entity projectile) {
         return projectile.world.getGameRules().getBoolean("projectilesCanBreakBlocks")
                 && (projectile instanceof EntityArrow || projectile instanceof EntityFireball
-                || projectile instanceof net.minecraft.entity.projectile.EntitySnowball
-                || projectile instanceof net.minecraft.entity.projectile.EntityEgg
-                || projectile instanceof net.minecraft.entity.item.EntityFireworkRocket);
+                || projectile instanceof EntitySnowball
+                || projectile instanceof EntityEgg
+                || projectile instanceof EntityFireworkRocket);
     }
 
     public static boolean breakChorusFlowerOnProjectile(Entity projectile, RayTraceResult hit) {
@@ -333,7 +364,7 @@ public final class FFDGameplayHooks {
         }
         BlockPos pos = hit.getBlockPos();
         if (blockFlowerChorus == null) {
-            blockFlowerChorus = Block.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(
+            blockFlowerChorus = Block.REGISTRY.getObject(new ResourceLocation(
                     "minecraft:chorus_flower"));
         }
         if (projectile.world.getBlockState(pos).getBlock() != blockFlowerChorus) {
@@ -346,14 +377,14 @@ public final class FFDGameplayHooks {
         }
         Block block = projectile.world.getBlockState(pos).getBlock();
         if (owner == null && projectile.world.getWorldInfo().getGameType()
-                == net.minecraft.world.GameType.ADVENTURE
+                == GameType.ADVENTURE
                 && !canProjectileBreak(projectile, block)) {
             return false;
         }
         if (owner instanceof EntityPlayer) {
             EntityPlayer player = (EntityPlayer) owner;
             boolean adventure = player instanceof EntityPlayerMP
-                    ? ((EntityPlayerMP) player).interactionManager.getGameType() == net.minecraft.world.GameType.ADVENTURE
+                    ? ((EntityPlayerMP) player).interactionManager.getGameType() == GameType.ADVENTURE
                     : !player.capabilities.allowEdit;
             if (adventure && !canProjectileBreak(projectile, block)
                     || !projectile.world.isBlockModifiable(player, pos)) {
@@ -366,8 +397,8 @@ public final class FFDGameplayHooks {
     public static Entity getImpactProjectileOwner(Entity projectile) {
         if (projectile instanceof EntityArrow) return ((EntityArrow) projectile).shootingEntity;
         if (projectile instanceof EntityFireball) return ((EntityFireball) projectile).shootingEntity;
-        if (projectile instanceof net.minecraft.entity.item.EntityFireworkRocket) {
-            return FFDFireworkHooks.getShooter((net.minecraft.entity.item.EntityFireworkRocket) projectile);
+        if (projectile instanceof EntityFireworkRocket) {
+            return FFDFireworkHooks.getShooter((EntityFireworkRocket) projectile);
         }
         return projectile instanceof EntityThrowable ? ((EntityThrowable) projectile).getThrower() : null;
     }
@@ -397,24 +428,24 @@ public final class FFDGameplayHooks {
         EntityLivingBase victim = event.getEntityLiving();
         Entity attacker = event.getSource().getTrueSource();
         if (!(victim instanceof EntityCreeper) || !(attacker instanceof AbstractSkeleton
-                || attacker instanceof net.minecraft.entity.passive.EntitySkeletonHorse)
+                || attacker instanceof EntitySkeletonHorse)
                 || attacker instanceof EntitySkeleton
                 || !victim.world.getGameRules().getBoolean("doMobLoot")) {
             return;
         }
         WorldServer world = (WorldServer) victim.world;
-        net.minecraft.world.storage.loot.LootContext context =
-                xy177.farmersfuturedelight.common.FFDEntityLootTables.deathContext(
+        LootContext context =
+                FFDEntityLootTables.deathContext(
                         world, victim, event.getSource(), event.isRecentlyHit());
         for (ItemStack stack : world.getLootTableManager().getLootTableFromLocation(
-                xy177.farmersfuturedelight.common.FFDEntityLootTables.CREEPER_MUSIC_DISCS)
+                FFDEntityLootTables.CREEPER_MUSIC_DISCS)
                 .generateLootForPools(victim.getRNG(), context)) {
             event.getDrops().add(new EntityItem(world, victim.posX, victim.posY, victim.posZ, stack));
         }
     }
 
     public static boolean dryPlacedSponge(World world, BlockPos pos, IBlockState state) {
-        if (!state.getValue(net.minecraft.block.BlockSponge.WET)
+        if (!state.getValue(BlockSponge.WET)
                 || !world.provider.doesWaterVaporize()) {
             return false;
         }
@@ -422,7 +453,7 @@ public final class FFDGameplayHooks {
             world.setBlockState(pos, Blocks.SPONGE.getDefaultState(), 3);
             if (world instanceof WorldServer) {
                 for (int particle = 0; particle < 8; particle++) {
-                    ((WorldServer) world).spawnParticle(net.minecraft.util.EnumParticleTypes.CLOUD,
+                    ((WorldServer) world).spawnParticle(EnumParticleTypes.CLOUD,
                             pos.getX() + world.rand.nextDouble(), pos.getY() + 1.2D,
                             pos.getZ() + world.rand.nextDouble(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
                 }
@@ -458,11 +489,11 @@ public final class FFDGameplayHooks {
     }
 
     public static boolean cannotBePickedUpByBoat(Entity entity) {
-        return cannotBePickedUpByBoat(entity instanceof net.minecraft.entity.passive.EntityWaterMob, entity);
+        return cannotBePickedUpByBoat(entity instanceof EntityWaterMob, entity);
     }
 
     public static boolean cannotBePickedUpByBoat(boolean original, Entity entity) {
-        return original || entity instanceof xy177.farmersfuturedelight.common.entity.EntityDolphin;
+        return original || entity instanceof EntityDolphin;
     }
 
     public static int biomeCreatureTypeSwitch(int[] switchTable, int ordinal) {
@@ -493,14 +524,14 @@ public final class FFDGameplayHooks {
         return FFDSounds.PLAYER_SWIM;
     }
 
-    public static boolean canBatSpawn(net.minecraft.entity.passive.EntityBat bat) {
+    public static boolean canBatSpawn(EntityBat bat) {
         World world = bat.world;
         BlockPos pos = new BlockPos(bat.posX, bat.getEntityBoundingBox().minY, bat.posZ);
         if (bat.getRNG().nextBoolean() || world.getLightFromNeighbors(pos) > bat.getRNG().nextInt(4)) return false;
         IBlockState ground = world.getBlockState(pos.down());
         Block block = ground.getBlock();
         if (block == Blocks.STONE) {
-            if (!ground.getValue(net.minecraft.block.BlockStone.VARIANT).isNatural()) return false;
+            if (!ground.getValue(BlockStone.VARIANT).isNatural()) return false;
         } else if (block != FFDBlocks.DEEPSLATE && block != FFDBlocks.TUFF) {
             return false;
         }
@@ -542,11 +573,11 @@ public final class FFDGameplayHooks {
 
     public static void markSweetBerrySlowdown(Entity entity) {
         entity.fallDistance = 0.0F;
-        SWEET_BERRY_SLOWDOWN.put(entity, Boolean.TRUE);
+        SWEET_BERRY_SLOWDOWN.add(entity);
     }
 
     public static double consumeSweetBerrySlowdown(Entity entity, MoverType type) {
-        if (!SWEET_BERRY_SLOWDOWN.containsKey(entity) || SWEET_BERRY_SLOWDOWN.remove(entity) == null) {
+        if (!SWEET_BERRY_SLOWDOWN.remove(entity)) {
             return 1.0D;
         }
         entity.motionX = 0.0D;
@@ -672,7 +703,7 @@ public final class FFDGameplayHooks {
         ItemStack record = ((BlockJukebox.TileEntityJukebox) tile).getRecord();
         if (record.isEmpty()) return original;
         if (record.getItem() == FFDItems.MUSIC_DISC_OTHERSIDE || record.getItem() == FFDItems.MUSIC_DISC_RELIC) return 14;
-        if (record.getItem() == xy177.farmersfuturedelight.common.registry.FFDSulfurContent.MUSIC_DISC_BOUNCE) return 8;
+        if (record.getItem() == FFDSulfurContent.MUSIC_DISC_BOUNCE) return 8;
         if (record.getItem() == FFDItems.MUSIC_DISC_FLURRY) return 7;
         if (record.getItem() == FFDItems.MUSIC_DISC_LAVA_CHICKEN) return 9;
         if (record.getItem() == FFDItems.MUSIC_DISC_TEARS) return 10;
@@ -743,7 +774,7 @@ public final class FFDGameplayHooks {
         }
     }
 
-    public static void modernSound(Block block, net.minecraft.block.SoundType sound) {
+    public static void modernSound(Block block, SoundType sound) {
         ObfuscationReflectionHelper.setPrivateValue(Block.class, block, sound,
                 "blockSoundType", "field_149762_H");
     }
@@ -765,13 +796,10 @@ public final class FFDGameplayHooks {
         }
         BlockPos abovePos = pos.up();
         IBlockState above = world.getBlockState(abovePos);
-        if (WaterloggedBlockApi.isWaterlogged(above)
-                || WaterloggedBlockApi.isFluidSource(world, abovePos)
-                || above.getBlock() instanceof BlockLiquid
-                        && above.getValue(BlockLiquid.LEVEL) >= 8) {
-            return true;
-        }
-        return false;
+        return WaterloggedBlockApi.isWaterlogged(above)
+            || WaterloggedBlockApi.isFluidSource(world, abovePos)
+            || above.getBlock() instanceof BlockLiquid
+            && above.getValue(BlockLiquid.LEVEL) >= 8;
     }
 
     public static boolean setGrassTickState(World world, BlockPos pos, IBlockState state) {
@@ -788,14 +816,23 @@ public final class FFDGameplayHooks {
                 && WaterloggedBlockApi.getFluidForBlock(above.getBlock()) == null;
     }
 
+    public static boolean blocksFlowingWater(boolean blocked, Block liquid, IBlockState targetState,
+                                             World world, BlockPos pos) {
+        Block host = targetState.getBlock();
+        boolean callbacks = WaterloggedPlantFluid.hasRegisteredAdapters() || host instanceof IWaterloggableBlock;
+        if (blocked && !callbacks) return true;
+        if (host instanceof BlockSign
+            || WaterloggedBlockApi.isWaterlogged(world, pos, targetState)
+            || FFDConfig.isAdditionalWaterloggingBlock(world, host)) return true;
+        boolean canContainWater = liquid == Blocks.FLOWING_WATER
+            && (!callbacks || !WaterloggedBlockApi.isWaterlogged(targetState))
+            && WaterloggedBlockApi.canBeWaterlogged(targetState);
+        return blocked || canContainWater;
+    }
+
     public static boolean blocksFlowingWater(Block liquid, IBlockState targetState,
-                                              World world, BlockPos pos) {
-        if (targetState.getBlock() instanceof net.minecraft.block.BlockSign
-                || WaterloggedBlockApi.isWaterlogged(world, pos)
-                || FFDConfig.isAdditionalWaterloggingBlock(world, targetState.getBlock())) return true;
-        return liquid == Blocks.FLOWING_WATER && targetState != null
-                && !WaterloggedBlockApi.isWaterlogged(targetState)
-                && WaterloggedBlockApi.canBeWaterlogged(targetState);
+                                             World world, BlockPos pos) {
+        return blocksFlowingWater(false, liquid, targetState, world, pos);
     }
 
     public static IBlockState waterlogPlacedBlockState(IBlockState placedState, World world,
@@ -842,16 +879,18 @@ public final class FFDGameplayHooks {
 
     public static boolean setBlockToAirRestoringFluid(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
-        return WaterloggedBlockApi.isWaterlogged(world, pos)
+        return WaterloggedBlockApi.isWaterlogged(world, pos, state)
                 ? WaterloggedBlockApi.restoreFluid(world, pos, state, 3)
                 : world.setBlockToAir(pos);
     }
 
     public static void updateWaterloggedTrapdoor(boolean changed, World world, BlockPos pos) {
-        if (!changed || world.isRemote || !WaterloggedBlockApi.isWaterlogged(world, pos)) {
+        if (!changed || world.isRemote) return;
+        IBlockState state = world.getBlockState(pos);
+        if (!WaterloggedBlockApi.isWaterlogged(world, pos, state)) {
             return;
         }
-        Block block = world.getBlockState(pos).getBlock();
+        Block block = state.getBlock();
         WaterloggedBlockApi.onNeighborChanged(world, pos, block);
         world.notifyNeighborsOfStateChange(pos, block, false);
     }
@@ -859,7 +898,7 @@ public final class FFDGameplayHooks {
     public static void handleUniversalWaterloggedNeighborChanged(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         if (WaterloggedBlockApi.hasUniversalWaterloggedProperty(state)
-                || xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates.has(world, pos)) {
+            || FFDStoredFluidStates.has(world, pos, state)) {
             WaterloggedBlockApi.onNeighborChanged(world, pos, state.getBlock());
         }
     }
@@ -867,9 +906,9 @@ public final class FFDGameplayHooks {
     public static void updateBlockTickWithWaterlogging(Block block, World world, BlockPos pos,
                                                         IBlockState state, Random random) {
         if (!world.isRemote && WaterloggedBlockApi.getFluidForBlock(block) != null) {
-            if (xy177.farmersfuturedelight.common.world.modern.ModernGenerationLifecycle
+            if (ModernGenerationLifecycle
                     .deferFluidTick(world, pos, block)) return;
-            boolean mixed = xy177.farmersfuturedelight.common.block.WaterloggedPlantFluid
+            boolean mixed = WaterloggedPlantFluid
                     .tryMixFluidNeighbors(world, pos, state);
             if (mixed && WaterloggedBlockApi.getFluidForBlock(world.getBlockState(pos).getBlock())
                     == null) {
@@ -880,12 +919,12 @@ public final class FFDGameplayHooks {
         IBlockState current = world.getBlockState(pos);
         if (pos.getY() == 0 && FFDHeightHooks.isExtended(world)
                 && FFDHeightHooks.minY(world) == 0) {
-            xy177.farmersfuturedelight.common.world.FFDWorldgenFluidUpdates.queue(world, pos);
+            FFDWorldgenFluidUpdates.queue(world, pos);
         }
-        if (WaterloggedBlockApi.isWaterlogged(world, pos)) {
+        if (WaterloggedBlockApi.isWaterlogged(world, pos, current)) {
             WaterloggedBlockApi.updateTick(world, pos, current);
         } else if (!WaterloggedBlockApi.isWaterlogged(current)) {
-            xy177.farmersfuturedelight.common.block.WaterloggedPlantFluid
+            WaterloggedPlantFluid
                     .tryFormWaterSource(world, pos, current);
         }
     }
@@ -903,8 +942,8 @@ public final class FFDGameplayHooks {
 
     public static IBlockState fluidloggedApiFluidState(IBlockState state) {
         if (state != null && state.getMaterial() == Material.WATER
-                && state.getBlock() instanceof xy177.farmersfuturedelight.api.IWaterloggableBlock
-                && ((xy177.farmersfuturedelight.api.IWaterloggableBlock) state.getBlock())
+                && state.getBlock() instanceof IWaterloggableBlock
+                && ((IWaterloggableBlock) state.getBlock())
                         .isWaterloggedState(state)) {
             return Blocks.WATER.getDefaultState();
         }
@@ -963,7 +1002,7 @@ public final class FFDGameplayHooks {
         Fluid liquidFluid = WaterloggedBlockApi.getFluidForBlock(liquid);
         return liquidFluid != null
                 && WaterloggedBlockApi.getContainedFluid(world, pos) == liquidFluid
-                ? xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates.level(world, pos) : -1;
+                ? FFDStoredFluidStates.level(world, pos) : -1;
     }
 
     public static boolean isContainedFluidSource(Block liquid, IBlockAccess world, BlockPos pos) {
@@ -987,13 +1026,14 @@ public final class FFDGameplayHooks {
                                           BlockPos pos, int quanta) {
         if (!WaterloggedBlockApi.isWaterlogged(world, pos)) return original;
         return WaterloggedBlockApi.getContainedFluid(world, pos) == WaterloggedBlockApi.getFluidForBlock(liquid)
-                ? Math.max(0, quanta - xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates.level(world, pos))
+                ? Math.max(0, quanta - FFDStoredFluidStates.level(world, pos))
                 : original;
     }
 
     public static boolean protectContainedHost(IBlockAccess world, BlockPos pos) {
-        return WaterloggedBlockApi.isWaterlogged(world, pos)
-                || FFDConfig.isAdditionalWaterloggingBlock(world, world.getBlockState(pos).getBlock());
+        IBlockState state = world.getBlockState(pos);
+        return WaterloggedBlockApi.isWaterlogged(world, pos, state)
+            || FFDConfig.isAdditionalWaterloggingBlock(world, state.getBlock());
     }
 
     public static boolean isWaterloggedFlowOccluded(Block liquid, World world,
@@ -1005,7 +1045,7 @@ public final class FFDGameplayHooks {
         }
         EnumFacing side = EnumFacing.getFacingFromVector(neighbor.getX() - source.getX(),
                 neighbor.getY() - source.getY(), neighbor.getZ() - source.getZ());
-        return !xy177.farmersfuturedelight.common.block.WaterloggedPlantFluid
+        return !WaterloggedPlantFluid
                 .canPassThrough(world, source, neighbor, side);
     }
 
@@ -1020,7 +1060,7 @@ public final class FFDGameplayHooks {
     }
 
     public static int getFluidloggedLightValue(int light, IBlockAccess world, BlockPos pos) {
-        int prepared = xy177.farmersfuturedelight.common.world.modern.ModernLightAccess
+        int prepared = ModernLightAccess
                 .containedLight(light, world, pos);
         if (prepared >= 0) return prepared;
         if (!WaterloggedBlockApi.isWaterlogged(world, pos) || !(world instanceof World)) {
@@ -1116,7 +1156,7 @@ public final class FFDGameplayHooks {
             return false;
         }
         IBlockState state = world.getBlockState(pos);
-        return !WaterloggedBlockApi.isWaterlogged(world, pos)
+        return !WaterloggedBlockApi.isWaterlogged(world, pos, state)
                 || state.getBlock().isReplaceable(world, pos);
     }
 
@@ -1216,7 +1256,7 @@ public final class FFDGameplayHooks {
         World world = entity.world;
         AxisAlignedBB box = entity.getEntityBoundingBox().shrink(0.001D);
         Entity vehicle = entity.getRidingEntity();
-        if (vehicle instanceof net.minecraft.entity.item.EntityBoat && !vehicle.isInWater()) {
+        if (vehicle instanceof EntityBoat && !vehicle.isInWater()) {
             double minimumY = Math.max(box.minY, vehicle.getEntityBoundingBox().maxY);
             if (minimumY >= box.maxY) return;
             box = new AxisAlignedBB(box.minX, minimumY, box.minZ, box.maxX, box.maxY, box.maxZ);
@@ -1307,12 +1347,12 @@ public final class FFDGameplayHooks {
     }
 
     public static boolean itemWaterBuoyancy(boolean noGravity,
-                                            net.minecraft.entity.item.EntityItem item) {
+                                            EntityItem item) {
         if (isNetheriteItemEntity(item) && isItemSubmerged(item, Material.LAVA)) {
-            applyItemFluidMovement(item, (double) 0.95F);
+            applyItemFluidMovement(item, 0.95F);
             return true;
         }
-        if (Loader.isModLoaded("aquaacrobatics")) {
+        if (FFDCompat.isAquaAcrobaticsLoaded()) {
             return noGravity;
         }
         if (!isItemSubmerged(item, Material.WATER)) {
@@ -1321,7 +1361,7 @@ public final class FFDGameplayHooks {
         if (FFDConfig.isConfiguredItem(FFDConfig.waterSinkingItems, item.getItem())) {
             return noGravity;
         }
-        applyItemFluidMovement(item, (double) 0.99F);
+        applyItemFluidMovement(item, 0.99F);
         return true;
     }
 
@@ -1346,7 +1386,7 @@ public final class FFDGameplayHooks {
 
     public static void applyItemFluidMovement(EntityItem item, double drag) {
         if (item.motionY < (double) 0.06F) {
-            item.motionY += (double) 0.0005F;
+            item.motionY += 0.0005F;
         }
         item.motionX *= drag;
         item.motionZ *= drag;
@@ -1624,7 +1664,7 @@ public final class FFDGameplayHooks {
 
     public static double powderSnowHorizontalMovementMultiplier(Entity entity, MoverType type) {
         if (entity == null || type == MoverType.PISTON || entity.world == null
-                || entity instanceof xy177.farmersfuturedelight.common.entity.EntityFrostbite
+                || entity instanceof EntityFrostbite
                 || !FFDItems.isPowderSnowEnabled()) {
             return 1.0D;
         }
@@ -1784,8 +1824,8 @@ public final class FFDGameplayHooks {
             for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
                 Chunk chunk = world.getChunkProvider().getLoadedChunk(chunkX, chunkZ);
                 if (chunk == null || chunk.isEmpty()) continue;
-                Map<Integer, BlockPos> rods = SURFACE_LIGHTNING_RODS.computeIfAbsent(
-                        chunk, FFDGameplayHooks::indexSurfaceLightningRods);
+                Int2ObjectMap<BlockPos> rods = SURFACE_LIGHTNING_RODS.computeIfAbsent(
+                    chunk, FFDGameplayHooks::indexSurfaceLightningRods);
                 for (BlockPos rod : rods.values()) {
                     double distance = rod.distanceSq(center);
                     if (distance > LIGHTNING_ROD_RANGE * LIGHTNING_ROD_RANGE || !world.isValid(rod)) continue;
@@ -1801,8 +1841,8 @@ public final class FFDGameplayHooks {
         return closest;
     }
 
-    public static Map<Integer, BlockPos> indexSurfaceLightningRods(Chunk chunk) {
-        Map<Integer, BlockPos> rods = new HashMap<>();
+    public static Int2ObjectMap<BlockPos> indexSurfaceLightningRods(Chunk chunk) {
+        Int2ObjectMap<BlockPos> rods = new Int2ObjectOpenHashMap<>();
         BlockPos.MutableBlockPos column = new BlockPos.MutableBlockPos();
         for (int localX = 0; localX < 16; localX++) {
             for (int localZ = 0; localZ < 16; localZ++) {
@@ -1814,19 +1854,20 @@ public final class FFDGameplayHooks {
 
     public static void onLightningRodColumnChanged(IBlockState previous, Chunk chunk, BlockPos pos) {
         if (previous == null || chunk.getWorld().isRemote) return;
-        Map<Integer, BlockPos> rods = SURFACE_LIGHTNING_RODS.get(chunk);
+        Int2ObjectMap<BlockPos> rods = SURFACE_LIGHTNING_RODS.get(chunk);
         if (rods != null) {
             updateSurfaceLightningRod(chunk, rods, pos.getX() & 15, pos.getZ() & 15,
                     new BlockPos.MutableBlockPos());
         }
     }
 
-    public static void updateSurfaceLightningRod(Chunk chunk, Map<Integer, BlockPos> rods,
+    public static void updateSurfaceLightningRod(Chunk chunk, Int2ObjectMap<BlockPos> rods,
                                                     int localX, int localZ, BlockPos.MutableBlockPos column) {
         int key = localX * 16 + localZ;
         column.setPos((chunk.x << 4) + localX, 0, (chunk.z << 4) + localZ);
         column.setY(chunk.getPrecipitationHeight(column).getY() - 1);
-        if (chunk.getBlockState(column).getBlock() instanceof BlockLightningRod) {
+        boolean present = chunk.getBlockState(column).getBlock() instanceof BlockLightningRod;
+        if (present) {
             rods.put(key, column.toImmutable());
         } else {
             rods.remove(key);

@@ -4,6 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import it.unimi.dsi.fastutil.HashCommon;
+import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import xy177.farmersfuturedelight.common.world.noise.FFDBlendedNoise;
 import xy177.farmersfuturedelight.common.world.noise.FFDNormalNoise;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
@@ -12,9 +17,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public final class FFDModernWorldgenData {
@@ -28,12 +30,15 @@ public final class FFDModernWorldgenData {
 
     private final FFDXoroshiroRandom.PositionalFactory positionalRandom;
     private final long worldSeed;
-    private final Map<String, FFDNormalNoise> noises = new HashMap<>();
-    private final Map<String, FFDDensityFunction> densityFunctions = new HashMap<>();
-    private final Map<Long, Integer> finalSurfaceCache;
+    private final Map<String, FFDNormalNoise> noises = new Object2ObjectOpenHashMap<>();
+    private final Map<String, FFDDensityFunction> densityFunctions = new Object2ObjectOpenHashMap<>();
+    private final Long2IntMap finalSurfaceCache;
+    private final int surfaceCacheLimit;
     private final FinalDensityComponents finalDensityComponents;
     private final VeinDensityComponents veinDensityComponents;
     private final FFDNoiseRouter router;
+    private final ThreadLocal<PreliminarySurfaces> preliminarySurfaces =
+        ThreadLocal.withInitial(PreliminarySurfaces::new);
     private final FFDNormalNoise patchNoise;
     private final FFDNormalNoise gravelLayerNoise;
     private final FFDNormalNoise surfaceSecondaryNoise;
@@ -44,13 +49,10 @@ public final class FFDModernWorldgenData {
 
     public FFDModernWorldgenData(long seed, int surfaceCacheLimit) {
         if (surfaceCacheLimit < 0) throw new IllegalArgumentException("Surface cache limit must be nonnegative");
-        finalSurfaceCache = surfaceCacheLimit == 0 ? new HashMap<>()
-                : new java.util.LinkedHashMap<Long, Integer>(surfaceCacheLimit, 0.75F, true) {
-                    @Override
-                    protected boolean removeEldestEntry(Map.Entry<Long, Integer> eldest) {
-                        return size() > surfaceCacheLimit;
-                    }
-                };
+        this.surfaceCacheLimit = surfaceCacheLimit;
+        finalSurfaceCache = surfaceCacheLimit == 0 ? new Long2IntOpenHashMap()
+            : new Long2IntLinkedOpenHashMap(Math.min(1024, surfaceCacheLimit));
+        finalSurfaceCache.defaultReturnValue(Integer.MIN_VALUE);
         worldSeed = seed;
         positionalRandom = new FFDXoroshiroRandom(seed).forkPositional();
         JsonObject settings = loadJson("noise_settings/overworld.json").getAsJsonObject();
@@ -124,32 +126,49 @@ public final class FFDModernWorldgenData {
     }
 
     public int preliminarySurfaceLevel(int x, int z) {
-        return (int) Math.floor(router.preliminarySurfaceLevel.sample(x, 0, z));
+        long key = ((long) x << 32) | (z & 0xFFFFFFFFL);
+        PreliminarySurfaces cache = null;
+        int slot = 0;
+        if (key != 0 && ((x | z) & (CELL_WIDTH - 1)) == 0) {
+            cache = preliminarySurfaces.get();
+            slot = (int) HashCommon.mix(key) & (cache.keys.length - 1);
+            if (cache.keys[slot] == key) return cache.heights[slot];
+        }
+        int height = (int) Math.floor(router.preliminarySurfaceLevel.sample(x, 0, z));
+        if (cache != null) {
+            cache.heights[slot] = height;
+            cache.keys[slot] = key;
+        }
+        return height;
     }
 
     public int finalDensitySurfaceLevel(int x, int z) {
         int cacheX = Math.floorDiv(x, CELL_WIDTH) * CELL_WIDTH;
         int cacheZ = Math.floorDiv(z, CELL_WIDTH) * CELL_WIDTH;
-        long key = it.unimi.dsi.fastutil.HashCommon.mix((cacheX & 0xFFFFFFFFL) | (long) cacheZ << 32);
-        Integer cached = finalSurfaceCache.get(key);
-        if (cached != null) {
-            return cached;
+        long key = (cacheX & 0xFFFFFFFFL) | (long) cacheZ << 32;
+        Long2IntLinkedOpenHashMap bounded = surfaceCacheLimit == 0 ? null
+            : (Long2IntLinkedOpenHashMap) finalSurfaceCache;
+        synchronized (finalSurfaceCache) {
+            int cached = bounded == null ? finalSurfaceCache.get(key) : bounded.getAndMoveToLast(key);
+            if (cached != Integer.MIN_VALUE) return cached;
         }
 
         int upper = MIN_Y + HEIGHT - 1;
-        int sampled = Integer.MIN_VALUE;
+        int sampled = MIN_Y - 1;
         for (int y = upper - Math.floorMod(upper, CELL_HEIGHT); y >= MIN_Y; y -= CELL_HEIGHT) {
             if (router.finalDensity.sample(cacheX, y, cacheZ) > 0.0D) {
                 sampled = y;
                 break;
             }
         }
-        if (sampled == Integer.MIN_VALUE) {
-            finalSurfaceCache.put(key, MIN_Y - 1);
-            return MIN_Y - 1;
+        synchronized (finalSurfaceCache) {
+            if (bounded == null) {
+                finalSurfaceCache.put(key, sampled);
+            } else {
+                bounded.putAndMoveToLast(key, sampled);
+                if (bounded.size() > surfaceCacheLimit) bounded.removeFirstInt();
+            }
         }
-
-        finalSurfaceCache.put(key, sampled);
         return sampled;
     }
 
@@ -173,7 +192,7 @@ public final class FFDModernWorldgenData {
         JsonObject json = loadJson("noise/" + pathOf(normalized) + ".json").getAsJsonObject();
         JsonArray values = json.getAsJsonArray("amplitudes");
         double[] amplitudes = new double[values.size()];
-        for (int i = 0; i < values.size(); i++) {
+        for (int i = 0; i < amplitudes.length; i++) {
             amplitudes[i] = values.get(i).getAsDouble();
         }
         FFDNormalNoise created = new FFDNormalNoise(positionalRandom.fromHashOf(normalized),
@@ -432,18 +451,18 @@ public final class FFDModernWorldgenData {
         final FFDDensityFunction coordinate = parse(json.get("coordinate"));
         JsonArray points = json.getAsJsonArray("points");
         final float[] locations = new float[points.size()];
-        final float[] derivatives = new float[points.size()];
-        final List<Spline> values = new ArrayList<>(points.size());
-        for (int i = 0; i < points.size(); i++) {
+        final float[] derivatives = new float[locations.length];
+        final Spline[] values = new Spline[locations.length];
+        for (int i = 0; i < locations.length; i++) {
             JsonObject point = points.get(i).getAsJsonObject();
             locations[i] = point.get("location").getAsFloat();
             derivatives[i] = point.get("derivative").getAsFloat();
-            values.add(parseSplineValue(point.get("value")));
+            values[i] = parseSplineValue(point.get("value"));
         }
         return (x, y, z) -> sampleSpline((float) coordinate.sample(x, y, z), locations, derivatives, values, x, y, z);
     }
 
-    public static float sampleSpline(float input, float[] locations, float[] derivatives, List<Spline> values,
+    public static float sampleSpline(float input, float[] locations, float[] derivatives, Spline[] values,
                                       int x, int y, int z) {
         int start = -1;
         while (start + 1 < locations.length && input >= locations[start + 1]) {
@@ -451,16 +470,16 @@ public final class FFDModernWorldgenData {
         }
         int last = locations.length - 1;
         if (start < 0) {
-            return linearExtend(input, locations, values.get(0).sample(x, y, z), derivatives, 0);
+            return linearExtend(input, locations, values[0].sample(x, y, z), derivatives, 0);
         }
         if (start == last) {
-            return linearExtend(input, locations, values.get(last).sample(x, y, z), derivatives, last);
+            return linearExtend(input, locations, values[last].sample(x, y, z), derivatives, last);
         }
         float firstX = locations[start];
         float secondX = locations[start + 1];
         float amount = (input - firstX) / (secondX - firstX);
-        float firstY = values.get(start).sample(x, y, z);
-        float secondY = values.get(start + 1).sample(x, y, z);
+        float firstY = values[start].sample(x, y, z);
+        float secondY = values[start + 1].sample(x, y, z);
         float delta = secondX - firstX;
         float firstCurve = derivatives[start] * delta - (secondY - firstY);
         float secondCurve = -derivatives[start + 1] * delta + (secondY - firstY);
@@ -743,6 +762,11 @@ public final class FFDModernWorldgenData {
         int y;
         int z;
         double value;
+    }
+
+    private static final class PreliminarySurfaces {
+        final long[] keys = new long[2048];
+        final int[] heights = new int[keys.length];
     }
 
     private static final class TopSurfaceCache {

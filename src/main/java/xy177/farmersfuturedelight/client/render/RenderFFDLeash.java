@@ -26,12 +26,20 @@ import xy177.farmersfuturedelight.common.entity.FFDBoatLeashes;
 import xy177.farmersfuturedelight.common.entity.FFDLeashes;
 import xy177.farmersfuturedelight.core.FFDGameplayHooks;
 
+import javax.annotation.Nullable;
+import java.util.function.BooleanSupplier;
+
 public final class RenderFFDLeash {
     private static final float RADIANS = 0.017453292F;
     private static final float WIDTH = 0.05F;
     private static final int STEPS = 24;
+    private static volatile BooleanSupplier batchCompatibility;
 
     private RenderFFDLeash() {
+    }
+
+    public static void setBatchCompatibility(@Nullable BooleanSupplier compatible) {
+        batchCompatibility = compatible;
     }
 
     public static void renderBoat(EntityBoat boat, double x, double y, double z, float yaw, float partial,
@@ -53,6 +61,10 @@ public final class RenderFFDLeash {
         Vec3d holderPosition = position(holder, partial);
         int startLight = light(source, partial);
         int endLight = light(holder, partial);
+        BooleanSupplier compatible = batchCompatibility;
+        boolean batch = compatible == null || compatible.getAsBoolean();
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder owned = null;
         GlStateManager.disableTexture2D();
         RenderHelper.disableStandardItemLighting();
         GlStateManager.disableCull();
@@ -63,19 +75,43 @@ public final class RenderFFDLeash {
                             -yaw * RADIANS);
                     Vec3d end = FFDLeashes.rotateAttachment(FFDLeashes.ghastLeashOffset((EntityHappyGhast) holder, point),
                             -bodyYaw(holder, partial) * RADIANS);
-                    draw(x, y, z, start, holderPosition.add(end).subtract(sourcePosition).subtract(start),
-                            startLight, endLight, false);
+                    Vec3d delta = holderPosition.add(end).subtract(sourcePosition).subtract(start);
+                    if (batch && point == 0) owned = begin(tessellator);
+                    drawStrips(tessellator, owned, point == 3, x, y, z, start, delta, startLight, endLight, false);
                 }
             } else {
                 Vec3d start = sourceOffset(source, yaw, partial);
                 Vec3d delta = holderPosition.add(holdOffset(holder, partial)).subtract(sourcePosition).subtract(start);
-                draw(x, y, z, start, delta, startLight, endLight, true);
+                if (batch) owned = begin(tessellator);
+                drawStrips(tessellator, owned, true, x, y, z, start, delta, startLight, endLight, true);
+            }
+            if (owned != null) {
+                tessellator.draw();
+                owned = null;
             }
         } finally {
-            GlStateManager.enableCull();
-            RenderHelper.enableStandardItemLighting();
-            GlStateManager.enableTexture2D();
+            try {
+                if (owned != null) discard(owned);
+            } finally {
+                GlStateManager.enableCull();
+                RenderHelper.enableStandardItemLighting();
+                GlStateManager.enableTexture2D();
+            }
         }
+    }
+
+    private static BufferBuilder begin(Tessellator tessellator) {
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(GL11.GL_TRIANGLE_STRIP, DefaultVertexFormats.PARTICLE_POSITION_TEX_COLOR_LMAP);
+        return buffer;
+    }
+
+    private static void discard(BufferBuilder buffer) {
+        try {
+            buffer.finishDrawing();
+        } catch (IllegalStateException alreadyFinished) {
+        }
+        buffer.reset();
     }
 
     public static Vec3d sourceOffset(Entity source, float yaw, float partial) {
@@ -89,13 +125,17 @@ public final class RenderFFDLeash {
 
     public static void draw(double x, double y, double z, Vec3d start, Vec3d delta, int startLight, int endLight,
                              boolean slack) {
-        Tessellator tessellator = Tessellator.getInstance();
-        BufferBuilder buffer = tessellator.getBuffer();
+        drawStrips(Tessellator.getInstance(), null, true, x, y, z, start, delta, startLight, endLight, slack);
+    }
+
+    private static void drawStrips(Tessellator tessellator, @Nullable BufferBuilder batch, boolean last,
+                                   double x, double y, double z, Vec3d start, Vec3d delta,
+                                   int startLight, int endLight, boolean slack) {
         double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
         double edgeX = horizontal < 1.0E-6D ? WIDTH / 2 : delta.z * WIDTH / (2 * horizontal);
         double edgeZ = horizontal < 1.0E-6D ? 0.0D : delta.x * WIDTH / (2 * horizontal);
         for (int strip = 0; strip < 2; strip++) {
-            buffer.begin(GL11.GL_TRIANGLE_STRIP, DefaultVertexFormats.PARTICLE_POSITION_TEX_COLOR_LMAP);
+            BufferBuilder buffer = batch == null ? begin(tessellator) : batch;
             for (int step = 0; step <= STEPS; step++) {
                 int index = strip == 0 ? step : STEPS - step;
                 float t = (float) index / STEPS;
@@ -107,13 +147,24 @@ public final class RenderFFDLeash {
                 float shade = index % 2 == strip ? 0.7F : 1.0F;
                 int sky = interpolateLight(16, t, startLight, endLight);
                 int block = interpolateLight(0, t, startLight, endLight);
-                buffer.pos(px - edgeX, py + (strip == 0 ? WIDTH : 0), pz + edgeZ).tex(0, 0)
-                        .color(0.5F * shade, 0.4F * shade, 0.3F * shade, 1.0F).lightmap(sky, block).endVertex();
-                buffer.pos(px + edgeX, py + (strip == 0 ? 0 : WIDTH), pz - edgeZ).tex(0, 0)
-                        .color(0.5F * shade, 0.4F * shade, 0.3F * shade, 1.0F).lightmap(sky, block).endVertex();
+                double leftY = py + (strip == 0 ? WIDTH : 0);
+                double rightY = py + (strip == 0 ? 0 : WIDTH);
+                if (step == 0 && batch != null && buffer.getVertexCount() != 0) {
+                    vertex(buffer, px - edgeX, leftY, pz + edgeZ, shade, sky, block);
+                }
+                vertex(buffer, px - edgeX, leftY, pz + edgeZ, shade, sky, block);
+                vertex(buffer, px + edgeX, rightY, pz - edgeZ, shade, sky, block);
+                if (step == STEPS && batch != null && (strip == 0 || !last)) {
+                    vertex(buffer, px + edgeX, rightY, pz - edgeZ, shade, sky, block);
+                }
             }
-            tessellator.draw();
+            if (batch == null) tessellator.draw();
         }
+    }
+
+    private static void vertex(BufferBuilder buffer, double x, double y, double z, float shade, int sky, int block) {
+        buffer.pos(x, y, z).tex(0, 0)
+              .color(0.5F * shade, 0.4F * shade, 0.3F * shade, 1.0F).lightmap(sky, block).endVertex();
     }
 
     public static int interpolateLight(int shift, float partial, int first, int second) {

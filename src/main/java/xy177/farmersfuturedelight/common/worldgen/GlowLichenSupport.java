@@ -1,7 +1,5 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.function.LongPredicate;
-import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -15,10 +13,16 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
+import xy177.farmersfuturedelight.common.world.modern.ModernSectionContents;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
+
+import javax.annotation.Nullable;
+import java.util.function.LongPredicate;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class GlowLichenSupport {
+    private static final EnumFacing[] HORIZONTAL = EnumFacing.Plane.HORIZONTAL.facings();
+
     private GlowLichenSupport() {
     }
 
@@ -42,6 +46,7 @@ public final class GlowLichenSupport {
     public static void validateLoadedRegion(World world, int chunkX, int chunkZ,
                                              @Nullable LongPredicate isPopulating) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        Decoration decoration = isPopulating == null ? null : (x, z) -> isDecorated(world, x, z, isPopulating);
         for (int cx = chunkX; cx <= chunkX + 1; cx++) {
             for (int cz = chunkZ; cz <= chunkZ + 1; cz++) {
                 Chunk chunk = world.getChunkProvider().getLoadedChunk(cx, cz);
@@ -52,9 +57,7 @@ public final class GlowLichenSupport {
                     if (section == Chunk.NULL_BLOCK_STORAGE || section.isEmpty()) {
                         continue;
                     }
-                    if (xy177.farmersfuturedelight.common.world.modern.ModernGenerationLifecycle.isActive(world)
-                            && !xy177.farmersfuturedelight.common.world.modern.ModernSectionContents
-                            .mayContain(section, BlockGlowLichen::isGlowLichen)) continue;
+                    if (!ModernSectionContents.mayContain(section, BlockGlowLichen::isGlowLichen)) continue;
                     for (int x = 0; x < 16; x++) {
                         for (int z = 0; z < 16; z++) {
                             for (int y = 0; y < 16; y++) {
@@ -62,20 +65,12 @@ public final class GlowLichenSupport {
                                 if (BlockGlowLichen.isGlowLichen(state)) {
                                     pos.setPos((cx << 4) + x, section.getYLocation() + y,
                                             (cz << 4) + z);
-                                    if (isPopulating == null) {
-                                        BlockGlowLichen.refreshGeneratedSupport(world, pos, BlockGlowLichen.getFaceMask(state));
-                                    } else if (isDecorated(world, pos.getX(), pos.getZ(), isPopulating)) {
-                                        int faces = BlockGlowLichen.getFaceMask(state);
-                                        for (EnumFacing face : EnumFacing.Plane.HORIZONTAL) {
-                                            int bit = BlockGlowLichen.faceBit(face);
-                                            if ((faces & bit) != 0 && !isDecorated(world,
-                                                    pos.getX() + face.getFrontOffsetX(),
-                                                    pos.getZ() + face.getFrontOffsetZ(), isPopulating)) {
-                                                faces &= ~bit;
-                                            }
-                                        }
-                                        if (faces != 0) BlockGlowLichen.refreshGeneratedSupport(world, pos, faces);
+                                    int faces = BlockGlowLichen.getFaceMask(state);
+                                    if (decoration != null) {
+                                        faces = decoratedFaces(pos.getX(), pos.getZ(), faces, decoration);
+                                        if (faces == 0) continue;
                                     }
+                                    BlockGlowLichen.refreshGeneratedSupport(world, pos, faces, chunk);
                                 }
                             }
                         }
@@ -83,6 +78,25 @@ public final class GlowLichenSupport {
                 }
             }
         }
+    }
+
+    static int decoratedFaces(int x, int z, int faces, Decoration decoration) {
+        if (!decoration.test(x, z)) return 0;
+        int ownerX = (x - 8) >> 4;
+        int ownerZ = (z - 8) >> 4;
+        for (EnumFacing face : HORIZONTAL) {
+            int bit = 1 << face.getIndex();
+            if ((faces & bit) == 0) continue;
+            int supportX = x + face.getFrontOffsetX();
+            int supportZ = z + face.getFrontOffsetZ();
+            if (((supportX - 8) >> 4 != ownerX || (supportZ - 8) >> 4 != ownerZ)
+                && !decoration.test(supportX, supportZ)) faces &= ~bit;
+        }
+        return faces;
+    }
+
+    interface Decoration {
+        boolean test(int blockX, int blockZ);
     }
 
     public static boolean isDecorated(World world, int blockX, int blockZ, LongPredicate isPopulating) {

@@ -1,9 +1,11 @@
 package xy177.farmersfuturedelight.common.world.nether;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.init.Biomes;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeSample;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
@@ -12,14 +14,13 @@ import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeZoomer;
 
 public final class NetherBiomeSource {
+    private static final int MAX_CACHED_CLIMATES = 4096;
     private final long seed;
     private final long zoomSeed;
     private final NetherNoise noise;
     private final World apiWorld;
-    private final ThreadLocal<java.util.Map<Long, double[]>> climates = ThreadLocal.withInitial(() ->
-            new java.util.LinkedHashMap<Long, double[]>(4096, .75F, true) {
-                @Override protected boolean removeEldestEntry(java.util.Map.Entry<Long, double[]> eldest) { return size() > 4096; }
-            });
+    private final ThreadLocal<Long2ObjectLinkedOpenHashMap<double[]>> climates =
+        ThreadLocal.withInitial(() -> new Long2ObjectLinkedOpenHashMap<>(MAX_CACHED_CLIMATES));
 
     public NetherBiomeSource(long seed) {
         this(seed, null);
@@ -85,7 +86,7 @@ public final class NetherBiomeSource {
     }
 
     public static boolean registered(Biome biome) {
-        return biome.getRegistryName() != null && net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES
+        return biome.getRegistryName() != null && ForgeRegistries.BIOMES
                 .getValue(biome.getRegistryName()) == biome;
     }
 
@@ -109,11 +110,13 @@ public final class NetherBiomeSource {
             this.blockY = blockY;
             this.blockZ = blockZ;
             long key = (blockX & 0xFFFFFFFFL) | (long) blockZ << 32;
-            double[] values = climates.get().get(key);
+            Long2ObjectLinkedOpenHashMap<double[]> cache = climates.get();
+            double[] values = cache.getAndMoveToLast(key);
             if (values == null) {
                 values = new double[] {(long) (noise.temperature(blockX, blockZ) * 10000.0F) / 10000.0D,
                         (long) (noise.humidity(blockX, blockZ) * 10000.0F) / 10000.0D};
-                climates.get().put(key, values);
+                cache.put(key, values);
+                if (cache.size() > MAX_CACHED_CLIMATES) cache.removeFirst();
             }
             temperature = values[0];
             humidity = values[1];
