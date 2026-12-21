@@ -2917,9 +2917,6 @@ public final class FFDRegistryEvents {
         if (plankStack.isEmpty()) {
             return;
         }
-        recipes.add(new ShapedOreRecipe(group, new ItemStack(Items.STICK, 4),
-                "P", "P", 'P', plankStack)
-                .setRegistryName(FarmerFutureDelight.MODID, prefix + "_sticks"));
         addWoodShapeRecipes(recipes, group, prefix, plankStack, stairs, slab, fence,
                 fenceGate, door, trapdoor, button, pressurePlate);
         net.minecraft.item.Item sign = "crimson".equals(prefix) ? FFDItems.CRIMSON_SIGN : FFDItems.WARPED_SIGN;
