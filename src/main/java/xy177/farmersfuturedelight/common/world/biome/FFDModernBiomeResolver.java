@@ -27,6 +27,7 @@ public final class FFDModernBiomeResolver {
     private final FFDNoiseRouter router;
     private final long zoomSeed;
     private final boolean stableTies;
+    private volatile Sample lastSample;
     private final Long2ObjectLinkedOpenHashMap<Sample> cache =
         new Long2ObjectLinkedOpenHashMap<>(MAX_CACHE_ENTRIES);
 
@@ -68,10 +69,13 @@ public final class FFDModernBiomeResolver {
     public Sample sample(int blockX, int blockZ) {
         int x = Math.floorDiv(blockX, SAMPLE_STEP) * SAMPLE_STEP;
         int z = Math.floorDiv(blockZ, SAMPLE_STEP) * SAMPLE_STEP;
+        Sample recent = lastSample;
+        if (recent != null && recent.sampleX == x && recent.sampleZ == z) return recent;
         long key = packed(x, z);
         synchronized (cache) {
             Sample cached = cache.getAndMoveToLast(key);
             if (cached != null) {
+                lastSample = cached;
                 return cached;
             }
         }
@@ -105,10 +109,12 @@ public final class FFDModernBiomeResolver {
         synchronized (cache) {
             Sample cached = cache.getAndMoveToLast(key);
             if (cached != null) {
+                lastSample = cached;
                 return cached;
             }
             cache.put(key, created);
             if (cache.size() > MAX_CACHE_ENTRIES) cache.removeFirst();
+            lastSample = created;
         }
         return created;
     }

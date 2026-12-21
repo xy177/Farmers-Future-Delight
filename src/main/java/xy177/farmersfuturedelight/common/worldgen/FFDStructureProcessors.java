@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
@@ -21,7 +22,6 @@ import net.minecraft.world.gen.structure.template.Template;
 
 import javax.annotation.Nullable;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
-import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
@@ -247,6 +246,7 @@ final class FFDStructureProcessors {
     private static final class RuleProcessor implements Processor {
         private final Rule[] rules;
         private final boolean readsTerrain;
+        private final Block commonInput;
 
         private RuleProcessor(JsonObject definition) {
             JsonArray entries = definition.getAsJsonArray("rules");
@@ -254,11 +254,17 @@ final class FFDStructureProcessors {
             if (count < 0 || count > 1024) throw new IllegalArgumentException("Invalid structure rules");
             rules = new Rule[count];
             boolean needsTerrain = false;
+            Block shared = null;
             for (int i = 0; i < rules.length; i++) {
-                rules[i] = new Rule(entries.get(i).getAsJsonObject());
-                needsTerrain |= rules[i].location != ALWAYS_TRUE;
+                Rule rule = new Rule(entries.get(i).getAsJsonObject());
+                rules[i] = rule;
+                needsTerrain |= rule.location != ALWAYS_TRUE;
+                Block input = rule.input instanceof BlockTest ? ((BlockTest) rule.input).expected.getBlock() : null;
+                if (i == 0) shared = input;
+                else if (shared != input) shared = null;
             }
             readsTerrain = needsTerrain;
+            commonInput = shared;
         }
 
         @Override
@@ -268,8 +274,9 @@ final class FFDStructureProcessors {
 
         @Override
         public Template.BlockInfo apply(World world, BlockPos position, Template.BlockInfo block) {
-            Random random = random(position);
             IBlockState location = readsTerrain ? world.getBlockState(position) : null;
+            if (commonInput != null && !matchesBlock(block.blockState.getBlock(), commonInput)) return block;
+            Random random = random(position);
             for (Rule rule : rules) {
                 if (!rule.input.test(block.blockState, random) || !rule.location.test(location, random)
                     || !rule.position.test(block.pos, random)) continue;
@@ -326,23 +333,42 @@ final class FFDStructureProcessors {
         boolean randomized = "minecraft:random_block_match".equals(type);
         float chance = randomized ? definition.get("probability").getAsFloat() : 1.0F;
         if (!Float.isFinite(chance) || chance < 0.0F || chance > 1.0F) throw new IllegalArgumentException("Invalid structure predicate probability");
-        Predicate<IBlockState> matches = blockMatch(encoded);
-        return (state, random) -> matches.test(state) && (!randomized || random.nextFloat() < chance);
+        return new BlockTest(encoded, randomized, chance);
     }
 
     public static Predicate<IBlockState> blockMatch(String encoded) {
-        IBlockState expected = FFDJigsawPlacement.parseFinalState(encoded);
-        Set<IProperty<?>> properties = FFDStructureBlockStates.matchedProperties(encoded, expected);
-        return state -> {
-            if (state.getBlock() != expected.getBlock()) {
-                if (!(state.getBlock() == Blocks.FLOWING_WATER
-                        && expected.getBlock() == Blocks.WATER)) return false;
-            }
+        return new BlockTest(encoded, false, 1.0F)::matches;
+    }
+
+    private static boolean matchesBlock(Block actual, Block expected) {
+        return actual == expected || actual == Blocks.FLOWING_WATER && expected == Blocks.WATER;
+    }
+
+    private static final class BlockTest implements BiPredicate<IBlockState, Random> {
+        private final IBlockState expected;
+        private final IProperty<?>[] properties;
+        private final boolean randomized;
+        private final float chance;
+
+        BlockTest(String encoded, boolean randomized, float chance) {
+            expected = FFDJigsawPlacement.parseFinalState(encoded);
+            properties = FFDStructureBlockStates.matchedProperties(encoded, expected).toArray(new IProperty<?>[0]);
+            this.randomized = randomized;
+            this.chance = chance;
+        }
+
+        private boolean matches(IBlockState state) {
+            if (!matchesBlock(state.getBlock(), expected.getBlock())) return false;
             for (IProperty<?> property : properties) {
                 if (!state.getValue(property).equals(expected.getValue(property))) return false;
             }
             return true;
-        };
+        }
+
+        @Override
+        public boolean test(IBlockState state, Random random) {
+            return matches(state) && (!randomized || random.nextFloat() < chance);
+        }
     }
 
     public static String stateString(JsonElement definition) {

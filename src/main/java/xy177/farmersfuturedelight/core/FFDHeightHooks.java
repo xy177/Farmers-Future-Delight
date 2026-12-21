@@ -61,6 +61,7 @@ import xy177.farmersfuturedelight.common.world.nether.NetherChunkLighting;
 import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
 
 import javax.annotation.Nullable;
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
@@ -84,6 +85,7 @@ public final class FFDHeightHooks {
     private static final ThreadLocal<HeightContext> HEIGHT_CONTEXT =
         ThreadLocal.withInitial(HeightContext::new);
     private static final AtomicInteger LEGACY_THREADS = new AtomicInteger();
+    private static volatile WeakReference<Thread> firstLegacyThread;
     private static volatile World voxelMapWorld;
     private static final String WATER_LIGHTING_TAG = "FFDWaterLightingVersion";
     private static final int WATER_LIGHTING_VERSION = 3;
@@ -237,7 +239,7 @@ public final class FFDHeightHooks {
         return usesExtendedHeight(world) && !usesLegacyWorldgenHeight() ? MAX_Y_EXCLUSIVE : 256;
     }
 
-    private static int maxYExclusive(World world, int minimumY) {
+    static int maxYExclusive(World world, int minimumY) {
         return DeepCaves.isDeepCaves(world) ? DeepCaves.TOP + 1
             : minimumY == MIN_Y ? MAX_Y_EXCLUSIVE : 256;
     }
@@ -294,7 +296,13 @@ public final class FFDHeightHooks {
     }
 
     public static boolean usesLegacyWorldgenHeight() {
-        return LEGACY_THREADS.get() != 0 && HEIGHT_CONTEXT.get().mode == WORLDGEN_HEIGHT_LEGACY;
+        int active = LEGACY_THREADS.get();
+        if (active == 0) return false;
+        if (active == 1) {
+            WeakReference<Thread> owner = firstLegacyThread;
+            if (owner != null) return owner.get() == Thread.currentThread();
+        }
+        return HEIGHT_CONTEXT.get().mode == WORLDGEN_HEIGHT_LEGACY;
     }
 
     public static boolean canPush(IBlockState blockState, World world, BlockPos pos,
@@ -400,6 +408,7 @@ public final class FFDHeightHooks {
 
     public static boolean isAreaLoaded(World world, int xStart, int yStart, int zStart,
             int xEnd, int yEnd, int zEnd, boolean allowEmpty) {
+        if (yEnd < MIN_Y || yStart >= MAX_Y_EXCLUSIVE) return false;
         int prepared = ModernLightAccess.areaLoaded(
                 world, xStart, yStart, zStart, xEnd, yEnd, zEnd);
         if (prepared >= 0) return prepared != 0;
@@ -438,8 +447,10 @@ public final class FFDHeightHooks {
     }
 
     public static int clampYToWorld(int y, World world) {
-        int minimumY = minY(world);
-        return MathHelper.clamp(y, minimumY, maxYExclusive(world, minimumY) - 1);
+        if (y < 0) return Math.max(y, minY(world));
+        if (y <= DeepCaves.TOP) return y;
+        if (DeepCaves.isDeepCaves(world)) return DeepCaves.TOP;
+        return y < 256 ? y : Math.min(y, maxYInclusive(world));
     }
 
     public static int minCommandY(ICommandSender sender) {
@@ -451,13 +462,13 @@ public final class FFDHeightHooks {
     }
 
     public static NBTTagList sortXaeroWorldMapSections(NBTTagList sections, World world) {
-        if (!isExtended(world) || sections == null || sections.tagCount() < 2) {
-            return sections;
-        }
-        ObjectArrayList<NBTTagCompound> sorted = new ObjectArrayList<>(sections.tagCount());
+        if (!isExtended(world) || sections == null) return sections;
+        int count = sections.tagCount();
+        if (count < 2) return sections;
+        ObjectArrayList<NBTTagCompound> sorted = new ObjectArrayList<>(count);
         boolean alreadySorted = true;
         int previousY = Integer.MIN_VALUE;
-        for (int i = 0; i < sections.tagCount(); i++) {
+        for (int i = 0; i < count; i++) {
             NBTTagCompound section = sections.getCompoundTagAt(i);
             int sectionY = section.getByte("Y");
             if (sectionY < previousY) {
@@ -472,8 +483,7 @@ public final class FFDHeightHooks {
         sorted.sort(Comparator.comparingInt(left -> left.getByte("Y")));
         NBTTagList result = new NBTTagList();
         Object[] sectionArray = sorted.elements();
-        int sectionCount = sorted.size();
-        for (int sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
+        for (int sectionIndex = 0; sectionIndex < count; sectionIndex++) {
             NBTTagCompound section = (NBTTagCompound) sectionArray[sectionIndex];
             result.appendTag(section);
         }
@@ -488,25 +498,21 @@ public final class FFDHeightHooks {
         if (sectionY >= 0 && sectionY < LEGACY_SECTION_COUNT) {
             return sectionY;
         }
-        if (usesDepthsUpdateHeight(world)) {
-            if (sectionY >= LEGACY_SECTION_COUNT && sectionY < 20) {
-                return sectionY;
-            }
-            if (sectionY >= -4 && sectionY < 0) {
-                return 20 + (-1 - sectionY);
-            }
-            return -1;
-        }
-        if (!isExtended(world)) {
-            return sectionY;
-        }
-        if (y >= MIN_Y && y < 0) {
-            return LEGACY_SECTION_COUNT + ((y - MIN_Y) >> 4);
-        }
-        if (y >= 256 && y < MAX_Y_EXCLUSIVE) {
-            return 20 + ((y - 256) >> 4);
-        }
-        return -1;
+        boolean depths = usesDepthsUpdateHeight(world);
+        if (!depths && !isExtended(world)) return sectionY;
+        if (y < MIN_Y || y >= MAX_Y_EXCLUSIVE) return -1;
+        return extendedSlot(sectionY, depths);
+    }
+
+    private static int extendedSlot(int sectionY, boolean depths) {
+        if (depths) return sectionY < 0 ? 19 - sectionY : sectionY;
+        return sectionY < 0 ? sectionY + 20 : sectionY + 4;
+    }
+
+    private static int inRangeSlot(int sectionY) {
+        if (FFDCoreCompat.isCaveBiomesApiPresent()) return sectionY + 4;
+        if (sectionY >= 0 && sectionY < LEGACY_SECTION_COUNT) return sectionY;
+        return extendedSlot(sectionY, FFDCoreCompat.isDepthsUpdateHeightCorePresent());
     }
 
     public static int storageIndexForChunk(int y, Chunk chunk) {
@@ -632,16 +638,11 @@ public final class FFDHeightHooks {
         int minimumY = minY(world);
         int minSectionY = minimumY >> 4;
         int maxSectionY = (maxYExclusive(world, minimumY) - 1) >> 4;
-        int startSectionY = MathHelper.clamp(Math.floorDiv(startY, 16), minSectionY,
-            maxSectionY);
-        for (int sectionY = maxSectionY; sectionY >= startSectionY; sectionY--) {
-            ExtendedBlockStorage section = getStorageForSectionY(chunk, sectionY);
-            if (section != null && section != Chunk.NULL_BLOCK_STORAGE && !section.isEmpty()) {
-                return (sectionY << 4) + 15;
-            }
-        }
-        for (int sectionY = startSectionY - 1; sectionY >= minSectionY; sectionY--) {
-            ExtendedBlockStorage section = getStorageForSectionY(chunk, sectionY);
+        for (int sectionY = maxSectionY; sectionY >= minSectionY; sectionY--) {
+            int index = inRangeSlot(sectionY);
+            ExtendedBlockStorage[] storage = chunk.getBlockStorageArray();
+            if (index >= storage.length) continue;
+            ExtendedBlockStorage section = storage[index];
             if (section != null && section != Chunk.NULL_BLOCK_STORAGE && !section.isEmpty()) {
                 return (sectionY << 4) + 15;
             }
@@ -807,13 +808,11 @@ public final class FFDHeightHooks {
     }
 
     public static int getWorldLight(World world, BlockPos pos) {
-        int minimumY = minY(world);
-        if (pos.getY() < minimumY) {
-            return 0;
-        }
-        int maximumY = maxYExclusive(world, minimumY);
-        if (pos.getY() >= maximumY) {
-            pos = new BlockPos(pos.getX(), maximumY - 1, pos.getZ());
+        int y = pos.getY();
+        int sampleY = clampYToWorld(y, world);
+        if (sampleY > y) return 0;
+        if (sampleY != y) {
+            pos = new BlockPos(pos.getX(), sampleY, pos.getZ());
         }
         return world.getChunkFromBlockCoords(pos).getLightSubtracted(pos, 0);
     }
@@ -934,13 +933,11 @@ public final class FFDHeightHooks {
                 || pos.getX() >= 30000000 || pos.getZ() >= 30000000) {
             return 15;
         }
-        int minimumY = minY(world);
-        if (pos.getY() < minimumY) {
-            return 0;
-        }
-        int maximumY = maxYExclusive(world, minimumY);
-        if (pos.getY() >= maximumY) {
-            pos = new BlockPos(pos.getX(), maximumY - 1, pos.getZ());
+        int y = pos.getY();
+        int sampleY = clampYToWorld(y, world);
+        if (sampleY > y) return 0;
+        if (sampleY != y) {
+            pos = new BlockPos(pos.getX(), sampleY, pos.getZ());
         } else if (checkNeighbors && world.getBlockState(pos).useNeighborBrightness()) {
             int light = getWorldLight(world, pos.up(), false);
             light = Math.max(light, getWorldLight(world, pos.east(), false));
@@ -1099,9 +1096,12 @@ public final class FFDHeightHooks {
 
     public static IBlockState getChunkCacheBlockState(World world, int chunkX, int chunkZ,
             Chunk[][] chunks, BlockPos pos) {
-        if (isOutsideBuildHeight(world, pos)) {
-            return Blocks.AIR.getDefaultState();
-        }
+        if (isOutsideBuildHeight(world, pos)) return Blocks.AIR.getDefaultState();
+        return chunkCacheStateInBounds(world, chunkX, chunkZ, chunks, pos);
+    }
+
+    private static IBlockState chunkCacheStateInBounds(World world, int chunkX, int chunkZ,
+                                                       Chunk[][] chunks, BlockPos pos) {
         int x = (pos.getX() >> 4) - chunkX;
         int z = (pos.getZ() >> 4) - chunkZ;
         return isChunkCacheIndexValid(chunks, x, z) ? chunks[x][z].getBlockState(pos)
@@ -1122,7 +1122,7 @@ public final class FFDHeightHooks {
         if (isOutsideBuildHeight(world, pos)) {
             return type.defaultLightValue;
         }
-        IBlockState state = getChunkCacheBlockState(world, chunkX, chunkZ, chunks, pos);
+        IBlockState state = chunkCacheStateInBounds(world, chunkX, chunkZ, chunks, pos);
         if (state.useNeighborBrightness()) {
             int light = 0;
             for (EnumFacing facing : EnumFacing.values()) {
@@ -1422,19 +1422,18 @@ public final class FFDHeightHooks {
 
     public static boolean isEmptyBetween(Chunk chunk, int startY, int endY) {
         World world = chunk.getWorld();
-        int minY = minY(world);
-        int maxY = maxYExclusive(world, minY) - 1;
-        startY = Math.max(startY, minY);
-        endY = Math.min(endY, maxY);
-        if (startY > endY) {
-            return true;
+        if (startY < 0 || endY >= 256 || endY > DeepCaves.TOP && DeepCaves.isDeepCaves(world)) {
+            int minY = minY(world);
+            startY = Math.max(startY, minY);
+            endY = Math.min(endY, maxYExclusive(world, minY) - 1);
         }
-        int startSectionY = Math.floorDiv(startY, 16);
-        int endSectionY = Math.floorDiv(endY, 16);
+        if (startY > endY) return true;
+        int startSectionY = startY >> 4;
+        int endSectionY = endY >> 4;
         ExtendedBlockStorage[] storage = chunk.getBlockStorageArray();
         for (int sectionY = startSectionY; sectionY <= endSectionY; sectionY++) {
-            int index = storageIndexForSectionY(sectionY, world);
-            if (index >= 0 && storage[index] != Chunk.NULL_BLOCK_STORAGE && !storage[index].isEmpty()) {
+            int index = inRangeSlot(sectionY);
+            if (storage[index] != Chunk.NULL_BLOCK_STORAGE && !storage[index].isEmpty()) {
                 return false;
             }
         }
@@ -1504,7 +1503,8 @@ public final class FFDHeightHooks {
         World world = chunk.getWorld();
         int minSectionY = MathHelper.floor((bounds.minY - World.MAX_ENTITY_RADIUS) / 16.0D);
         int maxSectionY = MathHelper.floor((bounds.maxY + World.MAX_ENTITY_RADIUS) / 16.0D);
-        boolean extendedHeight = usesExtendedHeight(world) && !usesLegacyWorldgenHeight();
+        boolean extendedHeight = (minSectionY < 0 || maxSectionY >= LEGACY_SECTION_COUNT)
+                && usesExtendedHeight(world) && !usesLegacyWorldgenHeight();
         int worldMinSectionY = extendedHeight ? MIN_Y >> 4 : 0;
         int worldMaxSectionY = maxEntitySectionY(world, extendedHeight, maxSectionY);
         minSectionY = MathHelper.clamp(minSectionY, worldMinSectionY, worldMaxSectionY);
@@ -1661,13 +1661,18 @@ public final class FFDHeightHooks {
     }
 
     private static final class HeightContext {
+        private final WeakReference<Thread> owner = new WeakReference<>(Thread.currentThread());
         private final IntArrayList compatScopes = new IntArrayList(4);
         private int mode;
 
         private void setMode(int next) {
             if (next == mode) return;
-            if (next == WORLDGEN_HEIGHT_LEGACY) LEGACY_THREADS.incrementAndGet();
-            if (mode == WORLDGEN_HEIGHT_LEGACY) LEGACY_THREADS.decrementAndGet();
+            if (next == WORLDGEN_HEIGHT_LEGACY) {
+                if (LEGACY_THREADS.incrementAndGet() == 1) firstLegacyThread = owner;
+            } else if (mode == WORLDGEN_HEIGHT_LEGACY) {
+                if (firstLegacyThread == owner) firstLegacyThread = null;
+                LEGACY_THREADS.decrementAndGet();
+            }
             mode = next;
         }
     }

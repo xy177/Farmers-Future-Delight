@@ -15,10 +15,12 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import xy177.farmersfuturedelight.api.IntIntFunction;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.worldgen.FFDModernStoneProvider;
 import xy177.farmersfuturedelight.common.worldgen.FFDStructureBeard;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import javax.annotation.Nullable;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
 import java.util.Iterator;
@@ -132,6 +134,14 @@ public final class ModernGenerationScheduler implements AutoCloseable {
 
     public void enableStructureDecoration(World world) {
         structureDecorationWorld = world;
+    }
+
+    @Nullable
+    public FFDVerticalBiome cachedVerticalBiome(World world, int quartX, int quartY, int quartZ) {
+        if (Thread.currentThread() != owner || closed || world != structureDecorationWorld || world.getSeed() != seed) {
+            return null;
+        }
+        return cache.cachedVerticalBiome(quartX, quartY, quartZ);
     }
 
     public ModernProtoChunk take(int chunkX, int chunkZ) {

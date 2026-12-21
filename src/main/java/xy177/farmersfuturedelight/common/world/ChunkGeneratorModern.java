@@ -15,6 +15,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import net.minecraft.world.gen.ChunkGeneratorOverworld;
@@ -155,11 +156,17 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
         Biome[] snapshot = new Biome[width * width];
         for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
             for (int offsetX = -radius; offsetX <= radius; offsetX++) {
-                Biome[] tile = world.getBiomeProvider().getBiomes(null,
-                        (chunkX + offsetX) << 4, (chunkZ + offsetZ) << 4, 16, 16);
-                for (int localZ = 0; localZ < 16; localZ++) {
-                    System.arraycopy(tile, localZ * 16, snapshot,
-                            ((offsetZ + radius) * 16 + localZ) * width + (offsetX + radius) * 16, 16);
+                int x = chunkX + offsetX;
+                int z = chunkZ + offsetZ;
+                int offset = ((offsetZ + radius) * width + offsetX + radius) * 16;
+                BiomeProvider provider = world.getBiomeProvider();
+                if (provider instanceof FFDModernBiomeProvider) {
+                    ((FFDModernBiomeProvider) provider).copyChunkBiomes(x, z, snapshot, offset, width);
+                } else {
+                    Biome[] tile = provider.getBiomes(null, x << 4, z << 4, 16, 16);
+                    for (int localZ = 0; localZ < 16; localZ++) {
+                        System.arraycopy(tile, localZ * 16, snapshot, offset + localZ * width, 16);
+                    }
                 }
             }
         }

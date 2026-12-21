@@ -22,7 +22,6 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.gen.structure.MapGenStructure;
 import net.minecraft.world.gen.structure.MapGenStructureIO;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
@@ -51,7 +50,7 @@ import java.util.WeakHashMap;
 import java.util.function.IntBinaryOperator;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
-public final class MapGenFFDRuinedPortal extends MapGenStructure {
+public final class MapGenFFDRuinedPortal extends FFDSpacedStructure {
     private static final String NAME = "FFDRuinedPortal";
     private static final int SPACING = 40;
     private static final int SEPARATION = 15;
@@ -59,7 +58,10 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
     private static final double[] SPREAD = {1, 1, 1, 1, 1, 1, 1, .9, .9, .8, .7, .6, .4, .2};
     private static final Map<World, MapGenFFDRuinedPortal> GENERATORS = new WeakHashMap<>();
 
-    private MapGenFFDRuinedPortal() { range = 3; }
+    private MapGenFFDRuinedPortal() {
+        super(SPACING, SEPARATION, SALT);
+        range = 3;
+    }
 
     static void init() {
         MapGenStructureIO.registerStructure(Start.class, NAME);
@@ -103,11 +105,7 @@ public final class MapGenFFDRuinedPortal extends MapGenStructure {
     @Override public String getStructureName() { return NAME; }
 
     @Override protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
-        int regionX = Math.floorDiv(chunkX, SPACING);
-        int regionZ = Math.floorDiv(chunkZ, SPACING);
-        Random random = new Random(world.getSeed() + (long) regionX * 341873128712L + (long) regionZ * 132897987541L + SALT);
-        return chunkX == regionX * SPACING + random.nextInt(SPACING - SEPARATION)
-                && chunkZ == regionZ * SPACING + random.nextInt(SPACING - SEPARATION);
+        return isRegionCandidate(chunkX, chunkZ);
     }
 
     @Override public BlockPos getNearestStructurePos(World world, BlockPos position, boolean unexplored) {

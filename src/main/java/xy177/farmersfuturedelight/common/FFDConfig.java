@@ -2937,10 +2937,9 @@ public final class FFDConfig {
     public static synchronized long refreshWaterloggingBlocks() {
         String[] source = waterloggingAdditionalBlocks;
         BlockNames index = globalBlockNames;
-        if (index == null || index.source != source || !Arrays.equals(index.snapshot, source)) {
-            globalBlockNames = new BlockNames(source);
-            blockNamesRevision++;
-        }
+        boolean changed = index == null || !Arrays.equals(index.snapshot, source);
+        if (changed || index.source != source) globalBlockNames = new BlockNames(source);
+        if (changed) blockNamesRevision++;
         return blockNamesRevision;
     }
 

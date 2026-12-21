@@ -21,6 +21,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagInt;
 import net.minecraft.nbt.NBTTagIntArray;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagLong;
@@ -57,7 +58,6 @@ import javax.annotation.Nullable;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
@@ -84,6 +84,7 @@ public final class FFDJigsawPlacement {
     private static final Logger LOGGER = LogManager.getLogger("FFD Village Generation");
     private static final Set<String> LOGGED_EXTERNAL_POOL_LIMITS =
         Collections.synchronizedSet(new ObjectOpenHashSet<>());
+    private static final Map<ResourceLocation, Pool> BUNDLED_POOLS = new Object2ObjectOpenHashMap<>();
     private static final Map<TemplateManager, Map<ResourceLocation, Template>> MATERIAL_TEMPLATES = new WeakHashMap<>();
     private static final Map<WorldServer, Map<ResourceLocation, Template>> WORLD_TEMPLATES = new WeakHashMap<>();
 
@@ -452,7 +453,14 @@ public final class FFDJigsawPlacement {
 
     static Pool readPool(WorldServer world, ResourceLocation id) {
         File file = poolFile(world, id);
-        try (InputStream input = file.isFile() ? Files.newInputStream(file.toPath())
+        if (file.isFile()) return loadPool(file, id);
+        synchronized (BUNDLED_POOLS) {
+            return BUNDLED_POOLS.computeIfAbsent(id, key -> loadPool(null, key));
+        }
+    }
+
+    private static Pool loadPool(@Nullable File file, ResourceLocation id) {
+        try (InputStream input = file != null ? Files.newInputStream(file.toPath())
             : FFDJigsawPlacement.class.getResourceAsStream(poolResource(id))) {
             if (input == null) throw new IllegalArgumentException("Unknown template pool " + id);
             JsonObject json = FFDStructureResources.readJson(input, "Oversized template pool " + id);
@@ -490,8 +498,8 @@ public final class FFDJigsawPlacement {
             if (block.blockState.getBlock() == Blocks.STRUCTURE_VOID || block.blockState.getBlock() == Blocks.STRUCTURE_BLOCK
                     && piece.element.location != null && piece.element.location.getResourcePath().startsWith("trial_chambers/")) return null;
             if (!(block.blockState.getBlock() instanceof BlockJigsaw) || keepJigsaws) {
-                return new Template.BlockInfo(block.pos, block.blockState,
-                        block.tileentityData == null ? null : block.tileentityData.copy());
+                return block.tileentityData == null ? block
+                        : new Template.BlockInfo(block.pos, block.blockState, block.tileentityData.copy());
             }
             NBTTagCompound data = block.tileentityData;
             String finalState = data == null || !data.hasKey("final_state", 8)
@@ -666,11 +674,16 @@ public final class FFDJigsawPlacement {
     }
 
     public static Template readWorldTemplate(WorldServer world, @Nullable File directory, ResourceLocation id) {
+        return readWorldTemplate(world, directory, id, null);
+    }
+
+    private static Template readWorldTemplate(WorldServer world, @Nullable File directory, ResourceLocation id,
+                                              @Nullable Map<String, IBlockState> materials) {
         File file = directory == null ? null : templateFile(world, directory, id);
         if (file != null) return loadTemplate(world, file, id);
         synchronized (WORLD_TEMPLATES) {
             Map<ResourceLocation, Template> templates = WORLD_TEMPLATES.computeIfAbsent(world, ignored -> new Object2ObjectOpenHashMap<>());
-            return templates.computeIfAbsent(id, key -> loadTemplate(world, null, key));
+            return templates.computeIfAbsent(id, key -> loadTemplate(world, null, key, materials));
         }
     }
 
@@ -761,6 +774,11 @@ public final class FFDJigsawPlacement {
     }
 
     public static Template loadTemplate(WorldServer world, @Nullable File file, ResourceLocation id) {
+        return loadTemplate(world, file, id, null);
+    }
+
+    private static Template loadTemplate(WorldServer world, @Nullable File file, ResourceLocation id,
+                                         @Nullable Map<String, IBlockState> materials) {
         String path = safePath(id);
         String resource = "/assets/" + id.getResourceDomain() + "/structures/" + path + ".nbt";
         try (InputStream input = file != null ? Files.newInputStream(file.toPath())
@@ -769,26 +787,30 @@ public final class FFDJigsawPlacement {
             try (DataInputStream compressed = new DataInputStream(new BufferedInputStream(new GZIPInputStream(input)))) {
                 NBTTagCompound data = CompressedStreamTools.read(compressed, new NBTSizeTracker(16777216L));
                 NBTTagList palette = data.getTagList("palette", 10);
-                IBlockState[] states = new IBlockState[palette.tagCount()];
-                NBTTagCompound[] originalPalette = new NBTTagCompound[palette.tagCount()];
-                boolean[] replaced = new boolean[palette.tagCount()];
-                for (int index = 0; index < palette.tagCount(); index++) {
+                int paletteSize = palette.tagCount();
+                IBlockState[] states = new IBlockState[paletteSize];
+                NBTTagCompound[] originalPalette = new NBTTagCompound[paletteSize];
+                boolean[] replaced = new boolean[paletteSize];
+                boolean[] needsTileData = new boolean[paletteSize];
+                for (int index = 0; index < paletteSize; index++) {
                     NBTTagCompound entry = palette.getCompoundTagAt(index);
                     originalPalette[index] = entry;
-                    states[index] = parseFinalState(stateString(entry));
+                    String encoded = stateString(entry);
+                    states[index] = materials == null ? parseFinalState(encoded)
+                            : materials.computeIfAbsent(encoded, FFDJigsawPlacement::parseFinalState);
+                    needsTileData[index] = states[index].getBlock() == Blocks.NOTEBLOCK || states[index].getBlock() == Blocks.BED;
                     replaced[index] = !FFDStructureBlockStates.paletteName(entry)
-                                                              .equals(states[index].getBlock().getRegistryName().toString());
+                            .equals(states[index].getBlock().getRegistryName().toString());
                     palette.set(index, NBTUtil.writeBlockState(new NBTTagCompound(), states[index]));
                 }
                 NBTTagList blocks = data.getTagList("blocks", 10);
-                for (int index = 0; index < blocks.tagCount(); index++) {
+                for (int index = 0, count = blocks.tagCount(); index < count; index++) {
                     NBTTagCompound block = blocks.getCompoundTagAt(index);
                     int state = block.getInteger("state");
                     if (state < 0 || state >= states.length)
                         throw new IllegalArgumentException("Invalid template palette index " + state);
                     boolean hasData = block.hasKey("nbt", 10);
-                    if (!hasData && states[state].getBlock() != Blocks.NOTEBLOCK && states[state].getBlock() != Blocks.BED)
-                        continue;
+                    if (!hasData && !needsTileData[state]) continue;
                     NBTTagCompound tile = FFDStructureBlockStates.templateTileData(world, states[state], originalPalette[state],
                         hasData ? block.getCompoundTag("nbt") : null, replaced[state]);
                     if (tile == null) block.removeTag("nbt");
@@ -1158,6 +1180,7 @@ public final class FFDJigsawPlacement {
         private final Map<ResourceLocation, Pool> pools = new Object2ObjectOpenHashMap<>();
         private final Map<ResourceLocation, Template> templates = new Object2ObjectOpenHashMap<>();
         private final Map<String, Template> preparedTemplates = new Object2ObjectOpenHashMap<>();
+        private final Map<String, IBlockState> materials = new Object2ObjectOpenHashMap<>();
         private final Map<ResourceLocation, FFDStructureProcessors.Processor[]> bundledProcessors =
             new Object2ObjectOpenHashMap<>(4);
         private final Object2IntOpenHashMap<ResourceLocation> poolHeights = new Object2IntOpenHashMap<>();
@@ -1215,7 +1238,7 @@ public final class FFDJigsawPlacement {
 
         public Template template(ResourceLocation id) {
             return templates.computeIfAbsent(id, key -> {
-                Template template = readWorldTemplate(world, templateDirectory, key);
+                Template template = readWorldTemplate(world, templateDirectory, key, materials);
                 BlockPos size = template.getSize();
                 if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0
                         || size.getX() > 128 || size.getY() > 128 || size.getZ() > 128) {
@@ -1321,8 +1344,9 @@ public final class FFDJigsawPlacement {
                     result = deferBed(target, result, settings);
                     if (result != null) prepareSupport(level, target, result.blockState);
                 }
-                return result == null || result.blockState.getBlock() == Blocks.STRUCTURE_VOID ? null : new Template.BlockInfo(result.pos,
-                        result.blockState.withRotation(inverse(settings.getRotation())).withMirror(settings.getMirror()), result.tileentityData);
+                if (result == null || result.blockState.getBlock() == Blocks.STRUCTURE_VOID) return null;
+                IBlockState local = result.blockState.withRotation(inverse(settings.getRotation())).withMirror(settings.getMirror());
+                return local == result.blockState ? result : new Template.BlockInfo(result.pos, local, result.tileentityData);
             }, settings.copy().setIgnoreEntities(true), flags);
             FFDJigsawEntities.place(world, source, position, settings);
         }
@@ -1332,8 +1356,8 @@ public final class FFDJigsawPlacement {
             ITemplateProcessor regular = (level, target, block) -> {
                 Template.BlockInfo result = processor == null ? block : processor.processBlock(level, target, block);
                 if (result == null) return null;
-                result = new Template.BlockInfo(result.pos, result.blockState.withMirror(settings.getMirror())
-                        .withRotation(settings.getRotation()), result.tileentityData);
+                IBlockState transformed = result.blockState.withMirror(settings.getMirror()).withRotation(settings.getRotation());
+                if (transformed != result.blockState) result = new Template.BlockInfo(result.pos, transformed, result.tileentityData);
                 for (FFDStructureProcessors.Processor step : processors) {
                     result = step.apply(level, target, result);
                     if (result == null) break;
@@ -1360,7 +1384,16 @@ public final class FFDJigsawPlacement {
         public void placeProjected(World world, BlockPos origin, ITemplateProcessor processor,
                                     PlacementSettings settings, int flags) {
             projectedHeights.clear();
-            List<Template.BlockInfo> selected = new ObjectArrayList<>();
+            Template projected = new Template();
+            NBTTagCompound metadata = new NBTTagCompound();
+            NBTTagList size = new NBTTagList();
+            BlockPos dimensions = source.getSize();
+            size.appendTag(new NBTTagInt(dimensions.getX()));
+            size.appendTag(new NBTTagInt(dimensions.getY()));
+            size.appendTag(new NBTTagInt(dimensions.getZ()));
+            metadata.setTag("size", size);
+            projected.read(metadata);
+            List<Template.BlockInfo> selected = blocks(projected);
             StructureBoundingBox bounds = settings.getBoundingBox();
             for (Template.BlockInfo block : blocks(source)) {
                 BlockPos target = origin.add(Template.transformedBlockPos(settings, block.pos));
@@ -1381,11 +1414,6 @@ public final class FFDJigsawPlacement {
                         result.blockState.withRotation(inverse(settings.getRotation())).withMirror(settings.getMirror()),
                         result.tileentityData));
             }
-            Template projected = new Template();
-            projected.read(source.writeToNBT(new NBTTagCompound()));
-            List<Template.BlockInfo> projectedBlocks = blocks(projected);
-            projectedBlocks.clear();
-            projectedBlocks.addAll(selected);
             projected.addBlocksToWorld(world, origin, null, settings.copy().setIgnoreEntities(true), flags);
             FFDJigsawEntities.place(world, source, origin, settings);
         }
@@ -1413,7 +1441,17 @@ public final class FFDJigsawPlacement {
         }
 
         synchronized LocalConnectors connectors(Rotation rotation) {
-            return connectors.computeIfAbsent(rotation, key -> new LocalConnectors(readConnectors(this, key)));
+            LocalConnectors cached = connectors.get(rotation);
+            if (cached != null) return cached;
+            LocalConnectors local = connectors.get(Rotation.NONE);
+            if (local == null) {
+                local = new LocalConnectors(readConnectors(this, Rotation.NONE));
+                connectors.put(Rotation.NONE, local);
+            }
+            if (rotation == Rotation.NONE) return local;
+            LocalConnectors rotated = local.local.length == 0 ? local : new LocalConnectors(local, rotation);
+            connectors.put(rotation, rotated);
+            return rotated;
         }
     }
 
@@ -1508,6 +1546,16 @@ public final class FFDJigsawPlacement {
             uniform = index >= local.length;
         }
 
+        private LocalConnectors(LocalConnectors source, Rotation rotation) {
+            local = new Connector[source.local.length];
+            uniform = source.uniform;
+            PlacementSettings settings = new PlacementSettings().setRotation(rotation);
+            for (int i = 0; i < local.length; i++) {
+                Connector original = source.local[i];
+                local[i] = new Connector(Template.transformedBlockPos(settings, original.position), original, rotation);
+            }
+        }
+
         private static void order(Connector[] shuffled) {
             int moves = 0;
             for (int index = 1; index < shuffled.length; index++) {
@@ -1526,12 +1574,17 @@ public final class FFDJigsawPlacement {
 
         Connector[] shuffled(BlockPos origin, Random random) {
             Connector[] result = local.clone();
-            Collections.shuffle(ObjectArrayList.wrap(result), random);
+            for (int i = result.length; i > 1; i--) {
+                int j = random.nextInt(i);
+                Connector last = result[i - 1];
+                result[i - 1] = result[j];
+                result[j] = last;
+            }
             if (!uniform) order(result);
             if (!BlockPos.ORIGIN.equals(origin)) {
                 for (int index = 0; index < result.length; index++) {
                     Connector connector = result[index];
-                    result[index] = new Connector(origin.add(connector.position), connector);
+                    result[index] = new Connector(origin.add(connector.position), connector, Rotation.NONE);
                 }
             }
             return result;
@@ -1604,10 +1657,10 @@ public final class FFDJigsawPlacement {
             placementPriority = data.getInteger("placement_priority");
         }
 
-        private Connector(BlockPos position, Connector local) {
+        private Connector(BlockPos position, Connector local, Rotation rotation) {
             this.position = position;
-            front = local.front;
-            top = local.top;
+            front = rotation == Rotation.NONE ? local.front : rotation.rotate(local.front);
+            top = rotation == Rotation.NONE ? local.top : rotation.rotate(local.top);
             name = local.name;
             target = local.target;
             pool = local.pool;

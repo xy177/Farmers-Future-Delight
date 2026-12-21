@@ -74,7 +74,7 @@ public final class ModernTerrainPipeline {
         underwaterMagma = new WorldGenUnderwaterMagma(seed);
         caveBiomes = new WorldGenVerticalCaveBiomes(seed, stones, worldgenData);
         modernCarvers = new WorldGenModernCarvers(seed);
-        verticalBiomeSampler = new FFDVerticalBiomeSampler(worldgenData);
+        verticalBiomeSampler = context.cache.verticalBiomeSampler(worldgenData);
         terrainBridge = new FFDBiomeTerrainBridge(new FFDModernBiomeResolver(worldgenData, seed, true));
         surfaceRules = new ModernSurfaceStage(seed, worldgenData, verticalBiomeSampler, stones,
                 noiseContext::preliminaryHeight);

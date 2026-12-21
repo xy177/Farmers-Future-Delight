@@ -15,6 +15,7 @@ import java.util.Arrays;
 
 public final class PacketStoredFluidChunk implements IMessage {
     static final int BATCH_SIZE = 128;
+    private static final byte[] EMPTY_CHUNK = emptyChunk();
     private static EncodedPolicy cachedPolicy;
     private int dimension, x, z;
     private NBTTagCompound data;
@@ -26,30 +27,30 @@ public final class PacketStoredFluidChunk implements IMessage {
     }
 
     static PacketStoredFluidChunk batch(int dimension, int x, int z, NBTTagList entries, int start) {
-        if (entries.tagCount() == 0) {
+        int count = entries.tagCount();
+        if (count == 0) {
             PacketStoredFluidChunk packet = new PacketStoredFluidChunk(dimension, x, z, null, true);
-            packet.encoded = policy().emptyChunk;
+            packet.encoded = EMPTY_CHUNK;
             return packet;
         }
         NBTTagCompound batch = new NBTTagCompound();
         NBTTagList part = entries;
-        if (entries.tagCount() > BATCH_SIZE) {
+        if (count > BATCH_SIZE) {
             part = new NBTTagList();
-            int end = Math.min(start + BATCH_SIZE, entries.tagCount());
+            int end = Math.min(start + BATCH_SIZE, count);
             for (int i = start; i < end; i++) part.appendTag(entries.getCompoundTagAt(i));
         }
         batch.setTag("Entries", part);
-        if (start == 0) batch.setTag("Policy", FFDConfig.fluidPolicy());
         return new PacketStoredFluidChunk(dimension, x, z, batch, start == 0);
     }
 
-    static PacketStoredFluidChunk policyOnly(int dimension) {
-        PacketStoredFluidChunk packet = new PacketStoredFluidChunk(dimension, 0, 0, null, false);
-        packet.encoded = policy().policyOnly;
-        return packet;
+    private static byte[] emptyChunk() {
+        NBTTagCompound root = new NBTTagCompound();
+        root.setTag("Entries", new NBTTagList());
+        return encode(root);
     }
 
-    private static EncodedPolicy policy() {
+    static EncodedPolicy policy() {
         synchronized (FFDConfig.class) {
             long revision = FFDConfig.refreshWaterloggingBlocks();
             if (cachedPolicy == null || !cachedPolicy.matches(revision)) {
@@ -73,12 +74,24 @@ public final class PacketStoredFluidChunk implements IMessage {
         else buf.writeBytes(encoded);
     }
 
-    private static final class EncodedPolicy {
-        final long blockRevision;
-        final boolean enabled;
-        final FFDConfig.FluidloggingScope scope;
-        final String[] fluids;
-        final byte[] policyOnly, emptyChunk;
+    private static byte[] encode(NBTTagCompound root) {
+        ByteBuf buffer = Unpooled.buffer();
+        try {
+            ByteBufUtils.writeTag(buffer, root);
+            byte[] result = new byte[buffer.readableBytes()];
+            buffer.readBytes(result);
+            return result;
+        } finally {
+            buffer.release();
+        }
+    }
+
+    static final class EncodedPolicy {
+        private final long blockRevision;
+        private final boolean enabled;
+        private final FFDConfig.FluidloggingScope scope;
+        private final String[] fluids;
+        private final byte[] policyOnly;
 
         EncodedPolicy(long blockRevision, NBTTagCompound policy) {
             this.blockRevision = blockRevision;
@@ -90,20 +103,16 @@ public final class PacketStoredFluidChunk implements IMessage {
             NBTTagCompound root = new NBTTagCompound();
             root.setTag("Policy", policy);
             policyOnly = encode(root);
-            root.setTag("Entries", new NBTTagList());
-            emptyChunk = encode(root);
         }
 
-        private static byte[] encode(NBTTagCompound root) {
-            ByteBuf buffer = Unpooled.buffer();
-            try {
-                ByteBufUtils.writeTag(buffer, root);
-                byte[] result = new byte[buffer.readableBytes()];
-                buffer.readBytes(result);
-                return result;
-            } finally {
-                buffer.release();
-            }
+        boolean matches(PacketStoredFluidChunk sent, int dimension) {
+            return sent != null && sent.dimension == dimension && sent.encoded == policyOnly;
+        }
+
+        PacketStoredFluidChunk packet(int dimension) {
+            PacketStoredFluidChunk packet = new PacketStoredFluidChunk(dimension, 0, 0, null, false);
+            packet.encoded = policyOnly;
+            return packet;
         }
 
         boolean matches(long revision) {
@@ -113,6 +122,7 @@ public final class PacketStoredFluidChunk implements IMessage {
                 && Arrays.equals(fluids, FFDConfig.fluidloggingFluidList);
         }
     }
+
     public static final class Handler implements IMessageHandler<PacketStoredFluidChunk, IMessage> {
         @Override public IMessage onMessage(PacketStoredFluidChunk msg, MessageContext ctx) {
             if (msg.data != null) FarmerFutureDelight.proxy.handleStoredFluidChunk(

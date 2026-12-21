@@ -8,12 +8,12 @@ import net.minecraft.entity.passive.EntityMooshroom;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
@@ -24,6 +24,7 @@ import javax.annotation.Nullable;
 public final class FFDNetwork {
     private static final SimpleNetworkWrapper CHANNEL =
             NetworkRegistry.INSTANCE.newSimpleChannel("ffd_biomes");
+    private static final StoredFluidSync STORED_FLUIDS = new StoredFluidSync(CHANNEL::sendTo);
 
     private FFDNetwork() {
     }
@@ -85,6 +86,7 @@ public final class FFDNetwork {
         CHANNEL.registerMessage(PacketLocatorBar.Handler.class, PacketLocatorBar.class, 29, Side.CLIENT);
         CHANNEL.registerMessage(PacketWindGust.Handler.class, PacketWindGust.class, 30, Side.CLIENT);
         CHANNEL.registerMessage(PacketSpearJab.Handler.class, PacketSpearJab.class, 31, Side.SERVER);
+        MinecraftForge.EVENT_BUS.register(STORED_FLUIDS);
     }
 
     public static void sendWindGust(World world, Vec3d center, boolean large) {
@@ -190,10 +192,7 @@ public final class FFDNetwork {
 
     public static void sendStoredFluidChunk(EntityPlayerMP player, int x, int z,
                                              NBTTagCompound data) {
-        NBTTagList entries = data.getTagList("Entries", 10);
-        for (int start = 0; start == 0 || start < entries.tagCount(); start += PacketStoredFluidChunk.BATCH_SIZE) {
-            CHANNEL.sendTo(PacketStoredFluidChunk.batch(player.dimension, x, z, entries, start), player);
-        }
+        STORED_FLUIDS.sendChunk(player, x, z, data);
     }
 
     public static void sendStoredFluidChunk(World world, int x, int z,
@@ -207,9 +206,7 @@ public final class FFDNetwork {
     }
 
     public static void syncFluidPolicy(MinecraftServer server) {
-        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
-            CHANNEL.sendTo(PacketStoredFluidChunk.policyOnly(player.dimension), player);
-        }
+        STORED_FLUIDS.sync(server.getPlayerList().getPlayers());
     }
 
     public static void sendMigrationPrompt(EntityPlayerMP player, String token, String host,

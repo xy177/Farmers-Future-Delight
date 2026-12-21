@@ -6,12 +6,16 @@ import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeSampler;
+import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 
 import java.util.concurrent.ExecutionException;
 
 final class ModernGenerationCache {
     private final Cache<Long, ModernNoiseChunk> noise = CacheBuilder.newBuilder().maximumSize(256).build();
     private final ModernNodeCache nodes = new ModernNodeCache();
+    private volatile FFDVerticalBiomeSampler.Cache verticalBiomes;
     private static final int HEIGHT_CAPACITY = 65536;
     private static final int STATE_CAPACITY = 256;
     private final Long2IntLinkedOpenHashMap[] heights = new Long2IntLinkedOpenHashMap[16];
@@ -80,7 +84,18 @@ final class ModernGenerationCache {
         }
     }
 
+    synchronized FFDVerticalBiomeSampler verticalBiomeSampler(FFDModernWorldgenData data) {
+        if (verticalBiomes == null) verticalBiomes = new FFDVerticalBiomeSampler.Cache(data.worldSeed());
+        return verticalBiomes.sampler(data);
+    }
+
+    FFDVerticalBiome cachedVerticalBiome(int quartX, int quartY, int quartZ) {
+        FFDVerticalBiomeSampler.Cache cache = verticalBiomes;
+        return cache == null ? null : cache.cachedBiome(quartX, quartY, quartZ);
+    }
+
     void clear() {
+        verticalBiomes = null;
         noise.invalidateAll();
         nodes.clear();
         for (Long2IntLinkedOpenHashMap segment : heights) {

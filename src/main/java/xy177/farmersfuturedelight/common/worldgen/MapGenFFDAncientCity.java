@@ -10,7 +10,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import net.minecraft.world.gen.structure.MapGenStructure;
 import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraft.world.storage.loot.LootTableList;
 import net.minecraftforge.event.world.WorldEvent;
@@ -25,7 +24,7 @@ import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
-public final class MapGenFFDAncientCity extends MapGenStructure {
+public final class MapGenFFDAncientCity extends FFDSpacedStructure {
     private static final Logger LOGGER = LogManager.getLogger("FFD Ancient City");
     private static final String NAME = "FFDAncientCity";
     private static final ResourceLocation START_POOL = new ResourceLocation(FarmerFutureDelight.MODID, "ancient_city/city_center");
@@ -40,6 +39,7 @@ public final class MapGenFFDAncientCity extends MapGenStructure {
     private boolean valid = true;
 
     private MapGenFFDAncientCity() {
+        super(SPACING, SEPARATION, SALT);
         range = (MAX_DISTANCE + 15) / 16 + 1;
     }
 
@@ -146,12 +146,7 @@ public final class MapGenFFDAncientCity extends MapGenStructure {
 
     @Override
     protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
-        if (!valid) return false;
-        int regionX = Math.floorDiv(chunkX, SPACING);
-        int regionZ = Math.floorDiv(chunkZ, SPACING);
-        Random placement = new Random(world.getSeed() + regionX * 341873128712L + regionZ * 132897987541L + SALT);
-        return chunkX == regionX * SPACING + placement.nextInt(SPACING - SEPARATION)
-                && chunkZ == regionZ * SPACING + placement.nextInt(SPACING - SEPARATION)
+        return valid && isRegionCandidate(chunkX, chunkZ)
                 && FFDVerticalBiomeManager.isBiome(world, anchor(world, chunkX, chunkZ), FFDVerticalBiome.DEEP_DARK);
     }
 

@@ -1,6 +1,6 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.ArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -136,17 +136,28 @@ public final class FFDModernVillageGenerator extends MapGenVillage {
         return range;
     }
 
-    static boolean isPlacementChunk(long seed, int chunkX, int chunkZ) {
+    static boolean hasPlacementInRange(long seed, int chunkX, int chunkZ, int radius) {
         int distance = Math.max(SEPARATION + 1, FFDConfig.modernVillageSpacing);
-        int regionX = Math.floorDiv(chunkX, distance);
-        int regionZ = Math.floorDiv(chunkZ, distance);
-        Random placement = new Random((long) regionX * 341873128712L + (long) regionZ * 132897987541L + seed + SALT);
-        return chunkX == regionX * distance + placement.nextInt(distance - SEPARATION)
-                && chunkZ == regionZ * distance + placement.nextInt(distance - SEPARATION);
+        int minX = chunkX - radius;
+        int maxX = chunkX + radius;
+        int minZ = chunkZ - radius;
+        int maxZ = chunkZ + radius;
+        int firstZ = Math.floorDiv(minZ, distance);
+        int lastZ = Math.floorDiv(maxZ, distance);
+        int lastX = Math.floorDiv(maxX, distance);
+        for (int regionX = Math.floorDiv(minX, distance); regionX <= lastX; regionX++) {
+            for (int regionZ = firstZ; regionZ <= lastZ; regionZ++) {
+                long candidate = FFDSpacedStructure.placement(seed, regionX, regionZ, distance, distance - SEPARATION, SALT);
+                int x = (int) candidate;
+                int z = (int) (candidate >> 32);
+                if (x >= minX && x <= maxX && z >= minZ && z <= maxZ) return true;
+            }
+        }
+        return false;
     }
 
     public static List<Biome> villageBiomes() {
-        List<Biome> biomes = new ArrayList<>(VILLAGE_SPAWN_BIOMES.size() + 1);
+        List<Biome> biomes = new ObjectArrayList<>(VILLAGE_SPAWN_BIOMES.size() + 1);
         biomes.addAll(VILLAGE_SPAWN_BIOMES);
         if (!biomes.contains(FFDBiomes.MEADOW)) biomes.add(FFDBiomes.MEADOW);
         if (!biomes.contains(Biomes.ICE_PLAINS)) biomes.add(Biomes.ICE_PLAINS);

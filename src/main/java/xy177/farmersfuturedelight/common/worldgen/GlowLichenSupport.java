@@ -13,7 +13,6 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
-import xy177.farmersfuturedelight.common.world.modern.ModernSectionContents;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 import javax.annotation.Nullable;
@@ -46,6 +45,7 @@ public final class GlowLichenSupport {
     public static void validateLoadedRegion(World world, int chunkX, int chunkZ,
                                              @Nullable LongPredicate isPopulating) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        GlowLichenCandidates candidates = new GlowLichenCandidates();
         Decoration decoration = isPopulating == null ? null : (x, z) -> isDecorated(world, x, z, isPopulating);
         for (int cx = chunkX; cx <= chunkX + 1; cx++) {
             for (int cz = chunkZ; cz <= chunkZ + 1; cz++) {
@@ -53,27 +53,29 @@ public final class GlowLichenSupport {
                 if (chunk == null) {
                     continue;
                 }
-                for (ExtendedBlockStorage section : chunk.getBlockStorageArray()) {
-                    if (section == Chunk.NULL_BLOCK_STORAGE || section.isEmpty()) {
-                        continue;
-                    }
-                    if (!ModernSectionContents.mayContain(section, BlockGlowLichen::isGlowLichen)) continue;
-                    for (int x = 0; x < 16; x++) {
-                        for (int z = 0; z < 16; z++) {
-                            for (int y = 0; y < 16; y++) {
-                                IBlockState state = section.get(x, y, z);
-                                if (BlockGlowLichen.isGlowLichen(state)) {
-                                    pos.setPos((cx << 4) + x, section.getYLocation() + y,
-                                            (cz << 4) + z);
-                                    int faces = BlockGlowLichen.getFaceMask(state);
-                                    if (decoration != null) {
-                                        faces = decoratedFaces(pos.getX(), pos.getZ(), faces, decoration);
-                                        if (faces == 0) continue;
-                                    }
-                                    BlockGlowLichen.refreshGeneratedSupport(world, pos, faces, chunk);
-                                }
-                            }
+                for (int slot = 0, slots = chunk.getBlockStorageArray().length; slot < slots; slot++) {
+                    ExtendedBlockStorage section = chunk.getBlockStorageArray()[slot];
+                    boolean indexed = true;
+                    for (int next = 0; section != null && next < 4096; ) {
+                        if (indexed) {
+                            int candidate = candidates.next(section, next);
+                            if (candidate == 4096) break;
+                            if (candidate < 0) indexed = false;
+                            else next = candidate;
                         }
+                        int x = next >>> 8;
+                        int z = next >>> 4 & 15;
+                        int y = next & 15;
+                        next++;
+                        IBlockState state = section.get(x, y, z);
+                        if (!BlockGlowLichen.isGlowLichen(state)) continue;
+                        pos.setPos((cx << 4) + x, section.getYLocation() + y, (cz << 4) + z);
+                        int faces = BlockGlowLichen.getFaceMask(state);
+                        if (decoration != null) faces = decoratedFaces(pos.getX(), pos.getZ(), faces, decoration);
+                        if (decoration == null || faces != 0) {
+                            BlockGlowLichen.refreshGeneratedSupport(world, pos, faces, chunk);
+                        }
+                        section = chunk.getBlockStorageArray()[slot];
                     }
                 }
             }
