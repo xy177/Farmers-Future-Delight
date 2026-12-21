@@ -19,7 +19,7 @@ public final class ItemStrawBed extends ItemBlock {
     public ItemStrawBed(BlockStrawBed bed) {
         super(bed);
         setRegistryName(bed.getRegistryName());
-        setMaxStackSize(64);
+        setMaxStackSize(16);
         setCreativeTab(FFDCreativeTab.INSTANCE);
     }
 

@@ -14649,6 +14649,26 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
         }
         require(extended == 1, "Expected one dispatcher extended-state call, found " + extended);
+        MethodNode damage = findMethodOptional(node, "renderBlockDamage", "func_175020_a",
+                "(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/util/math/BlockPos;"
+                        + "Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/world/IBlockAccess;)V");
+        if (damage != null) {
+            for (AbstractInsnNode instruction : damage.instructions.toArray()) {
+                if (!(instruction instanceof MethodInsnNode)) continue;
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                if (!"net/minecraftforge/client/ForgeHooksClient".equals(call.owner)
+                        || !"getDamageModel".equals(call.name)) continue;
+                damage.instructions.insert(call, list(
+                        new VarInsnNode(Opcodes.ALOAD, 1),
+                        new VarInsnNode(Opcodes.ALOAD, 3),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC,
+                                "xy177/farmersfuturedelight/client/model/StrawBedDamageModel", "project",
+                                "(Lnet/minecraft/client/renderer/block/model/IBakedModel;"
+                                        + "Lnet/minecraft/block/state/IBlockState;"
+                                        + "Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)"
+                                        + "Lnet/minecraft/client/renderer/block/model/IBakedModel;", false)));
+            }
+        }
         return write(node);
     }
 

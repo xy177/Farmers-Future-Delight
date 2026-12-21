@@ -21,6 +21,7 @@ public final class ItemCushion extends Item {
 
     public ItemCushion(EnumDyeColor color, String name) {
         this.color = color;
+        setMaxStackSize(16);
         setRegistryName(FarmerFutureDelight.MODID, name);
         setUnlocalizedName(FarmerFutureDelight.MODID + "." + name);
         setCreativeTab(FFDCreativeTab.INSTANCE);

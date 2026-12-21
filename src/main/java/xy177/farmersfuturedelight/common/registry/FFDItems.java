@@ -1777,7 +1777,7 @@ public final class FFDItems {
         Item[] items = new Item[16];
         for (EnumDyeColor color : EnumDyeColor.values()) {
             String name = color == EnumDyeColor.SILVER ? "light_gray" : color.getName();
-            items[color.getMetadata()] = simpleItem(name + "_harness");
+            items[color.getMetadata()] = simpleItem(name + "_harness").setMaxStackSize(1);
         }
         return items;
     }
