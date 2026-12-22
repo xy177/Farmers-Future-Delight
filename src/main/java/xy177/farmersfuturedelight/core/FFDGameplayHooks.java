@@ -923,9 +923,8 @@ public final class FFDGameplayHooks {
         }
         if (WaterloggedBlockApi.isWaterlogged(world, pos, current)) {
             WaterloggedBlockApi.updateTick(world, pos, current);
-        } else if (!WaterloggedBlockApi.isWaterlogged(current)) {
-            WaterloggedPlantFluid
-                    .tryFormWaterSource(world, pos, current);
+        } else {
+            WaterloggedPlantFluid.tryFormWaterSourceAtDryHost(world, pos, current);
         }
     }
 

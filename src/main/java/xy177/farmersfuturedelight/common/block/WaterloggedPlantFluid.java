@@ -50,7 +50,8 @@ public final class WaterloggedPlantFluid {
             new WaterloggedBlockApi.Adapter[0];
     private static final List<WaterloggedBlockApi.FluidMixRule> FLUID_MIX_RULES = new ObjectArrayList<>();
     private static final Map<Block, ExtendedBlockState> RENDER_STATES = new Object2ObjectLinkedOpenHashMap<>();
-    private static final ThreadLocal<Boolean> IN_ADAPTER_CALLBACK = new ThreadLocal<>();
+    private static final ThreadLocal<AdapterCallbackGuard> ADAPTER_CALLBACK =
+            ThreadLocal.withInitial(AdapterCallbackGuard::new);
     private static final ThreadLocal<WorldgenDepth> WORLDGEN_DEPTH = ThreadLocal.withInitial(WorldgenDepth::new);
     private static volatile WaterloggedBlockApi.FluidMixRule[] fluidMixSnapshot =
         new WaterloggedBlockApi.FluidMixRule[0];
@@ -574,10 +575,14 @@ public final class WaterloggedPlantFluid {
             return state.withProperty(WaterloggedBlockApi.UNIVERSAL_WATERLOGGED, waterlogged);
         }
         WaterloggedBlockApi.Adapter[] adapters = adapterSnapshot;
-        if (adapters.length == 0 || Boolean.TRUE.equals(IN_ADAPTER_CALLBACK.get())) {
+        if (adapters.length == 0) {
             return null;
         }
-        IN_ADAPTER_CALLBACK.set(true);
+        AdapterCallbackGuard guard = ADAPTER_CALLBACK.get();
+        if (guard.active) {
+            return null;
+        }
+        guard.active = true;
         try {
             for (WaterloggedBlockApi.Adapter adapter : adapters) {
                 if (adapter.matches(state)) {
@@ -585,17 +590,21 @@ public final class WaterloggedPlantFluid {
                 }
             }
         } finally {
-            IN_ADAPTER_CALLBACK.remove();
+            guard.active = false;
         }
         return null;
     }
 
     public static boolean adapterIsWaterlogged(IBlockState state) {
         WaterloggedBlockApi.Adapter[] adapters = adapterSnapshot;
-        if (adapters.length == 0 || Boolean.TRUE.equals(IN_ADAPTER_CALLBACK.get())) {
+        if (adapters.length == 0) {
             return false;
         }
-        IN_ADAPTER_CALLBACK.set(true);
+        AdapterCallbackGuard guard = ADAPTER_CALLBACK.get();
+        if (guard.active) {
+            return false;
+        }
+        guard.active = true;
         try {
             for (WaterloggedBlockApi.Adapter adapter : adapters) {
                 if (adapter.matches(state)) {
@@ -603,7 +612,7 @@ public final class WaterloggedPlantFluid {
                 }
             }
         } finally {
-            IN_ADAPTER_CALLBACK.remove();
+            guard.active = false;
         }
         return false;
     }
@@ -930,7 +939,11 @@ public final class WaterloggedPlantFluid {
     }
 
     public static boolean tryFormWaterSource(World world, BlockPos pos, IBlockState state) {
-        if (!canFormWaterSource(world, pos, state)) {
+        return !WaterloggedBlockApi.isWaterlogged(world, pos) && tryFormWaterSourceAtDryHost(world, pos, state);
+    }
+
+    public static boolean tryFormWaterSourceAtDryHost(World world, BlockPos pos, IBlockState state) {
+        if (!canFormWaterSourceAtDryHost(world, pos, state)) {
             return false;
         }
         IBlockState wet = withWaterlogged(state, true);
@@ -1133,6 +1146,10 @@ public final class WaterloggedPlantFluid {
         public String valueToString(String value) {
             return value;
         }
+    }
+
+    private static final class AdapterCallbackGuard {
+        boolean active;
     }
 
     private static final class WorldgenDepth {
