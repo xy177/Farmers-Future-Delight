@@ -89,7 +89,7 @@ import xy177.farmersfuturedelight.proxy.CommonProxy;
 public class FarmerFutureDelight {
     public static final String MODID = "farmers_future_delight";
     public static final String NAME = "Farmer's Future Delight";
-    public static final String VERSION = "1.8.2";
+    public static final String VERSION = "1.8.3";
 
     @Mod.Instance(MODID)
     public static FarmerFutureDelight instance;

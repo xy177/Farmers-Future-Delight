@@ -30,7 +30,8 @@ public final class TileEntityCopperChest extends TileEntityChest {
         adjacentChestXPos = pos.east().equals(partner) ? other : null;
         adjacentChestZNeg = pos.north().equals(partner) ? other : null;
         adjacentChestZPos = pos.south().equals(partner) ? other : null;
-        adjacentChestChecked = partner == null || other != null;
+        adjacentChestChecked = other != null || (partner == null
+                && (!ModernChestPlacement.manages(state) || ModernChestPlacement.connectedSide(state) == null));
     }
 
     @Override

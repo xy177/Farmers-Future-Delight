@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.common.registry;
 import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -34,7 +35,7 @@ public final class FFDWorkstationIndex implements IWorldEventListener {
     private static final Field PALETTE = ObfuscationReflectionHelper.findField(
             BlockStateContainer.class, "field_186022_c");
     private final Map<Long, Set<BlockPos>> chunks = new HashMap<>();
-    private static final Map<IBlockState, Boolean> MAPPED_STATES = new HashMap<>();
+    private static final Map<IBlockState, Boolean> MAPPED_STATES = new IdentityHashMap<>();
 
     private FFDWorkstationIndex() {
     }
