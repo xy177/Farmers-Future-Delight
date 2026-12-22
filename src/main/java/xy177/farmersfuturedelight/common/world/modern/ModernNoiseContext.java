@@ -3,10 +3,12 @@ package xy177.farmersfuturedelight.common.world.modern;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
+import net.minecraft.world.chunk.Chunk;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
 import xy177.farmersfuturedelight.common.world.terrain.FFDDensityFunction;
+import xy177.farmersfuturedelight.common.world.terrain.FFDModernAquifer;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.common.worldgen.FFDModernStoneProvider;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenModernOreVeins;
@@ -23,8 +25,8 @@ public final class ModernNoiseContext {
     private final FFDDensityFunction[] fields;
     private final FFDXoroshiroRandom.PositionalFactory deepslateRandom;
     private final IBlockState deepslate;
-    private final int transitionMinimum;
-    private final int transitionMaximum;
+    final int transitionMinimum;
+    final int transitionMaximum;
     private final FFDXoroshiroRandom.PositionalFactory bedrockRandom;
     private final Long2ObjectLinkedOpenHashMap<double[]> nodes = new Long2ObjectLinkedOpenHashMap<>(32768);
 
@@ -74,13 +76,17 @@ public final class ModernNoiseContext {
         return cache.noise(this, chunkX, chunkZ);
     }
 
+    public ModernNoiseChunk sampleNeighbor(int chunkX, int chunkZ) {
+        return cache.neighborNoise(this, chunkX, chunkZ);
+    }
+
     void finish(ModernProtoChunk prepared, ModernGenerationInput input, boolean skylight,
                 FFDChunkLoadProgress progress, int progressIndex, boolean pauseForStructureDecoration) {
         if (pipeline == null) pipeline = new ModernTerrainPipeline(seed, this, stones);
         pipeline.finish(prepared, input, skylight, progress, progressIndex, pauseForStructureDecoration, false);
     }
 
-    void finishStructureDecoration(ModernProtoChunk prepared, net.minecraft.world.chunk.Chunk target,
+    void finishStructureDecoration(ModernProtoChunk prepared, Chunk target,
                                    boolean skylight, FFDChunkLoadProgress progress) {
         if (pipeline == null) pipeline = new ModernTerrainPipeline(seed, this, stones);
         ModernGenerationInput input = prepared.decorationTerrain.input;
@@ -109,8 +115,8 @@ public final class ModernNoiseContext {
         return cache.preliminaryHeight(this, blockX, blockZ);
     }
 
-    xy177.farmersfuturedelight.common.world.terrain.FFDModernAquifer aquifer(int chunkX, int chunkZ) {
-        return new xy177.farmersfuturedelight.common.world.terrain.FFDModernAquifer(
+    FFDModernAquifer aquifer(int chunkX, int chunkZ) {
+        return new FFDModernAquifer(
                 data, chunkX, chunkZ, this::preliminaryHeight);
     }
 

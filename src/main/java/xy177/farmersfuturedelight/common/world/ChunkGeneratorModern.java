@@ -1,65 +1,73 @@
 package xy177.farmersfuturedelight.common.world;
 
-import net.minecraft.block.state.IBlockState;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
-import net.minecraft.block.BlockVine;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.BlockFaceShape;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import net.minecraft.world.gen.ChunkGeneratorOverworld;
+import org.apache.logging.log4j.LogManager;
+import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
 import xy177.farmersfuturedelight.common.world.biome.FFDChunkBiomes;
+import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
+import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeSampler;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeZoomer;
+import xy177.farmersfuturedelight.common.world.modern.FFDChunkLoadProgress;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationInput;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationLifecycle;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationScheduler;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationSettings;
+import xy177.farmersfuturedelight.common.world.modern.ModernNoiseChunk;
+import xy177.farmersfuturedelight.common.world.modern.ModernNoiseContext;
+import xy177.farmersfuturedelight.common.world.modern.ModernProtoChunk;
+import xy177.farmersfuturedelight.common.world.modern.StructureDecorationStage;
 import xy177.farmersfuturedelight.common.world.terrain.FFDBiomeTerrainBridge;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernAquifer;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernSurfaceRules;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
-import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
-import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeSampler;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeZoomer;
-import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
-import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenAmethystGeodes;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernOreVeins;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernFossils;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernIcebergs;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernOres;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenUnderwaterMagma;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernMountainBiomes;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernBamboo;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenVerticalCaveBiomes;
-import xy177.farmersfuturedelight.common.worldgen.WorldGenModernCarvers;
-import xy177.farmersfuturedelight.common.worldgen.FFDStructureHooks;
-import xy177.farmersfuturedelight.common.worldgen.FFDStructureBeard;
-import xy177.farmersfuturedelight.common.worldgen.FFDModernStructures;
 import xy177.farmersfuturedelight.common.worldgen.FFDLushCaveBlockProvider;
 import xy177.farmersfuturedelight.common.worldgen.FFDModernStoneProvider;
+import xy177.farmersfuturedelight.common.worldgen.FFDModernStructures;
+import xy177.farmersfuturedelight.common.worldgen.FFDStructureBeard;
+import xy177.farmersfuturedelight.common.worldgen.FFDStructureHooks;
+import xy177.farmersfuturedelight.common.worldgen.GlowLichenSupport;
 import xy177.farmersfuturedelight.common.worldgen.MapGenFFDAncientCity;
-import xy177.farmersfuturedelight.common.worldgen.MapGenLushCaves;
-import xy177.farmersfuturedelight.common.registry.FFDBlocks;
-import xy177.farmersfuturedelight.common.registry.FFDItems;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenAmethystGeodes;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenModernBamboo;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenModernCarvers;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenModernFossils;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenModernIcebergs;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenModernMountainBiomes;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenModernOreVeins;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenModernOres;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenUnderwaterMagma;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenVerticalCaveBiomes;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.BitSet;
-
-import xy177.farmersfuturedelight.common.world.modern.*;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.LongFunction;
 
 public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
         implements FFDWorldgenTerrain, ModernGenerationLifecycle.ScheduledGenerator {
@@ -84,29 +92,21 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
     private final FFDModernSurfaceRules surfaceRules;
     private final FFDVerticalBiomeSampler verticalBiomeSampler;
     private final long biomeZoomSeed;
-    private final Map<Long, int[]> pendingFluidUpdates = new HashMap<>();
-    private final Map<Long, Integer> preliminaryHeights = new LinkedHashMap<Long, Integer>(32768, 0.75F, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, Integer> eldest) {
-            return size() > 32768;
-        }
-    };
+    private final Long2ObjectOpenHashMap<IntArrayList> pendingFluidUpdates = new Long2ObjectOpenHashMap<>();
+    private final Long2IntLinkedOpenHashMap preliminaryHeights = new Long2IntLinkedOpenHashMap(256);
+    private final FFDStructureBeard.Previews structurePreviews = new FFDStructureBeard.Previews();
     private Biome[] biomes;
     private long structureTerrainChunks;
 
 
     private final ModernNoiseContext noiseContext;
     private final ModernGenerationScheduler scheduler;
-    private final Map<Long, TerrainSample> terrainSamples = new LinkedHashMap<Long, TerrainSample>(128, 0.75F, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, TerrainSample> eldest) {
-            return size() > 128;
-        }
-    };
+    private final Long2ObjectLinkedOpenHashMap<TerrainSample> terrainSamples = new Long2ObjectLinkedOpenHashMap<>(128);
 
     public ChunkGeneratorModern(World world, long seed, boolean mapFeaturesEnabled, String generatorOptions, ModernGenerationSettings settings) {
         super(world, seed, mapFeaturesEnabled, generatorOptions);
         this.world = world;
+        preliminaryHeights.defaultReturnValue(Integer.MIN_VALUE);
         this.amethystGeodes = new WorldGenAmethystGeodes(seed);
         this.modernStones = new FFDModernStoneProvider();
         this.lushBlocks = FFDLushCaveBlockProvider.get();
@@ -133,7 +133,8 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
         scheduler = new ModernGenerationScheduler(seed, world.provider.hasSkyLight(), modernStones, settings,
                 this::generationInput);
         scheduler.enableStructureDecoration(world);
-        org.apache.logging.log4j.LogManager.getLogger("FFD Modern Worldgen").info(
+        if (worldgenData.worldSeed() == seed) scheduler.enableStructurePreviews(structurePreviews);
+        LogManager.getLogger("FFD Modern Worldgen").info(
                 "Using {} with workers={}, lookahead={}, capacity={}",
                 ModernGenerationSettings.ENGINE, settings.workers, settings.lookahead, settings.capacity);
         FFDStructureHooks.installModernGenerators(this, world, this);
@@ -155,11 +156,17 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
         Biome[] snapshot = new Biome[width * width];
         for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
             for (int offsetX = -radius; offsetX <= radius; offsetX++) {
-                Biome[] tile = world.getBiomeProvider().getBiomes(null,
-                        (chunkX + offsetX) << 4, (chunkZ + offsetZ) << 4, 16, 16);
-                for (int localZ = 0; localZ < 16; localZ++) {
-                    System.arraycopy(tile, localZ * 16, snapshot,
-                            ((offsetZ + radius) * 16 + localZ) * width + (offsetX + radius) * 16, 16);
+                int x = chunkX + offsetX;
+                int z = chunkZ + offsetZ;
+                int offset = ((offsetZ + radius) * width + offsetX + radius) * 16;
+                BiomeProvider provider = world.getBiomeProvider();
+                if (provider instanceof FFDModernBiomeProvider) {
+                    ((FFDModernBiomeProvider) provider).copyChunkBiomes(x, z, snapshot, offset, width);
+                } else {
+                    Biome[] tile = provider.getBiomes(null, x << 4, z << 4, 16, 16);
+                    for (int localZ = 0; localZ < 16; localZ++) {
+                        System.arraycopy(tile, localZ * 16, snapshot, offset + localZ * width, 16);
+                    }
                 }
             }
         }
@@ -197,10 +204,10 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
         ModernNoiseChunk.Column column = sample.densitySampler.column(blockX & 15, blockZ & 15);
         for (int height = FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT - 1;
              height >= FFDModernWorldgenData.MIN_Y; height--) {
-            net.minecraft.block.material.Material material = sample.baseStateForDensity(blockX, height, blockZ,
+            Material material = sample.baseStateForDensity(blockX, height, blockZ,
                     column.sample(height) + beard.sample(blockX, height, blockZ), surfaceRules)
                     .getMaterial();
-            if (solid ? material.blocksMovement() : material != net.minecraft.block.material.Material.AIR) return height + 1;
+            if (solid ? material.blocksMovement() : material != Material.AIR) return height + 1;
         }
         return FFDModernWorldgenData.MIN_Y;
     }
@@ -219,30 +226,31 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
         GenerationRegion generationRegion = new GenerationRegion();
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
+        FFDChunkLoadProgress progress = scheduler.loadingProgress();
         FFDStructureBeard structureBeard = FFDModernStructures.prepareTerrain(world, this, chunkX, chunkZ,
-                scheduler.loadingProgress());
+            progress, structurePreviews);
         if (!structureBeard.isEmpty()) structureTerrainChunks++;
+        else prepared = scheduler.restoreUnmodifiedTerrain(prepared);
+        boolean reuseTerrain = prepared.matchesStructureTerrain(structureBeard);
         if (FFDWorldgenProfiler.ENABLED) {
             profileStages[0] = System.nanoTime() - profileStageStart;
             profileStageStart = System.nanoTime();
         }
-        List<Integer> fluidUpdates = new ArrayList<>();
-        if (structureBeard.isEmpty()) scheduler.finishStructureDecoration(prepared, chunk);
-        if (structureBeard.isEmpty() && prepared.hasTerrain()) {
+        if (reuseTerrain) scheduler.finishStructureDecoration(prepared, chunk);
+        IntArrayList fluidUpdates = reuseTerrain ? prepared.fluidUpdates() : new IntArrayList();
+        if (reuseTerrain && prepared.hasTerrain()) {
             prepared.commitTo(chunk);
             prepared.rememberBlockEntities(chunk, 0);
             terrainSample.rememberSurfaceHeights(prepared.surfaceHeights());
-            for (int packed : prepared.fluidUpdates()) fluidUpdates.add(packed);
             biomes = world.getBiomeProvider().getBiomes(biomes, startX, startZ, 16, 16);
             return finishChunk(chunk, chunkX, chunkZ, prepared.verticalBiomes(), fluidUpdates,
                     profileChunkStart, profileStages);
         }
         int[] oceanFloorY;
-        if (structureBeard.isEmpty()) {
+        if (reuseTerrain) {
             prepared.commitTo(chunk);
-            oceanFloorY = prepared.surfaceHeights();
-            for (int packed : prepared.fluidUpdates()) fluidUpdates.add(packed);
-            terrainSample.rememberSurfaceHeights(oceanFloorY);
+            oceanFloorY = prepared.surfaceHeights().clone();
+            if (structureBeard.isEmpty()) terrainSample.rememberSurfaceHeights(oceanFloorY);
         } else {
             oceanFloorY = new int[256];
             Arrays.fill(oceanFloorY, FFDModernWorldgenData.MIN_Y - 1);
@@ -273,6 +281,8 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
             profileStageStart = System.nanoTime();
         }
         FFDVerticalBiomeData verticalBiomes = verticalBiomeSampler.sampleChunkForGeneration(chunkX, chunkZ);
+        int progressIndex = progress == null ? -1 : progress.index(chunkX, chunkZ);
+        if (progressIndex >= 0) progress.advance(progressIndex, FFDChunkLoadProgress.BIOMES);
         if (FFDWorldgenProfiler.ENABLED) {
             profileStages[2] = System.nanoTime() - profileStageStart;
             profileStageStart = System.nanoTime();
@@ -326,6 +336,7 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
             profileStages[4] = System.nanoTime() - profileStageStart;
             profileStageStart = System.nanoTime();
         }
+        if (progressIndex >= 0) progress.advance(progressIndex, FFDChunkLoadProgress.TERRAIN);
         recomputeOceanFloor(chunk, oceanFloorY);
         clearLegacyBedrockLayer(chunk, densitySampler, aquifer, structureBeard, startX, startZ, fluidUpdates);
         applyPostCarverCaveSurfaces(carvedPositions, caveAccess,
@@ -371,6 +382,7 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
                 decoration == null ? null : decoration.beforeVegetation(chunk, caveAccess, maxDecorationY));
         caveAccess.setPostCarverNeighbors(true);
         validateGeneratedGlowLichen(caveAccess, generatedGlowLichen, chunkX, chunkZ);
+        if (progressIndex >= 0) progress.advance(progressIndex, FFDChunkLoadProgress.FEATURES);
         if (FFDWorldgenProfiler.ENABLED) {
             profileStages[11] = System.nanoTime() - profileStageStart;
             profileStageStart = System.nanoTime();
@@ -380,7 +392,7 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
     }
 
     public Chunk finishChunk(Chunk chunk, int chunkX, int chunkZ,
-                              FFDVerticalBiomeData verticalBiomes, List<Integer> fluidUpdates,
+                              FFDVerticalBiomeData verticalBiomes, IntArrayList fluidUpdates,
                               long profileChunkStart, long[] profileStages) {
         long finalizeStart = FFDWorldgenProfiler.ENABLED ? System.nanoTime() : 0L;
         FFDVerticalBiomeManager.put(world, chunkX, chunkZ, verticalBiomes);
@@ -520,7 +532,7 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
     }
 
     public void generateAmethystGeodes(Chunk chunk, int chunkX, int chunkZ,
-                                        List<Integer> fluidUpdates,
+                                        IntArrayList fluidUpdates,
                                         GenerationRegion generationRegion) {
         amethystGeodes.generateChunk(chunkX, chunkZ, new WorldGenAmethystGeodes.Access() {
             @Override
@@ -560,16 +572,22 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
 
     public NeighborAwareCaveAccess caveBiomeAccess(Chunk chunk, int chunkX, int chunkZ,
                                                     FFDVerticalBiomeData verticalBiomes,
-                                                    List<Integer> fluidUpdates,
+                                                    IntArrayList fluidUpdates,
                                                     int[] oceanFloorY,
                                                     GenerationRegion generationRegion,
                                                     Set<Integer> generatedGlowLichen) {
-        Map<Long, IBlockState> decorationOverlay = new HashMap<>();
-        Map<Long, IBlockState> neighborStateCache = new HashMap<>();
-        Map<Long, FFDVerticalBiomeData> verticalBiomeCache = new HashMap<>();
+        Long2ObjectOpenHashMap<IBlockState> decorationOverlay = new Long2ObjectOpenHashMap<>();
+        Long2ObjectOpenHashMap<IBlockState> neighborStateCache = new Long2ObjectOpenHashMap<>();
+        Long2ObjectOpenHashMap<FFDVerticalBiomeData> verticalBiomeCache = new Long2ObjectOpenHashMap<>();
         verticalBiomeCache.put(chunkKey(chunkX, chunkZ), verticalBiomes);
-        java.util.function.LongFunction<FFDVerticalBiomeData> biomesAt = key -> verticalBiomeCache.computeIfAbsent(
-                key, location -> verticalBiomeSampler.sampleChunk(location.intValue(), (int) (location >> 32)));
+        LongFunction<FFDVerticalBiomeData> biomesAt = key -> {
+            FFDVerticalBiomeData data = verticalBiomeCache.get(key);
+            if (data == null) {
+                data = verticalBiomeSampler.sampleChunk((int) key, (int) (key >> 32));
+                verticalBiomeCache.put(key, data);
+            }
+            return data;
+        };
         FFDVerticalBiomeZoomer.Source verticalBiomeSource = (quartX, quartY, quartZ) -> {
             int sampleChunkX = Math.floorDiv(quartX, FFDVerticalBiomeData.CELLS_X);
             int sampleChunkZ = Math.floorDiv(quartZ, FFDVerticalBiomeData.CELLS_Z);
@@ -641,7 +659,7 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
 
             @Override
             public BlockFaceShape getFaceShape(int blockX, int blockY, int blockZ,
-                                               net.minecraft.util.EnumFacing face) {
+                                               EnumFacing face) {
                 BlockPos pos = new BlockPos(blockX, blockY, blockZ);
                 return getState(blockX, blockY, blockZ).getBlockFaceShape(world, pos, face);
             }
@@ -672,7 +690,7 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
                     int packed = FFDHeightHooks.packLocalBlockChange(blockX & 15, blockY, blockZ & 15);
                     if (BlockGlowLichen.isGlowLichen(state)) {
                         generatedGlowLichen.add(packed);
-                    } else {
+                    } else if (!generatedGlowLichen.isEmpty()) {
                         generatedGlowLichen.remove(packed);
                     }
                     blockEntities.blockChanged(blockX, blockY, blockZ, state);
@@ -701,10 +719,11 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
                     return oceanFloorY[(blockZ & 15) * 16 + (blockX & 15)];
                 }
                 long key = chunkKey(blockX, blockZ);
-                Integer height = preliminaryHeights.get(key);
-                if (height == null) {
+                int height = preliminaryHeights.getAndMoveToLast(key);
+                if (height == Integer.MIN_VALUE && !preliminaryHeights.containsKey(key)) {
                     height = worldgenData.preliminarySurfaceLevel(blockX, blockZ);
-                    preliminaryHeights.put(key, height);
+                    preliminaryHeights.putAndMoveToLast(key, height);
+                    if (preliminaryHeights.size() > 32768) preliminaryHeights.removeFirstInt();
                 }
                 return height;
             }
@@ -910,9 +929,9 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
     }
 
     public static boolean isCaveOpening(IBlockState state) {
-        return state.getMaterial() == net.minecraft.block.material.Material.AIR
-                || state.getMaterial() == net.minecraft.block.material.Material.WATER
-                || state.getMaterial() == net.minecraft.block.material.Material.LAVA;
+        return state.getMaterial() == Material.AIR
+                || state.getMaterial() == Material.WATER
+                || state.getMaterial() == Material.LAVA;
     }
 
     @Nullable
@@ -927,7 +946,10 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
     public void validateGeneratedGlowLichen(WorldGenVerticalCaveBiomes.Access access,
                                              Set<Integer> generatedGlowLichen,
                                              int chunkX, int chunkZ) {
-        for (int packed : new ArrayList<>(generatedGlowLichen)) {
+        IntArrayList positions = new IntArrayList(generatedGlowLichen);
+        int[] packedPositions = positions.elements();
+        for (int index = 0, count = positions.size(); index < count; index++) {
+            int packed = packedPositions[index];
             int localX = packed >> 12 & 15;
             int localZ = packed >> 8 & 15;
             int blockY = FFDHeightHooks.unpackLocalBlockY(packed);
@@ -948,7 +970,7 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
                 int supportZ = blockZ + face.getDirectionVec().getZ();
                 BlockPos supportPos = new BlockPos(supportX, supportY, supportZ);
                 IBlockState support = access.getState(supportX, supportY, supportZ);
-                net.minecraft.util.EnumFacing supportFace = face.getOpposite();
+                EnumFacing supportFace = face.getOpposite();
                 if (!support.isSideSolid(world, supportPos, supportFace)
                         && access.getFaceShape(supportX, supportY, supportZ,
                         supportFace) != BlockFaceShape.SOLID) {
@@ -967,7 +989,7 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
 
     public void clearLegacyBedrockLayer(Chunk chunk, ModernNoiseChunk densitySampler, FFDModernAquifer aquifer,
                                          FFDStructureBeard structureBeard, int startX, int startZ,
-                                         @Nullable List<Integer> fluidUpdates) {
+                                         @Nullable IntArrayList fluidUpdates) {
         for (int localX = 0; localX < 16; localX++) {
             for (int localZ = 0; localZ < 16; localZ++) {
                 for (int blockY = 0; blockY < 5; blockY++) {
@@ -989,8 +1011,8 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
         }
     }
 
-    public List<Integer> clearLegacyBedrockAfterPopulate(Chunk chunk, int chunkX, int chunkZ) {
-        List<Integer> fluidUpdates = new ArrayList<>();
+    public IntArrayList clearLegacyBedrockAfterPopulate(Chunk chunk, int chunkX, int chunkZ) {
+        IntArrayList fluidUpdates = new IntArrayList();
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
         if (!hasLegacyBedrock(chunk, startX, startZ)) {
@@ -1006,41 +1028,27 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
         return fluidUpdates;
     }
 
-    public void rememberFluidUpdates(int chunkX, int chunkZ, List<Integer> updates) {
+    public void rememberFluidUpdates(int chunkX, int chunkZ, IntArrayList updates) {
         long key = chunkKey(chunkX, chunkZ);
         if (updates.isEmpty()) {
             pendingFluidUpdates.remove(key);
             return;
         }
-        int[] packed = new int[updates.size()];
-        for (int index = 0; index < packed.length; index++) {
-            packed[index] = updates.get(index);
-        }
-        pendingFluidUpdates.put(key, packed);
+        pendingFluidUpdates.put(key, updates);
     }
 
     public void scheduleFluidUpdates(Chunk chunk, int chunkX, int chunkZ) {
-        int[] updates = pendingFluidUpdates.remove(chunkKey(chunkX, chunkZ));
-        if (updates == null) {
-            return;
-        }
-        boolean changed = false;
-        for (int packed : updates) {
-            changed |= scheduleFluidUpdate(chunk, chunkX, chunkZ, packed);
-        }
-        if (changed) {
-            chunk.markDirty();
-        }
+        IntArrayList updates = pendingFluidUpdates.remove(chunkKey(chunkX, chunkZ));
+        if (updates != null) scheduleFluidUpdates(chunk, chunkX, chunkZ, updates);
     }
 
-    public void scheduleFluidUpdates(Chunk chunk, int chunkX, int chunkZ, List<Integer> updates) {
+    public void scheduleFluidUpdates(Chunk chunk, int chunkX, int chunkZ, IntArrayList updates) {
         boolean changed = false;
-        for (int packed : updates) {
-            changed |= scheduleFluidUpdate(chunk, chunkX, chunkZ, packed);
+        int[] packed = updates.elements();
+        for (int index = 0, count = updates.size(); index < count; index++) {
+            changed |= scheduleFluidUpdate(chunk, chunkX, chunkZ, packed[index]);
         }
-        if (changed) {
-            chunk.markDirty();
-        }
+        if (changed) chunk.markDirty();
     }
 
     public boolean scheduleFluidUpdate(Chunk chunk, int chunkX, int chunkZ, int packed) {
@@ -1136,35 +1144,26 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
 
     public TerrainSample terrainSample(int chunkX, int chunkZ) {
         long key = chunkKey(chunkX, chunkZ);
-        TerrainSample sample = terrainSamples.get(key);
-        if (sample == null) sample = remember(noiseContext.sample(chunkX, chunkZ));
+        TerrainSample sample = terrainSamples.getAndMoveToLast(key);
+        if (sample == null) sample = remember(noiseContext.sampleNeighbor(chunkX, chunkZ));
         return sample;
     }
 
     public TerrainSample remember(ModernNoiseChunk noise) {
         TerrainSample sample = new TerrainSample(worldgenData, noise, modernCarvers, noise.chunkX, noise.chunkZ);
-        terrainSamples.put(chunkKey(noise.chunkX, noise.chunkZ), sample);
+        terrainSamples.putAndMoveToLast(chunkKey(noise.chunkX, noise.chunkZ), sample);
+        if (terrainSamples.size() > 128) terrainSamples.removeFirst();
         return sample;
     }
 
-    public Map<String, Long> generationStatistics() {
-        Map<String, Long> result = scheduler.statistics();
+    public Object2LongMap<String> generationStatistics() {
+        Object2LongMap<String> result = scheduler.statistics();
         result.put("structureTerrainChunks", structureTerrainChunks);
         return result;
     }
 
-    private final class GenerationRegion {
-        private final Map<Long, TerrainSample> local = new HashMap<>();
-
-        public TerrainSample sample(int chunkX, int chunkZ) {
-            long key = chunkKey(chunkX, chunkZ);
-            TerrainSample sample = local.get(key);
-            if (sample == null) {
-                sample = terrainSample(chunkX, chunkZ);
-                local.put(key, sample);
-            }
-            return sample;
-        }
+    public void validateGeneratedVines(int chunkX, int chunkZ) {
+        GeneratedVineSupport.validate(world, chunkX, chunkZ, ChunkGeneratorModern::getDirect);
     }
 
     private static final class TerrainSample {
@@ -1324,70 +1323,27 @@ public final class ChunkGeneratorModern extends ChunkGeneratorOverworld
         mountainBiomes.generate(world, blockX, blockZ);
         modernFossils.generateChunk(world, blockX, blockZ);
         Chunk chunk = world.getChunkFromChunkCoords(blockX, blockZ);
-        List<Integer> restoredFluidUpdates = clearLegacyBedrockAfterPopulate(chunk, blockX, blockZ);
+        IntArrayList restoredFluidUpdates = clearLegacyBedrockAfterPopulate(chunk, blockX, blockZ);
         scheduleFluidUpdates(chunk, blockX, blockZ);
         scheduleFluidUpdates(chunk, blockX, blockZ, restoredFluidUpdates);
         FFDGeneratedFluidTicks.schedule(chunk, 0);
         validateGeneratedVines(blockX, blockZ);
         MapGenFFDAncientCity.populate(world, blockX, blockZ);
-        xy177.farmersfuturedelight.common.worldgen.GlowLichenSupport
+        GlowLichenSupport
                 .validatePopulatedRegion(world, blockX, blockZ);
     }
 
-    public void validateGeneratedVines(int chunkX, int chunkZ) {
-        int startX = (chunkX << 4) + 8;
-        int startZ = (chunkZ << 4) + 8;
-        if (!world.isAreaLoaded(new BlockPos(startX - 1, FFDModernWorldgenData.MIN_Y, startZ - 1),
-                new BlockPos(startX + 16, FFDModernWorldgenData.MIN_Y, startZ + 16))) {
-            return;
-        }
-        Map<Chunk, boolean[]> sectionsWithVines = new java.util.IdentityHashMap<>();
-        for (int blockX = startX; blockX < startX + 16; blockX++) {
-            for (int blockZ = startZ; blockZ < startZ + 16; blockZ++) {
-                Chunk chunk = world.getChunkFromChunkCoords(blockX >> 4, blockZ >> 4);
-                boolean[] scanSections = sectionsWithVines.computeIfAbsent(chunk, current -> {
-                    boolean[] matches = new boolean[FFDModernWorldgenData.HEIGHT >> 4];
-                    ExtendedBlockStorage[] storage = current.getBlockStorageArray();
-                    for (int logical = 0; logical < matches.length; logical++) {
-                        int index = FFDHeightHooks.storageIndex(FFDModernWorldgenData.MIN_Y + (logical << 4), world);
-                        matches[logical] = index >= 0 && index < storage.length
-                                && ModernSectionContents.mayContain(storage[index], state -> state.getBlock() == Blocks.VINE);
-                    }
-                    return matches;
-                });
-                for (int blockY = FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT - 1;
-                     blockY >= FFDModernWorldgenData.MIN_Y; blockY--) {
-                    if (!scanSections[(blockY - FFDModernWorldgenData.MIN_Y) >> 4]) {
-                        blockY &= -16;
-                        continue;
-                    }
-                    IBlockState state = getDirect(chunk, blockX & 15, blockY, blockZ & 15);
-                    if (state.getBlock() != Blocks.VINE) {
-                        continue;
-                    }
-                    BlockPos pos = new BlockPos(blockX, blockY, blockZ);
-                    if (!FFDVerticalBiomeManager.isBiome(world, pos, FFDVerticalBiome.LUSH_CAVES)) {
-                        continue;
-                    }
-                    IBlockState validState = state;
-                    IBlockState above = world.getBlockState(pos.up());
-                    for (EnumFacing face : EnumFacing.Plane.HORIZONTAL) {
-                        if (state.getValue(BlockVine.getPropertyFor(face))
-                                && !MapGenLushCaves.isClassicVineSupport(world,
-                                pos.offset(face), face.getOpposite())
-                                && !(above.getBlock() == Blocks.VINE
-                                && above.getValue(BlockVine.getPropertyFor(face)))) {
-                            validState = validState.withProperty(BlockVine.getPropertyFor(face), false);
-                        }
-                    }
-                    if (BlockVine.getNumGrownFaces(validState) == 0) {
-                        validState = Blocks.AIR.getDefaultState();
-                    }
-                    if (validState != state) {
-                        world.setBlockState(pos, validState, 2);
-                    }
-                }
+    private final class GenerationRegion {
+        private final Long2ObjectOpenHashMap<TerrainSample> local = new Long2ObjectOpenHashMap<>();
+
+        public TerrainSample sample(int chunkX, int chunkZ) {
+            long key = chunkKey(chunkX, chunkZ);
+            TerrainSample sample = local.get(key);
+            if (sample == null) {
+                sample = terrainSample(chunkX, chunkZ);
+                local.put(key, sample);
             }
+            return sample;
         }
     }
 

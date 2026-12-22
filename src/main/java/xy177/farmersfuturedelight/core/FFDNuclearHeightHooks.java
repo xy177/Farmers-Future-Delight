@@ -10,12 +10,12 @@ public final class FFDNuclearHeightHooks {
     }
 
     public static int ic2ExplosionHeight(int original, World world) {
-        return FFDHeightHooks.minY(world) < 0
-                ? FFDHeightHooks.maxYExclusive(world) : original;
+        int minimumY = FFDHeightHooks.minY(world);
+        return minimumY < 0 ? FFDHeightHooks.maxYExclusive(world, minimumY) : original;
     }
 
     public static boolean hbmTraceOutsideHeight(int y, World world) {
-        return y < FFDHeightHooks.minY(world) || y >= FFDHeightHooks.maxYExclusive(world);
+        return FFDHeightHooks.clampYToWorld(y, world) != y;
     }
 
     public static ExtendedBlockStorage hbmTraceStorage(ExtendedBlockStorage[] storage,
@@ -30,7 +30,7 @@ public final class FFDNuclearHeightHooks {
 
     public static int radiationIndex(int y, Chunk chunk) {
         World world = chunk.getWorld();
-        if (y < FFDHeightHooks.minY(world) || y >= FFDHeightHooks.maxYExclusive(world)) {
+        if (FFDHeightHooks.clampYToWorld(y, world) != y) {
             return -1;
         }
         if (y >= 0 && y < 256) {

@@ -1,11 +1,8 @@
 package xy177.farmersfuturedelight.common;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.Set;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.enchantment.Enchantment;
@@ -23,9 +20,15 @@ import net.minecraftforge.registries.IForgeRegistry;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDRawOreOreDictionaryCompat;
 import xy177.farmersfuturedelight.common.registry.FFDRawOres;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.Set;
 
 public final class FFDCompat {
     public static final String HONEYCOMB_ORE_DICTIONARY = "ffdHoneycomb";
@@ -44,11 +47,91 @@ public final class FFDCompat {
     private static final ResourceLocation NETHERIZED_WARPED_FOREST =
             new ResourceLocation("netherized", "warped_forest");
     private static final Logger LOGGER = LogManager.getLogger("FFD Auto Compatibility");
-    private static final Set<String> LOGGED_CONTENT = new HashSet<>();
+    private static final Set<String> LOGGED_CONTENT = Collections.synchronizedSet(new ObjectOpenHashSet<>());
+    private static volatile RegistrySnapshot registries;
     private static boolean honeycombCompatibilityRegistered;
     private static boolean glowInkCompatibilityRegistered;
 
     private FFDCompat() {
+    }
+
+    public static void finishRegistration() {
+        registries = new RegistrySnapshot();
+    }
+
+    public static void refreshRegistries() {
+        if (registries != null) finishRegistration();
+    }
+
+    public static boolean isFluidloggedApiLoaded() {
+        RegistrySnapshot snapshot = registries;
+        return snapshot == null ? Loader.isModLoaded("fluidlogged_api") : snapshot.fluidloggedApi;
+    }
+
+    public static boolean isAquaAcrobaticsLoaded() {
+        RegistrySnapshot snapshot = registries;
+        return snapshot == null ? Loader.isModLoaded("aquaacrobatics") : snapshot.aquaAcrobatics;
+    }
+
+    public static boolean isBlockRegistered(Block block) {
+        RegistrySnapshot snapshot = registries;
+        return snapshot != null && block == FFDBlocks.BUBBLE_COLUMN
+            ? snapshot.bubbleColumn : registered(block);
+    }
+
+    private static boolean registered(Block block) {
+        return block.getRegistryName() != null
+            && ForgeRegistries.BLOCKS.getValue(block.getRegistryName()) == block;
+    }
+
+    private static boolean singlePath(String path, String[] aliases) {
+        return aliases == null || aliases.length == 0 || aliases.length == 1 && path.equals(aliases[0]);
+    }
+
+    public static boolean isLocalItemEnabled(FFDConfig.FeatureMode mode, Feature feature,
+                                             Item local, Block localBlock, String... aliases) {
+        if (mode != FFDConfig.FeatureMode.AUTO) {
+            return mode == FFDConfig.FeatureMode.ENABLED;
+        }
+        String path = registryPath(local.getRegistryName());
+        RegistrySnapshot snapshot = registries;
+        if (snapshot != null && localBlock == null && feature == Feature.CROSSBOW
+            && "crossbow".equals(path) && singlePath(path, aliases)) {
+            logDecision(feature, "item", path, snapshot.crossbow);
+            return snapshot.crossbow == null;
+        }
+        String[] paths = contentPaths(path, aliases);
+        if (localBlock != null
+            && !isLocalBlockEnabled(mode, feature, localBlock, aliases)) {
+            return false;
+        }
+        ProviderSet provider = feature.findItemProvider(paths);
+        logDecision(feature, "item", paths[0], provider);
+        return provider == null;
+    }
+
+    public static boolean isLocalEntityEnabled(FFDConfig.FeatureMode mode, Feature feature,
+                                               ResourceLocation local, String... aliases) {
+        if (mode != FFDConfig.FeatureMode.AUTO) {
+            return mode == FFDConfig.FeatureMode.ENABLED;
+        }
+        String path = registryPath(local);
+        RegistrySnapshot snapshot = registries;
+        if (snapshot != null && !path.isEmpty() && singlePath(path, aliases)) {
+            EntityMatch match = snapshot.entities.get(path);
+            if (match != null && match.feature == feature) {
+                logDecision(feature, "entity", path, match.external == null ? null : match.external.provider);
+                return match.external == null;
+            }
+            if (feature.providers.length == 0) {
+                logDecision(feature, "entity", path, null);
+                return true;
+            }
+        }
+        String[] paths = contentPaths(path, aliases);
+        ExternalEntity external = feature.findEntity(paths);
+        logDecision(feature, "entity", paths[0], external == null ? null : external.provider);
+        return external == null;
     }
 
     public static void registerItemAliases() {
@@ -96,10 +179,7 @@ public final class FFDCompat {
         if (mode == FFDConfig.FeatureMode.ENABLED) {
             return true;
         }
-        if (mode == FFDConfig.FeatureMode.DISABLED) {
-            return false;
-        }
-        return true;
+        return mode != FFDConfig.FeatureMode.DISABLED;
     }
 
     public static boolean isEnabled(FFDConfig.FeatureMode mode, Feature feature) {
@@ -117,30 +197,33 @@ public final class FFDCompat {
         return provider == null;
     }
 
-    public static boolean isLocalItemEnabled(FFDConfig.FeatureMode mode, Feature feature,
-                                             Item local, Block localBlock, String... aliases) {
-        if (mode != FFDConfig.FeatureMode.AUTO) {
-            return mode == FFDConfig.FeatureMode.ENABLED;
+    public static EntityEntry getExternalEntityEntry(Feature feature, String... paths) {
+        RegistrySnapshot snapshot = registries;
+        if (snapshot != null && paths != null && paths.length == 1) {
+            EntityMatch match = snapshot.entities.get(paths[0]);
+            if (match != null && match.feature == feature) {
+                return match.external == null ? null : match.external.entity;
+            }
         }
-        String[] paths = contentPaths(registryPath(local.getRegistryName()), aliases);
-        if (localBlock != null
-                && !isLocalBlockEnabled(mode, feature, localBlock, aliases)) {
-            return false;
-        }
-        ProviderSet provider = feature.findItemProvider(paths);
-        logDecision(feature, "item", paths[0], provider);
-        return provider == null;
+        ExternalEntity external = feature.findEntity(contentPaths(null, paths));
+        return external == null ? null : external.entity;
     }
 
-    public static boolean isLocalEntityEnabled(FFDConfig.FeatureMode mode, Feature feature,
-                                               ResourceLocation local, String... aliases) {
-        if (mode != FFDConfig.FeatureMode.AUTO) {
-            return mode == FFDConfig.FeatureMode.ENABLED;
+    public static String[] contentPaths(String localPath, String... aliases) {
+        ObjectLinkedOpenHashSet<String> paths = new ObjectLinkedOpenHashSet<>();
+        if (localPath != null && !localPath.isEmpty()) {
+            paths.add(localPath);
+            addAutomaticAliases(paths, localPath);
         }
-        String[] paths = contentPaths(registryPath(local), aliases);
-        ExternalEntity external = feature.findEntity(paths);
-        logDecision(feature, "entity", paths[0], external == null ? null : external.provider);
-        return external == null;
+        if (aliases != null) {
+            for (String alias : aliases) {
+                if (alias != null && !alias.isEmpty()) {
+                    paths.add(alias);
+                    addAutomaticAliases(paths, alias);
+                }
+            }
+        }
+        return paths.toArray(new String[0]);
     }
 
     public static boolean isLocalEnchantmentEnabled(FFDConfig.FeatureMode mode, Feature feature,
@@ -164,9 +247,32 @@ public final class FFDCompat {
         return external == null ? ItemStack.EMPTY : external.stack.copy();
     }
 
-    public static EntityEntry getExternalEntityEntry(Feature feature, String... paths) {
-        ExternalEntity external = feature.findEntity(contentPaths(null, paths));
-        return external == null ? null : external.entity;
+    public static ProviderSet stoneDecorProvider() {
+        Set<String> paths = new ObjectLinkedOpenHashSet<>();
+        Collections.addAll(paths, "smooth_stone", "smooth_sandstone",
+            "smooth_red_sandstone", "smooth_quartz");
+        String[] families = {"polished_granite", "smooth_red_sandstone", "mossy_stone_brick",
+            "polished_diorite", "mossy_cobblestone", "end_stone_brick", "stone",
+            "smooth_sandstone", "smooth_quartz", "granite", "andesite", "red_nether_brick",
+            "polished_andesite", "diorite", "cut_sandstone", "cut_red_sandstone"};
+        for (String family : families) {
+            if (!family.startsWith("cut_")) {
+                paths.add(family + "_stairs");
+            }
+            paths.add(family + "_slab");
+            paths.add(family + "_double_slab");
+        }
+        for (String family : new String[]{"brick", "prismarine", "red_sandstone",
+            "mossy_stone_brick", "granite", "stone_brick", "nether_brick", "andesite",
+            "red_nether_brick", "sandstone", "end_stone_brick", "diorite"}) {
+            paths.add(family + "_wall");
+        }
+        ContentVariant[] aliases = {
+            variant("mossy_cobblestone_slab", "futuremc", "mossy_stone_slab", 0),
+            variant("mossy_cobblestone_double_slab", "futuremc", "mossy_stone_double_slab", 0)
+        };
+        return content("Future MC", ids("futuremc", paths.toArray(new String[0])),
+            null, null, aliases, aliases);
     }
 
     public static boolean shouldGenerateNetherForest(boolean warped) {
@@ -213,9 +319,7 @@ public final class FFDCompat {
         ResourceLocation[] biomes = warped
                 ? new ResourceLocation[] {NB_WARPED_FOREST, NETHERIZED_WARPED_FOREST}
                 : new ResourceLocation[] {NB_CRIMSON_FOREST, NETHERIZED_CRIMSON_FOREST};
-        String[] providers = warped
-                ? new String[] {"Unseens Nether Backport", "Netherized"}
-                : new String[] {"Unseens Nether Backport", "Netherized"};
+        String[] providers = new String[]{"Unseens Nether Backport", "Netherized"};
         for (int index = 0; index < biomes.length; index++) {
             ResourceLocation key = biomes[index];
             Biome biome = ForgeRegistries.BIOMES.getValue(key);
@@ -235,21 +339,26 @@ public final class FFDCompat {
         return registryName == null ? "" : registryName.getResourcePath();
     }
 
-    public static String[] contentPaths(String localPath, String... aliases) {
-        LinkedHashSet<String> paths = new LinkedHashSet<>();
-        if (localPath != null && !localPath.isEmpty()) {
-            paths.add(localPath);
-            addAutomaticAliases(paths, localPath);
-        }
-        if (aliases != null) {
-            for (String alias : aliases) {
-                if (alias != null && !alias.isEmpty()) {
-                    paths.add(alias);
-                    addAutomaticAliases(paths, alias);
-                }
+    public static String[] defaultAutoCompatibilityToggles() {
+        ObjectLinkedOpenHashSet<String> entries = new ObjectLinkedOpenHashSet<>();
+        for (Feature feature : Feature.values()) {
+            for (ProviderSet provider : feature.providers) {
+                provider.addDefaultEntries(entries);
             }
         }
-        return paths.toArray(new String[0]);
+        for (String material : FFDRawOres.NAMES) {
+            entries.add(FFDRawOres.rawItemName(material) + "@suikerawore=true");
+            entries.add(FFDRawOres.rawBlockName(material) + "@suikerawore=true");
+        }
+        entries.add("slow_falling@phantoms=true");
+        entries.add("crimson_forest@nb=true");
+        entries.add("warped_forest@nb=true");
+        entries.add("crimson_forest@netherized=true");
+        entries.add("warped_forest@netherized=true");
+        entries.add("zombified_piglin@nb=true");
+        entries.add("zombified_piglin@netherized=true");
+        entries.add("shipwreck@oe=true");
+        return entries.toArray(new String[0]);
     }
 
     public static void addAutomaticAliases(Set<String> paths, String path) {
@@ -670,32 +779,16 @@ public final class FFDCompat {
         return content(name, ids(namespace, paths), null, null);
     }
 
-    public static ProviderSet stoneDecorProvider() {
-        Set<String> paths = new LinkedHashSet<>();
-        java.util.Collections.addAll(paths, "smooth_stone", "smooth_sandstone",
-                "smooth_red_sandstone", "smooth_quartz");
-        String[] families = {"polished_granite", "smooth_red_sandstone", "mossy_stone_brick",
-                "polished_diorite", "mossy_cobblestone", "end_stone_brick", "stone",
-                "smooth_sandstone", "smooth_quartz", "granite", "andesite", "red_nether_brick",
-                "polished_andesite", "diorite", "cut_sandstone", "cut_red_sandstone"};
-        for (String family : families) {
-            if (!family.startsWith("cut_")) {
-                paths.add(family + "_stairs");
-            }
-            paths.add(family + "_slab");
-            paths.add(family + "_double_slab");
-        }
-        for (String family : new String[] {"brick", "prismarine", "red_sandstone",
-                "mossy_stone_brick", "granite", "stone_brick", "nether_brick", "andesite",
-                "red_nether_brick", "sandstone", "end_stone_brick", "diorite"}) {
-            paths.add(family + "_wall");
-        }
-        ContentVariant[] aliases = {
-                variant("mossy_cobblestone_slab", "futuremc", "mossy_stone_slab", 0),
-                variant("mossy_cobblestone_double_slab", "futuremc", "mossy_stone_double_slab", 0)
-        };
-        return content("Future MC", ids("futuremc", paths.toArray(new String[0])),
-                null, null, aliases, aliases);
+    public static String[] localPaths(String[] blocks, String[] items, String[] entities,
+                                      ContentVariant[] blockVariants,
+                                      ContentVariant[] itemVariants) {
+        ObjectLinkedOpenHashSet<String> paths = new ObjectLinkedOpenHashSet<>();
+        addLocalPaths(paths, blocks);
+        addLocalPaths(paths, items);
+        addLocalPaths(paths, entities);
+        addVariantPaths(paths, blockVariants);
+        addVariantPaths(paths, itemVariants);
+        return paths.toArray(new String[0]);
     }
 
     public static ProviderSet items(String name, String namespace, String... paths) {
@@ -1420,26 +1513,23 @@ public final class FFDCompat {
 
     }
 
-    public static String[] defaultAutoCompatibilityToggles() {
-        LinkedHashSet<String> entries = new LinkedHashSet<>();
-        for (Feature feature : Feature.values()) {
-            for (ProviderSet provider : feature.providers) {
-                provider.addDefaultEntries(entries);
+    private static final class RegistrySnapshot {
+        final boolean fluidloggedApi = Loader.isModLoaded("fluidlogged_api");
+        final boolean aquaAcrobatics = Loader.isModLoaded("aquaacrobatics");
+        final boolean bubbleColumn = registered(FFDBlocks.BUBBLE_COLUMN);
+        final ProviderSet crossbow = Feature.CROSSBOW.findItemProvider("crossbow");
+        final Object2ObjectOpenHashMap<String, EntityMatch> entities = new Object2ObjectOpenHashMap<>();
+
+        RegistrySnapshot() {
+            Set<String> paths = new ObjectLinkedOpenHashSet<>();
+            for (Feature feature : Feature.values()) {
+                paths.clear();
+                for (ProviderSet provider : feature.providers) addLocalPaths(paths, provider.entities);
+                for (String path : paths) {
+                    entities.put(path, new EntityMatch(feature, feature.findEntity(contentPaths(path))));
+                }
             }
         }
-        for (String material : FFDRawOres.NAMES) {
-            entries.add(FFDRawOres.rawItemName(material) + "@suikerawore=true");
-            entries.add(FFDRawOres.rawBlockName(material) + "@suikerawore=true");
-        }
-        entries.add("slow_falling@phantoms=true");
-        entries.add("crimson_forest@nb=true");
-        entries.add("warped_forest@nb=true");
-        entries.add("crimson_forest@netherized=true");
-        entries.add("warped_forest@netherized=true");
-        entries.add("zombified_piglin@nb=true");
-        entries.add("zombified_piglin@netherized=true");
-        entries.add("shipwreck@oe=true");
-        return entries.toArray(new String[0]);
     }
 
     public static boolean shouldGenerateShipwreck() {
@@ -1708,16 +1798,14 @@ public final class FFDCompat {
         return null;
     }
 
-    public static String[] localPaths(String[] blocks, String[] items, String[] entities,
-                                       ContentVariant[] blockVariants,
-                                       ContentVariant[] itemVariants) {
-        LinkedHashSet<String> paths = new LinkedHashSet<>();
-        addLocalPaths(paths, blocks);
-        addLocalPaths(paths, items);
-        addLocalPaths(paths, entities);
-        addVariantPaths(paths, blockVariants);
-        addVariantPaths(paths, itemVariants);
-        return paths.toArray(new String[0]);
+    private static final class EntityMatch {
+        final Feature feature;
+        final ExternalEntity external;
+
+        EntityMatch(Feature feature, ExternalEntity external) {
+            this.feature = feature;
+            this.external = external;
+        }
     }
 
     public static void addLocalPaths(Set<String> paths, String[] ids) {
@@ -1753,31 +1841,25 @@ public final class FFDCompat {
     }
 
     private static final class ExternalBlock {
-        private final ProviderSet provider;
         private final IBlockState state;
 
         private ExternalBlock(ProviderSet provider, IBlockState state) {
-            this.provider = provider;
             this.state = state;
         }
     }
 
     private static final class ExternalBiome {
         private final String provider;
-        private final ResourceLocation registryName;
 
         private ExternalBiome(String provider, ResourceLocation registryName) {
             this.provider = provider;
-            this.registryName = registryName;
         }
     }
 
     private static final class ExternalItem {
-        private final ProviderSet provider;
         private final ItemStack stack;
 
         private ExternalItem(ProviderSet provider, ItemStack stack) {
-            this.provider = provider;
             this.stack = stack;
         }
     }

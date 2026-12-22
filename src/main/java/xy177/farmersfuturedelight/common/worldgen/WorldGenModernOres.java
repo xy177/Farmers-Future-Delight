@@ -7,8 +7,8 @@ import net.minecraft.init.Blocks;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
 import xy177.farmersfuturedelight.common.FFDConfig;
-import xy177.farmersfuturedelight.common.registry.FFDDeepslateOreCompat;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
+import xy177.farmersfuturedelight.common.registry.FFDDeepslateOreCompat;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
@@ -178,12 +178,13 @@ public final class WorldGenModernOres {
         FFDXoroshiroRandom random = random(chunkX, chunkZ, generation.salt());
         int count = generation.count();
         int size = scaledSize(generation.size());
+        HeightRange height = new HeightRange(generation.minY(), generation.maxY(),
+            generation.trapezoid(), generation.plateau());
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
         for (int attempt = 0; attempt < count; attempt++) {
             int x = startX + random.nextInt(16);
-            int y = new HeightRange(generation.minY(), generation.maxY(),
-                    generation.trapezoid(), generation.plateau()).sample(random);
+            int y = height.sample(random);
             int z = startZ + random.nextInt(16);
             generateCompatVein(x, y, z, size, generation.state(), MIN_Y,
                     -1, generation.discardChance(), access, random);

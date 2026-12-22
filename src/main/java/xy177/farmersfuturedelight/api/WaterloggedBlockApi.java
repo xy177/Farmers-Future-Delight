@@ -1,28 +1,30 @@
 package xy177.farmersfuturedelight.api;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockBarrier;
 import net.minecraft.block.BlockChest;
+import net.minecraft.block.BlockEnderChest;
 import net.minecraft.block.BlockFence;
-import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.BlockLadder;
+import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.BlockPane;
+import net.minecraft.block.BlockRailBase;
 import net.minecraft.block.BlockSign;
 import net.minecraft.block.BlockSlab;
 import net.minecraft.block.BlockStairs;
 import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.block.BlockWall;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.IBlockState;
@@ -34,31 +36,42 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.common.property.IUnlistedProperty;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.registries.IForgeRegistry;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDMapIterators;
+import xy177.farmersfuturedelight.common.block.BlockCopperGolemStatue;
+import xy177.farmersfuturedelight.common.block.BlockLight;
+import xy177.farmersfuturedelight.common.block.BlockPointedDripstone;
 import xy177.farmersfuturedelight.common.block.BlockWaterloggedStateCarrier;
 import xy177.farmersfuturedelight.common.block.ModernChestPlacement;
 import xy177.farmersfuturedelight.common.block.WaterloggedPlantFluid;
 import xy177.farmersfuturedelight.common.fluid.FFDFluidloggedData;
 import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
 
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 public final class WaterloggedBlockApi {
     public static final PropertyBool UNIVERSAL_WATERLOGGED =
             new UniversalWaterloggedProperty();
-    private static final Set<Block> RENDERED_BLOCKS =
-            Collections.newSetFromMap(new IdentityHashMap<Block, Boolean>());
-    private static final Set<Block> WATER_COLOR_BLOCKS =
-            Collections.newSetFromMap(new IdentityHashMap<Block, Boolean>());
+    private static final Set<Block> RENDERED_BLOCKS = new ReferenceOpenHashSet<>();
+    private static final Set<Block> WATER_COLOR_BLOCKS = new ReferenceOpenHashSet<>();
     private static final Set<ResourceLocation> RENDERED_MODELS =
-            new java.util.LinkedHashSet<>();
-    private static final Map<Block, Block> STATE_CARRIERS = new IdentityHashMap<>();
-    private static final Map<IBlockState, Integer> STATE_ALIAS_IDS = new IdentityHashMap<>();
-    private static final Map<Integer, IBlockState> STATES_BY_ALIAS_ID =
-            new LinkedHashMap<>();
+        new ObjectLinkedOpenHashSet<>();
+    private static final Map<Block, Block> STATE_CARRIERS = new Reference2ReferenceOpenHashMap<>();
+    private static final Reference2IntOpenHashMap<IBlockState> STATE_ALIAS_IDS =
+        new Reference2IntOpenHashMap<>();
+    private static final Int2ObjectLinkedOpenHashMap<IBlockState> STATES_BY_ALIAS_ID =
+        new Int2ObjectLinkedOpenHashMap<>();
 
     private WaterloggedBlockApi() {
     }
@@ -127,15 +140,15 @@ public final class WaterloggedBlockApi {
     }
 
     public static synchronized List<Block> renderedBlocks() {
-        return new ArrayList<>(RENDERED_BLOCKS);
+        return new ObjectArrayList<>(RENDERED_BLOCKS);
     }
 
     public static synchronized List<Block> waterColorBlocks() {
-        return new ArrayList<>(WATER_COLOR_BLOCKS);
+        return new ObjectArrayList<>(WATER_COLOR_BLOCKS);
     }
 
     public static synchronized Set<ResourceLocation> renderedModelNames() {
-        Set<ResourceLocation> names = new HashSet<>(RENDERED_MODELS);
+        Set<ResourceLocation> names = new ObjectOpenHashSet<>(RENDERED_MODELS);
         for (Block block : RENDERED_BLOCKS) {
             ResourceLocation name = block.getRegistryName();
             if (name != null) {
@@ -194,14 +207,14 @@ public final class WaterloggedBlockApi {
                 return properties;
             }
         }
-        IProperty<?>[] expanded = java.util.Arrays.copyOf(properties, properties.length + 1);
+        IProperty<?>[] expanded = Arrays.copyOf(properties, properties.length + 1);
         expanded[properties.length] = UNIVERSAL_WATERLOGGED;
         return expanded;
     }
 
     public static synchronized void prepareUniversalStateCarriers(
             IForgeRegistry<Block> registry) {
-        List<Block> sources = new ArrayList<>();
+        ObjectArrayList<Block> sources = new ObjectArrayList<>();
         boolean waterlogging = FFDConfig.isWaterloggingEnabled();
         for (Block block : registry.getValuesCollection()) {
             if (ModernChestPlacement.manages(block) || waterlogging
@@ -209,7 +222,10 @@ public final class WaterloggedBlockApi {
                 sources.add(block);
             }
         }
-        for (Block source : sources) {
+        Object[] sourceArray = sources.elements();
+        int sourceCount = sources.size();
+        for (int sourceIndex = 0; sourceIndex < sourceCount; sourceIndex++) {
+            Block source = (Block) sourceArray[sourceIndex];
             if (STATE_CARRIERS.containsKey(source) || source.getRegistryName() == null) {
                 continue;
             }
@@ -227,7 +243,7 @@ public final class WaterloggedBlockApi {
         STATE_ALIAS_IDS.clear();
         STATES_BY_ALIAS_ID.clear();
         boolean waterlogging = FFDConfig.isWaterloggingEnabled();
-        for (Block source : net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS) {
+        for (Block source : ForgeRegistries.BLOCKS) {
             if (ModernChestPlacement.manages(source)) {
                 ModernChestPlacement.registerStateAliases(source, STATE_CARRIERS.get(source),
                         (state, blockId, meta) -> registerStateAlias(state, blockId, meta));
@@ -236,21 +252,24 @@ public final class WaterloggedBlockApi {
             if (!waterlogging || !hasUniversalWaterloggedProperty(source.getDefaultState())) {
                 continue;
             }
-            List<IBlockState> dryStates = persistedDryStates(source);
-            List<Integer> freeMetas = freeMetadataValues(source, dryStates);
-            Block aliasBlock = freeMetas.size() >= dryStates.size()
+            ObjectArrayList<IBlockState> dryStates = persistedDryStates(source);
+            IntArrayList freeMetas = freeMetadataValues(source, dryStates);
+            int stateCount = dryStates.size();
+            Block aliasBlock = freeMetas.size() >= stateCount
                     ? source : STATE_CARRIERS.get(source);
             if (aliasBlock == null) {
                 continue;
             }
             int aliasBlockId = Block.getIdFromBlock(aliasBlock);
-            for (int index = 0; index < dryStates.size(); index++) {
-                IBlockState wetState = dryStates.get(index)
-                        .withProperty(UNIVERSAL_WATERLOGGED, true);
-                int aliasMeta = aliasBlock == source ? freeMetas.get(index) : index;
+            Object[] states = dryStates.elements();
+            int[] metadata = freeMetas.elements();
+            for (int index = 0; index < stateCount; index++) {
+                IBlockState dryState = (IBlockState) states[index];
+                IBlockState wetState = dryState.withProperty(UNIVERSAL_WATERLOGGED, true);
+                int aliasMeta = aliasBlock == source ? metadata[index] : index;
                 int paletteId = aliasBlockId << 4 | aliasMeta;
                 int stateId = getAliasStateId(aliasBlockId, aliasMeta);
-                int sourceMeta = source.getMetaFromState(dryStates.get(index)) & 15;
+                int sourceMeta = source.getMetaFromState(dryState) & 15;
                 registerStateAlias(wetState, aliasBlockId, aliasMeta);
                 for (IBlockState variant : source.getBlockState().getValidStates()) {
                     if (variant.getValue(UNIVERSAL_WATERLOGGED)
@@ -291,8 +310,8 @@ public final class WaterloggedBlockApi {
     }
 
     public static synchronized int encodeUniversalStateId(int stateId, IBlockState state) {
-        Integer encoded = STATE_ALIAS_IDS.get(state);
-        return encoded == null ? stateId : encoded;
+        int encoded = STATE_ALIAS_IDS.getInt(state);
+        return encoded != 0 || STATE_ALIAS_IDS.containsKey(state) ? encoded : stateId;
     }
 
     public static synchronized IBlockState decodeUniversalStateId(
@@ -316,8 +335,10 @@ public final class WaterloggedBlockApi {
         if (!found) {
             return properties;
         }
-        Map<IProperty<?>, Comparable<?>> filtered = new LinkedHashMap<>();
-        for (Map.Entry<IProperty<?>, Comparable<?>> entry : properties.entrySet()) {
+        Map<IProperty<?>, Comparable<?>> filtered = new Object2ObjectLinkedOpenHashMap<>();
+        Iterator<? extends Map.Entry<IProperty<?>, Comparable<?>>> entries = FFDMapIterators.fastIterator(properties);
+        while (entries.hasNext()) {
+            Map.Entry<IProperty<?>, Comparable<?>> entry = entries.next();
             if (entry.getKey() != UNIVERSAL_WATERLOGGED) {
                 filtered.put(entry.getKey(), entry.getValue());
             }
@@ -331,24 +352,24 @@ public final class WaterloggedBlockApi {
                 || block instanceof BlockTrapDoor || block instanceof BlockLadder
                 || block instanceof BlockSign || block instanceof BlockChest
                 || block instanceof BlockLeaves
-                || block instanceof net.minecraft.block.BlockRailBase
-                || block instanceof net.minecraft.block.BlockEnderChest
-                || block instanceof net.minecraft.block.BlockBarrier
-                || block instanceof xy177.farmersfuturedelight.common.block.BlockLight
-                || block instanceof xy177.farmersfuturedelight.common.block.BlockCopperGolemStatue
-                || block instanceof xy177.farmersfuturedelight.common.block.BlockPointedDripstone) {
+                || block instanceof BlockRailBase
+                || block instanceof BlockEnderChest
+                || block instanceof BlockBarrier
+                || block instanceof BlockLight
+                || block instanceof BlockCopperGolemStatue
+                || block instanceof BlockPointedDripstone) {
             return true;
         }
         return block instanceof BlockSlab && !((BlockSlab) block).isDouble();
     }
 
     public static boolean requiresStateCarrier(Block block) {
-        List<IBlockState> dryStates = persistedDryStates(block);
+        ObjectArrayList<IBlockState> dryStates = persistedDryStates(block);
         return freeMetadataValues(block, dryStates).size() < dryStates.size();
     }
 
-    public static List<IBlockState> persistedDryStates(Block block) {
-        List<IBlockState> states = new ArrayList<>();
+    public static ObjectArrayList<IBlockState> persistedDryStates(Block block) {
+        ObjectArrayList<IBlockState> states = new ObjectArrayList<>();
         for (int meta = 0; meta < 16; meta++) {
             IBlockState state;
             try {
@@ -366,12 +387,15 @@ public final class WaterloggedBlockApi {
         return states;
     }
 
-    public static List<Integer> freeMetadataValues(Block block, List<IBlockState> dryStates) {
+    public static IntArrayList freeMetadataValues(Block block, List<IBlockState> dryStates) {
         boolean[] occupied = new boolean[16];
-        for (IBlockState state : dryStates) {
+        Object[] stateArray = dryStates instanceof ObjectArrayList ? ((ObjectArrayList<?>) dryStates).elements() : null;
+        int stateCount = dryStates.size();
+        for (int stateIndex = 0; stateIndex < stateCount; stateIndex++) {
+            IBlockState state = stateArray == null ? dryStates.get(stateIndex) : (IBlockState) stateArray[stateIndex];
             occupied[block.getMetaFromState(state) & 15] = true;
         }
-        List<Integer> values = new ArrayList<>();
+        IntArrayList values = new IntArrayList(16);
         for (int meta = 0; meta < occupied.length; meta++) {
             if (!occupied[meta]) {
                 values.add(meta);
@@ -385,7 +409,12 @@ public final class WaterloggedBlockApi {
     }
 
     public static boolean isWaterlogged(IBlockAccess world, BlockPos pos) {
-        return isWaterlogged(world.getBlockState(pos)) || FFDStoredFluidStates.has(world, pos);
+        return isWaterlogged(world, pos, null);
+    }
+
+    public static boolean isWaterlogged(IBlockAccess world, BlockPos pos, IBlockState state) {
+        if (state == null) state = world.getBlockState(pos);
+        return isWaterlogged(state) || FFDStoredFluidStates.has(world, pos, state);
     }
 
     public static boolean containsWater(IBlockState state) {
@@ -437,16 +466,25 @@ public final class WaterloggedBlockApi {
     }
 
     public static Fluid getContainedFluid(IBlockAccess world, BlockPos pos) {
-        IBlockState storedState = FFDStoredFluidStates.get(world, pos);
+        return getContainedFluid(world, pos, null);
+    }
+
+    public static Fluid getContainedFluid(IBlockAccess world, BlockPos pos, IBlockState state) {
+        IBlockState storedState = FFDStoredFluidStates.get(world, pos, state);
         if (storedState != null) {
             return getFluidForBlock(storedState.getBlock());
         }
-        IBlockState state = world.getBlockState(pos);
-        if (isWaterlogged(state)) {
-            Fluid stored = FFDFluidloggedData.get(world, pos);
-            return stored == null ? FluidRegistry.WATER : stored;
-        }
-        return getFluidForBlock(state.getBlock());
+        if (state == null) state = world.getBlockState(pos);
+        return isWaterlogged(state) ? loggedFluid(world, pos) : getFluidForBlock(state.getBlock());
+    }
+
+    private static Fluid loggedFluid(IBlockAccess world, BlockPos pos) {
+        Fluid stored = FFDFluidloggedData.get(world, pos);
+        return stored == null ? FluidRegistry.WATER : stored;
+    }
+
+    private static boolean hasWaterloggingCallback(IBlockState state) {
+        return WaterloggedPlantFluid.hasRegisteredAdapters() || state.getBlock() instanceof IWaterloggableBlock;
     }
 
     public static boolean containsFluid(IBlockAccess world, BlockPos pos, Fluid fluid) {
@@ -464,8 +502,9 @@ public final class WaterloggedBlockApi {
                     ? getFluidForBlock(stored.getBlock()) : null;
         }
         IBlockState state = world.getBlockState(pos);
+        boolean recheck = hasWaterloggingCallback(state);
         if (isWaterlogged(state)) {
-            return getContainedFluid(world, pos);
+            return recheck ? getContainedFluid(world, pos) : loggedFluid(world, pos);
         }
         Fluid fluid = getFluidForBlock(state.getBlock());
         return fluid != null && WaterloggedPlantFluid.isSourceFluid(state) ? fluid : null;
@@ -476,13 +515,18 @@ public final class WaterloggedBlockApi {
     }
 
     public static IBlockState getFluidState(IBlockAccess world, BlockPos pos) {
-        IBlockState stored = FFDStoredFluidStates.get(world, pos);
+        return getFluidState(world, pos, null);
+    }
+
+    private static IBlockState getFluidState(IBlockAccess world, BlockPos pos, IBlockState state) {
+        IBlockState stored = FFDStoredFluidStates.get(world, pos, state);
         if (stored != null) {
             return stored;
         }
-        IBlockState state = world.getBlockState(pos);
+        if (state == null) state = world.getBlockState(pos);
+        boolean recheck = hasWaterloggingCallback(state);
         if (isWaterlogged(state)) {
-            return sourceState(getContainedFluid(world, pos));
+            return sourceState(recheck ? getContainedFluid(world, pos) : loggedFluid(world, pos));
         }
         if (getFluidForBlock(state.getBlock()) != null) return state;
         return getFluidState(state);
@@ -494,8 +538,10 @@ public final class WaterloggedBlockApi {
     }
 
     public static IBlockState getReplacementState(IBlockAccess world, BlockPos pos,
-                                                   IBlockState state) {
-        return isWaterlogged(world, pos) ? getFluidState(world, pos)
+                                                  IBlockState state) {
+        IBlockState current = world.getBlockState(pos);
+        boolean recheck = hasWaterloggingCallback(current);
+        return isWaterlogged(world, pos, current) ? getFluidState(world, pos, recheck ? null : current)
                 : Blocks.AIR.getDefaultState();
     }
 
@@ -515,16 +561,17 @@ public final class WaterloggedBlockApi {
 
     public static Vec3d modifyAcceleration(World world, BlockPos pos, Entity entity, Vec3d motion) {
         IBlockState state = world.getBlockState(pos);
-        if (!isWaterlogged(world, pos)) {
+        boolean recheck = hasWaterloggingCallback(state);
+        if (!isWaterlogged(world, pos, state)) {
             return containsWater(state)
                     ? Blocks.WATER.modifyAcceleration(world, pos, entity, motion) : motion;
         }
-        int currentDepth = getRenderedWaterDepth(getFluidState(world, pos));
+        int currentDepth = getRenderedWaterDepth(getFluidState(world, pos, recheck ? null : state));
         Vec3d flow = Vec3d.ZERO;
         for (EnumFacing direction : EnumFacing.Plane.HORIZONTAL) {
             BlockPos target = pos.offset(direction);
             IBlockState targetState = world.getBlockState(target);
-            int targetDepth = getRenderedWaterDepth(getFluidState(world, target));
+            int targetDepth = getRenderedWaterDepth(getFluidState(world, target, targetState));
             if (targetDepth >= 0) {
                 flow = addFlow(flow, direction, targetDepth - currentDepth);
             } else if (!targetState.getMaterial().blocksMovement()) {
@@ -541,7 +588,7 @@ public final class WaterloggedBlockApi {
         if (isWaterlogged(state)) {
             return 0;
         }
-        if (state == null || state.getMaterial() != net.minecraft.block.material.Material.WATER
+        if (state == null || state.getMaterial() != Material.WATER
                 || !state.getPropertyKeys().contains(BlockLiquid.LEVEL)) {
             return -1;
         }

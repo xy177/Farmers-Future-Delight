@@ -3,10 +3,10 @@ package xy177.farmersfuturedelight.common.worldgen;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Random;
@@ -21,7 +21,6 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.AnvilChunkLoader;
 import net.minecraft.world.gen.ChunkProviderServer;
-import net.minecraft.world.gen.structure.MapGenStructure;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraftforge.event.world.ChunkEvent;
@@ -42,7 +41,7 @@ import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
-public final class MapGenFFDTrialChambers extends MapGenStructure {
+public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     private static final String ID = "trial_chambers";
     private static final String STORAGE = "FFDTrialChambers";
     private static final Logger LOGGER = LogManager.getLogger(STORAGE);
@@ -59,9 +58,9 @@ public final class MapGenFFDTrialChambers extends MapGenStructure {
     private static final int MAX_START = startHeight("max_inclusive");
     private static final Map<World, MapGenFFDTrialChambers> GENERATORS = new WeakHashMap<>();
     private static final Map<World, Set<ChunkPos>> CAVE_VINE_CHECKS = new WeakHashMap<>();
-    private final Random placement = new Random();
 
     private MapGenFFDTrialChambers() {
+        super(SPACING, SEPARATION, SALT);
         range = (DISTANCE + 15) / 16 + 2;
     }
 
@@ -322,14 +321,16 @@ public final class MapGenFFDTrialChambers extends MapGenStructure {
             StructureStart selected = null;
             BlockPos closest = null;
             for (int z = -ring; z <= ring; z++) {
-                for (int x = -ring; x <= ring; x++) {
-                    if (Math.abs(x) != ring && Math.abs(z) != ring) continue;
-                    ChunkPos candidate = candidate(regionX + x, regionZ + z);
-                    if (references != null && references.contains(STORAGE, candidate.x, candidate.z)) continue;
-                    generate(world, candidate.x, candidate.z, null);
-                    StructureStart start = structureMap.get(ChunkPos.asLong(candidate.x, candidate.z));
+                int step = Math.abs(z) == ring ? 1 : ring * 2;
+                for (int x = -ring; x <= ring; x += step) {
+                    long candidate = regionCandidate(world.getSeed(), regionX + x, regionZ + z);
+                    int candidateX = (int) candidate;
+                    int candidateZ = (int) (candidate >> 32);
+                    if (references != null && references.contains(STORAGE, candidateX, candidateZ)) continue;
+                    generate(world, candidateX, candidateZ, null);
+                    StructureStart start = structureMap.get(candidate);
                     if (start == null || !start.isSizeableStructure()) continue;
-                    BlockPos target = new BlockPos(candidate.x << 4, startY(candidate.x, candidate.z), candidate.z << 4);
+                    BlockPos target = new BlockPos(candidateX << 4, startY(candidateX, candidateZ), candidateZ << 4);
                     if (closest == null || target.distanceSq(origin) < closest.distanceSq(origin)) {
                         closest = target;
                         selected = start;
@@ -345,15 +346,13 @@ public final class MapGenFFDTrialChambers extends MapGenStructure {
     }
 
     public ChunkPos candidate(int regionX, int regionZ) {
-        placement.setSeed(world.getSeed() + regionX * 341873128712L + regionZ * 132897987541L + SALT);
-        return new ChunkPos(regionX * SPACING + placement.nextInt(SPACING - SEPARATION),
-                regionZ * SPACING + placement.nextInt(SPACING - SEPARATION));
+        long position = regionCandidate(world.getSeed(), regionX, regionZ);
+        return new ChunkPos((int) position, (int) (position >> 32));
     }
 
     @Override
     protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
-        ChunkPos candidate = candidate(Math.floorDiv(chunkX, SPACING), Math.floorDiv(chunkZ, SPACING));
-        if (candidate.x != chunkX || candidate.z != chunkZ || isPopulated(chunkX, chunkZ)) return false;
+        if (!isRegionCandidate(chunkX, chunkZ) || isPopulated(chunkX, chunkZ)) return false;
         BlockPos position = new BlockPos(chunkX * 16 + 8, startY(chunkX, chunkZ), chunkZ * 16 + 8);
         return !FFDVerticalBiomeManager.isBiome(world, position, FFDVerticalBiome.DEEP_DARK);
     }
@@ -394,7 +393,7 @@ public final class MapGenFFDTrialChambers extends MapGenStructure {
         Random random = structureRandom(chunkX, chunkZ);
         int vanillaY = MIN_START + random.nextInt(MAX_START - MIN_START + 1);
         BlockPos origin = new BlockPos(chunkX << 4, vanillaY + heightOffset(), chunkZ << 4);
-        Map<ResourceLocation, ResourceLocation> aliases = new HashMap<>();
+        Map<ResourceLocation, ResourceLocation> aliases = new Object2ObjectOpenHashMap<>();
         long positional = (long) (origin.getX() * 3129871) ^ (long) origin.getZ() * 116129781L ^ vanillaY;
         positional = (positional * positional * 42317861L + positional * 11L) >> 16;
         Random aliasRandom = new Random(new Random(world.getSeed()).nextLong() ^ positional);

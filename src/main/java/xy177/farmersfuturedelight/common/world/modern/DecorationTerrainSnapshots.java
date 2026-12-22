@@ -1,18 +1,8 @@
 package xy177.farmersfuturedelight.common.world.modern;
 
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
-import java.io.File;
-import java.io.IOException;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.function.Supplier;
-import javax.annotation.Nullable;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.CompressedStreamTools;
@@ -38,13 +28,42 @@ import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenVerticalCaveBiomes.Access;
 
+import javax.annotation.Nullable;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.Supplier;
+
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class DecorationTerrainSnapshots {
     private static final Logger LOGGER = LogManager.getLogger();
     private static final int MIN_Y = FFDModernWorldgenData.MIN_Y;
     private static final Map<Chunk, Terrain> LOADED = new WeakHashMap<>();
-    private static final Map<WorldServer, Cache<Long, Terrain>> LOCAL_PREVIEWS =
+    private static final Map<WorldServer, PreviewCache> LOCAL_PREVIEWS =
             Collections.synchronizedMap(new WeakHashMap<>());
+
+    static final class PreviewCache {
+        private static final int CAPACITY = 128;
+        private final Long2ObjectLinkedOpenHashMap<Terrain> previews = new Long2ObjectLinkedOpenHashMap<>(CAPACITY);
+
+        synchronized Terrain get(long key) {
+            return previews.getAndMoveToLast(key);
+        }
+
+        synchronized void put(long key, Terrain terrain) {
+            previews.putAndMoveToLast(key, terrain);
+            if (previews.size() > CAPACITY) previews.removeFirst();
+        }
+
+        synchronized void invalidate(long key) {
+            previews.remove(key);
+        }
+    }
 
     private DecorationTerrainSnapshots() {
     }
@@ -59,91 +78,21 @@ public final class DecorationTerrainSnapshots {
                 || stage == Stage.VEGETATION;
     }
 
-    public static final class Reader {
-        private final WorldServer world;
-        private final long currentChunk;
-        private final Map<Long, Neighbor> neighbors = new HashMap<>();
-        Terrain current;
-        Previewer previewer;
-        boolean preview;
-        boolean previewStatusRead;
-
-        Reader(WorldServer world, int chunkX, int chunkZ) {
-            this.world = world;
-            currentChunk = ChunkPos.asLong(chunkX, chunkZ);
-        }
-
-        public boolean isPreview() {
-            previewStatusRead = true;
-            return preview;
-        }
-
-        @Nullable
-        public IBlockState get(int x, int y, int z, Stage beforeStage) {
-            if (!world.isCallingFromMinecraftThread()) {
-                throw new IllegalStateException("Decoration terrain reads require the world thread");
+    private static NBTTagList encode(BlockStateContainer[] sections) {
+        NBTTagList list = new NBTTagList();
+        for (BlockStateContainer section : sections) {
+            Palette palette = new Palette();
+            int[] blocks = new int[4096];
+            for (int index = 0; index < blocks.length; index++) {
+                IBlockState state = section.get(index & 15, index >> 8, index >> 4 & 15);
+                blocks[index] = palette.id(state);
             }
-            if (!isSnapshotStage(beforeStage)) return null;
-            int chunkX = x >> 4;
-            int chunkZ = z >> 4;
-            long chunk = ChunkPos.asLong(chunkX, chunkZ);
-            boolean own = chunk == currentChunk;
-            Terrain terrain = own ? current : neighbor(chunk, chunkX, chunkZ, beforeStage);
-            if (terrain == null) return null;
-            if (y < MIN_Y || y >= terrain.maxYExclusive) return Blocks.AIR.getDefaultState();
-            BlockStateContainer[] sections;
-            switch (beforeStage) {
-                case LOCAL_MODIFICATIONS:
-                    sections = terrain.local;
-                    break;
-                case UNDERGROUND_DECORATION:
-                    sections = terrain.underground;
-                    break;
-                default:
-                    sections = own ? terrain.vegetation : terrain.vegetation();
-            }
-            if (sections == null) return null;
-            return sections[(y - MIN_Y) >> 4].get(x & 15, y & 15, z & 15);
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setTag("Palette", palette.entries);
+            if (palette.entries.tagCount() > 1) tag.setIntArray("Blocks", blocks);
+            list.appendTag(tag);
         }
-
-        @Nullable
-        private Terrain neighbor(long chunk, int chunkX, int chunkZ, Stage beforeStage) {
-            Neighbor entry = neighbors.computeIfAbsent(chunk, key -> new Neighbor());
-            if (entry.terrain != null && entry.terrain.hasStage(beforeStage)) return entry.terrain;
-            if (entry.attempted.add(beforeStage)) {
-                Terrain terrain = readOrPreview(chunk, chunkX, chunkZ, beforeStage);
-                if (terrain != null) entry.terrain = terrain;
-            }
-            return entry.terrain;
-        }
-
-        @Nullable
-        private Terrain readOrPreview(long chunk, int chunkX, int chunkZ, Stage beforeStage) {
-            Terrain terrain = read(world, chunkX, chunkZ);
-            if (terrain != null || previewer == null || world.getChunkProvider().isChunkGeneratedAt(chunkX, chunkZ)) {
-                return terrain;
-            }
-            StructureDecorationStage.Selection source = StructureDecorationStage.selectTerrain(world, chunkX, chunkZ);
-            if (source == null || !source.capturesTerrain(beforeStage)) return null;
-            Cache<Long, Terrain> localPreviews = LOCAL_PREVIEWS.computeIfAbsent(world,
-                    key -> CacheBuilder.newBuilder().maximumSize(128).build());
-            if (beforeStage == Stage.LOCAL_MODIFICATIONS) {
-                Terrain local = localPreviews.getIfPresent(chunk);
-                if (local != null) return local;
-            }
-            source.markPreview();
-            terrain = previewer.prepare(source, beforeStage);
-            if (terrain.local != null) {
-                localPreviews.put(chunk, beforeStage == Stage.LOCAL_MODIFICATIONS
-                        ? terrain : new Terrain(terrain.maxYExclusive, terrain.local, null));
-            }
-            return terrain;
-        }
-
-        private static final class Neighbor {
-            final EnumSet<Stage> attempted = EnumSet.noneOf(Stage.class);
-            Terrain terrain;
-        }
+        return list;
     }
 
     static BlockStateContainer[] capture(int chunkX, int chunkZ, Access access, int maxYExclusive) {
@@ -168,7 +117,7 @@ public final class DecorationTerrainSnapshots {
     static void remember(Chunk chunk, Terrain terrain, BlockStateContainer[] vegetation) {
         terrain.vegetation = vegetation;
         LOADED.put(chunk, terrain);
-        Cache<Long, Terrain> localPreviews = LOCAL_PREVIEWS.get(chunk.getWorld());
+        PreviewCache localPreviews = LOCAL_PREVIEWS.get(chunk.getWorld());
         if (localPreviews != null) localPreviews.invalidate(ChunkPos.asLong(chunk.x, chunk.z));
     }
 
@@ -236,26 +185,114 @@ public final class DecorationTerrainSnapshots {
                 decode(data, "Vegetation"));
     }
 
-    private static NBTTagList encode(BlockStateContainer[] sections) {
-        NBTTagList list = new NBTTagList();
-        for (BlockStateContainer section : sections) {
-            Map<IBlockState, Integer> ids = new HashMap<>();
-            NBTTagList palette = new NBTTagList();
-            int[] blocks = new int[4096];
-            for (int index = 0; index < blocks.length; index++) {
-                IBlockState state = section.get(index & 15, index >> 8, index >> 4 & 15);
-                blocks[index] = ids.computeIfAbsent(state, key -> {
-                    int id = palette.tagCount();
-                    palette.appendTag(NBTUtil.writeBlockState(new NBTTagCompound(), key));
-                    return id;
-                });
-            }
-            NBTTagCompound tag = new NBTTagCompound();
-            tag.setTag("Palette", palette);
-            if (palette.tagCount() > 1) tag.setIntArray("Blocks", blocks);
-            list.appendTag(tag);
+    public static final class Reader {
+        private final WorldServer world;
+        private final long currentChunk;
+        private final Long2ObjectOpenHashMap<Neighbor> neighbors = new Long2ObjectOpenHashMap<>();
+        Terrain current;
+        Previewer previewer;
+        boolean preview;
+        boolean previewStatusRead;
+
+        Reader(WorldServer world, int chunkX, int chunkZ) {
+            this.world = world;
+            currentChunk = ChunkPos.asLong(chunkX, chunkZ);
         }
-        return list;
+
+        public boolean isPreview() {
+            previewStatusRead = true;
+            return preview;
+        }
+
+        @Nullable
+        public IBlockState get(int x, int y, int z, Stage beforeStage) {
+            if (!world.isCallingFromMinecraftThread()) {
+                throw new IllegalStateException("Decoration terrain reads require the world thread");
+            }
+            if (!isSnapshotStage(beforeStage)) return null;
+            int chunkX = x >> 4;
+            int chunkZ = z >> 4;
+            long chunk = ChunkPos.asLong(chunkX, chunkZ);
+            boolean own = chunk == currentChunk;
+            Terrain terrain = own ? current : neighbor(chunk, chunkX, chunkZ, beforeStage);
+            if (terrain == null) return null;
+            if (y < MIN_Y || y >= terrain.maxYExclusive) return Blocks.AIR.getDefaultState();
+            BlockStateContainer[] sections;
+            switch (beforeStage) {
+                case LOCAL_MODIFICATIONS:
+                    sections = terrain.local;
+                    break;
+                case UNDERGROUND_DECORATION:
+                    sections = terrain.underground;
+                    break;
+                default:
+                    sections = own ? terrain.vegetation : terrain.vegetation();
+            }
+            if (sections == null) return null;
+            return sections[(y - MIN_Y) >> 4].get(x & 15, y & 15, z & 15);
+        }
+
+        @Nullable
+        private Terrain neighbor(long chunk, int chunkX, int chunkZ, Stage beforeStage) {
+            Neighbor entry = neighbors.get(chunk);
+            if (entry == null) {
+                entry = new Neighbor();
+                neighbors.put(chunk, entry);
+            }
+            if (entry.terrain != null && entry.terrain.hasStage(beforeStage)) return entry.terrain;
+            if (entry.attempted.add(beforeStage)) {
+                Terrain terrain = readOrPreview(chunk, chunkX, chunkZ, beforeStage);
+                if (terrain != null) entry.terrain = terrain;
+            }
+            return entry.terrain;
+        }
+
+        @Nullable
+        private Terrain readOrPreview(long chunk, int chunkX, int chunkZ, Stage beforeStage) {
+            Terrain terrain = read(world, chunkX, chunkZ);
+            if (terrain != null || previewer == null || world.getChunkProvider().isChunkGeneratedAt(chunkX, chunkZ)) {
+                return terrain;
+            }
+            StructureDecorationStage.Selection source = StructureDecorationStage.selectTerrain(world, chunkX, chunkZ);
+            if (source == null || !source.capturesTerrain(beforeStage)) return null;
+            PreviewCache localPreviews = LOCAL_PREVIEWS.computeIfAbsent(world,
+                key -> new PreviewCache());
+            if (beforeStage == Stage.LOCAL_MODIFICATIONS) {
+                Terrain local = localPreviews.get(chunk);
+                if (local != null) return local;
+            }
+            source.markPreview();
+            terrain = previewer.prepare(source, beforeStage);
+            if (terrain.local != null) {
+                localPreviews.put(chunk, beforeStage == Stage.LOCAL_MODIFICATIONS
+                    ? terrain : new Terrain(terrain.maxYExclusive, terrain.local, null));
+            }
+            return terrain;
+        }
+
+        private static final class Neighbor {
+            final EnumSet<Stage> attempted = EnumSet.noneOf(Stage.class);
+            Terrain terrain;
+        }
+    }
+
+    static final class Palette {
+        final NBTTagList entries = new NBTTagList();
+        private final Object2IntOpenHashMap<IBlockState> ids = new Object2IntOpenHashMap<>();
+
+        Palette() {
+            ids.defaultReturnValue(-1);
+        }
+
+        int id(IBlockState state) {
+            int id = ids.getInt(state);
+            if (id < 0) {
+                id = entries.tagCount();
+                entries.appendTag(NBTUtil.writeBlockState(new NBTTagCompound(), state));
+                ids.put(state, id);
+            }
+            return id;
+        }
     }
 
     @Nullable

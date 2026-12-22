@@ -1,16 +1,20 @@
 package xy177.farmersfuturedelight.common.registry;
 
-import java.util.ArrayList;
-import java.util.List;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.block.SoundType;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.entity.SulfurCubeArchetype;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 public final class FFDSounds {
-    private static final List<SoundEvent> ALL = new ArrayList<>();
+    private static final List<SoundEvent> ALL = new ObjectArrayList<>();
 
     public static final SoundEvent END_FLASH_RUMBLE = sound("weather.end_flash");
     public static final SoundEvent BABY_NAUTILUS_AMBIENT = sound("entity.baby_nautilus.ambient");
@@ -87,8 +91,8 @@ public final class FFDSounds {
     public static final SoundEvent BABY_CAT_DEATH = sound("entity.baby_cat.death");
     public static final SoundEvent BABY_CAT_PURR = sound("entity.baby_cat.purr");
     public static final SoundEvent BABY_CAT_PURREOW = sound("entity.baby_cat.purreow");
-    private static final java.util.Map<String, SoundEvent> ROYAL_CAT_SOUNDS = royalCatSounds();
-    private static final List<java.util.Map<String, SoundEvent>> WOLF_VOICES = wolfVoices();
+    private static final Map<String, SoundEvent> ROYAL_CAT_SOUNDS = royalCatSounds();
+    private static final List<Map<String, SoundEvent>> WOLF_VOICES = wolfVoices();
     public static final SoundEvent OCELOT_AMBIENT = sound("entity.ocelot.ambient");
     public static final SoundEvent OCELOT_HURT = sound("entity.ocelot.hurt");
     public static final SoundEvent OCELOT_DEATH = sound("entity.ocelot.death");
@@ -229,7 +233,7 @@ public final class FFDSounds {
     public static final SoundEvent SMALL_SULFUR_CUBE_SQUISH = sound("entity.small_sulfur_cube.squish");
     public static final SoundEvent BUCKET_EMPTY_SULFUR_CUBE = sound("item.bucket.empty_sulfur_cube");
     public static final SoundEvent BUCKET_FILL_SULFUR_CUBE = sound("item.bucket.fill_sulfur_cube");
-    private static final java.util.Map<String, SoundEvent> SULFUR_CUBE_MATERIAL_SOUNDS = sulfurCubeMaterialSounds();
+    private static final Map<String, SoundEvent> SULFUR_CUBE_MATERIAL_SOUNDS = sulfurCubeMaterialSounds();
     public static final SoundType SULFUR = blockSoundType("sulfur");
     public static final SoundType CINNABAR = blockSoundType("cinnabar");
     public static final SoundType POTENT_SULFUR = blockSoundType("potent_sulfur");
@@ -540,7 +544,7 @@ public final class FFDSounds {
     public static final SoundType CREAKING_HEART = blockSoundType("creaking_heart");
     public static final SoundType RESIN = new SoundType(1.0F, 1.0F,
             sound("block.resin.break"), sound("block.resin.step"), sound("block.resin.place"),
-            net.minecraft.init.SoundEvents.BLOCK_SLIME_HIT, sound("block.resin.fall"));
+            SoundEvents.BLOCK_SLIME_HIT, sound("block.resin.fall"));
     public static final SoundType RESIN_BRICKS = blockSoundType("resin_bricks");
     public static final SoundEvent CREAKING_HEART_HURT = sound("block.creaking_heart.hurt");
     public static final SoundEvent CREAKING_HEART_IDLE = sound("block.creaking_heart.idle");
@@ -617,9 +621,9 @@ public final class FFDSounds {
     private static final SoundEvent DRIED_GHAST_PLACE = sound("block.dried_ghast.place");
     public static final SoundEvent DRIED_GHAST_PLACE_IN_WATER = sound("block.dried_ghast.place_in_water");
     public static final SoundType DRIED_GHAST = new SoundType(1.0F, 1.0F, DRIED_GHAST_BREAK, DRIED_GHAST_STEP,
-            DRIED_GHAST_PLACE, net.minecraft.init.SoundEvents.BLOCK_STONE_HIT, DRIED_GHAST_FALL);
+            DRIED_GHAST_PLACE, SoundEvents.BLOCK_STONE_HIT, DRIED_GHAST_FALL);
     public static final SoundType DRIED_GHAST_WET = new SoundType(1.0F, 1.0F, DRIED_GHAST_BREAK, DRIED_GHAST_STEP,
-            DRIED_GHAST_PLACE_IN_WATER, net.minecraft.init.SoundEvents.BLOCK_STONE_HIT, DRIED_GHAST_FALL);
+            DRIED_GHAST_PLACE_IN_WATER, SoundEvents.BLOCK_STONE_HIT, DRIED_GHAST_FALL);
     public static final SoundEvent DRIED_GHAST_AMBIENT = sound("block.dried_ghast.ambient");
     public static final SoundEvent DRIED_GHAST_AMBIENT_WATER = sound("block.dried_ghast.ambient_water");
     public static final SoundEvent DRIED_GHAST_TRANSITION = sound("block.dried_ghast.transition");
@@ -948,7 +952,7 @@ public final class FFDSounds {
     public static final SoundType JUKEBOX = blockSoundType("jukebox");
     public static final SoundType LEVER = blockSoundType("lever");
     public static final SoundType FIRE = blockSoundType("fire");
-    private static final java.util.Map<String, SoundEvent> FARM_ANIMAL_SOUNDS = farmAnimalSounds();
+    private static final Map<String, SoundEvent> FARM_ANIMAL_SOUNDS = farmAnimalSounds();
     public static final SoundType CHAIN = blockSoundType("chain");
     public static final SoundType LANTERN = blockSoundType("lantern");
     public static final SoundType SHELF_MUSHROOM = blockSoundType("shelf_mushroom");
@@ -1061,8 +1065,8 @@ public final class FFDSounds {
         return ALL.toArray(new SoundEvent[0]);
     }
 
-    public static java.util.Map<String, SoundEvent> royalCatSounds() {
-        java.util.Map<String, SoundEvent> sounds = new java.util.HashMap<>();
+    public static Map<String, SoundEvent> royalCatSounds() {
+        Map<String, SoundEvent> sounds = new Object2ObjectOpenHashMap<>();
         for (String action : new String[]{"ambient", "stray_ambient", "beg_for_food", "eat",
                 "hiss", "hurt", "death", "purr", "purreow"}) {
             sounds.put("entity.cat." + action, sound("entity.cat_royal." + action));
@@ -1074,11 +1078,11 @@ public final class FFDSounds {
         return ROYAL_CAT_SOUNDS.getOrDefault(original.getRegistryName().getResourcePath(), original);
     }
 
-    public static List<java.util.Map<String, SoundEvent>> wolfVoices() {
-        List<java.util.Map<String, SoundEvent>> voices = new ArrayList<>();
-        voices.add(java.util.Collections.emptyMap());
+    public static List<Map<String, SoundEvent>> wolfVoices() {
+        List<Map<String, SoundEvent>> voices = new ObjectArrayList<>();
+        voices.add(Collections.emptyMap());
         for (String voice : new String[]{"puglin", "sad", "angry", "grumpy", "big", "cute"}) {
-            java.util.Map<String, SoundEvent> sounds = new java.util.HashMap<>();
+            Map<String, SoundEvent> sounds = new Object2ObjectOpenHashMap<>();
             for (String action : new String[]{"ambient", "death", "growl", "hurt", "pant", "whine"}) {
                 sounds.put("entity.wolf." + action, sound("entity.wolf_" + voice + "." + action));
             }
@@ -1096,9 +1100,9 @@ public final class FFDSounds {
         return WOLF_VOICES.get(voice).getOrDefault(original.getRegistryName().getResourcePath(), original);
     }
 
-    public static java.util.Map<String, SoundEvent> sulfurCubeMaterialSounds() {
-        java.util.Map<String, SoundEvent> sounds = new java.util.HashMap<>();
-        for (String material : xy177.farmersfuturedelight.common.entity.SulfurCubeArchetype.NAMES) {
+    public static Map<String, SoundEvent> sulfurCubeMaterialSounds() {
+        Map<String, SoundEvent> sounds = new Object2ObjectOpenHashMap<>();
+        for (String material : SulfurCubeArchetype.NAMES) {
             for (String action : new String[] {"hit", "push"}) {
                 String event = "entity.sulfur_cube." + material + "." + action;
                 sounds.put(event, sound(event));
@@ -1111,8 +1115,8 @@ public final class FFDSounds {
         return SULFUR_CUBE_MATERIAL_SOUNDS.get(source.getResourcePath());
     }
 
-    private static java.util.Map<String, SoundEvent> farmAnimalSounds() {
-        java.util.Map<String, SoundEvent> sounds = new java.util.HashMap<>();
+    private static Map<String, SoundEvent> farmAnimalSounds() {
+        Map<String, SoundEvent> sounds = new Object2ObjectOpenHashMap<>();
         for (String variant : new String[] {"pig_big", "pig_mini", "baby_pig", "cow_moody",
                 "chicken_picky", "baby_chicken", "baby_wolf", "pig"}) {
             String[] actions;

@@ -1,20 +1,22 @@
 package xy177.farmersfuturedelight.common.world.biome;
 
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
+
+import javax.annotation.Nullable;
+import java.util.Arrays;
 
 public final class FFDVerticalBiomeData {
     public static final int CELL_SIZE = 4;
@@ -31,7 +33,7 @@ public final class FFDVerticalBiomeData {
     private int[] paletteCounts;
     private final int caveGeneration;
     private final boolean naturalBiomes;
-    private Map<Integer, ResourceLocation> overrides;
+    private Int2ObjectLinkedOpenHashMap<ResourceLocation> overrides;
     private Long zoomSeed;
     private boolean trialCaveVinesPending;
 
@@ -47,12 +49,13 @@ public final class FFDVerticalBiomeData {
         this.caveGeneration = caveGeneration;
         naturalBiomes = true;
         checkLength(entries.length);
-        Map<FFDVerticalBiome, Integer> indices = new LinkedHashMap<>();
+        Object2IntLinkedOpenHashMap<FFDVerticalBiome> indices = new Object2IntLinkedOpenHashMap<>();
+        indices.defaultReturnValue(-1);
         int[] cells = new int[entries.length];
         for (int index = 0; index < entries.length; index++) {
             FFDVerticalBiome biome = FFDVerticalBiome.byId(entries[index]);
-            Integer paletteIndex = indices.get(biome);
-            if (paletteIndex == null) {
+            int paletteIndex = indices.getInt(biome);
+            if (paletteIndex == -1) {
                 paletteIndex = indices.size();
                 indices.put(biome, paletteIndex);
             }
@@ -89,7 +92,7 @@ public final class FFDVerticalBiomeData {
         paletteCounts = source.paletteCounts == null ? null : source.paletteCounts.clone();
         caveGeneration = source.caveGeneration;
         naturalBiomes = source.naturalBiomes;
-        overrides = source.overrides == null ? null : new HashMap<>(source.overrides);
+        overrides = source.overrides == null ? null : source.overrides.clone();
         zoomSeed = source.zoomSeed;
         trialCaveVinesPending = source.trialCaveVinesPending;
     }
@@ -133,14 +136,49 @@ public final class FFDVerticalBiomeData {
                 + ((pos.getZ() & 15) >> 2) * CELLS_X + ((pos.getX() & 15) >> 2);
     }
 
-    @javax.annotation.Nullable
+    @Nullable
     public ResourceLocation getOverride(BlockPos pos) {
         return overrides == null ? null : overrides.get(overrideIndex(pos));
     }
 
-    boolean setOverride(int index, ResourceLocation biome) {
-        if (overrides == null) overrides = new HashMap<>();
-        return !biome.equals(overrides.put(index, biome));
+    public static FFDVerticalBiomeData readNaturalBiomes(NBTTagCompound data) {
+        if (data == null || !data.hasKey("Palette", 9)) {
+            throw new IllegalArgumentException("Missing vertical biome palette");
+        }
+        NBTTagList entries = data.getTagList("Palette", 8);
+        if (entries.tagCount() < 1 || entries.tagCount() > ENTRY_COUNT) {
+            throw new IllegalArgumentException("Invalid vertical biome palette size");
+        }
+        String[] names = new String[entries.tagCount()];
+        ObjectOpenHashSet<String> unique = new ObjectOpenHashSet<>(names.length);
+        for (int index = 0; index < names.length; index++) {
+            String name = entries.getStringTagAt(index);
+            if (name.length() > 256 || !unique.add(name)) {
+                throw new IllegalArgumentException("Invalid vertical biome palette entry");
+            }
+            names[index] = name;
+        }
+        int[] cells;
+        if (data.hasKey("Cells", 7)) {
+            cells = expand(data.getByteArray("Cells"));
+        } else if (data.hasKey("Cells", 11)) {
+            cells = data.getIntArray("Cells").clone();
+            checkLength(cells.length);
+        } else {
+            throw new IllegalArgumentException("Missing vertical biome cells");
+        }
+        int[] counts = new int[names.length];
+        for (int cell : cells) {
+            if (cell < 0 || cell >= names.length) {
+                throw new IllegalArgumentException("Vertical biome palette index out of range");
+            }
+            counts[cell]++;
+        }
+        FFDVerticalBiomeData result = new FFDVerticalBiomeData(names, cells, data.getInteger("CaveGeneration"));
+        result.paletteCounts = counts;
+        if (data.hasKey("ZoomSeed", 4)) result.zoomSeed = data.getLong("ZoomSeed");
+        result.trialCaveVinesPending = data.getBoolean("TrialCaveVinesPending");
+        return result;
     }
 
     public boolean hasOverrides() {
@@ -198,6 +236,22 @@ public final class FFDVerticalBiomeData {
         return result;
     }
 
+    public static FFDVerticalBiomeData fromNBT(NBTTagCompound data) {
+        FFDVerticalBiomeData result = data != null && !data.hasKey("Palette") && data.hasKey("Overrides", 10)
+            ? new FFDVerticalBiomeData() : readNaturalBiomes(data);
+        NBTTagCompound saved = data.getCompoundTag("Overrides");
+        for (String name : saved.getKeySet()) {
+            ResourceLocation biome = new ResourceLocation(name);
+            for (int index : saved.getIntArray(name)) result.setOverride(index, biome);
+        }
+        return result;
+    }
+
+    boolean setOverride(int index, ResourceLocation biome) {
+        if (overrides == null) overrides = new Int2ObjectLinkedOpenHashMap<>();
+        return !biome.equals(overrides.put(index, biome));
+    }
+
     public boolean contains(FFDVerticalBiome biome) {
         for (int index = 0; index < palette.length; index++) {
             if (palette[index] == biome && (paletteCounts == null || paletteCounts[index] > 0)) return true;
@@ -209,13 +263,37 @@ public final class FFDVerticalBiomeData {
         return caveGeneration >= biome.caveGeneration();
     }
 
+    public boolean isUniformNone() {
+        return palette.length == 1 && palette[0] == FFDVerticalBiome.NONE;
+    }
+
+    boolean hasMountains() {
+        for (int i = 0; i < palette.length; i++) {
+            if (palette[i].isMountain() && (paletteCounts == null || paletteCounts[i] > 0)) return true;
+        }
+        return false;
+    }
+
+    public boolean hasNaturalBiomes() {
+        return naturalBiomes;
+    }
+
     public NBTTagCompound toNBT() {
         NBTTagCompound result = new NBTTagCompound();
         if (hasOverrides()) {
-            Map<ResourceLocation, IntArrayList> groups = new HashMap<>();
-            overrides.forEach((index, biome) -> groups.computeIfAbsent(biome, key -> new IntArrayList()).add(index.intValue()));
+            Object2ObjectOpenHashMap<ResourceLocation, IntArrayList> groups = new Object2ObjectOpenHashMap<>();
+            for (ObjectIterator<Int2ObjectMap.Entry<ResourceLocation>> it =
+                    overrides.int2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+                Int2ObjectMap.Entry<ResourceLocation> entry = it.next();
+                groups.computeIfAbsent(entry.getValue(), key -> new IntArrayList()).add(entry.getIntKey());
+            }
             NBTTagCompound saved = new NBTTagCompound();
-            groups.forEach((biome, indices) -> saved.setIntArray(biome.toString(), indices.toIntArray()));
+            ObjectIterator<Object2ObjectMap.Entry<ResourceLocation, IntArrayList>> groupsIt =
+                    groups.object2ObjectEntrySet().fastIterator();
+            while (groupsIt.hasNext()) {
+                Object2ObjectMap.Entry<ResourceLocation, IntArrayList> group = groupsIt.next();
+                saved.setIntArray(group.getKey().toString(), group.getValue().toIntArray());
+            }
             result.setTag("Overrides", saved);
         }
         if (!naturalBiomes) return result;
@@ -235,61 +313,6 @@ public final class FFDVerticalBiomeData {
         return result;
     }
 
-    public static FFDVerticalBiomeData fromNBT(NBTTagCompound data) {
-        FFDVerticalBiomeData result = data != null && !data.hasKey("Palette") && data.hasKey("Overrides", 10)
-                ? new FFDVerticalBiomeData() : readNaturalBiomes(data);
-        NBTTagCompound saved = data.getCompoundTag("Overrides");
-        for (String name : saved.getKeySet()) {
-            ResourceLocation biome = new ResourceLocation(name);
-            for (int index : saved.getIntArray(name)) result.setOverride(index, biome);
-        }
-        return result;
-    }
-
-    public boolean hasNaturalBiomes() {
-        return naturalBiomes;
-    }
-
-    public static FFDVerticalBiomeData readNaturalBiomes(NBTTagCompound data) {
-        if (data == null || !data.hasKey("Palette", 9)) {
-            throw new IllegalArgumentException("Missing vertical biome palette");
-        }
-        NBTTagList entries = data.getTagList("Palette", 8);
-        if (entries.tagCount() < 1 || entries.tagCount() > ENTRY_COUNT) {
-            throw new IllegalArgumentException("Invalid vertical biome palette size");
-        }
-        String[] names = new String[entries.tagCount()];
-        Set<String> unique = new HashSet<>();
-        for (int index = 0; index < names.length; index++) {
-            String name = entries.getStringTagAt(index);
-            if (name.length() > 256 || !unique.add(name)) {
-                throw new IllegalArgumentException("Invalid vertical biome palette entry");
-            }
-            names[index] = name;
-        }
-        int[] cells;
-        if (data.hasKey("Cells", 7)) {
-            cells = expand(data.getByteArray("Cells"));
-        } else if (data.hasKey("Cells", 11)) {
-            cells = data.getIntArray("Cells").clone();
-            checkLength(cells.length);
-        } else {
-            throw new IllegalArgumentException("Missing vertical biome cells");
-        }
-        int[] counts = new int[names.length];
-        for (int cell : cells) {
-            if (cell < 0 || cell >= names.length) {
-                throw new IllegalArgumentException("Vertical biome palette index out of range");
-            }
-            counts[cell]++;
-        }
-        FFDVerticalBiomeData result = new FFDVerticalBiomeData(names, cells, data.getInteger("CaveGeneration"));
-        result.paletteCounts = counts;
-        if (data.hasKey("ZoomSeed", 4)) result.zoomSeed = data.getLong("ZoomSeed");
-        result.trialCaveVinesPending = data.getBoolean("TrialCaveVinesPending");
-        return result;
-    }
-
     public boolean trialCaveVinesPending() {
         return trialCaveVinesPending;
     }
@@ -300,7 +323,7 @@ public final class FFDVerticalBiomeData {
 
     public void setZoomSeed(long seed) { zoomSeed = seed; }
 
-    @javax.annotation.Nullable
+    @Nullable
     public Long getZoomSeed() { return zoomSeed; }
 
     public int cell(int index) {

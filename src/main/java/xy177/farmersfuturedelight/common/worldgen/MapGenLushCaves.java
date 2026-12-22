@@ -1,15 +1,10 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Random;
-
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoublePlant;
-import net.minecraft.block.BlockLog;
 import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.BlockLog;
 import net.minecraft.block.BlockOldLog;
 import net.minecraft.block.BlockPlanks;
 import net.minecraft.block.BlockShulkerBox;
@@ -18,8 +13,8 @@ import net.minecraft.block.BlockVine;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Blocks;
 import net.minecraft.init.Biomes;
+import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -29,20 +24,17 @@ import net.minecraft.world.WorldType;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraft.world.gen.MapGenBase;
-
 import xy177.farmersfuturedelight.common.FFDConfig;
-import xy177.farmersfuturedelight.common.block.BlockAzalea;
-import xy177.farmersfuturedelight.common.block.BlockBigDripleaf;
-import xy177.farmersfuturedelight.common.block.BlockBigDripleafStem;
-import xy177.farmersfuturedelight.common.block.BlockCaveVinesBase;
 import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
-import xy177.farmersfuturedelight.common.block.BlockSmallDripleaf;
-import xy177.farmersfuturedelight.common.block.DripleafTilt;
-import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
 
 public final class MapGenLushCaves extends MapGenBase {
     private static final int REGION_SIZE_CHUNKS = 6;
@@ -78,7 +70,10 @@ public final class MapGenLushCaves extends MapGenBase {
             caverns = collectIntersectingCaverns(worldIn.getSeed(), chunkX, chunkZ);
             int[] roofLimits = new int[256];
             Arrays.fill(roofLimits, -1);
-            for (Cavern cavern : caverns) {
+            Object[] cavernArray = caverns instanceof ObjectArrayList ? ((ObjectArrayList<?>) caverns).elements() : null;
+            int cavernCount = caverns.size();
+            for (int cavernIndex = 0; cavernIndex < cavernCount; cavernIndex++) {
+                Cavern cavern = cavernArray == null ? caverns.get(cavernIndex) : (Cavern) cavernArray[cavernIndex];
                 carveCavern(primer, chunkX, chunkZ, cavern, roofLimits);
             }
         }
@@ -105,7 +100,7 @@ public final class MapGenLushCaves extends MapGenBase {
     }
 
     public static List<Cavern> collectIntersectingCaverns(long worldSeed, int chunkX, int chunkZ) {
-        List<Cavern> caverns = new ArrayList<>();
+        List<Cavern> caverns = new ObjectArrayList<>();
         int maxReachChunks = (FFDConfig.lushCaveMaxRegionRadius
                 + FFDConfig.lushCaveMaxRadius + 15) / 16 + 1;
         int regionReach = maxReachChunks / REGION_SIZE_CHUNKS + 1;
@@ -272,7 +267,7 @@ public final class MapGenLushCaves extends MapGenBase {
             int x = random.nextInt(16);
             int z = random.nextInt(16);
             int oceanFloor = findOceanFloor(primer, x, z);
-            if (y <= 0 || y >= 255 || y > oceanFloor - FFDConfig.glowLichenSurfaceOffset) {
+            if (y == 0 || y == 255 || y > oceanFloor - FFDConfig.glowLichenSurfaceOffset) {
                 continue;
             }
             placeGlowLichenFeature(primer, null, chunkX, chunkZ, x, y, z, random);
@@ -296,14 +291,17 @@ public final class MapGenLushCaves extends MapGenBase {
             return;
         }
 
-        List<EnumFacing> searchDirections = lichenWorldgenDirections();
+        ObjectArrayList<EnumFacing> searchDirections = lichenWorldgenDirections();
         Collections.shuffle(searchDirections, random);
         if (tryPlaceGeneratedLichen(primer, caverns, chunkX, chunkZ,
                 originX, originY, originZ, searchDirections, random)) {
             return;
         }
 
-        for (EnumFacing searchDirection : searchDirections) {
+        Object[] searchDirectionArray = searchDirections.elements();
+        int searchDirectionCount = searchDirections.size();
+        for (int searchDirectionIndex = 0; searchDirectionIndex < searchDirectionCount; searchDirectionIndex++) {
+            EnumFacing searchDirection = (EnumFacing) searchDirectionArray[searchDirectionIndex];
             List<EnumFacing> placementDirections = lichenWorldgenDirections();
             placementDirections.remove(searchDirection.getOpposite());
             Collections.shuffle(placementDirections, random);
@@ -331,7 +329,10 @@ public final class MapGenLushCaves extends MapGenBase {
                                                      int chunkX, int chunkZ, int x, int y, int z,
                                                      List<EnumFacing> placementDirections,
                                                      Random random) {
-        for (EnumFacing face : placementDirections) {
+        Object[] faceArray = placementDirections instanceof ObjectArrayList ? ((ObjectArrayList<?>) placementDirections).elements() : null;
+        int faceCount = placementDirections.size();
+        for (int faceIndex = 0; faceIndex < faceCount; faceIndex++) {
+            EnumFacing face = faceArray == null ? placementDirections.get(faceIndex) : (EnumFacing) faceArray[faceIndex];
             int supportX = x + face.getDirectionVec().getX();
             int supportY = y + face.getDirectionVec().getY();
             int supportZ = z + face.getDirectionVec().getZ();
@@ -355,10 +356,12 @@ public final class MapGenLushCaves extends MapGenBase {
     public static void spreadGeneratedLichen(ChunkPrimer primer, List<Cavern> caverns,
                                                int chunkX, int chunkZ, int x, int y, int z,
                                                EnumFacing sourceFace, Random random) {
-        List<EnumFacing> directions = new ArrayList<>();
-        Collections.addAll(directions, EnumFacing.values());
+        ObjectArrayList<EnumFacing> directions = BlockGlowLichen.allFaces();
         Collections.shuffle(directions, random);
-        for (EnumFacing direction : directions) {
+        Object[] directionArray = directions.elements();
+        int directionCount = directions.size();
+        for (int directionIndex = 0; directionIndex < directionCount; directionIndex++) {
+            EnumFacing direction = (EnumFacing) directionArray[directionIndex];
             if (direction.getAxis() == sourceFace.getAxis()) {
                 continue;
             }
@@ -402,8 +405,8 @@ public final class MapGenLushCaves extends MapGenBase {
         return true;
     }
 
-    public static List<EnumFacing> lichenWorldgenDirections() {
-        List<EnumFacing> directions = new ArrayList<>();
+    public static ObjectArrayList<EnumFacing> lichenWorldgenDirections() {
+        ObjectArrayList<EnumFacing> directions = new ObjectArrayList<>(5);
         directions.add(EnumFacing.UP);
         for (EnumFacing face : EnumFacing.Plane.HORIZONTAL) {
             directions.add(face);
@@ -587,7 +590,7 @@ public final class MapGenLushCaves extends MapGenBase {
                 FFDConfig.lushCaveClayPatchMaxRadius) + 1;
         int verticalRange = waterlogged ? FFDConfig.lushCaveWaterClayVerticalRange
                 : FFDConfig.lushCaveDryClayVerticalRange;
-        List<BlockPos> surface = new ArrayList<>();
+        ObjectArrayList<BlockPos> surface = new ObjectArrayList<>();
         for (int offsetX = -radiusX; offsetX <= radiusX; offsetX++) {
             for (int offsetZ = -radiusZ; offsetZ <= radiusZ; offsetZ++) {
                 if (!usePatchColumn(offsetX, offsetZ, radiusX, radiusZ, random,
@@ -613,15 +616,17 @@ public final class MapGenLushCaves extends MapGenBase {
             }
         }
 
-        List<BlockPos> vegetationSurface = surface;
+        Object[] posArray = surface.elements();
+        int posCount = surface.size();
         if (waterlogged) {
-            vegetationSurface = new ArrayList<>();
-            for (BlockPos pos : surface) {
-                if (!isClaySurfaceExposed(primer, pos)) {
-                    vegetationSurface.add(pos);
-                }
+            int kept = 0;
+            for (int i = 0; i < posCount; i++) {
+                BlockPos pos = (BlockPos) posArray[i];
+                if (!isClaySurfaceExposed(primer, pos)) posArray[kept++] = pos;
             }
-            for (BlockPos pos : vegetationSurface) {
+            posCount = kept;
+            for (int posIndex = 0; posIndex < posCount; posIndex++) {
+                BlockPos pos = (BlockPos) posArray[posIndex];
                 primer.setBlockState(pos.getX(), pos.getY(), pos.getZ(), Blocks.WATER.getDefaultState());
             }
         }
@@ -629,7 +634,8 @@ public final class MapGenLushCaves extends MapGenBase {
         int dripleafChance = waterlogged ? FFDConfig.lushCaveWaterDripleafChance
                 : FFDConfig.lushCaveDryDripleafChance;
         if (lushBlocks().hasDripleaf() && dripleafChance > 0) {
-            for (BlockPos pos : vegetationSurface) {
+            for (int posIndex = 0; posIndex < posCount; posIndex++) {
+                BlockPos pos = (BlockPos) posArray[posIndex];
                 if (random.nextInt(100) < dripleafChance) {
                     placeDripleaf(primer, pos.getX(), waterlogged ? pos.getY() : pos.getY() + 1,
                             pos.getZ(), random);
@@ -932,8 +938,8 @@ public final class MapGenLushCaves extends MapGenBase {
                                             Random random) {
         int height = 4 + random.nextInt(3);
         EnumFacing bend = EnumFacing.getHorizontal(random.nextInt(4));
-        List<BlockPos> logs = new ArrayList<>();
-        List<BlockPos> foliagePoints = new ArrayList<>();
+        ObjectArrayList<BlockPos> logs = new ObjectArrayList<>();
+        ObjectArrayList<BlockPos> foliagePoints = new ObjectArrayList<>();
         BlockPos cursor = new BlockPos(baseX, baseY, baseZ);
         int logHeight = height - 1;
         for (int index = 0; index <= logHeight; index++) {
@@ -952,13 +958,19 @@ public final class MapGenLushCaves extends MapGenBase {
             foliagePoints.add(cursor);
             cursor = cursor.offset(bend);
         }
-        for (BlockPos foliagePoint : foliagePoints) {
+        Object[] foliagePointArray = foliagePoints.elements();
+        int foliagePointCount = foliagePoints.size();
+        for (int foliagePointIndex = 0; foliagePointIndex < foliagePointCount; foliagePointIndex++) {
+            BlockPos foliagePoint = (BlockPos) foliagePointArray[foliagePointIndex];
             if (!inChunk(foliagePoint.getX() - 2, foliagePoint.getZ() - 2)
                     || !inChunk(foliagePoint.getX() + 2, foliagePoint.getZ() + 2)) {
                 return false;
             }
         }
-        for (BlockPos logPos : logs) {
+        Object[] logPosArray = logs.elements();
+        int logPosCount = logs.size();
+        for (int logPosIndex = 0; logPosIndex < logPosCount; logPosIndex++) {
+            BlockPos logPos = (BlockPos) logPosArray[logPosIndex];
             if (!inChunk(logPos.getX(), logPos.getZ()) || logPos.getY() <= 0 || logPos.getY() >= 255
                     || !isTreeReplaceable(primer.getBlockState(logPos.getX(), logPos.getY(), logPos.getZ()))) {
                 return false;
@@ -967,10 +979,12 @@ public final class MapGenLushCaves extends MapGenBase {
         if (lushBlocks().hasRootedDirt()) {
             primer.setBlockState(baseX, baseY - 1, baseZ, lushBlocks().rootedDirt());
         }
-        for (BlockPos logPos : logs) {
+        for (int logPosIndex = 0; logPosIndex < logPosCount; logPosIndex++) {
+            BlockPos logPos = (BlockPos) logPosArray[logPosIndex];
             primer.setBlockState(logPos.getX(), logPos.getY(), logPos.getZ(), oakLog());
         }
-        for (BlockPos foliagePoint : foliagePoints) {
+        for (int foliagePointIndex = 0; foliagePointIndex < foliagePointCount; foliagePointIndex++) {
+            BlockPos foliagePoint = (BlockPos) foliagePointArray[foliagePointIndex];
             placeRandomFoliage(primer, random, foliagePoint);
         }
         return true;
@@ -1093,7 +1107,10 @@ public final class MapGenLushCaves extends MapGenBase {
     }
 
     public static boolean containsCavern(List<Cavern> caverns, double x, double y, double z) {
-        for (Cavern cavern : caverns) {
+        Object[] cavernArray = caverns instanceof ObjectArrayList ? ((ObjectArrayList<?>) caverns).elements() : null;
+        int cavernCount = caverns.size();
+        for (int cavernIndex = 0; cavernIndex < cavernCount; cavernIndex++) {
+            Cavern cavern = cavernArray == null ? caverns.get(cavernIndex) : (Cavern) cavernArray[cavernIndex];
             if (cavern.contains(x, y, z)) {
                 return true;
             }
@@ -1162,8 +1179,8 @@ public final class MapGenLushCaves extends MapGenBase {
             boundaryPhaseX = random.nextDouble() * Math.PI * 2.0D;
             boundaryPhaseZ = random.nextDouble() * Math.PI * 2.0D;
 
-            List<Lobe> generatedChambers = new ArrayList<>();
-            List<Tunnel> generatedTunnels = new ArrayList<>();
+            List<Lobe> generatedChambers = new ObjectArrayList<>();
+            List<Tunnel> generatedTunnels = new ObjectArrayList<>();
             generatedChambers.add(new Lobe(centerX, centerY, centerZ,
                     Math.max(6, horizontalRadius), verticalRadius,
                     Math.max(6, (int) Math.round(horizontalRadius

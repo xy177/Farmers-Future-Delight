@@ -1,22 +1,30 @@
 package xy177.farmersfuturedelight.common.network;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.monster.EntityZombieVillager;
+import net.minecraft.entity.passive.EntityMooshroom;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
-
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
 
-import java.util.Map;
 import javax.annotation.Nullable;
 
 public final class FFDNetwork {
     private static final SimpleNetworkWrapper CHANNEL =
             NetworkRegistry.INSTANCE.newSimpleChannel("ffd_biomes");
+    private static final StoredFluidSync STORED_FLUIDS = new StoredFluidSync(CHANNEL::sendTo);
 
     private FFDNetwork() {
     }
@@ -78,6 +86,7 @@ public final class FFDNetwork {
         CHANNEL.registerMessage(PacketLocatorBar.Handler.class, PacketLocatorBar.class, 29, Side.CLIENT);
         CHANNEL.registerMessage(PacketWindGust.Handler.class, PacketWindGust.class, 30, Side.CLIENT);
         CHANNEL.registerMessage(PacketSpearJab.Handler.class, PacketSpearJab.class, 31, Side.SERVER);
+        MinecraftForge.EVENT_BUS.register(STORED_FLUIDS);
     }
 
     public static void sendWindGust(World world, Vec3d center, boolean large) {
@@ -96,7 +105,7 @@ public final class FFDNetwork {
                 new NetworkRegistry.TargetPoint(dimension, origin.x, origin.y, origin.z, 32.0D));
     }
 
-    public static void sendFarmAnimalVariant(EntityPlayerMP player, net.minecraft.entity.Entity entity, int variant) {
+    public static void sendFarmAnimalVariant(EntityPlayerMP player, Entity entity, int variant) {
         CHANNEL.sendTo(new PacketFarmAnimalVariant(entity, variant), player);
     }
 
@@ -116,24 +125,24 @@ public final class FFDNetwork {
         CHANNEL.sendTo(new PacketRedstoneDots(player.dimension, chunkX, chunkZ, positions), player);
     }
 
-    public static void sendAgeLockState(net.minecraft.entity.EntityLivingBase entity) {
+    public static void sendAgeLockState(EntityLivingBase entity) {
         CHANNEL.sendToAllTracking(new PacketAgeLockState(entity), entity);
     }
 
-    public static void sendAgeLockState(EntityPlayerMP player, net.minecraft.entity.EntityLivingBase entity) {
+    public static void sendAgeLockState(EntityPlayerMP player, EntityLivingBase entity) {
         CHANNEL.sendTo(new PacketAgeLockState(entity), player);
     }
 
-    public static void sendCookingBook(EntityPlayerMP player, net.minecraft.nbt.NBTTagCompound data) {
+    public static void sendCookingBook(EntityPlayerMP player, NBTTagCompound data) {
         CHANNEL.sendTo(new PacketCookingBook(data), player);
     }
 
-    public static void updateCookingBook(net.minecraft.nbt.NBTTagCompound data) {
+    public static void updateCookingBook(NBTTagCompound data) {
         CHANNEL.sendToServer(new PacketCookingBook(data));
     }
 
     public static void sendMapDecorations(EntityPlayerMP player, String mapName,
-                                          net.minecraft.nbt.NBTTagCompound decorations) {
+                                          NBTTagCompound decorations) {
         CHANNEL.sendTo(new PacketMapDecorations(mapName, decorations), player);
     }
 
@@ -145,12 +154,12 @@ public final class FFDNetwork {
         CHANNEL.sendToServer(packet);
     }
 
-    public static void sendVillagerState(net.minecraft.entity.passive.EntityVillager villager) {
+    public static void sendVillagerState(EntityVillager villager) {
         CHANNEL.sendToAllTracking(new PacketVillagerState(villager), villager);
     }
 
     public static void sendVillagerState(EntityPlayerMP player,
-                                         net.minecraft.entity.passive.EntityVillager villager) {
+                                         EntityVillager villager) {
         CHANNEL.sendTo(new PacketVillagerState(villager), player);
     }
 
@@ -158,12 +167,12 @@ public final class FFDNetwork {
         CHANNEL.sendTo(packet, player);
     }
 
-    public static void sendVillagerState(net.minecraft.entity.monster.EntityZombieVillager zombie) {
+    public static void sendVillagerState(EntityZombieVillager zombie) {
         CHANNEL.sendToAllTracking(new PacketVillagerState(zombie), zombie);
     }
 
     public static void sendVillagerState(EntityPlayerMP player,
-                                         net.minecraft.entity.monster.EntityZombieVillager zombie) {
+                                         EntityZombieVillager zombie) {
         CHANNEL.sendTo(new PacketVillagerState(zombie), player);
     }
 
@@ -182,22 +191,12 @@ public final class FFDNetwork {
     }
 
     public static void sendStoredFluidChunk(EntityPlayerMP player, int x, int z,
-                                             net.minecraft.nbt.NBTTagCompound data) {
-        net.minecraft.nbt.NBTTagList entries = data.getTagList("Entries", 10);
-        for (int start = 0; start == 0 || start < entries.tagCount(); start += 128) {
-            net.minecraft.nbt.NBTTagCompound batch = new net.minecraft.nbt.NBTTagCompound();
-            net.minecraft.nbt.NBTTagList part = new net.minecraft.nbt.NBTTagList();
-            for (int i = start; i < Math.min(start + 128, entries.tagCount()); i++)
-                part.appendTag(entries.getCompoundTagAt(i));
-            batch.setTag("Entries", part);
-            if (start == 0) batch.setTag("Policy",
-                    xy177.farmersfuturedelight.common.FFDConfig.fluidPolicy());
-            CHANNEL.sendTo(new PacketStoredFluidChunk(player.dimension, x, z, batch, start == 0), player);
-        }
+                                             NBTTagCompound data) {
+        STORED_FLUIDS.sendChunk(player, x, z, data);
     }
 
     public static void sendStoredFluidChunk(World world, int x, int z,
-                                             net.minecraft.nbt.NBTTagCompound data) {
+                                             NBTTagCompound data) {
         if (!(world instanceof WorldServer)) return;
         WorldServer server = (WorldServer) world;
         for (EntityPlayerMP player : server.getMinecraftServer().getPlayerList().getPlayers()) {
@@ -206,12 +205,8 @@ public final class FFDNetwork {
         }
     }
 
-    public static void syncFluidPolicy(net.minecraft.server.MinecraftServer server) {
-        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
-            net.minecraft.nbt.NBTTagCompound data = new net.minecraft.nbt.NBTTagCompound();
-            data.setTag("Policy", xy177.farmersfuturedelight.common.FFDConfig.fluidPolicy());
-            CHANNEL.sendTo(new PacketStoredFluidChunk(player.dimension, 0, 0, data, false), player);
-        }
+    public static void syncFluidPolicy(MinecraftServer server) {
+        STORED_FLUIDS.sync(server.getPlayerList().getPlayers());
     }
 
     public static void sendMigrationPrompt(EntityPlayerMP player, String token, String host,
@@ -253,7 +248,7 @@ public final class FFDNetwork {
         CHANNEL.sendTo(packet, player);
     }
 
-    public static void sendDrownedConverting(net.minecraft.entity.EntityLivingBase entity,
+    public static void sendDrownedConverting(EntityLivingBase entity,
                                              boolean converting) {
         PacketDrownedConverting packet = new PacketDrownedConverting(entity, converting);
         CHANNEL.sendToAllTracking(packet, entity);
@@ -263,7 +258,7 @@ public final class FFDNetwork {
     }
 
     public static void sendDrownedConverting(EntityPlayerMP player,
-                                             net.minecraft.entity.EntityLivingBase entity,
+                                             EntityLivingBase entity,
                                              boolean converting) {
         if (converting) {
             CHANNEL.sendTo(new PacketDrownedConverting(entity, true), player);
@@ -271,18 +266,18 @@ public final class FFDNetwork {
     }
 
     public static void sendMooshroomState(
-            net.minecraft.entity.passive.EntityMooshroom entity, boolean brown) {
+            EntityMooshroom entity, boolean brown) {
         CHANNEL.sendToAllTracking(new PacketMooshroomState(entity, brown), entity);
     }
 
     public static void sendMooshroomState(EntityPlayerMP player,
-            net.minecraft.entity.passive.EntityMooshroom entity, boolean brown) {
+            EntityMooshroom entity, boolean brown) {
         CHANNEL.sendTo(new PacketMooshroomState(entity, brown), player);
     }
 
     public static void sendFluidloggedChunk(EntityPlayerMP player, World world,
                                             int chunkX, int chunkZ,
-                                            Map<Long, String> fluids) {
+                                            Long2ObjectMap<String> fluids) {
         CHANNEL.sendTo(new PacketFluidloggedChunk(world.provider.getDimension(), chunkX, chunkZ,
                 fluids), player);
     }

@@ -1,17 +1,13 @@
 package xy177.farmersfuturedelight.common.world.biome;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
-import net.minecraft.init.Blocks;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMaps;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.minecraft.init.Biomes;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeDesert;
@@ -29,11 +25,21 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDMapIterators;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver.ModernBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver.Sample;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver.TerrainRole;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 final class FFDBiomeCandidateSelector {
     private static final Logger LOGGER = LogManager.getLogger("FFD Biome Candidates");
@@ -73,29 +79,20 @@ final class FFDBiomeCandidateSelector {
 
     private final long seed;
     private final boolean biomesOPlentyLoaded;
-    private final List<Entry> entries;
+    private final EnumMap<Family, ObjectArrayList<Entry>> entriesByFamily;
     private final List<Biome> spawnBiomes;
     private final Entry iceAndFireGlacier;
     private final double iceAndFireGlacierShare;
     private final ThreadLocal<CandidateScratch> candidateScratch =
-            new ThreadLocal<CandidateScratch>() {
-                @Override
-                protected CandidateScratch initialValue() {
-                    return new CandidateScratch();
-                }
-            };
-    private final Map<Long, Biome> cellCache =
-            new LinkedHashMap<Long, Biome>(MAX_CELL_CACHE, 0.75F, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<Long, Biome> eldest) {
-                    return size() > MAX_CELL_CACHE;
-                }
-            };
+        ThreadLocal.withInitial(CandidateScratch::new);
+    private final Long2ObjectLinkedOpenHashMap<Biome> cellCache =
+        new Long2ObjectLinkedOpenHashMap<>(MAX_CELL_CACHE);
 
     FFDBiomeCandidateSelector(long seed) {
         this.seed = seed;
         biomesOPlentyLoaded = Loader.isModLoaded("biomesoplenty");
-        entries = loadEntries();
+        List<Entry> entries = loadEntries();
+        entriesByFamily = indexFamilies(entries);
         spawnBiomes = buildSpawnBiomes(entries);
         iceAndFireGlacier = findIceAndFireGlacier(entries);
         iceAndFireGlacierShare = sourcePoolShare(
@@ -103,23 +100,24 @@ final class FFDBiomeCandidateSelector {
         LOGGER.info("Loaded {} unified climate-biome candidates for ffd_cac", entries.size());
     }
 
-    Biome select(Sample sample, int blockX, int blockZ) {
-        int cellX = Math.floorDiv(blockX, FFDModernWorldgenData.CELL_WIDTH)
-                * FFDModernWorldgenData.CELL_WIDTH;
-        int cellZ = Math.floorDiv(blockZ, FFDModernWorldgenData.CELL_WIDTH)
-                * FFDModernWorldgenData.CELL_WIDTH;
-        long key = cellKey(cellX, cellZ);
-        synchronized (cellCache) {
-            if (cellCache.containsKey(key)) {
-                return cellCache.get(key);
+    private static EnumMap<Family, ObjectArrayList<Entry>> indexFamilies(List<Entry> entries) {
+        EnumMap<Family, ObjectArrayList<Entry>> index = new EnumMap<>(Family.class);
+        Family[] families = Family.values();
+        for (Family family : families) {
+            index.put(family, new ObjectArrayList<>());
+        }
+        Object[] entryArray = entries instanceof ObjectArrayList ? ((ObjectArrayList<?>) entries).elements() : null;
+        int entryCount = entries.size();
+        for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
+            Entry entry = entryArray == null ? entries.get(entryIndex) : (Entry) entryArray[entryIndex];
+            boolean glacier = FFDModernBiomeResolver.isIceAndFireGlacier(entry.biome);
+            for (Family target : families) {
+                if (glacier || target.accepts(entry.profile.family)) {
+                    index.get(target).add(entry);
+                }
             }
         }
-
-        Biome selected = selectUncached(sample, cellX, cellZ);
-        synchronized (cellCache) {
-            cellCache.put(key, selected);
-        }
-        return selected;
+        return index;
     }
 
     void clearCache() {
@@ -132,89 +130,114 @@ final class FFDBiomeCandidateSelector {
         return spawnBiomes;
     }
 
-    public Biome selectUncached(Sample sample, int blockX, int blockZ) {
-        if (useIceAndFireGlacier(sample, blockX, blockZ)) {
-            return iceAndFireGlacier.biome;
+    public static List<Entry> loadEntries() {
+        Object2IntLinkedOpenHashMap<Biome> weights = new Object2IntLinkedOpenHashMap<>();
+        for (BiomeManager.BiomeType type : BiomeManager.BiomeType.values()) {
+            for (BiomeManager.BiomeEntry entry : BiomeManager.getBiomes(type)) {
+                mergeWeight(weights, entry.biome, entry.itemWeight);
+            }
         }
-        Biome exactMountain = FFDBiomes.forModernBiome(sample.biome);
-        if (exactMountain != null) {
-            return exactMountain;
+        for (Biome biome : BiomeManager.oceanBiomes) {
+            mergeWeight(weights, biome, DEFAULT_SPECIAL_WEIGHT);
         }
 
-        Biome fallback = sample.fallbackBiome();
-        Family targetFamily = familyOf(sample.biome);
-        Biome selected;
-        if (!biomesOPlentyLoaded) {
-            selected = selectLegacy(sample, blockX, blockZ, fallback, targetFamily);
-            return applyVanillaSubBiomeVariant(sample, selected, blockX, blockZ);
+        Object2IntMap<Biome> bopWeights = loadBiomesOPlentyWeights();
+        for (ObjectIterator<Object2IntMap.Entry<Biome>> it = FFDMapIterators.fastIterator(bopWeights); it.hasNext(); ) {
+            Object2IntMap.Entry<Biome> entry = it.next();
+            mergeWeight(weights, entry.getKey(), entry.getIntValue());
         }
-        CandidateScratch scratch = candidateScratch.get();
-        Entry[] candidates = scratch.entries;
-        double[] scores = scratch.scores;
-        int candidateCount = 0;
-        for (Entry entry : entries) {
-            if (!FFDModernBiomeResolver.isCompatible(sample, entry.biome)) {
-                continue;
-            }
-            double score = climateScore(entry, sample, targetFamily, fallback);
-            int insertion = candidateCount;
-            while (insertion > 0 && score < scores[insertion - 1]) {
-                insertion--;
-            }
-            if (insertion >= REGION_CANDIDATES) {
-                continue;
-            }
-            int copyLength = Math.min(candidateCount, REGION_CANDIDATES - 1) - insertion;
-            if (copyLength > 0) {
-                System.arraycopy(candidates, insertion, candidates, insertion + 1, copyLength);
-                System.arraycopy(scores, insertion, scores, insertion + 1, copyLength);
-            }
-            candidates[insertion] = entry;
-            scores[insertion] = score;
-            if (candidateCount < REGION_CANDIDATES) {
-                candidateCount++;
-            }
-        }
-        if (candidateCount == 0) {
-            return applyVanillaSubBiomeVariant(sample, fallback, blockX, blockZ);
-        }
+        loadConfiguredCandidates(weights);
+        loadVanillaSubBiomeCandidates(weights);
 
-        long region = regionSeed(blockX, blockZ, targetFamily,
-                FFDModernBiomeResolver.temperatureBand(sample.temperature),
-                climateBand(sample.humidity, HUMIDITY_MAX));
-        double totalWeight = 0.0D;
-        for (int i = 0; i < candidateCount; i++) {
-            totalWeight += selectionWeight(candidates[i], scores[i], scores[0]);
-        }
-        double selectedWeight = unit01(region) * totalWeight;
-        for (int i = 0; i < candidateCount; i++) {
-            selectedWeight -= selectionWeight(candidates[i], scores[i], scores[0]);
-            if (selectedWeight <= 0.0D) {
-                selected = candidates[i].biome;
-                return applyVanillaSubBiomeVariant(sample, selected, blockX, blockZ);
+        List<Entry> loaded = new ObjectArrayList<>(weights.size());
+        for (ObjectIterator<Object2IntMap.Entry<Biome>> it = weights.object2IntEntrySet().fastIterator(); it.hasNext(); ) {
+            Object2IntMap.Entry<Biome> entry = it.next();
+            if (isCandidate(entry.getKey()) && entry.getIntValue() > 0) {
+                loaded.add(new Entry(entry.getKey(), entry.getIntValue()));
             }
         }
-        selected = candidates[candidateCount - 1].biome;
-        return applyVanillaSubBiomeVariant(sample, selected, blockX, blockZ);
+        loaded.sort(Comparator.comparing(Entry::registryName));
+        return Collections.unmodifiableList(loaded);
     }
 
-    public Biome selectLegacy(Sample sample, int blockX, int blockZ,
-                               Biome fallback, Family targetFamily) {
-        Entry best = null;
-        double bestScore = Double.MAX_VALUE;
-        for (Entry entry : entries) {
-            if (!FFDModernBiomeResolver.isCompatible(sample, entry.biome)) {
+    public static void loadVanillaSubBiomeCandidates(Object2IntMap<Biome> weights) {
+        Biome[] hills = {
+            Biomes.DESERT_HILLS,
+            Biomes.FOREST_HILLS,
+            Biomes.TAIGA_HILLS,
+            Biomes.EXTREME_HILLS_EDGE,
+            Biomes.JUNGLE_HILLS,
+            Biomes.BIRCH_FOREST_HILLS,
+            Biomes.COLD_TAIGA_HILLS,
+            Biomes.REDWOOD_TAIGA_HILLS,
+            Biomes.EXTREME_HILLS_WITH_TREES,
+            Biomes.SAVANNA_PLATEAU,
+            Biomes.ICE_MOUNTAINS
+        };
+        Biome[] mutations = {
+            Biomes.MUTATED_PLAINS,
+            Biomes.MUTATED_DESERT,
+            Biomes.MUTATED_EXTREME_HILLS,
+            Biomes.MUTATED_FOREST,
+            Biomes.MUTATED_TAIGA,
+            Biomes.MUTATED_SWAMPLAND,
+            Biomes.MUTATED_ICE_FLATS,
+            Biomes.MUTATED_JUNGLE,
+            Biomes.MUTATED_JUNGLE_EDGE,
+            Biomes.MUTATED_BIRCH_FOREST,
+            Biomes.MUTATED_BIRCH_FOREST_HILLS,
+            Biomes.MUTATED_ROOFED_FOREST,
+            Biomes.MUTATED_TAIGA_COLD,
+            Biomes.MUTATED_REDWOOD_TAIGA,
+            Biomes.MUTATED_REDWOOD_TAIGA_HILLS,
+            Biomes.MUTATED_EXTREME_HILLS_WITH_TREES,
+            Biomes.MUTATED_SAVANNA,
+            Biomes.MUTATED_SAVANNA_ROCK,
+            Biomes.MUTATED_MESA,
+            Biomes.MUTATED_MESA_ROCK,
+            Biomes.MUTATED_MESA_CLEAR_ROCK
+        };
+        for (Biome biome : hills) {
+            mergeWeight(weights, biome, DEFAULT_MODDED_WEIGHT);
+        }
+        for (Biome biome : mutations) {
+            mergeWeight(weights, biome, 1);
+        }
+    }
+
+    public static void loadConfiguredCandidates(Object2IntMap<Biome> weights) {
+        String[] configuredNames = FFDConfig.cavesAndCliffsAdditionalBiomeCandidates;
+        if (configuredNames == null) {
+            return;
+        }
+        for (String configuredName : configuredNames) {
+            String trimmed = configuredName == null ? "" : configuredName.trim();
+            if (trimmed.isEmpty()) {
                 continue;
             }
-            double score = climateScore(entry, sample, targetFamily, fallback);
-            score -= legacyRegionalVariation(entry.salt, blockX, blockZ)
-                    * LEGACY_REGION_VARIATION;
-            if (score < bestScore) {
-                bestScore = score;
-                best = entry;
+            ResourceLocation name;
+            try {
+                name = new ResourceLocation(trimmed);
+            } catch (RuntimeException exception) {
+                logConfiguredCandidate(trimmed, "invalid registry name");
+                continue;
             }
+            Biome biome = ForgeRegistries.BIOMES.getValue(name);
+            if (biome == null) {
+                logConfiguredCandidate(trimmed, "biome is not registered");
+                continue;
+            }
+            if (!isCandidate(biome)) {
+                logConfiguredCandidate(trimmed, "biome is not eligible for the Overworld candidate pool");
+                continue;
+            }
+            int weight = DEFAULT_MODDED_WEIGHT;
+            if (BiomeDictionary.hasType(biome, BiomeDictionary.Type.RARE)) {
+                weight = Math.max(1, weight / 3);
+            }
+            mergeWeight(weights, biome, weight);
+            logConfiguredCandidate(trimmed, "included with weight " + weight);
         }
-        return best == null ? fallback : best.biome;
     }
 
     public static double climateScore(Entry entry, Sample sample, Family targetFamily,
@@ -292,76 +315,32 @@ final class FFDBiomeCandidateSelector {
         return mix(seed ^ selectionSalt, selectedX, selectedZ);
     }
 
-    public static List<Entry> loadEntries() {
-        Map<Biome, Integer> weights = new LinkedHashMap<>();
-        for (BiomeManager.BiomeType type : BiomeManager.BiomeType.values()) {
-            for (BiomeManager.BiomeEntry entry : BiomeManager.getBiomes(type)) {
-                mergeWeight(weights, entry.biome, entry.itemWeight);
+    public static List<Biome> buildSpawnBiomes(List<Entry> entries) {
+        List<Biome> biomes = new ObjectArrayList<>();
+        Object[] entryArray = entries instanceof ObjectArrayList ? ((ObjectArrayList<?>) entries).elements() : null;
+        int entryCount = entries.size();
+        for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
+            Entry entry = entryArray == null ? entries.get(entryIndex) : (Entry) entryArray[entryIndex];
+            TerrainRole role = FFDModernBiomeResolver.roleOf(entry.biome);
+            if (role != TerrainRole.OCEAN && role != TerrainRole.RIVER) {
+                biomes.add(entry.biome);
             }
         }
-        for (Biome biome : BiomeManager.oceanBiomes) {
-            mergeWeight(weights, biome, DEFAULT_SPECIAL_WEIGHT);
-        }
-
-        Map<Biome, Integer> bopWeights = loadBiomesOPlentyWeights();
-        for (Map.Entry<Biome, Integer> entry : bopWeights.entrySet()) {
-            mergeWeight(weights, entry.getKey(), entry.getValue());
-        }
-        loadConfiguredCandidates(weights);
-        loadVanillaSubBiomeCandidates(weights);
-
-        List<Entry> loaded = new ArrayList<>();
-        for (Map.Entry<Biome, Integer> entry : weights.entrySet()) {
-            if (isCandidate(entry.getKey()) && entry.getValue() > 0) {
-                loaded.add(new Entry(entry.getKey(), entry.getValue()));
+        for (Biome biome : FFDBiomes.MOUNTAIN_BIOMES) {
+            if (biome != null && !biomes.contains(biome)) {
+                biomes.add(biome);
             }
         }
-        Collections.sort(loaded, Comparator.comparing(Entry::registryName));
-        return Collections.unmodifiableList(loaded);
+        return Collections.unmodifiableList(biomes);
     }
 
-    public static void loadVanillaSubBiomeCandidates(Map<Biome, Integer> weights) {
-        Biome[] hills = {
-                Biomes.DESERT_HILLS,
-                Biomes.FOREST_HILLS,
-                Biomes.TAIGA_HILLS,
-                Biomes.EXTREME_HILLS_EDGE,
-                Biomes.JUNGLE_HILLS,
-                Biomes.BIRCH_FOREST_HILLS,
-                Biomes.COLD_TAIGA_HILLS,
-                Biomes.REDWOOD_TAIGA_HILLS,
-                Biomes.EXTREME_HILLS_WITH_TREES,
-                Biomes.SAVANNA_PLATEAU,
-                Biomes.ICE_MOUNTAINS
-        };
-        Biome[] mutations = {
-                Biomes.MUTATED_PLAINS,
-                Biomes.MUTATED_DESERT,
-                Biomes.MUTATED_EXTREME_HILLS,
-                Biomes.MUTATED_FOREST,
-                Biomes.MUTATED_TAIGA,
-                Biomes.MUTATED_SWAMPLAND,
-                Biomes.MUTATED_ICE_FLATS,
-                Biomes.MUTATED_JUNGLE,
-                Biomes.MUTATED_JUNGLE_EDGE,
-                Biomes.MUTATED_BIRCH_FOREST,
-                Biomes.MUTATED_BIRCH_FOREST_HILLS,
-                Biomes.MUTATED_ROOFED_FOREST,
-                Biomes.MUTATED_TAIGA_COLD,
-                Biomes.MUTATED_REDWOOD_TAIGA,
-                Biomes.MUTATED_REDWOOD_TAIGA_HILLS,
-                Biomes.MUTATED_EXTREME_HILLS_WITH_TREES,
-                Biomes.MUTATED_SAVANNA,
-                Biomes.MUTATED_SAVANNA_ROCK,
-                Biomes.MUTATED_MESA,
-                Biomes.MUTATED_MESA_ROCK,
-                Biomes.MUTATED_MESA_CLEAR_ROCK
-        };
-        for (Biome biome : hills) {
-            mergeWeight(weights, biome, DEFAULT_MODDED_WEIGHT);
+    public static void mergeWeight(Object2IntMap<Biome> weights, Biome biome, int weight) {
+        if (!isCandidate(biome) || weight <= 0) {
+            return;
         }
-        for (Biome biome : mutations) {
-            mergeWeight(weights, biome, 1);
+        int old = weights.getInt(biome);
+        if (weight > old || old == weights.defaultReturnValue() && !weights.containsKey(biome)) {
+            weights.put(biome, weight);
         }
     }
 
@@ -461,38 +440,34 @@ final class FFDBiomeCandidateSelector {
                 || biome == Biomes.MUTATED_MESA_CLEAR_ROCK;
     }
 
-    public static void loadConfiguredCandidates(Map<Biome, Integer> weights) {
-        String[] configuredNames = FFDConfig.cavesAndCliffsAdditionalBiomeCandidates;
-        if (configuredNames == null) {
-            return;
+    public static Object2IntMap<Biome> loadBiomesOPlentyWeights() {
+        if (!Loader.isModLoaded("biomesoplenty")) {
+            return Object2IntMaps.emptyMap();
         }
-        for (String configuredName : configuredNames) {
-            String trimmed = configuredName == null ? "" : configuredName.trim();
-            if (trimmed.isEmpty()) {
-                continue;
+        try {
+            Class<?> climatesClass = Class.forName("biomesoplenty.api.enums.BOPClimates");
+            Method valuesMethod = climatesClass.getMethod("values");
+            Field landBiomesField = climatesClass.getDeclaredField("landBiomes");
+            landBiomesField.setAccessible(true);
+            Object2IntLinkedOpenHashMap<Biome> weights = new Object2IntLinkedOpenHashMap<>();
+            for (Object climate : (Object[]) valuesMethod.invoke(null)) {
+                for (Object weightedEntry : (List<?>) landBiomesField.get(climate)) {
+                    Field biomeField = weightedEntry.getClass().getField("biome");
+                    Field weightField = weightedEntry.getClass().getField("weight");
+                    Biome biome = (Biome) biomeField.get(weightedEntry);
+                    int weight = weightField.getInt(weightedEntry);
+                    if (!isCandidate(biome) || weight <= 0) {
+                        continue;
+                    }
+                    weights.addTo(biome, weight);
+                }
             }
-            ResourceLocation name;
-            try {
-                name = new ResourceLocation(trimmed);
-            } catch (RuntimeException exception) {
-                logConfiguredCandidate(trimmed, "invalid registry name");
-                continue;
-            }
-            Biome biome = ForgeRegistries.BIOMES.getValue(name);
-            if (biome == null) {
-                logConfiguredCandidate(trimmed, "biome is not registered");
-                continue;
-            }
-            if (!isCandidate(biome)) {
-                logConfiguredCandidate(trimmed, "biome is not eligible for the Overworld candidate pool");
-                continue;
-            }
-            int weight = DEFAULT_MODDED_WEIGHT;
-            if (BiomeDictionary.hasType(biome, BiomeDictionary.Type.RARE)) {
-                weight = Math.max(1, weight / 3);
-            }
-            mergeWeight(weights, biome, weight);
-            logConfiguredCandidate(trimmed, "included with weight " + weight);
+            LOGGER.info("Loaded {} Biomes O' Plenty climate weights for ffd_cac",
+                weights.size());
+            return weights;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException exception) {
+            LOGGER.warn("Could not read optional Biomes O' Plenty biome weights", exception);
+            return Object2IntMaps.emptyMap();
         }
     }
 
@@ -502,30 +477,52 @@ final class FFDBiomeCandidateSelector {
         }
     }
 
-    public static List<Biome> buildSpawnBiomes(List<Entry> entries) {
-        List<Biome> biomes = new ArrayList<>();
-        for (Entry entry : entries) {
-            TerrainRole role = FFDModernBiomeResolver.roleOf(entry.biome);
-            if (role != TerrainRole.OCEAN && role != TerrainRole.RIVER) {
-                biomes.add(entry.biome);
+    static boolean hasCompatibleFamily(Sample sample, Biome candidate) {
+        Family target = familyOf(sample.biome);
+        Family actual = familyOf(candidate);
+        if (!target.accepts(actual)) {
+            return false;
+        }
+        if (target == Family.COAST) {
+            boolean stone = candidate.topBlock.getBlock() == Blocks.STONE
+                || candidate.topBlock.getBlock() == Blocks.GRAVEL;
+            if (stone != (sample.biome == ModernBiome.STONY_SHORE)) {
+                return false;
             }
         }
-        for (Biome biome : FFDBiomes.MOUNTAIN_BIOMES) {
-            if (biome != null && !biomes.contains(biome)) {
-                biomes.add(biome);
-            }
+        if (sample.role == TerrainRole.LAND || sample.role == TerrainRole.COAST
+            || sample.role == TerrainRole.RIVER) {
+            Biome fallback = sample.fallbackBiome();
+            boolean snowy = candidate.isSnowyBiome()
+                || FFDModernBiomeResolver.biomeTypes(candidate).contains(BiomeDictionary.Type.SNOWY);
+            boolean targetSnowy = fallback.isSnowyBiome()
+                || FFDModernBiomeResolver.biomeTypes(fallback).contains(BiomeDictionary.Type.SNOWY);
+            return snowy == targetSnowy;
         }
-        return Collections.unmodifiableList(biomes);
+        return true;
     }
 
-    public static void mergeWeight(Map<Biome, Integer> weights, Biome biome, int weight) {
-        if (!isCandidate(biome) || weight <= 0) {
-            return;
+    Biome select(Sample sample, int blockX, int blockZ) {
+        int cellX = Math.floorDiv(blockX, FFDModernWorldgenData.CELL_WIDTH)
+            * FFDModernWorldgenData.CELL_WIDTH;
+        int cellZ = Math.floorDiv(blockZ, FFDModernWorldgenData.CELL_WIDTH)
+            * FFDModernWorldgenData.CELL_WIDTH;
+        long key = FFDModernBiomeResolver.packed(cellX, cellZ);
+        synchronized (cellCache) {
+            Biome cached = cellCache.getAndMoveToLast(key);
+            if (cached != null || cellCache.containsKey(key)) {
+                return cached;
+            }
         }
-        Integer old = weights.get(biome);
-        if (old == null || weight > old) {
-            weights.put(biome, weight);
+
+        Biome selected = selectUncached(sample, cellX, cellZ);
+        synchronized (cellCache) {
+            cellCache.putAndMoveToLast(key, selected);
+            if (cellCache.size() > MAX_CELL_CACHE) {
+                cellCache.removeFirst();
+            }
         }
+        return selected;
     }
 
     public static boolean isCandidate(Biome biome) {
@@ -554,7 +551,10 @@ final class FFDBiomeCandidateSelector {
     }
 
     public static Entry findIceAndFireGlacier(List<Entry> entries) {
-        for (Entry entry : entries) {
+        Object[] entryArray = entries instanceof ObjectArrayList ? ((ObjectArrayList<?>) entries).elements() : null;
+        int entryCount = entries.size();
+        for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
+            Entry entry = entryArray == null ? entries.get(entryIndex) : (Entry) entryArray[entryIndex];
             ResourceLocation name = entry.biome.getRegistryName();
             if (name != null && "iceandfire".equals(name.getResourceDomain())
                     && "glacier".equalsIgnoreCase(name.getResourcePath())) {
@@ -585,35 +585,74 @@ final class FFDBiomeCandidateSelector {
         return share;
     }
 
-    public static Map<Biome, Integer> loadBiomesOPlentyWeights() {
-        if (!Loader.isModLoaded("biomesoplenty")) {
-            return Collections.emptyMap();
+    public Biome selectUncached(Sample sample, int blockX, int blockZ) {
+        if (useIceAndFireGlacier(sample, blockX, blockZ)) {
+            return iceAndFireGlacier.biome;
         }
-        try {
-            Class<?> climatesClass = Class.forName("biomesoplenty.api.enums.BOPClimates");
-            Method valuesMethod = climatesClass.getMethod("values");
-            Field landBiomesField = climatesClass.getDeclaredField("landBiomes");
-            landBiomesField.setAccessible(true);
-            Map<Biome, Integer> weights = new LinkedHashMap<>();
-            for (Object climate : (Object[]) valuesMethod.invoke(null)) {
-                for (Object weightedEntry : (List<?>) landBiomesField.get(climate)) {
-                    Field biomeField = weightedEntry.getClass().getField("biome");
-                    Field weightField = weightedEntry.getClass().getField("weight");
-                    Biome biome = (Biome) biomeField.get(weightedEntry);
-                    int weight = weightField.getInt(weightedEntry);
-                    if (!isCandidate(biome) || weight <= 0) {
-                        continue;
-                    }
-                    weights.put(biome, weights.getOrDefault(biome, 0) + weight);
-                }
+        Biome exactMountain = FFDBiomes.forModernBiome(sample.biome);
+        if (exactMountain != null) {
+            return exactMountain;
+        }
+
+        Biome fallback = sample.fallbackBiome();
+        Family targetFamily = familyOf(sample.biome);
+        Biome selected;
+        if (!biomesOPlentyLoaded) {
+            selected = selectLegacy(sample, blockX, blockZ, fallback, targetFamily);
+            return applyVanillaSubBiomeVariant(sample, selected, blockX, blockZ);
+        }
+        CandidateScratch scratch = candidateScratch.get();
+        Entry[] candidates = scratch.entries;
+        double[] scores = scratch.scores;
+        int candidateCount = 0;
+        ObjectArrayList<Entry> familyEntries = entriesByFamily.get(targetFamily);
+        Object[] entryArray = familyEntries.elements();
+        int entryCount = familyEntries.size();
+        for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
+            Entry entry = (Entry) entryArray[entryIndex];
+            if (!FFDModernBiomeResolver.isCompatible(sample, entry.biome)) {
+                continue;
             }
-            LOGGER.info("Loaded {} Biomes O' Plenty climate weights for ffd_cac",
-                    weights.size());
-            return weights;
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException exception) {
-            LOGGER.warn("Could not read optional Biomes O' Plenty biome weights", exception);
-            return Collections.emptyMap();
+            double score = climateScore(entry, sample, targetFamily, fallback);
+            int insertion = candidateCount;
+            while (insertion > 0 && score < scores[insertion - 1]) {
+                insertion--;
+            }
+            if (insertion >= REGION_CANDIDATES) {
+                continue;
+            }
+            int copyLength = Math.min(candidateCount, REGION_CANDIDATES - 1) - insertion;
+            if (copyLength > 0) {
+                System.arraycopy(candidates, insertion, candidates, insertion + 1, copyLength);
+                System.arraycopy(scores, insertion, scores, insertion + 1, copyLength);
+            }
+            candidates[insertion] = entry;
+            scores[insertion] = score;
+            if (candidateCount < REGION_CANDIDATES) {
+                candidateCount++;
+            }
         }
+        if (candidateCount == 0) {
+            return applyVanillaSubBiomeVariant(sample, fallback, blockX, blockZ);
+        }
+
+        long region = regionSeed(blockX, blockZ, targetFamily,
+            FFDModernBiomeResolver.temperatureBand(sample.temperature),
+            climateBand(sample.humidity, HUMIDITY_MAX));
+        double totalWeight = 0.0D;
+        for (int i = 0; i < candidateCount; i++) {
+            totalWeight += selectionWeight(candidates[i], scores[i], scores[0]);
+        }
+        double selectedWeight = unit01(region) * totalWeight;
+        for (int i = 0; i < candidateCount; i++) {
+            selectedWeight -= selectionWeight(candidates[i], scores[i], scores[0]);
+            if (selectedWeight <= 0.0D) {
+                selected = candidates[i].biome;
+                return applyVanillaSubBiomeVariant(sample, selected, blockX, blockZ);
+            }
+        }
+        selected = candidates[candidateCount - 1].biome;
+        return applyVanillaSubBiomeVariant(sample, selected, blockX, blockZ);
     }
 
     public static boolean isOtherDimensionBiome(Biome biome) {
@@ -698,29 +737,27 @@ final class FFDBiomeCandidateSelector {
         return BIOME_FAMILIES.computeIfAbsent(biome, FFDBiomeCandidateSelector::classifyFamily);
     }
 
-    static boolean hasCompatibleFamily(Sample sample, Biome candidate) {
-        Family target = familyOf(sample.biome);
-        Family actual = familyOf(candidate);
-        if (target != actual && !(target.isRelief() && actual.isRelief())) {
-            return false;
-        }
-        if (target == Family.COAST) {
-            boolean stone = candidate.topBlock.getBlock() == Blocks.STONE
-                    || candidate.topBlock.getBlock() == Blocks.GRAVEL;
-            if (stone != (sample.biome == ModernBiome.STONY_SHORE)) {
-                return false;
+    public Biome selectLegacy(Sample sample, int blockX, int blockZ,
+                              Biome fallback, Family targetFamily) {
+        Entry best = null;
+        double bestScore = Double.MAX_VALUE;
+        ObjectArrayList<Entry> familyEntries = entriesByFamily.get(targetFamily);
+        Object[] entryArray = familyEntries.elements();
+        int entryCount = familyEntries.size();
+        for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
+            Entry entry = (Entry) entryArray[entryIndex];
+            if (!FFDModernBiomeResolver.isCompatible(sample, entry.biome)) {
+                continue;
+            }
+            double score = climateScore(entry, sample, targetFamily, fallback);
+            score -= legacyRegionalVariation(entry.salt, blockX, blockZ)
+                * LEGACY_REGION_VARIATION;
+            if (score < bestScore) {
+                bestScore = score;
+                best = entry;
             }
         }
-        if (sample.role == TerrainRole.LAND || sample.role == TerrainRole.COAST
-                || sample.role == TerrainRole.RIVER) {
-            Biome fallback = sample.fallbackBiome();
-            boolean snowy = candidate.isSnowyBiome()
-                    || FFDModernBiomeResolver.biomeTypes(candidate).contains(BiomeDictionary.Type.SNOWY);
-            boolean targetSnowy = fallback.isSnowyBiome()
-                    || FFDModernBiomeResolver.biomeTypes(fallback).contains(BiomeDictionary.Type.SNOWY);
-            return snowy == targetSnowy;
-        }
-        return true;
+        return best == null ? fallback : best.biome;
     }
 
     public static Family classifyFamily(Biome biome) {
@@ -882,11 +919,7 @@ final class FFDBiomeCandidateSelector {
         return value;
     }
 
-    public static long cellKey(int x, int z) {
-        return it.unimi.dsi.fastutil.HashCommon.mix((x & 0xFFFFFFFFL) | (long) z << 32);
-    }
-
-    private enum Family {
+    public enum Family {
         MUSHROOM,
         OCEAN,
         RIVER,
@@ -902,6 +935,10 @@ final class FFDBiomeCandidateSelector {
         HILLS,
         MOUNTAIN,
         GENERIC;
+
+        boolean accepts(Family candidate) {
+            return this == candidate || isRelief() && candidate.isRelief();
+        }
 
         boolean isWooded() {
             return this == FOREST || this == TAIGA || this == JUNGLE;
@@ -995,7 +1032,7 @@ final class FFDBiomeCandidateSelector {
         }
     }
 
-    private static final class Entry {
+    public static final class Entry {
         private final Biome biome;
         private final int weight;
         private final double weightInfluence;

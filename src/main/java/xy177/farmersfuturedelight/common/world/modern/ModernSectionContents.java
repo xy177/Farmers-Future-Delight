@@ -1,7 +1,5 @@
 package xy177.farmersfuturedelight.common.world.modern;
 
-import java.lang.reflect.Field;
-import java.util.function.Predicate;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.world.chunk.BlockStateContainer;
 import net.minecraft.world.chunk.BlockStatePaletteHashMap;
@@ -9,6 +7,9 @@ import net.minecraft.world.chunk.BlockStatePaletteLinear;
 import net.minecraft.world.chunk.IBlockStatePalette;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
+
+import java.lang.reflect.Field;
+import java.util.function.Predicate;
 
 public final class ModernSectionContents {
     private static final Field PALETTE = paletteField();
@@ -37,7 +38,7 @@ public final class ModernSectionContents {
 
     public static Field paletteField() {
         try {
-            return ReflectionHelper.findField(BlockStateContainer.class, "palette", "field_186022_c");
+            return ReflectionHelper.findField(BlockStateContainer.class, new String[]{"palette", "field_186022_c"});
         } catch (RuntimeException failure) {
             return null;
         }

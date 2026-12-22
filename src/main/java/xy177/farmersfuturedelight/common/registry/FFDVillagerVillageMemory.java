@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.registry;
 
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -8,17 +9,25 @@ import net.minecraft.village.Village;
 import net.minecraft.world.WorldServer;
 import xy177.farmersfuturedelight.common.raid.RaidVillages;
 
+import javax.annotation.Nullable;
+
 public final class FFDVillagerVillageMemory {
     public static final String MEMORY_TAG = "farmers_future_delight:village_memory";
 
     private FFDVillagerVillageMemory() {
     }
 
+    @Nullable
+    static NBTTagCompound readMemory(NBTTagCompound data, String key) {
+        if (data.getClass() == NBTTagCompound.class && !data.hasKey(key)) return null;
+        return data.getCompoundTag(key);
+    }
+
     public static void tick(EntityVillager villager) {
         if (villager.getClass() != EntityVillager.class || !(villager.world instanceof WorldServer)) return;
         NBTTagCompound data = villager.getEntityData();
-        NBTTagCompound memory = data.getCompoundTag(MEMORY_TAG);
-        int refreshInterval = memory.hasKey("dimension", 99)
+        NBTTagCompound memory = readMemory(data, MEMORY_TAG);
+        int refreshInterval = memory != null && memory.hasKey("dimension", 99)
                 && distanceSq(villager, memory) <= 32.0D * 32.0D ? 100 : 20;
         if (Math.floorMod(villager.ticksExisted + villager.getEntityId(), refreshInterval) == 0) {
             NBTTagCompound nearby = nearbyVillage(villager);
@@ -27,7 +36,7 @@ public final class FFDVillagerVillageMemory {
                 data.setTag(MEMORY_TAG, memory);
             }
         }
-        if (!memory.hasKey("dimension", 99)) return;
+        if (memory == null || !memory.hasKey("dimension", 99)) return;
         boolean away = memory.getInteger("dimension") != villager.dimension
                 || distanceSq(villager, memory) > 32.0D * 32.0D;
         int awayTicks = away ? memory.getInteger("awayTicks") + 1 : 0;
@@ -55,7 +64,7 @@ public final class FFDVillagerVillageMemory {
             memory.setInteger("legacyRadius", village.getVillageRadius());
         }
         NBTTagList sections = new NBTTagList();
-        java.util.Set<BlockPos> unique = new java.util.HashSet<>();
+        ObjectOpenHashSet<BlockPos> unique = new ObjectOpenHashSet<>();
         for (BlockPos position : RaidVillages.occupied(world, villager.getPosition(), 3)) {
             BlockPos section = new BlockPos(position.getX() >> 4, position.getY() >> 4, position.getZ() >> 4);
             if (sectionDistanceSq(villager, section) > 32.0D * 32.0D || !unique.add(section)) continue;

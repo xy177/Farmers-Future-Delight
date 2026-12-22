@@ -1,19 +1,18 @@
 package xy177.farmersfuturedelight.common.world.biome;
 
+import it.unimi.dsi.fastutil.HashCommon;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.gen.layer.IntCache;
 import net.minecraft.world.storage.WorldInfo;
-import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.common.world.modern.ModernGenerationSettings;
+import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 
 public final class FFDModernBiomeProvider extends BiomeProvider {
@@ -23,14 +22,7 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
     private final FFDBiomeCandidateSelector candidateSelector;
     private final FFDModernWorldgenData worldgenData;
     private final FFDModernBiomeResolver resolver;
-    private final long zoomSeed;
-    private final Map<Long, Biome[]> chunkCache =
-            new LinkedHashMap<Long, Biome[]>(MAX_CHUNK_CACHE, 0.75F, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<Long, Biome[]> eldest) {
-                    return size() > MAX_CHUNK_CACHE;
-                }
-            };
+    private final TileCache chunkCache = new TileCache();
 
     public FFDModernBiomeProvider(World world) {
         this(new WorldInfo(world.getWorldInfo()), world.getSeed());
@@ -43,7 +35,6 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
         resolver = new FFDModernBiomeResolver(worldgenData, seed,
                 ModernGenerationSettings.read(info.getGeneratorOptions()) != null);
         candidateSelector = new FFDBiomeCandidateSelector(seed);
-        zoomSeed = FFDVerticalBiomeZoomer.obfuscateSeed(seed);
     }
 
     public static FFDModernBiomeProvider snapshot(World world) {
@@ -113,34 +104,43 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
         IntCache.resetIntCache();
         Biome[] result = oldBiomeList == null || oldBiomeList.length < width * length
                 ? new Biome[width * length] : oldBiomeList;
-        if (cacheFlag && width == 16 && length == 16 && (x & 15) == 0 && (z & 15) == 0) {
-            long key = chunkKey(x >> 4, z >> 4);
-            synchronized (chunkCache) {
-                Biome[] cached = chunkCache.get(key);
-                if (cached != null) {
-                    System.arraycopy(cached, 0, result, 0, cached.length);
-                    return result;
-                }
-            }
-        }
+        boolean tile = cacheFlag && width == 16 && length == 16 && (x & 15) == 0 && (z & 15) == 0;
+        long key = FFDModernBiomeResolver.packed(x >> 4, z >> 4);
+        if (tile && chunkCache.read(key, result)) return result;
 
+        fill(result, x, z, width, length);
+        if (tile) chunkCache.write(key, result);
+        return result;
+    }
+
+    public void copyChunkBiomes(int chunkX, int chunkZ, Biome[] target, int offset, int stride) {
+        IntCache.resetIntCache();
+        int x = chunkX << 4;
+        int z = chunkZ << 4;
+        long key = FFDModernBiomeResolver.packed(x >> 4, z >> 4);
+        Biome[] tile = chunkCache.lookup(key);
+        if (tile == null) {
+            tile = new Biome[256];
+            fill(tile, x, z, 16, 16);
+            chunkCache.store(key, tile);
+        }
+        for (int row = 0; row < 16; row++) {
+            System.arraycopy(tile, row << 4, target, offset + row * stride, 16);
+        }
+    }
+
+    private void fill(Biome[] result, int x, int z, int width, int length) {
+        FFDModernBiomeResolver.FuzzySampler sampler = width * length >= 64 ? resolver.fuzzySampler() : null;
         for (int index = 0; index < width * length; index++) {
             int localX = index % width;
             int localZ = index / width;
             int blockX = x + localX;
             int blockZ = z + localZ;
-            FFDModernBiomeResolver.Sample sample = resolver.sampleFuzzy(blockX, blockZ);
+            FFDModernBiomeResolver.Sample sample = sampler == null
+                ? resolver.sampleFuzzy(blockX, blockZ) : sampler.sampleFuzzy(blockX, blockZ);
             Biome candidate = fixedCandidate(sample, blockX, blockZ);
             result[index] = resolver.resolveLegacy(sample, candidate);
         }
-        if (cacheFlag && width == 16 && length == 16 && (x & 15) == 0 && (z & 15) == 0) {
-            Biome[] copy = new Biome[result.length];
-            System.arraycopy(result, 0, copy, 0, result.length);
-            synchronized (chunkCache) {
-                chunkCache.put(chunkKey(x >> 4, z >> 4), copy);
-            }
-        }
-        return result;
     }
 
     @Override
@@ -239,9 +239,7 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
     public void cleanupCache() {
         legacyProvider.cleanupCache();
         candidateSelector.clearCache();
-        synchronized (chunkCache) {
-            chunkCache.clear();
-        }
+        chunkCache.clear();
     }
 
     @Override
@@ -270,6 +268,37 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
     }
 
     public static long chunkKey(int chunkX, int chunkZ) {
-        return it.unimi.dsi.fastutil.HashCommon.mix((chunkX & 0xFFFFFFFFL) | (long) chunkZ << 32);
+        return HashCommon.mix((chunkX & 0xFFFFFFFFL) | (long) chunkZ << 32);
+    }
+
+    static final class TileCache {
+        private final Long2ObjectLinkedOpenHashMap<Biome[]> tiles =
+            new Long2ObjectLinkedOpenHashMap<>(MAX_CHUNK_CACHE);
+
+        private synchronized Biome[] lookup(long key) {
+            return tiles.getAndMoveToLast(key);
+        }
+
+        boolean read(long key, Biome[] target) {
+            Biome[] cached = lookup(key);
+            if (cached == null) return false;
+            System.arraycopy(cached, 0, target, 0, cached.length);
+            return true;
+        }
+
+        void write(long key, Biome[] source) {
+            Biome[] copy = new Biome[256];
+            System.arraycopy(source, 0, copy, 0, copy.length);
+            store(key, copy);
+        }
+
+        private synchronized void store(long key, Biome[] tile) {
+            tiles.putAndMoveToLast(key, tile);
+            if (tiles.size() > MAX_CHUNK_CACHE) tiles.removeFirst();
+        }
+
+        synchronized void clear() {
+            tiles.clear();
+        }
     }
 }

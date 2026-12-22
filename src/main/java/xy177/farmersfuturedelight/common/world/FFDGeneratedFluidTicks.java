@@ -1,9 +1,6 @@
 package xy177.farmersfuturedelight.common.world;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.block.Block;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -15,6 +12,10 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDGeneratedFluidTicks {
     public static final int EXPLICIT = 1 << 20;
@@ -24,14 +25,17 @@ public final class FFDGeneratedFluidTicks {
     private FFDGeneratedFluidTicks() {
     }
 
-    public static void rememberOverworld(Chunk chunk, Iterable<Integer> updates) {
+    public static void rememberOverworld(Chunk chunk, IntArrayList updates) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int packed : updates) {
-            if ((packed & EXPLICIT) == 0) continue;
-            int y = FFDHeightHooks.unpackLocalBlockY(packed);
-            if (chunk.getBlockState(position(chunk, packed, y, pos)).getBlock() instanceof IFluidBlock) {
-                remember(chunk, packed);
-            }
+        int[] packed = updates.elements();
+        for (int i = 0, count = updates.size(); i < count; i++) rememberExplicit(chunk, packed[i], pos);
+    }
+
+    private static void rememberExplicit(Chunk chunk, int packed, BlockPos.MutableBlockPos pos) {
+        if ((packed & EXPLICIT) == 0) return;
+        int y = FFDHeightHooks.unpackLocalBlockY(packed);
+        if (chunk.getBlockState(position(chunk, packed, y, pos)).getBlock() instanceof IFluidBlock) {
+            remember(chunk, packed);
         }
     }
 
@@ -44,8 +48,9 @@ public final class FFDGeneratedFluidTicks {
         if (updates == null) return;
         World world = chunk.getWorld();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int index = 0; index < updates.size(); index++) {
-            int packed = updates.getInt(index);
+        int[] packedPositions = updates.elements();
+        for (int index = 0, count = updates.size(); index < count; index++) {
+            int packed = packedPositions[index];
             int y = FFDHeightHooks.unpackLocalBlockY(packed) + yOffset;
             Block block = chunk.getBlockState(position(chunk, packed, y, pos)).getBlock();
             if (block instanceof IFluidBlock) {
@@ -62,7 +67,7 @@ public final class FFDGeneratedFluidTicks {
     @SubscribeEvent
     public static void load(ChunkDataEvent.Load event) {
         int[] updates = event.getData().getIntArray(NBT_KEY);
-        if (updates.length != 0) PENDING.put(event.getChunk(), new IntArrayList(updates));
+        if (updates.length != 0) PENDING.put(event.getChunk(), IntArrayList.wrap(updates));
     }
 
     @SubscribeEvent

@@ -1,7 +1,5 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.Random;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirt;
 import net.minecraft.block.properties.IProperty;
@@ -10,15 +8,16 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.block.BlockBamboo;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
-import xy177.farmersfuturedelight.common.world.noise.FFDSimplexNoise;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
-import xy177.farmersfuturedelight.common.worldgen.FFDLushCaveBlockProvider;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
+import xy177.farmersfuturedelight.common.world.noise.FFDSimplexNoise;
+
+import java.util.Random;
 
 public final class WorldGenModernBamboo {
     private static final FFDSimplexNoise COUNT_NOISE =
@@ -84,11 +83,11 @@ public final class WorldGenModernBamboo {
     }
 
     public static boolean isPodzolReplaceable(World world, BlockPos pos) {
-        Block block = world.getBlockState(pos).getBlock();
+        IBlockState state = world.getBlockState(pos);
+        Block block = state.getBlock();
+        if (block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.MYCELIUM) return true;
         FFDLushCaveBlockProvider provider = FFDLushCaveBlockProvider.get();
-        return block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.MYCELIUM
-                || provider.isMossBlock(world.getBlockState(pos))
-                || provider.isRootedDirt(world.getBlockState(pos));
+        return provider.isMossBlock(state) || provider.isRootedDirt(state);
     }
 
     public static void placeColumn(World world, BlockPos base, Block bamboo, int height) {

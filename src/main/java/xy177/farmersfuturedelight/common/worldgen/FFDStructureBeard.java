@@ -1,10 +1,16 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.ArrayList;
-import java.util.List;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
+
+import javax.annotation.Nullable;
+import java.util.Arrays;
+import java.util.List;
 
 public final class FFDStructureBeard {
     public static final FFDStructureBeard EMPTY = new FFDStructureBeard(0, 0, 0, 0, new float[0], false);
@@ -47,11 +53,49 @@ public final class FFDStructureBeard {
         return trialChamber;
     }
 
+    public boolean matches(@Nullable FFDStructureBeard other) {
+        return this == other || other != null && trialChamber == other.trialChamber
+            && startX == other.startX && startZ == other.startZ && minY == other.minY
+            && height == other.height && Arrays.equals(values, other.values);
+    }
+
+    public static final class Previews {
+        private final Reference2ObjectLinkedOpenHashMap<FFDJigsawStructureStart, Adjustment> recent =
+            new Reference2ObjectLinkedOpenHashMap<>(16);
+
+        private void observe(FFDJigsawStructureStart start, Adjustment adjustment) {
+            recent.putAndMoveToLast(start, adjustment);
+            if (recent.size() > 16) recent.removeFirst();
+        }
+
+        public FFDStructureBeard preview(int chunkX, int chunkZ, int minY, int maxY) {
+            if (recent.isEmpty()) return EMPTY;
+            int x = chunkX << 4;
+            int z = chunkZ << 4;
+            Builder builder = null;
+            for (ObjectIterator<Reference2ObjectMap.Entry<FFDJigsawStructureStart, Adjustment>> it =
+                    recent.reference2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+                Reference2ObjectMap.Entry<FFDJigsawStructureStart, Adjustment> entry = it.next();
+                FFDJigsawStructureStart start = entry.getKey();
+                StructureBoundingBox bounds = start.getBoundingBox();
+                if (bounds == null || !bounds.intersectsWith(x - 11, z - 11, x + 26, z + 26)) continue;
+                if (builder == null) builder = new Builder(chunkX, chunkZ, minY, maxY);
+                start.addTerrain(builder, entry.getValue());
+            }
+            return builder == null ? EMPTY : builder.build();
+        }
+    }
+
     public static FFDStructureBeard thin(int chunkX, int chunkZ, int minY, int maxY,
                                          List<StructureBoundingBox> bounds) {
         if (bounds.isEmpty()) return EMPTY;
         Builder builder = new Builder(chunkX, chunkZ, minY, maxY);
-        for (StructureBoundingBox box : bounds) builder.piece(box, 0);
+        Object[] boxArray = bounds instanceof ObjectArrayList ? ((ObjectArrayList<?>) bounds).elements() : null;
+        int boxCount = bounds.size();
+        for (int boxIndex = 0; boxIndex < boxCount; boxIndex++) {
+            StructureBoundingBox box = boxArray == null ? bounds.get(boxIndex) : (StructureBoundingBox) boxArray[boxIndex];
+            builder.piece(box, 0);
+        }
         return builder.build();
     }
 
@@ -102,17 +146,27 @@ public final class FFDStructureBeard {
         private final int startZ;
         private final int worldMinY;
         private final int worldMaxY;
-        private final List<Piece> pieces = new ArrayList<>();
-        private final List<BlockPos> junctions = new ArrayList<>();
+        private final ObjectArrayList<Piece> pieces = new ObjectArrayList<>();
+        private final ObjectArrayList<BlockPos> junctions = new ObjectArrayList<>();
+        private final Previews previews;
         private int minY = Integer.MAX_VALUE;
         private int maxY = Integer.MIN_VALUE;
         private boolean trialChamber;
 
         Builder(int chunkX, int chunkZ, int worldMinY, int worldMaxY) {
+            this(chunkX, chunkZ, worldMinY, worldMaxY, null);
+        }
+
+        Builder(int chunkX, int chunkZ, int worldMinY, int worldMaxY, @Nullable Previews previews) {
             this.startX = chunkX * 16;
             this.startZ = chunkZ * 16;
             this.worldMinY = worldMinY;
             this.worldMaxY = worldMaxY;
+            this.previews = previews;
+        }
+
+        void observe(FFDJigsawStructureStart start, Adjustment adjustment) {
+            if (previews != null) previews.observe(start, adjustment);
         }
 
         void piece(StructureBoundingBox bounds, int groundDelta) {
@@ -146,7 +200,10 @@ public final class FFDStructureBeard {
             if (minY > maxY) return EMPTY;
             int height = maxY - minY + 1;
             float[] result = new float[256 * height];
-            for (Piece piece : pieces) {
+            Object[] pieceArray = pieces.elements();
+            int pieceCount = pieces.size();
+            for (int pieceIndex = 0; pieceIndex < pieceCount; pieceIndex++) {
+                Piece piece = (Piece) pieceArray[pieceIndex];
                 StructureBoundingBox bounds = piece.bounds;
                 int radius = piece.adjustment == Adjustment.BURY ? 6 : 12;
                 for (int localZ = 0; localZ < 16; localZ++) {
@@ -179,7 +236,10 @@ public final class FFDStructureBeard {
                     }
                 }
             }
-            for (BlockPos junction : junctions) {
+            Object[] junctionArray = junctions.elements();
+            int junctionCount = junctions.size();
+            for (int junctionIndex = 0; junctionIndex < junctionCount; junctionIndex++) {
+                BlockPos junction = (BlockPos) junctionArray[junctionIndex];
                 for (int localZ = Math.max(0, junction.getZ() - 12 - startZ);
                      localZ <= Math.min(15, junction.getZ() + 11 - startZ); localZ++) {
                     for (int localX = Math.max(0, junction.getX() - 12 - startX);

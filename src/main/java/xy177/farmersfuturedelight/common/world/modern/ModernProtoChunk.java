@@ -1,37 +1,50 @@
 package xy177.farmersfuturedelight.common.world.modern;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import java.util.Arrays;
-import java.util.concurrent.CancellationException;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.world.FFDGeneratedBlockEntities;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernAquifer;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
 import xy177.farmersfuturedelight.common.worldgen.FFDStructureBeard;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenModernOreVeins;
+import xy177.farmersfuturedelight.common.worldgen.WorldGenVerticalCaveBiomes;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
+
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.concurrent.CancellationException;
 
 public final class ModernProtoChunk {
     public static final int DEEP_CAVES_ROOF = 62;
     public static final int DEEP_CAVES_TOP = 64;
     public static final int DEEP_CAVES_OFFSET = -FFDModernWorldgenData.MIN_Y;
     public final ModernNoiseChunk noise;
+    private final FFDStructureBeard structureTerrain;
+    private final int transitionMinimum;
+    private final int transitionMaximum;
+    ModernGenerationInput previewInput;
     private final ExtendedBlockStorage[] sections;
     private final int[] surfaceHeights;
     private final FFDGeneratedBlockEntities.Pending blockEntities = new FFDGeneratedBlockEntities.Pending();
-    private int[] fluidUpdates;
+    private final IntArrayList fluidUpdates;
     private FFDVerticalBiomeData verticalBiomes;
     private boolean committed;
     ModernTerrainPipeline.DecorationTerrain decorationTerrain;
     StructureDecorationStage.Selection decorationSelection;
 
-    private ModernProtoChunk(ModernNoiseChunk noise, ExtendedBlockStorage[] sections,
-                             int[] surfaceHeights, int[] fluidUpdates) {
+    private ModernProtoChunk(ModernNoiseContext context, ModernNoiseChunk noise,
+                             FFDStructureBeard structureTerrain, ExtendedBlockStorage[] sections,
+                             int[] surfaceHeights, IntArrayList fluidUpdates) {
         this.noise = noise;
+        this.structureTerrain = structureTerrain;
+        this.transitionMinimum = context.transitionMinimum;
+        this.transitionMaximum = context.transitionMaximum;
         this.sections = sections;
         this.surfaceHeights = surfaceHeights;
         this.fluidUpdates = fluidUpdates;
@@ -73,7 +86,8 @@ public final class ModernProtoChunk {
                     if (state == null) state = veins.stateAt(blockX, blockY, blockZ);
                     if (state == null) state = blockY < 0 ? context.stoneAt(blockX, blockY, blockZ) : Blocks.STONE.getDefaultState();
                     if (state.getMaterial().isSolid()) surfaces[localZ * 16 + localX] = blockY;
-                    if (state.getMaterial() == net.minecraft.block.material.Material.AIR) continue;
+                    if (adaptTerrain && !context.deepCaves ? state.getBlock() == Blocks.AIR
+                        : state.getMaterial() == Material.AIR) continue;
                     int sectionIndex = (blockY - FFDModernWorldgenData.MIN_Y) >> 4;
                     ExtendedBlockStorage section = sections[sectionIndex];
                     if (section == null) {
@@ -84,11 +98,16 @@ public final class ModernProtoChunk {
                 }
             }
         }
-        return new ModernProtoChunk(noise, sections, surfaces, fluids.toIntArray());
+        return new ModernProtoChunk(context, noise, structureTerrain, sections, surfaces, fluids);
+    }
+
+    public static boolean isFluid(IBlockState state) {
+        Material material = state.getMaterial();
+        return material == Material.WATER || material == Material.LAVA;
     }
 
     public int[] surfaceHeights() {
-        return surfaceHeights.clone();
+        return surfaceHeights;
     }
 
     ExtendedBlockStorage[] sections() {
@@ -104,11 +123,10 @@ public final class ModernProtoChunk {
         blockEntities.remember(chunk, yOffset);
     }
 
-    void completeTerrain(FFDVerticalBiomeData biomes, java.util.List<Integer> updates) {
-        if (committed || verticalBiomes != null) throw new IllegalStateException("Modern terrain was already completed");
-        verticalBiomes = java.util.Objects.requireNonNull(biomes);
-        fluidUpdates = new int[updates.size()];
-        for (int index = 0; index < fluidUpdates.length; index++) fluidUpdates[index] = updates.get(index);
+    public boolean matchesStructureTerrain(FFDStructureBeard actual) {
+        return structureTerrain.matches(actual) && (previewInput == null
+            || transitionMinimum == FFDConfig.deepslateTransitionMinY
+            && transitionMaximum == FFDConfig.deepslateTransitionMaxY);
     }
 
     public boolean hasTerrain() {
@@ -116,7 +134,7 @@ public final class ModernProtoChunk {
     }
 
     public void decorateStructureTerrain(Chunk chunk,
-            xy177.farmersfuturedelight.common.worldgen.WorldGenVerticalCaveBiomes.Access access) {
+            WorldGenVerticalCaveBiomes.Access access) {
         if (decorationSelection != null) {
             decorationSelection.decorate(chunk, access, FFDModernWorldgenData.MIN_Y + FFDModernWorldgenData.HEIGHT);
         }
@@ -131,8 +149,8 @@ public final class ModernProtoChunk {
         return verticalBiomes;
     }
 
-    public int[] fluidUpdates() {
-        return fluidUpdates.clone();
+    public IntArrayList fluidUpdates() {
+        return fluidUpdates;
     }
 
     public void commitTo(Chunk chunk) {
@@ -169,8 +187,8 @@ public final class ModernProtoChunk {
         }
     }
 
-    public static boolean isFluid(IBlockState state) {
-        net.minecraft.block.material.Material material = state.getMaterial();
-        return material == net.minecraft.block.material.Material.WATER || material == net.minecraft.block.material.Material.LAVA;
+    void completeTerrain(FFDVerticalBiomeData biomes) {
+        if (committed || verticalBiomes != null) throw new IllegalStateException("Modern terrain was already completed");
+        verticalBiomes = Objects.requireNonNull(biomes);
     }
 }

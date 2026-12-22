@@ -13,7 +13,6 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.gen.structure.MapGenStructure;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraftforge.event.world.WorldEvent;
@@ -26,7 +25,7 @@ import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
-public final class MapGenFFDTrailRuins extends MapGenStructure {
+public final class MapGenFFDTrailRuins extends FFDSpacedStructure {
     private static final Logger LOGGER = LogManager.getLogger("FFD Trail Ruins");
     private static final String NAME = "FFDTrailRuins";
     private static final ResourceLocation START_POOL = new ResourceLocation("minecraft:trail_ruins/tower");
@@ -39,6 +38,7 @@ public final class MapGenFFDTrailRuins extends MapGenStructure {
     private boolean valid = true;
 
     private MapGenFFDTrailRuins() {
+        super(SPACING, SEPARATION, SALT);
         range = 7;
     }
 
@@ -127,12 +127,7 @@ public final class MapGenFFDTrailRuins extends MapGenStructure {
 
     @Override
     protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
-        if (!valid) return false;
-        int regionX = Math.floorDiv(chunkX, SPACING);
-        int regionZ = Math.floorDiv(chunkZ, SPACING);
-        Random placement = new Random(world.getSeed() + regionX * 341873128712L + regionZ * 132897987541L + SALT);
-        if (chunkX != regionX * SPACING + placement.nextInt(SPACING - SEPARATION)
-                || chunkZ != regionZ * SPACING + placement.nextInt(SPACING - SEPARATION)) return false;
+        if (!valid || !isRegionCandidate(chunkX, chunkZ)) return false;
         Biome biome = world.getBiomeProvider().getBiome(new BlockPos((chunkX << 4) + 8, 0, (chunkZ << 4) + 8));
         return biome == Biomes.TAIGA || biome == Biomes.TAIGA_HILLS || biome == Biomes.MUTATED_TAIGA
                 || biome == Biomes.COLD_TAIGA || biome == Biomes.COLD_TAIGA_HILLS || biome == Biomes.MUTATED_TAIGA_COLD

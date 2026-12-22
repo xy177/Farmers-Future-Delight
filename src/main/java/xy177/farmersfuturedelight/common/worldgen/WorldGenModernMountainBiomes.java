@@ -1,13 +1,13 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.Random;
-
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
 import net.minecraft.world.gen.feature.WorldGenBigTree;
@@ -16,7 +16,6 @@ import net.minecraft.world.gen.feature.WorldGenPumpkin;
 import net.minecraft.world.gen.feature.WorldGenTaiga1;
 import net.minecraft.world.gen.feature.WorldGenTaiga2;
 import net.minecraft.world.gen.feature.WorldGenerator;
-
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
@@ -24,23 +23,30 @@ import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import java.util.Random;
+
 public final class WorldGenModernMountainBiomes {
     private static final int WORLDGEN_FLAGS = 2 | 16;
     private static final long RANDOM_SALT = 0x4D4F554E5441494EL;
 
-    private final long worldSeed;
+    private final DecorationSeed decorationSeed;
     private final NoiseGeneratorPerlin biomeInfoNoise;
     private final NoiseGeneratorPerlin meadowFlowerNoise;
     private final NoiseGeneratorPerlin temperatureNoise;
 
     public WorldGenModernMountainBiomes(long worldSeed) {
-        this.worldSeed = worldSeed;
+        this.decorationSeed = new DecorationSeed(worldSeed);
         biomeInfoNoise = new NoiseGeneratorPerlin(new Random(2345L), 1);
         meadowFlowerNoise = new NoiseGeneratorPerlin(new Random(2345L ^ 0x5DEECE66DL), 1);
         temperatureNoise = new NoiseGeneratorPerlin(new Random(1234L), 1);
     }
 
     public void generate(World world, int chunkX, int chunkZ) {
+        if (world instanceof WorldServer && ((WorldServer) world).isCallingFromMinecraftThread()
+            && FFDHeightHooks.isExtended(world)
+            && !FFDVerticalBiomeManager.hasMountainCandidates(world, chunkX, chunkZ)) {
+            return;
+        }
         Random random = chunkRandom(chunkX, chunkZ);
         generateMeadow(world, random, chunkX, chunkZ);
         generateGrove(world, random, chunkX, chunkZ);
@@ -134,12 +140,12 @@ public final class WorldGenModernMountainBiomes {
         for (int offsetX = 0; offsetX < 16; offsetX++) {
             for (int offsetZ = 0; offsetZ < 16; offsetZ++) {
                 BlockPos top = surfacePosition(world, startX + offsetX, startZ + offsetZ);
-                FFDVerticalBiome biome = surfaceBiome(world, top.down());
+                BlockPos surface = top.down();
+                FFDVerticalBiome biome = surfaceBiome(world, surface);
                 if (!biome.isMountain()) {
                     continue;
                 }
 
-                BlockPos surface = top.down();
                 IBlockState state = world.getBlockState(surface);
                 if (temperatureAt(biome, top) >= 0.15D) {
                     clearSnowLayer(world, top);
@@ -264,7 +270,7 @@ public final class WorldGenModernMountainBiomes {
     }
 
     public static boolean isSnowSurface(IBlockState state) {
-        net.minecraft.block.Block powderSnow = FFDItems.effectiveBlock(FFDBlocks.POWDER_SNOW);
+        Block powderSnow = FFDItems.effectiveBlock(FFDBlocks.POWDER_SNOW);
         return state.getBlock() == Blocks.SNOW
                 || powderSnow != null && state.getBlock() == powderSnow;
     }
@@ -290,12 +296,7 @@ public final class WorldGenModernMountainBiomes {
     }
 
     public Random chunkRandom(int chunkX, int chunkZ) {
-        Random random = new Random(worldSeed);
-        long xSeed = random.nextLong() / 2L * 2L + 1L;
-        long zSeed = random.nextLong() / 2L * 2L + 1L;
-        random.setSeed(((long) chunkX * xSeed + (long) chunkZ * zSeed)
-                ^ worldSeed ^ RANDOM_SALT);
-        return random;
+        return decorationSeed.random(chunkX, chunkZ, RANDOM_SALT);
     }
 
     public static int triangle(Random random, int radius) {

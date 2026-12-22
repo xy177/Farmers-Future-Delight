@@ -1,11 +1,12 @@
 package xy177.farmersfuturedelight.common;
 
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+
+import java.lang.reflect.Field;
+import java.util.Arrays;
+import java.util.List;
 
 public abstract class FFDDeferredCreativeTab extends CreativeTabs {
     private static final Field TAB_INDEX = ObfuscationReflectionHelper.findField(CreativeTabs.class, "field_78033_n");
@@ -17,17 +18,18 @@ public abstract class FFDDeferredCreativeTab extends CreativeTabs {
     }
 
     public final void setRegistered(boolean registered) {
-        List<CreativeTabs> tabs = new ArrayList<>(Arrays.asList(CREATIVE_TAB_ARRAY));
+        List<CreativeTabs> tabs = new ObjectArrayList<>(CREATIVE_TAB_ARRAY);
         boolean present = tabs.contains(this);
         if (present == registered) return;
         if (registered) tabs.add(this);
         else tabs.remove(this);
-        for (int index = 0; index < tabs.size(); index++) {
-            CreativeTabs tab = tabs.get(index);
+        CreativeTabs[] updated = tabs.toArray(new CreativeTabs[0]);
+        for (int index = 0; index < updated.length; index++) {
+            CreativeTabs tab = updated[index];
             if (tab != null && tab.getTabIndex() != index) setIndex(tab, index);
         }
         if (!registered) setIndex(this, -1);
-        CREATIVE_TAB_ARRAY = tabs.toArray(new CreativeTabs[0]);
+        CREATIVE_TAB_ARRAY = updated;
     }
 
     public static CreativeTabs[] registeredItemTabs(CreativeTabs[] tabs) {

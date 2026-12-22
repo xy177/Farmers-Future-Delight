@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.world.deep;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -59,7 +60,10 @@ final class ChunkGeneratorDeepCaves implements IChunkGenerator, ModernGeneration
             buildEntrance(chunk);
         }
         ExtendedBlockStorage[] sections = chunk.getBlockStorageArray();
-        for (int packed : prepared.fluidUpdates()) {
+        IntArrayList updates = prepared.fluidUpdates();
+        int[] packedPositions = updates.elements();
+        for (int i = 0, count = updates.size(); i < count; i++) {
+            int packed = packedPositions[i];
             int targetY = FFDHeightHooks.unpackLocalBlockY(packed) + DeepCaves.OFFSET;
             if (targetY < 0 || targetY >= DeepCaves.ROOF) continue;
             ExtendedBlockStorage section = sections[targetY >> 4];

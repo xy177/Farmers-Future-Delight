@@ -1,19 +1,9 @@
 package xy177.farmersfuturedelight.common.world.modern;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.WeakHashMap;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
-import javax.annotation.Nullable;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.ChunkPos;
@@ -26,9 +16,19 @@ import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenVerticalCaveBiomes;
 
+import javax.annotation.Nullable;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.WeakHashMap;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
 public final class StructureDecorationStage {
-    private static final List<Registration> REGISTRATIONS = new ArrayList<>();
-    private static final List<TerrainRegistration> TERRAIN_READERS = new ArrayList<>();
+    private static final ObjectArrayList<Registration> REGISTRATIONS = new ObjectArrayList<>();
+    private static final ObjectArrayList<TerrainRegistration> TERRAIN_READERS = new ObjectArrayList<>();
     private static final Map<Chunk, BlockStateContainer[]> LOADED_TERRAIN =
             Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -118,7 +118,7 @@ public final class StructureDecorationStage {
         private final boolean mapFeatures;
         private final int chunkX;
         private final int chunkZ;
-        private final List<Consumer<StructureDecorationContext>> callbacks = new ArrayList<>();
+        private final ObjectArrayList<Consumer<StructureDecorationContext>> callbacks = new ObjectArrayList<>();
         private final EnumSet<Stage> terrainStages = EnumSet.noneOf(Stage.class);
         private DecorationTerrainSnapshots.Reader reader;
         private BlockStateContainer[] localTerrain;
@@ -133,13 +133,19 @@ public final class StructureDecorationStage {
         }
 
         public void selectStructureCallbacks() {
-            for (Registration registration : REGISTRATIONS) {
+            Object[] registrationArray = REGISTRATIONS.elements();
+            int registrationCount = REGISTRATIONS.size();
+            for (int registrationIndex = 0; registrationIndex < registrationCount; registrationIndex++) {
+                Registration registration = (Registration) registrationArray[registrationIndex];
                 if (registration.matches.test(this)) callbacks.add(registration.decorate);
             }
         }
 
         private void selectTerrainReader() {
-            for (TerrainRegistration registration : TERRAIN_READERS) {
+            Object[] registrationArray = TERRAIN_READERS.elements();
+            int registrationCount = TERRAIN_READERS.size();
+            for (int registrationIndex = 0; registrationIndex < registrationCount; registrationIndex++) {
+                TerrainRegistration registration = (TerrainRegistration) registrationArray[registrationIndex];
                 if (!terrainStages.containsAll(registration.stages) && registration.matches.test(this)) {
                     terrainStages.addAll(registration.stages);
                 }
@@ -155,7 +161,12 @@ public final class StructureDecorationStage {
             if (callbacks.isEmpty()) return;
             Context context = new Context(this, access, maxYExclusive);
             try {
-                for (Consumer<StructureDecorationContext> callback : callbacks) callback.accept(context);
+                Object[] callbackArray = callbacks.elements();
+                int callbackCount = callbacks.size();
+                for (int callbackIndex = 0; callbackIndex < callbackCount; callbackIndex++) {
+                    Consumer<StructureDecorationContext> callback = (Consumer<StructureDecorationContext>) callbackArray[callbackIndex];
+                    callback.accept(context);
+                }
                 context.saveColumns();
                 LOADED_TERRAIN.put(chunk, DecorationTerrainSnapshots.capture(chunkX, chunkZ, access, maxYExclusive));
             } finally {
@@ -197,7 +208,10 @@ public final class StructureDecorationStage {
             underground.run();
             Context context = new Context(this, access, maxYExclusive, true);
             try {
-                for (Registration registration : REGISTRATIONS) {
+                Object[] registrationArray = REGISTRATIONS.elements();
+                int registrationCount = REGISTRATIONS.size();
+                for (int registrationIndex = 0; registrationIndex < registrationCount; registrationIndex++) {
+                    Registration registration = (Registration) registrationArray[registrationIndex];
                     if (registration.preview != null && registration.matches.test(this)) {
                         registration.preview.accept(context);
                     }
@@ -277,8 +291,8 @@ public final class StructureDecorationStage {
         private final WorldGenVerticalCaveBiomes.Access access;
         private final int maxYExclusive;
         private final boolean preview;
-        private final Set<Long> retained = new HashSet<>();
-        private final Map<Long, Optional<IBlockState[]>> neighbors = new HashMap<>();
+        private final LongLinkedOpenHashSet retained = new LongLinkedOpenHashSet();
+        private final Long2ObjectOpenHashMap<Optional<IBlockState[]>> neighbors = new Long2ObjectOpenHashMap<>();
         private boolean active = true;
 
         Context(Selection selection, WorldGenVerticalCaveBiomes.Access access, int maxYExclusive) {
@@ -363,8 +377,13 @@ public final class StructureDecorationStage {
         }
 
         private Optional<IBlockState[]> neighbor(int x, int z) {
-            return neighbors.computeIfAbsent(ChunkPos.asLong(x, z),
-                    ignored -> Optional.ofNullable(readNeighbor(x, z)));
+            long key = ChunkPos.asLong(x, z);
+            Optional<IBlockState[]> cached = neighbors.get(key);
+            if (cached == null) {
+                cached = Optional.ofNullable(readNeighbor(x, z));
+                neighbors.put(key, cached);
+            }
+            return cached;
         }
 
         @Nullable
@@ -380,7 +399,8 @@ public final class StructureDecorationStage {
         }
 
         private void saveColumns() {
-            for (long key : retained) {
+            for (LongIterator it = retained.iterator(); it.hasNext(); ) {
+                long key = it.nextLong();
                 int x = (int) key;
                 int z = (int) (key >> 32);
                 IBlockState[] states = new IBlockState[maxYExclusive - getMinY()];

@@ -1,9 +1,5 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Random;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -12,12 +8,15 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
-
 import xy177.farmersfuturedelight.common.biome.BiomeModernOcean;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Random;
 
 public final class WorldGenModernIcebergs {
     private static final int WORLDGEN_FLAGS = 2 | 16;
@@ -29,7 +28,7 @@ public final class WorldGenModernIcebergs {
     private static final IBlockState PACKED_ICE = Blocks.PACKED_ICE.getDefaultState();
     private static final IBlockState SNOW_BLOCK = Blocks.SNOW.getDefaultState();
 
-    private final long worldSeed;
+    private final DecorationSeed decorationSeed;
     private final FFDModernBiomeResolver resolver;
 
     public WorldGenModernIcebergs(long worldSeed) {
@@ -37,7 +36,7 @@ public final class WorldGenModernIcebergs {
     }
 
     public WorldGenModernIcebergs(long worldSeed, FFDModernBiomeResolver resolver) {
-        this.worldSeed = worldSeed;
+        this.decorationSeed = new DecorationSeed(worldSeed);
         this.resolver = resolver;
     }
 
@@ -96,12 +95,7 @@ public final class WorldGenModernIcebergs {
     }
 
     public Random chunkRandom(int chunkX, int chunkZ, long salt) {
-        Random random = new Random(worldSeed);
-        long xSeed = random.nextLong() / 2L * 2L + 1L;
-        long zSeed = random.nextLong() / 2L * 2L + 1L;
-        random.setSeed(((long) chunkX * xSeed + (long) chunkZ * zSeed)
-                ^ worldSeed ^ salt);
-        return random;
+        return decorationSeed.random(chunkX, chunkZ, salt);
     }
 
     private static final class IcebergPlan {

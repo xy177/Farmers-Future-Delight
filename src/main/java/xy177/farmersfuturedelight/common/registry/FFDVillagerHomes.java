@@ -1,12 +1,6 @@
 package xy177.farmersfuturedelight.common.registry;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
-import javax.annotation.Nullable;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.block.BlockBed;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.passive.EntityVillager;
@@ -21,19 +15,25 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 
+import javax.annotation.Nullable;
+import java.util.Comparator;
+import java.util.Map;
+import java.util.WeakHashMap;
+
 public final class FFDVillagerHomes {
     public static final String HOME_TAG = "farmers_future_delight:home";
     public static final String SLEEPING_TAG = "farmers_future_delight:sleeping";
     public static final String LAST_SLEPT_TAG = "farmers_future_delight:last_slept";
     public static final String LAST_WOKEN_TAG = "farmers_future_delight:last_woken";
-    private static final Map<EntityVillager, Map<BlockPos, Long>> FAILED_PATHS = new WeakHashMap<>();
+    private static final Map<EntityVillager, FFDVillagerPathFailures> FAILED_PATHS = new WeakHashMap<>();
 
     private FFDVillagerHomes() {
     }
 
     @Nullable
     public static BlockPos getHome(EntityVillager villager) {
-        NBTTagCompound home = villager.getEntityData().getCompoundTag(HOME_TAG);
+        NBTTagCompound home = FFDVillagerVillageMemory.readMemory(villager.getEntityData(), HOME_TAG);
+        if (home == null) return null;
         if (!home.hasKey("position", 99) || home.getInteger("dimension") != villager.dimension) return null;
         return BlockPos.fromLong(home.getLong("position"));
     }
@@ -87,16 +87,16 @@ public final class FFDVillagerHomes {
     public static BlockPos findVacantBed(EntityVillager villager, boolean requireUnclaimed) {
         WorldServer world = (WorldServer) villager.world;
         BlockPos origin = villager.getPosition();
-        List<BlockPos> candidates = new ArrayList<>();
+        ObjectArrayList<BlockPos> candidates = new ObjectArrayList<>();
         long now = world.getTotalWorldTime();
-        Map<BlockPos, Long> failures = FAILED_PATHS.computeIfAbsent(villager, key -> new HashMap<>());
-        failures.values().removeIf(expires -> expires <= now);
+        FFDVillagerPathFailures failures = FAILED_PATHS.computeIfAbsent(villager, key -> new FFDVillagerPathFailures());
+        failures.expire(now);
         for (int chunkX = (origin.getX() - 48) >> 4; chunkX <= (origin.getX() + 48) >> 4; chunkX++) {
             for (int chunkZ = (origin.getZ() - 48) >> 4; chunkZ <= (origin.getZ() + 48) >> 4; chunkZ++) {
                 Chunk chunk = world.getChunkProvider().getLoadedChunk(chunkX, chunkZ);
                 if (chunk == null) continue;
                 for (BlockPos position : FFDVillagerBedIndex.getBeds(world, chunk)) {
-                    if (origin.distanceSq(position) > 48.0D * 48.0D || failures.containsKey(position)
+                    if (origin.distanceSq(position) > 48.0D * 48.0D || failures.contains(position)
                             || (requireUnclaimed ? homes(villager).isClaimed(position)
                             : homes(villager).isClaimedByOther(position, villager.getUniqueID()))) continue;
                     IBlockState state = chunk.getBlockState(position);
@@ -105,10 +105,11 @@ public final class FFDVillagerHomes {
             }
         }
         candidates.sort(Comparator.comparingDouble(villager::getDistanceSqToCenter));
-        for (int index = 0; index < Math.min(5, candidates.size()); index++) {
-            BlockPos candidate = candidates.get(index);
+        Object[] positions = candidates.elements();
+        for (int index = 0, count = Math.min(5, candidates.size()); index < count; index++) {
+            BlockPos candidate = (BlockPos) positions[index];
             if (canReach(villager, candidate, 1.5D)) return candidate;
-            failures.put(candidate, now + 40L + villager.getRNG().nextInt(361));
+            failures.record(candidate, now + 40L + villager.getRNG().nextInt(361));
         }
         return null;
     }
@@ -150,7 +151,7 @@ public final class FFDVillagerHomes {
     public static void abandonUnreachableHome(EntityVillager villager, BlockPos position) {
         if (!position.equals(getHome(villager)) || isSleeping(villager)
                 || !canNavigate(villager, position)) return;
-        FAILED_PATHS.computeIfAbsent(villager, key -> new HashMap<>()).put(position,
+        FAILED_PATHS.computeIfAbsent(villager, key -> new FFDVillagerPathFailures()).record(position,
                 villager.world.getTotalWorldTime() + 400L);
         release(villager);
     }

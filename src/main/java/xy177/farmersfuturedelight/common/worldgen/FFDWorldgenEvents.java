@@ -1,16 +1,17 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.WorldType;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeDecorator;
 import net.minecraft.world.biome.BiomeHills;
 import net.minecraft.world.biome.BiomeProvider;
-import net.minecraft.world.gen.feature.WorldGenerator;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
-import net.minecraft.world.WorldType;
+import net.minecraft.world.gen.feature.WorldGenerator;
 import net.minecraft.world.gen.layer.GenLayer;
 import net.minecraft.world.gen.layer.GenLayerRiverMix;
 import net.minecraft.world.gen.layer.GenLayerVoronoiZoom;
@@ -23,25 +24,26 @@ import net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import net.minecraftforge.event.terraingen.WorldTypeEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.world.FFDWorldTypes;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
-import xy177.farmersfuturedelight.common.world.biome.GenLayerModernOcean;
+import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver.ModernBiome;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerCherryGrove;
-import xy177.farmersfuturedelight.common.world.biome.GenLayerPaleGarden;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerDappledForest;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerMangroveSwamp;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
-import xy177.farmersfuturedelight.common.world.FFDWorldTypes;
+import xy177.farmersfuturedelight.common.world.biome.GenLayerModernOcean;
+import xy177.farmersfuturedelight.common.world.biome.GenLayerPaleGarden;
+import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 import java.util.Random;
@@ -299,54 +301,74 @@ public final class FFDWorldgenEvents {
                 .getBiomeProvider()).resolver();
         int startX = (event.getChunkX() << 4) + 8;
         int startZ = (event.getChunkZ() << 4) + 8;
-        boolean hasFrozenOcean = false;
-        for (int x = 0; x < 16 && !hasFrozenOcean; x++) {
-            for (int z = 0; z < 16; z++) {
-                if (isModernFrozenOcean(resolver, startX + x, startZ + z)) {
-                    hasFrozenOcean = true;
-                    break;
-                }
-            }
-        }
-        if (!hasFrozenOcean) {
+        if (resolver.hasStableTies() && !hasFrozenOceanCandidate(resolver, startX, startZ)) return;
+        FFDModernBiomeResolver.FuzzySampler sampler = resolver.fuzzySampler();
+        int firstFrozen = firstFrozenOcean(sampler, startX, startZ);
+        if (firstFrozen < 0) {
             return;
         }
         event.setResult(Event.Result.DENY);
+        World world = event.getWorld();
+        int knownOtherCount = resolver.hasStableTies() ? firstFrozen : 0;
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                BlockPos top = event.getWorld().getPrecipitationHeight(
-                        new BlockPos(startX + x, 0, startZ + z));
+                BlockPos top = world.getPrecipitationHeight(new BlockPos(startX + x, 0, startZ + z));
                 BlockPos surface = top.down();
-                boolean modernFrozenOcean = isModernFrozenOcean(
-                        resolver, surface.getX(), surface.getZ());
-                boolean cold = !modernFrozenOcean || isColdModernFrozenOcean(
-                        resolver, surface, event.getWorld().getSeaLevel());
-                if (cold && event.getWorld().canBlockFreezeWater(surface)) {
-                    event.getWorld().setBlockState(surface,
-                            net.minecraft.init.Blocks.ICE.getDefaultState(), 2);
+                boolean knownOther = x * 16 + z < knownOtherCount
+                    && surface.getX() == startX + x && surface.getZ() == startZ + z;
+                ModernBiome biome = knownOther ? null : sampler.sampleFuzzy(surface.getX(), surface.getZ()).biome;
+                boolean frozen = isFrozenOcean(biome);
+                double temperature = frozen ? oceanTemperature(biome, surface) : 0.0D;
+                if ((!frozen || isColdAtHeight(temperature, surface, world.getSeaLevel()))
+                    && world.canBlockFreezeWater(surface)) {
+                    world.setBlockState(surface, Blocks.ICE.getDefaultState(), 2);
                 }
-                if ((!modernFrozenOcean || isColdModernFrozenOcean(
-                        resolver, top, event.getWorld().getSeaLevel()))
-                        && event.getWorld().canSnowAt(top, true)) {
-                    event.getWorld().setBlockState(top,
-                            net.minecraft.init.Blocks.SNOW_LAYER.getDefaultState(), 2);
+                if ((!frozen || isColdAtHeight(temperature, top, world.getSeaLevel()))
+                    && world.canSnowAt(top, true)) {
+                    world.setBlockState(top, Blocks.SNOW_LAYER.getDefaultState(), 2);
                 }
             }
         }
     }
 
+    static int firstFrozenOcean(FFDModernBiomeResolver.FuzzySampler sampler, int startX, int startZ) {
+        for (int index = 0; index < 256; index++) {
+            if (isFrozenOcean(sampler.sampleFuzzy(startX + (index >> 4), startZ + (index & 15)).biome)) {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    static boolean hasFrozenOceanCandidate(FFDModernBiomeResolver resolver, int startX, int startZ) {
+        int minX = (startX - 2) >> 2;
+        int minZ = (startZ - 2) >> 2;
+        for (int x = 0; x < 6; x++) {
+            for (int z = 0; z < 6; z++) {
+                if (isFrozenOcean(resolver.sample((minX + x) * FFDModernWorldgenData.CELL_WIDTH,
+                    (minZ + z) * FFDModernWorldgenData.CELL_WIDTH).biome)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static boolean isModernFrozenOcean(FFDModernBiomeResolver resolver, int x, int z) {
-        FFDModernBiomeResolver.ModernBiome biome = resolver.sampleFuzzy(x, z).biome;
-        return biome == FFDModernBiomeResolver.ModernBiome.FROZEN_OCEAN
-                || biome == FFDModernBiomeResolver.ModernBiome.DEEP_FROZEN_OCEAN;
+        return isFrozenOcean(resolver.sampleFuzzy(x, z).biome);
+    }
+
+    private static boolean isFrozenOcean(ModernBiome biome) {
+        return biome == ModernBiome.FROZEN_OCEAN || biome == ModernBiome.DEEP_FROZEN_OCEAN;
     }
 
     public static boolean isColdModernFrozenOcean(FFDModernBiomeResolver resolver,
                                                     BlockPos pos, int seaLevel) {
-        FFDModernBiomeResolver.ModernBiome biome = resolver.sampleFuzzy(
-                pos.getX(), pos.getZ()).biome;
-        double temperature = biome == FFDModernBiomeResolver.ModernBiome.FROZEN_OCEAN
-                ? 0.0D : 0.5D;
+        ModernBiome biome = resolver.sampleFuzzy(pos.getX(), pos.getZ()).biome;
+        return isColdAtHeight(oceanTemperature(biome, pos), pos, seaLevel);
+    }
+
+    private static double oceanTemperature(ModernBiome biome, BlockPos pos) {
         double largeVariation = FROZEN_TEMPERATURE_NOISE.getValue(
                 pos.getX() * 0.05D, pos.getZ() * 0.05D);
         double edgeVariation = BIOME_INFO_NOISE.getValue(
@@ -354,8 +376,12 @@ public final class FFDWorldgenEvents {
         if (largeVariation + edgeVariation < 0.3D
                 && BIOME_INFO_NOISE.getValue(pos.getX() * 0.09D,
                 pos.getZ() * 0.09D) < 0.8D) {
-            temperature = 0.2D;
+            return 0.2D;
         }
+        return biome == ModernBiome.FROZEN_OCEAN ? 0.0D : 0.5D;
+    }
+
+    private static boolean isColdAtHeight(double temperature, BlockPos pos, int seaLevel) {
         int snowLevel = seaLevel + 17;
         if (pos.getY() > snowLevel) {
             double heightNoise = TEMPERATURE_NOISE.getValue(

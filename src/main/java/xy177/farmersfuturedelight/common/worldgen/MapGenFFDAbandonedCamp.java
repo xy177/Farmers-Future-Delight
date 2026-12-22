@@ -11,12 +11,11 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.gen.structure.MapGenStructure;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureStart;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 
-final class MapGenFFDAbandonedCamp extends MapGenStructure {
+final class MapGenFFDAbandonedCamp extends FFDSpacedStructure {
     private static final String NAME = "FFDAbandonedCamp";
     private static final String ID = "abandoned_camp";
     private static final int SPACING = 37;
@@ -28,9 +27,9 @@ final class MapGenFFDAbandonedCamp extends MapGenStructure {
         "pale_garden", "savanna", "snowy_taiga", "sparse_jungle", "swamp", "taiga", "windswept_forest", "wooded_badlands"
     };
     private static final Map<World, MapGenFFDAbandonedCamp> GENERATORS = new WeakHashMap<>();
-    private final Random placementRandom = new Random();
 
     private MapGenFFDAbandonedCamp() {
+        super(SPACING, SEPARATION, SALT);
         range = 6;
     }
 
@@ -158,21 +157,22 @@ final class MapGenFFDAbandonedCamp extends MapGenStructure {
     public BlockPos find(World world, BlockPos origin, String variant, boolean unexplored, int radius) {
         int regionX = Math.floorDiv(origin.getX() >> 4, SPACING);
         int regionZ = Math.floorDiv(origin.getZ() >> 4, SPACING);
-        Random placement = new Random();
         this.world = world;
         FFDStructureMapReferences references = unexplored ? FFDStructureMapReferences.get(world) : null;
         for (int ring = 0; ring <= radius; ring++) {
             BlockPos closest = null;
             StructureStart selected = null;
             for (int z = -ring; z <= ring; z++) {
-                for (int x = -ring; x <= ring; x++) {
-                    if (Math.abs(x) != ring && Math.abs(z) != ring) continue;
-                    ChunkPos candidate = candidate(regionX + x, regionZ + z, placement);
-                    String biome = biomeVariant(candidate.x, candidate.z);
+                int step = Math.abs(z) == ring ? 1 : ring * 2;
+                for (int x = -ring; x <= ring; x += step) {
+                    long candidate = regionCandidate(world.getSeed(), regionX + x, regionZ + z);
+                    int candidateX = (int) candidate;
+                    int candidateZ = (int) (candidate >> 32);
+                    String biome = biomeVariant(candidateX, candidateZ);
                     if (biome.isEmpty() || !variant.isEmpty() && !variant.equals(biome)
-                            || references != null && references.contains(NAME, candidate.x, candidate.z)) continue;
-                    generate(world, candidate.x, candidate.z, null);
-                    StructureStart start = structureMap.get(ChunkPos.asLong(candidate.x, candidate.z));
+                            || references != null && references.contains(NAME, candidateX, candidateZ)) continue;
+                    generate(world, candidateX, candidateZ, null);
+                    StructureStart start = structureMap.get(candidate);
                     if (start == null || !start.isSizeableStructure()) continue;
                     StructureBoundingBox root = start.getComponents().get(0).getBoundingBox();
                     BlockPos position = new BlockPos((root.minX + root.maxX) >> 1, root.minY,
@@ -191,20 +191,13 @@ final class MapGenFFDAbandonedCamp extends MapGenStructure {
         return null;
     }
 
-    public ChunkPos candidate(int regionX, int regionZ, Random random) {
-        random.setSeed(world.getSeed() + regionX * 341873128712L + regionZ * 132897987541L + SALT);
-        return new ChunkPos(regionX * SPACING + random.nextInt(SPACING - SEPARATION),
-                regionZ * SPACING + random.nextInt(SPACING - SEPARATION));
-    }
-
     public String biomeVariant(int chunkX, int chunkZ) {
         return variantFor(world.getBiomeProvider().getBiome(new BlockPos(chunkX * 16 + 8, 0, chunkZ * 16 + 8)));
     }
 
     @Override
     protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
-        ChunkPos candidate = candidate(Math.floorDiv(chunkX, SPACING), Math.floorDiv(chunkZ, SPACING), placementRandom);
-        return candidate.x == chunkX && candidate.z == chunkZ && !biomeVariant(chunkX, chunkZ).isEmpty();
+        return isRegionCandidate(chunkX, chunkZ) && !biomeVariant(chunkX, chunkZ).isEmpty();
     }
 
     @Override

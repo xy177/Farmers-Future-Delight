@@ -1,8 +1,8 @@
 package xy177.farmersfuturedelight.common.world.biome;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver.ModernBiome;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -98,7 +98,7 @@ final class FFDModernSurfaceBiomeMap {
             {null, null, null, null, null}
     };
 
-    private static final List<Entry> ENTRIES = buildEntries();
+    private static final ObjectArrayList<Entry> ENTRIES = buildEntries();
     private static final RTree INDEX = RTree.create(ENTRIES);
     private FFDModernSurfaceBiomeMap() {
     }
@@ -149,8 +149,8 @@ final class FFDModernSurfaceBiomeMap {
         return INDEX.nearest(temperature, humidity, continentalness, erosion, weirdness, stableTies);
     }
 
-    public static List<Entry> buildEntries() {
-        List<Entry> entries = new ArrayList<>();
+    public static ObjectArrayList<Entry> buildEntries() {
+        ObjectArrayList<Entry> entries = new ObjectArrayList<>();
         addMidSlice(entries, WEIRDNESS[0]);
         addHighSlice(entries, WEIRDNESS[1]);
         addPeaks(entries, WEIRDNESS[2]);
@@ -469,11 +469,11 @@ final class FFDModernSurfaceBiomeMap {
         return new Range(min.min, max.max);
     }
 
-    private static final class Range {
+    public static final class Range {
         private final long min;
         private final long max;
 
-        private Range(long min, long max) {
+        public Range(long min, long max) {
             this.min = min;
             this.max = max;
         }
@@ -501,7 +501,7 @@ final class FFDModernSurfaceBiomeMap {
         }
     }
 
-    private static final class Entry {
+    public static final class Entry {
         private final Range temperature;
         private final Range humidity;
         private final Range continentalness;
@@ -509,7 +509,7 @@ final class FFDModernSurfaceBiomeMap {
         private final Range weirdness;
         private final ModernBiome biome;
 
-        private Entry(Range temperature, Range humidity, Range continentalness,
+        public Entry(Range temperature, Range humidity, Range continentalness,
                       Range erosion, Range weirdness, ModernBiome biome) {
             this.temperature = temperature;
             this.humidity = humidity;
@@ -541,12 +541,15 @@ final class FFDModernSurfaceBiomeMap {
             this.root = root;
         }
 
-        public static RTree create(List<Entry> entries) {
-            if (entries.isEmpty()) {
+        public static RTree create(ObjectArrayList<Entry> entries) {
+            int entryCount = entries.size();
+            if (entryCount == 0) {
                 throw new IllegalArgumentException("Need at least one biome parameter entry");
             }
-            List<Node> leaves = new ArrayList<>(entries.size());
-            for (Entry entry : entries) {
+            ObjectArrayList<Node> leaves = new ObjectArrayList<>(entryCount);
+            Object[] entryArray = entries.elements();
+            for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
+                Entry entry = (Entry) entryArray[entryIndex];
                 leaves.add(new Leaf(entry));
             }
             return new RTree(build(leaves));
@@ -560,26 +563,30 @@ final class FFDModernSurfaceBiomeMap {
             return leaf.entry.biome;
         }
 
-        public static Node build(List<Node> children) {
-            if (children.isEmpty()) {
+        public static Node build(ObjectArrayList<Node> children) {
+            int count = children.size();
+            if (count == 0) {
                 throw new IllegalStateException("Need at least one child to build a node");
             }
-            if (children.size() == 1) {
+            if (count == 1) {
                 return children.get(0);
             }
-            if (children.size() <= CHILDREN_PER_NODE) {
-                Collections.sort(children, Comparator.comparingLong(RTree::totalMagnitude));
+            if (count <= CHILDREN_PER_NODE) {
+                children.sort(Comparator.comparingLong(RTree::totalMagnitude));
                 return new SubTree(children);
             }
 
             long minCost = Long.MAX_VALUE;
             int minDimension = -1;
-            List<SubTree> minBuckets = null;
+            ObjectArrayList<SubTree> minBuckets = null;
             for (int dimension = 0; dimension < DIMENSIONS; dimension++) {
                 sort(children, dimension, false);
-                List<SubTree> buckets = bucketize(children);
+                ObjectArrayList<SubTree> buckets = bucketize(children);
                 long totalCost = 0L;
-                for (SubTree bucket : buckets) {
+                Object[] bucketArray = buckets.elements();
+                int bucketCount = buckets.size();
+                for (int bucketIndex = 0; bucketIndex < bucketCount; bucketIndex++) {
+                    SubTree bucket = (SubTree) bucketArray[bucketIndex];
                     totalCost += cost(bucket.parameterSpace);
                 }
                 if (totalCost < minCost) {
@@ -590,9 +597,12 @@ final class FFDModernSurfaceBiomeMap {
             }
 
             sort(minBuckets, minDimension, true);
-            List<Node> branches = new ArrayList<>(minBuckets.size());
-            for (SubTree bucket : minBuckets) {
-                List<Node> bucketChildren = new ArrayList<>(bucket.children.length);
+            int bucketCount = minBuckets.size();
+            ObjectArrayList<Node> branches = new ObjectArrayList<>(bucketCount);
+            Object[] bucketArray = minBuckets.elements();
+            for (int bucketIndex = 0; bucketIndex < bucketCount; bucketIndex++) {
+                SubTree bucket = (SubTree) bucketArray[bucketIndex];
+                ObjectArrayList<Node> bucketChildren = new ObjectArrayList<>(bucket.children.length);
                 Collections.addAll(bucketChildren, bucket.children);
                 branches.add(build(bucketChildren));
             }
@@ -609,7 +619,7 @@ final class FFDModernSurfaceBiomeMap {
 
         public static <T extends Node> void sort(List<T> nodes, int firstDimension,
                                                   boolean absolute) {
-            Collections.sort(nodes, (first, second) -> {
+            nodes.sort((first, second) -> {
                 for (int offset = 0; offset < DIMENSIONS; offset++) {
                     int dimension = (firstDimension + offset) % DIMENSIONS;
                     long firstCenter = center(first.parameterSpace[dimension], absolute);
@@ -628,16 +638,21 @@ final class FFDModernSurfaceBiomeMap {
             return absolute ? Math.abs(center) : center;
         }
 
-        public static List<SubTree> bucketize(List<Node> nodes) {
-            List<SubTree> buckets = new ArrayList<>();
-            List<Node> children = new ArrayList<>();
+        public static ObjectArrayList<SubTree> bucketize(ObjectArrayList<Node> nodes) {
+            ObjectArrayList<SubTree> buckets = new ObjectArrayList<>();
+            ObjectArrayList<Node> children = new ObjectArrayList<>();
+            int nodeCount = nodes.size();
             int expectedChildren = (int) Math.pow(CHILDREN_PER_NODE,
-                    Math.floor(Math.log(nodes.size() - 0.01D) / Math.log(CHILDREN_PER_NODE)));
-            for (Node child : nodes) {
+                    Math.floor(Math.log(nodeCount - 0.01D) / Math.log(CHILDREN_PER_NODE)));
+            Object[] childArray = nodes.elements();
+            int inBucket = 0;
+            for (int childIndex = 0; childIndex < nodeCount; childIndex++) {
+                Node child = (Node) childArray[childIndex];
                 children.add(child);
-                if (children.size() >= expectedChildren) {
+                if (++inBucket >= expectedChildren) {
+                    inBucket = 0;
                     buckets.add(new SubTree(children));
-                    children = new ArrayList<>();
+                    children = new ObjectArrayList<>();
                 }
             }
             if (!children.isEmpty()) {
@@ -654,9 +669,12 @@ final class FFDModernSurfaceBiomeMap {
             return result;
         }
 
-        public static Range[] buildParameterSpace(List<Node> children) {
+        public static Range[] buildParameterSpace(ObjectArrayList<Node> children) {
             Range[] bounds = new Range[DIMENSIONS];
-            for (Node child : children) {
+            Object[] childArray = children.elements();
+            int childCount = children.size();
+            for (int childIndex = 0; childIndex < childCount; childIndex++) {
+                Node child = (Node) childArray[childIndex];
                 for (int dimension = 0; dimension < DIMENSIONS; dimension++) {
                     bounds[dimension] = child.parameterSpace[dimension].span(bounds[dimension]);
                 }
@@ -686,9 +704,9 @@ final class FFDModernSurfaceBiomeMap {
         private static final class SubTree extends Node {
             private final Node[] children;
 
-            private SubTree(List<Node> children) {
+            private SubTree(ObjectArrayList<Node> children) {
                 super(buildParameterSpace(children));
-                this.children = children.toArray(new Node[children.size()]);
+                this.children = children.toArray(new Node[0]);
             }
 
             @Override

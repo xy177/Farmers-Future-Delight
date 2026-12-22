@@ -1,7 +1,6 @@
 package xy177.farmersfuturedelight.common.world.modern;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import java.util.concurrent.atomic.AtomicLongArray;
 
 final class ModernTerrainProfiler {
@@ -26,13 +25,11 @@ final class ModernTerrainProfiler {
         for (int index = 0; index < values.length; index++) CAVE_SURFACE.addAndGet(index, values[index]);
     }
 
-    static Map<String, Long> snapshot() {
-        Map<String, Long> result = new LinkedHashMap<>();
+    static void appendTo(Object2LongMap<String> result) {
         if (ENABLED) {
             for (int stage = 0; stage < NAMES.length; stage++) result.put(NAMES[stage] + "Nanos", TOTALS.get(stage));
             result.put("caveSurfaceCandidates", CAVE_SURFACE.get(5));
             result.put("caveSurfaceWrites", CAVE_SURFACE.get(9));
         }
-        return result;
     }
 }

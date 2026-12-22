@@ -1,36 +1,32 @@
 package xy177.farmersfuturedelight.common;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
-
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityList;
+import it.unimi.dsi.fastutil.objects.Object2BooleanLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import net.minecraftforge.common.config.ConfigCategory;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
@@ -38,8 +34,28 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
-
+import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.fluid.FFDFluidloggedData;
 import xy177.farmersfuturedelight.common.registry.FFDRawOres;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class FFDConfig {
     private static final String[][] MENU_PANORAMA_VERSIONS = {
@@ -335,21 +351,20 @@ public final class FFDConfig {
     public static FeatureMode glowItemFrameMode;
     public static FeatureMode signTextMode;
     public static FeatureMode lightBlockMode;
-    public static FeatureMode waterloggingMode;
-    public static FluidloggingScope fluidloggingScope;
-    public static String[] fluidloggingFluidList;
-    public static String[] waterloggingAdditionalBlocks = new String[0];
+    private static final Map<World, RemotePolicy> remoteFluidPolicies = new WeakHashMap<>();
+    public static volatile FeatureMode waterloggingMode;
+    public static volatile FluidloggingScope fluidloggingScope;
+    public static volatile String[] fluidloggingFluidList;
     private static File configurationFile;
-    private static FFDConfiguration configuration;
-    private static Map<String, Boolean> contentStates = Collections.emptyMap();
+    public static volatile String[] waterloggingAdditionalBlocks = new String[0];
+    private static volatile FFDConfiguration configuration;
+    private static volatile int configurationRevision;
 
     public static FFDConfiguration configuration() {
         return configuration;
     }
 
-    public static boolean isContentEnabled(String id) {
-        return contentStates.getOrDefault(FFDConfiguration.contentKey(id), true);
-    }
+    private static Object2BooleanMap<String> rawOreMaterialStates = parseRawOreMaterialStates(null);
 
     public static boolean isCategoryEnabled(String category) {
         return configuration == null || configuration.enabled(category);
@@ -689,19 +704,989 @@ public final class FFDConfig {
     public static int twistingVinesSpreadWidth;
     public static int twistingVinesSpreadHeight;
     public static int twistingVinesMaxHeight;
-
-    private static Map<String, Boolean> rawOreMaterialStates = defaultRawOreMaterialStates();
+    private static volatile BlockNames globalBlockNames;
     private static Set<String> autoCompatibilityRules;
 
     private FFDConfig() {
     }
 
-    public static void load(File file) {
+    private static long blockNamesRevision;
+
+    public static boolean canScheduledFunctionUseCommand(int permissionLevel) {
+        return permissionLevel <= scheduledFunctionPermissionLevel;
+    }
+
+    public static int functionPermissionLimit(int original) {
+        return scheduledFunctionPermissionLevel == 2 ? original : scheduledFunctionPermissionLevel;
+    }
+
+    public static void migrateLegacyDefaults(Configuration config, int loadedConfigVersion) {
+        String[] previousWaterDrowningImmunities = Arrays.copyOf(
+            DEFAULT_WATER_DROWNING_IMMUNITIES, DEFAULT_WATER_DROWNING_IMMUNITIES.length - 1);
+        if (loadedConfigVersion < 26 && Arrays.equals(waterDrowningImmuneMobs,
+            previousWaterDrowningImmunities)) {
+            waterDrowningImmuneMobs = DEFAULT_WATER_DROWNING_IMMUNITIES.clone();
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "waterDrowningImmuneMobs").get("waterDrowningImmuneMobs").set(waterDrowningImmuneMobs);
+        }
+        if (loadedConfigVersion < 26 && Arrays.equals(powderSnowMobTransformations,
+            new String[]{DEFAULT_POWDER_SNOW_TRANSFORMATIONS[0]})) {
+            powderSnowMobTransformations = DEFAULT_POWDER_SNOW_TRANSFORMATIONS.clone();
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "powderSnowMobTransformations").get("powderSnowMobTransformations").set(powderSnowMobTransformations);
+        }
+        if (loadedConfigVersion < 26 && Arrays.equals(drownedTransformationMobs,
+            new String[]{DEFAULT_DROWNED_TRANSFORMATIONS[0]})) {
+            drownedTransformationMobs = DEFAULT_DROWNED_TRANSFORMATIONS.clone();
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "drownedTransformationMobs").get("drownedTransformationMobs").set(drownedTransformationMobs);
+        }
+        int defaultStewCount = DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.length;
+        if ((loadedConfigVersion < 25 && Arrays.equals(suspiciousStewIngredients,
+            Arrays.copyOf(DEFAULT_SUSPICIOUS_STEW_INGREDIENTS, defaultStewCount - 2)))
+            || (loadedConfigVersion < 24 && Arrays.equals(suspiciousStewIngredients,
+            Arrays.copyOf(DEFAULT_SUSPICIOUS_STEW_INGREDIENTS, defaultStewCount - 3)))) {
+            suspiciousStewIngredients = DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.clone();
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "suspiciousStewIngredients").get("suspiciousStewIngredients").set(suspiciousStewIngredients);
+        }
+        if (loadedConfigVersion < 23 && (Arrays.equals(beeNestAllowedLeaves, Arrays.copyOf(DEFAULT_BEE_NEST_LEAVES, 2))
+            || Arrays.equals(beeNestAllowedLeaves, Arrays.copyOf(DEFAULT_BEE_NEST_LEAVES, 3)))) {
+            beeNestAllowedLeaves = DEFAULT_BEE_NEST_LEAVES.clone();
+            FFDConfiguration.categoryOf(config, CATEGORY_WORLDGEN, "beeNestAllowedLeaves").get("beeNestAllowedLeaves").set(beeNestAllowedLeaves);
+        }
+        if (loadedConfigVersion < 22 && Arrays.equals(turtleEggDestroyingMobs,
+            new String[]{"minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"})) {
+            turtleEggDestroyingMobs = DEFAULT_TURTLE_EGG_DESTROYING_MOBS.clone();
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "turtleEggDestroyingMobs").get("turtleEggDestroyingMobs").set(turtleEggDestroyingMobs);
+        }
+        if (loadedConfigVersion < 12 && drownedRiverSpawnWeight == 1) {
+            drownedRiverSpawnWeight = 100;
+            config.get(CATEGORY_WORLDGEN, "drownedRiverSpawnWeight", 100).set(100);
+        }
+        if (loadedConfigVersion < 4 && axolotlSpawnAttemptsPerPlayer == 3) {
+            axolotlSpawnAttemptsPerPlayer = 16;
+            config.get(CATEGORY_WORLDGEN, "axolotlSpawnAttemptsPerPlayer", 16).set(16);
+        }
+        if (loadedConfigVersion < 2
+            && lushCaveMinVerticalRadius == 4 && lushCaveMaxVerticalRadius == 8) {
+            lushCaveMinVerticalRadius = 8;
+            lushCaveMaxVerticalRadius = 14;
+            config.get(CATEGORY_WORLDGEN, "lushCaveMinVerticalRadius", 8).set(8);
+            config.get(CATEGORY_WORLDGEN, "lushCaveMaxVerticalRadius", 14).set(14);
+        }
+        if (loadedConfigVersion < 1 && netherHugeFungusChanceRoll == 8) {
+            netherHugeFungusChanceRoll = 1;
+            config.get(CATEGORY_WORLDGEN, "netherHugeFungusChanceRoll", 1).set(1);
+        }
+    }
+
+    public static String[] normalizeDrownedTransformationEntries(Configuration config,
+                                                                 String[] entries) {
+        if (entries == null) {
+            return new String[0];
+        }
+        String[] normalized = entries.clone();
+        boolean changed = false;
+        for (int index = 0; index < normalized.length; index++) {
+            String entry = normalized[index];
+            if (entry == null) {
+                continue;
+            }
+            String[] parts = entry.split(";", -1);
+            if (parts.length == 1 && parseEntityId(parts[0]) != null) {
+                normalized[index] = parts[0].trim() + ";farmers_future_delight:drowned";
+                changed = true;
+            }
+        }
+        if (changed) {
+            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "drownedTransformationMobs").get("drownedTransformationMobs").set(normalized);
+        }
+        return normalized;
+    }
+
+    public static int configurationRevision() {
+        return configurationRevision;
+    }
+
+    public static void reloadDrownedTransformationRules() {
+        drownedTransformationTargets = Collections.unmodifiableMap(
+            parseDrownedTransformationTargets(drownedTransformationMobs));
+    }
+
+    public static ResourceLocation parseEntityId(String value) {
+        if (value == null) {
+            return null;
+        }
+        String id = value.trim().toLowerCase(Locale.ROOT);
+        if (id.isEmpty()) {
+            return null;
+        }
+        if (id.indexOf(':') < 0) {
+            id = "minecraft:" + id;
+        }
+        try {
+            return new ResourceLocation(id);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    public static boolean applyBilingualComments(Configuration config) {
+        boolean changed = false;
+        for (String categoryName : config.getCategoryNames()) {
+            ConfigCategory category = config.getCategory(categoryName);
+            String categoryComment = bilingualCategoryComment(categoryName);
+            if (!categoryComment.equals(category.getComment())) {
+                category.setComment(categoryComment);
+                changed = true;
+            }
+            for (Map.Entry<String, Property> entry : category.getValues().entrySet()) {
+                Property property = entry.getValue();
+                String comment = bilingualPropertyComment(property.getComment(), categoryName, entry.getKey());
+                if (!comment.equals(property.getComment())) {
+                    property.setComment(comment);
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    public static String bilingualCategoryComment(String category) {
+        if (CATEGORY_FEATURES.equals(category)) {
+            return "内容开关。\nFeature toggles for the backported content.";
+        }
+        if (CATEGORY_GAMEPLAY.equals(category)) {
+            return "通用玩法规则。\nGeneral gameplay rules.";
+        }
+        if (CATEGORY_WORLDGEN.equals(category)) {
+            return "世界生成设置。\nWorld-generation settings.";
+        }
+        if (CATEGORY_GROWTH.equals(category)) {
+            return "生长设置。\nGrowth settings.";
+        }
+        if (CATEGORY_PARTICLES.equals(category)) {
+            return "粒子视觉设置，仅影响客户端显示。\nParticle visual settings; these affect client-side rendering only.";
+        }
+        if (CATEGORY_DEBUG.equals(category)) {
+            return "诊断日志设置。\nDiagnostic logging settings.";
+        }
+        if (CATEGORY_INTERNAL.equals(category)) {
+            return "内部设置，请勿手动修改。\nInternal settings; do not edit manually.";
+        }
+        if (CATEGORY_COMPATIBILITY.equals(category)) {
+            return "模组联动配方设置。\nCross-mod recipe compatibility settings.";
+        }
+        if (CATEGORY_COMMANDS.equals(category)) {
+            return "函数与命令权限设置。\nFunction and command permission settings.";
+        }
+        return "配置分类：" + humanizeKey(category) + "。\nConfiguration category: "
+            + humanizeKey(category) + ".";
+    }
+
+    public static String bilingualPropertyComment(String comment, String category, String key) {
+        String primary = comment == null ? "" : comment;
+        int marker = primary.indexOf("\n[English] ");
+        if (marker >= 0) {
+            primary = primary.substring(0, marker);
+        }
+        if (FFDConfiguration.AUTO_COMPATIBILITY.equals(category) && FFDConfiguration.AUTO_COMPATIBILITY_RULES.equals(key)) {
+            primary = AUTO_COMPATIBILITY_COMMENT;
+        }
+        if (primary.isEmpty()) {
+            primary = "配置项：" + key + "。";
+        }
+        return primary + "\n[English] " + englishDescription(category, key);
+    }
+
+    public static String englishDescription(String category, String key) {
+        if ("crossbowLoadOnRelease".equals(key)) {
+            return "Crossbow loading timing. False (default) loads as soon as the crossbow is fully drawn while held. True loads on release after a full draw. Restart required.";
+        }
+        if ("soulFireMode".equals(key)) {
+            return "Feature mode for soul fire, soul soil, soul torches and soul lanterns. Defaults to AUTO. Restart required.";
+        }
+        if ("soulCampfireMode".equals(key)) {
+            return "Feature mode for soul campfires. Defaults to AUTO. Restart required.";
+        }
+        if ("scheduledFunctionPermissionLevel".equals(key)) {
+            return "Maximum command permission level available to functions, including vanilla game-loop functions and functions scheduled by this mod's /schedule command. Defaults to 2; valid range is 0-4. Restart required.";
+        }
+        if ("smokerMode".equals(key)) {
+            return "Feature mode for smokers. Defaults to AUTO; yields to a supported external smoker provider. Restart required.";
+        }
+        if ("campfireMode".equals(key)) {
+            return "Feature mode for campfires. Defaults to AUTO; yields to a supported external campfire provider. Restart required.";
+        }
+        if ("blastFurnaceMode".equals(key)) {
+            return "Feature mode for blast furnaces. Defaults to AUTO; yields to a supported external blast furnace provider. Restart required.";
+        }
+        if ("composterMode".equals(key)) {
+            return "Feature mode for composters. Defaults to AUTO; yields to a supported external composter provider. Restart required.";
+        }
+        if ("barrelMode".equals(key)) {
+            return "Feature mode for barrels. Defaults to AUTO; yields to a supported external barrel provider. Restart required.";
+        }
+        if ("stonecutterMode".equals(key)) {
+            return "Feature mode for the stonecutter. Defaults to AUTO; yields to a supported external stonecutter provider. Restart required.";
+        }
+        if ("loomMode".equals(key)) {
+            return "Feature mode for the loom and banner patterns. Defaults to AUTO; yields to a supported external loom provider. Restart required.";
+        }
+        if ("lecternMode".equals(key)) {
+            return "Feature mode for the lectern. Defaults to AUTO; yields to a supported external provider. Restart required.";
+        }
+        if ("fletchingTableMode".equals(key)) {
+            return "Feature mode for the fletching table. Defaults to AUTO; yields to a supported external provider. Restart required.";
+        }
+        if ("smithingTableMode".equals(key)) {
+            return "Feature mode for the smithing table. Defaults to AUTO; yields to a supported external provider. Restart required.";
+        }
+        if ("bellMode".equals(key)) {
+            return "Feature mode for bells. Defaults to AUTO; yields to a supported external provider. Restart required.";
+        }
+        if ("bellRaidHighlightRange".equals(key)) {
+            return "Range in blocks in which ringing a bell highlights raiders. Defaults to 48. Restart required.";
+        }
+        if ("catMode".equals(key)) {
+            return "Feature mode for cats. Defaults to AUTO; yields to Future MC when it provides cats. Restart required.";
+        }
+        if ("foxMode".equals(key)) {
+            return "Feature mode for foxes. Defaults to AUTO; yields to Future MC when it provides foxes. Restart required.";
+        }
+        if ("pandaMode".equals(key)) {
+            return "Feature mode for pandas. Defaults to AUTO; yields to Future MC when it provides pandas. Restart required.";
+        }
+        if ("pillagerMode".equals(key)) {
+            return "Feature mode for pillagers. Defaults to AUTO; yields to Future MC when it provides pillagers. Requires the local crossbow feature. Restart required.";
+        }
+        if ("ravagerMode".equals(key)) {
+            return "Feature mode for ravagers. Defaults to AUTO; yields to Future MC when it provides ravagers. Restart required.";
+        }
+        if ("wanderingTraderMode".equals(key)) {
+            return "Feature mode for wandering traders and trader llamas. Defaults to AUTO. Natural spawning follows doTraderSpawning. Restart required.";
+        }
+        if ("wanderingTraderCheckInterval".equals(key)) {
+            return "Interval between wandering trader spawn checks in ticks. Defaults to 1200. Restart required.";
+        }
+        if ("wanderingTraderSpawnInterval".equals(key)) {
+            return "Interval between wandering trader spawn attempts in ticks. Defaults to 24000. Restart required.";
+        }
+        if ("wanderingTraderInitialChance".equals(key)) {
+            return "Initial wandering trader spawn chance as a percentage. Defaults to 25. Restart required.";
+        }
+        if ("wanderingTraderChanceStep".equals(key)) {
+            return "Percentage added to the wandering trader spawn chance after an unsuccessful attempt. Defaults to 25. Restart required.";
+        }
+        if ("wanderingTraderMaximumChance".equals(key)) {
+            return "Maximum wandering trader spawn chance as a percentage. Defaults to 75. Restart required.";
+        }
+        if ("wanderingTraderPositionChance".equals(key)) {
+            return "Chance of accepting one wandering trader spawn position as a percentage. Defaults to 10. Restart required.";
+        }
+        if ("wanderingTraderSpawnRadius".equals(key)) {
+            return "Wandering trader spawn radius around the reference point in blocks. Defaults to 48. Restart required.";
+        }
+        if ("wanderingTraderMeetingPointRange".equals(key)) {
+            return "Range in which bells are searched for the wandering trader reference point in blocks. Defaults to 48. Restart required.";
+        }
+        if ("wanderingTraderSpawnAttempts".equals(key)) {
+            return "Number of positions checked during one wandering trader spawn attempt. Defaults to 10. Restart required.";
+        }
+        if ("wanderingTraderDespawnDelay".equals(key)) {
+            return "Wandering trader lifetime in ticks. Defaults to 48000. Restart required.";
+        }
+        if ("wanderingTraderLlamaCount".equals(key)) {
+            return "Number of trader llamas spawned with each wandering trader. Defaults to 2. Restart required.";
+        }
+        if ("wanderingTraderLlamaRadius".equals(key)) {
+            return "Trader llama spawn radius around the wandering trader in blocks. Defaults to 4. Restart required.";
+        }
+        if ("leatherHorseArmorMode".equals(key)) {
+            return "Feature mode for dyeable leather horse armor. Defaults to AUTO. Restart required.";
+        }
+        if ("stoneDecorMode".equals(key)) {
+            return "Feature mode for smooth stone blocks and additional stone stairs, slabs and walls. Defaults to AUTO; yields to supported external providers per content. Restart required.";
+        }
+        if ("quartzBricksMode".equals(key)) {
+            return "Feature mode for quartz bricks. Defaults to AUTO; yields to Unseens Nether Backport or Netherized when either provides the block. Restart required.";
+        }
+        if ("basaltMode".equals(key)) return "Basalt and polished basalt content mode.";
+        if ("netherGoldOreMode".equals(key)) return "Nether gold ore content mode.";
+        if ("soulSpeedMode".equals(key)) return "Soul Speed enchantment mode.";
+        if ("piglinMode".equals(key)) return "Piglin content mode.";
+        if ("piglinBruteMode".equals(key)) return "Piglin brute content mode.";
+        if ("zombifiedPiglinMode".equals(key)) return "Zombified piglin models and sounds mode.";
+        if ("striderMode".equals(key)) {
+            return "Strider and warped fungus on a stick content mode.";
+        }
+        if ("hoglinMode".equals(key)) {
+            return "Feature mode for hoglins. Options: ENABLED, DISABLED, AUTO. AUTO uses supported external providers. Restart required.";
+        }
+        if ("zoglinMode".equals(key)) {
+            return "Feature mode for zoglins. Options: ENABLED, DISABLED, AUTO. AUTO uses supported external providers. Restart required.";
+        }
+        if ("cryingObsidianMode".equals(key)) {
+            return "Feature mode for crying obsidian. Defaults to AUTO; yields to Future MC or Netherized when either provides the block. Restart required.";
+        }
+        if ("suspiciousStewMode".equals(key)) {
+            return "Feature mode for suspicious stew. Defaults to AUTO; yields to a supported external provider. Restart required.";
+        }
+        if ("scaffoldingMode".equals(key)) {
+            return "Feature mode for scaffolding. Defaults to AUTO; yields to a supported external provider. Restart required.";
+        }
+        if ("bambooMode".equals(key)) {
+            return "Feature mode for bamboo plants, shoots and potted bamboo. Defaults to AUTO; yields to supported external providers per content. Restart required.";
+        }
+        if ("lanternMode".equals(key)) {
+            return "Feature mode for lanterns. Defaults to AUTO. ENABLED uses this mod's lantern; DISABLED turns it off; AUTO yields to a supported external lantern provider. Restart required.";
+        }
+        if ("flowersMode".equals(key)) {
+            return "Feature mode for cornflowers, lilies of the valley, wither roses and their potted variants. Defaults to AUTO; yields to supported external providers per content. Restart required.";
+        }
+        if (FFDConfiguration.AUTO_COMPATIBILITY.equals(category) && FFDConfiguration.AUTO_COMPATIBILITY_RULES.equals(key)) {
+            return "Use one content_path@mod_id pair per line. The list determines which providers AUTO may yield to for each content entry. Changes take effect after restarting the game or server.";
+        }
+        if ("signTextMode".equals(key)) {
+            return "Enables or disables sign text dyeing and glowing. Options: ENABLED and DISABLED. Defaults to ENABLED. Restart required.";
+        }
+        if ("rawOreMaterialToggles".equals(key)) {
+            return "Per-material raw-ore toggles in material=true or material=false form. Each entry controls that raw material, its storage block, ore-drop replacement, and compatibility recipes. Missing materials default to true. Restart required.";
+        }
+        if ("deepslateCompatToggles".equals(key)) {
+            return "Per-source deep-ore compatibility toggles in modid:material=true or modid:material=false form. Sources for the same material share one deep-ore object. Missing entries default to true for the built-in compatibility list. Restart required.";
+        }
+        if ("deepslateCompatGenerationToggles".equals(key)) {
+            return "Per-source deep-ore generation settings. Use modid:material=count,size or modid:material=count,size,minY,maxY,uniform|trapezoid,discardChance[,plateau]. Sources for the same material place into one shared deep-ore object. Plateau is optional and only affects trapezoid distributions. Missing entries use the built-in defaults. Restart required.";
+        }
+        if ("lightBlockMode".equals(key)) {
+            return "Feature mode for the invisible administrator light block. ENABLED uses this mod's implementation; DISABLED turns it off; AUTO is enabled unless a compatible provider is added.";
+        }
+        if ("waterloggingMode".equals(key)) {
+            return "Feature mode for universal waterlogging. Defaults to AUTO. ENABLED uses this mod's system; DISABLED turns it off; AUTO yields to Fluidlogged API when it is installed. Restart required.";
+        }
+        if ("fluidloggingScope".equals(key)) {
+            return "Fluid scope for fluidlogged blocks. WATER accepts only water; ALL_FLUIDS accepts every placeable fluid; WHITELIST accepts only entries in fluidloggingFluidList; BLACKLIST accepts every placeable fluid except listed entries. Defaults to WATER. Restart required.";
+        }
+        if ("fluidloggingFluidList".equals(key)) {
+            return "Fluid whitelist or blacklist used by fluidloggingScope. Enter one Forge fluid registry name per line, such as water or lava; a full fluid-block registry name such as minecraft:lava is also accepted. Restart required.";
+        }
+        if ("waterloggingAdditionalBlocks".equals(key)) {
+            return "Additional fluidloggable block registry names. Empty by default; built-in support follows the corresponding Java 26.3 blocks. Confirmed legacy-world migrations add only the required blocks.";
+        }
+        if ("aquaAcrobaticsMode".equals(key)) {
+            return "Aqua Acrobatics compatibility mode. Defaults to AUTO. ENABLED and AUTO yield to Aqua Acrobatics when it is detected; DISABLED keeps Farmer's Future Delight swimming and water rendering active. Restart required.";
+        }
+        if ("conduitFrameBlocks".equals(key)) {
+            return "Conduit frame block list. Use namespace:block or namespace:block:metadata; omitting metadata accepts every variant of that block. The default list includes all prismarine variants and sea lanterns. Restart required.";
+        }
+        if ("commandCompletionMode".equals(key)) {
+            return "Feature mode for the high-version-style command completion screen. ENABLED uses this mod's screen; DISABLED turns it off; AUTO yields to Cleanroom Loader when it is detected. When Salutation is installed, both ENABLED and AUTO yield to it to prevent chat-screen conflicts. Restart required.";
+        }
+        if ("gameModeSwitcherMode".equals(key)) {
+            return "F3+F4 game mode switcher. ENABLED uses this mod's screen; DISABLED turns it off; AUTO yields when Future MC is installed. Defaults to AUTO. Client-side only. Restart required.";
+        }
+        if (CATEGORY_FEATURES.equals(category)) {
+            String featureName = "strippedWoodMode".equals(key)
+                ? "vanilla bark wood, stripped logs, stripped wood and overworld wood decorations"
+                : humanizeKey(key.replace("Mode", ""));
+            return "Feature mode for " + featureName
+                + ". Defaults to " + defaultFeatureMode(key).name()
+                + ". ENABLED uses this mod's implementation; DISABLED turns it off; AUTO resolves each compatible content unit independently and fills only missing units locally.";
+        }
+        if ("sporeBlossomParticlesEnabled".equals(key)) {
+            return "Enable falling spore particles from spore blossoms. Disabled by default.";
+        }
+        if ("logAutoCompatibilityDecisions".equals(key)) {
+            return "Log each AUTO compatibility content and world-generation decision. Disabled by default; enable only when diagnosing compatibility issues.";
+        }
+        if ("sporeBlossomParticleFrequency".equals(key)) {
+            return "Emission frequency denominator per random display tick. 1 emits every display tick; larger values reduce the frequency.";
+        }
+        if ("sporeBlossomParticleDensity".equals(key)) {
+            return "Number of falling spore particles emitted per burst. The default of 15 matches one primary particle plus fourteen ambient particles.";
+        }
+        if ("phantomSpawnMinIntervalSeconds".equals(key)) {
+            return "Minimum delay in seconds between phantom spawn checks. The 26.3 default is 60 seconds.";
+        }
+        if ("phantomSpawnMaxIntervalSeconds".equals(key)) {
+            return "Maximum delay in seconds between phantom spawn checks. The 26.3 default is 119 seconds.";
+        }
+        if ("phantomInsomniaThresholdTicks".equals(key)) {
+            return "Time without rest before phantoms begin to gain a spawn chance, in ticks. The 26.3 default is 72000 ticks.";
+        }
+        if ("hostileMobsRequireZeroBlockLight".equals(key)) {
+            return "Require block light level 0 for natural hostile mob spawning in every world type. Mob spawners are not affected.";
+        }
+        if ("cloudHeightMode".equals(key)) {
+            return "Scope for the modern cloud height. DISABLED keeps the original height; CAVES_CLIFFS_ONLY changes only Caves & Cliffs worlds; ALL_WORLDS changes every world type.";
+        }
+        if ("modernClouds".equals(key)) {
+            return "Use modern clouds. Cloud mode and height are controlled by the existing cloud settings and cloudHeightMode. Client-side only.";
+        }
+        if ("endFlashes".equals(key)) {
+            return "Enable End sky flashes, short-lived lighting and rumbles. Client-side only. Rejoin the world to apply.";
+        }
+        if ("cloudRenderDistance".equals(key)) {
+            return "Render distance for modern clouds, in chunks. Client-side only.";
+        }
+        if ("smoothBiomeSkyColors".equals(key)) {
+            return "Smoothly blend sky colors across biome borders. When disabled, use the sky color of the biome at the player's position. Client-side display only.";
+        }
+        if ("modernSkyOcclusion".equals(key)) {
+            return "Use modern fog-colored sky occlusion in the Overworld. Client-side only. Restart required.";
+        }
+        if ("modernUnderwaterFog".equals(key)) {
+            return "Use modern underwater fog colors and gradually improving underwater visibility. Independent of the water texture and tint mode. Defaults to enabled, including after upgrading an older config. Client-side display only.";
+        }
+        if ("modernRenderDistanceFog".equals(key)) {
+            return "Use modern cylindrical render-distance fog. Client-side only.";
+        }
+        if ("modernAtmosphericFog".equals(key)) {
+            return "Use modern atmospheric fog that varies with the weather. Client-side only.";
+        }
+        if ("smoothBiomeFog".equals(key)) {
+            return "Blend fog across biome borders. Client-side only.";
+        }
+        if ("improvedSkyFog".equals(key)) {
+            return "Blend the sky background into terrain fog at the edge of visibility. Client-side only.";
+        }
+        if ("improvedTransparency".equals(key)) {
+            return "Use improved transparency (experimental option). Enables the F3 + X shortcut. Client-side only.";
+        }
+        if ("creativeInventoryMode".equals(key)) {
+            return "Creative inventory categories. MOD_TAB uses the Farmer's Future Delight tab; CLASSIC places items in the classic vanilla categories; MODERN uses modern categories and ordering. Special content appears in the Farmer's Future Delight tab. Restart required.";
+        }
+        if ("waterVisualMode".equals(key)) {
+            return "Water visual mode. MODERN uses 1.13-style grayscale water textures and biome tinting; LEGACY preserves 1.12.2 water textures and tinting. Underwater fog is controlled separately by modernUnderwaterFog. Client-side only. Restart required.";
+        }
+        if ("modernWorldLoadingScreen".equals(key)) {
+            return "Use the modern-style loading screen while creating or entering a world.";
+        }
+        if ("modernMenuVisuals".equals(key)) {
+            return "Use modern menu backgrounds, layouts, and dimension transitions. Restart required.";
+        }
+        if ("modernCreateWorldScreen".equals(key)) {
+            return "Use the modern Create World screen and game rule editor. Restart required.";
+        }
+        if ("cookingRecipeBook".equals(key)) {
+            return "Show the recipe book and recipe unlock notifications for blast furnaces and smokers. Restart required.";
+        }
+        if ("modernVillagerSystem".equals(key)) {
+            return "Use the modern villager profession system, where professions follow workstation binding and changes; when disabled, villagers keep the profession assigned at birth. Restart required.";
+        }
+        if ("mainMenuBackgroundBlur".equals(key)) {
+            return "Whether to blur the main menu panorama background.";
+        }
+        if ("menuPanorama".equals(key)) {
+            return "Panorama for the title screen, menu screens, and loading screens. RESOURCE_PACK follows the active resource pack. Choose a release version from 1.12.2 through 26.4 to use its panorama from the FFD Additional Resource Pack.";
+        }
+        if ("modernBabyModels".equals(key)) {
+            return "Whether to use modern baby mob models.";
+        }
+        if ("modernLeashRendering".equals(key)) {
+            return "Whether to use modern lead attachment points.";
+        }
+        if ("modernBedSpawn".equals(key)) {
+            return "Set the respawn point by using a bed during daytime or with monsters nearby.";
+        }
+        if ("legacyDyeCompatibility".equals(key)) {
+            return "Allow bone meal, ink sacs, lapis lazuli, and cocoa beans to act as white, black, blue, and brown dyes.";
+        }
+        if ("cavesAndCliffsBackgroundMusic".equals(key)) {
+            return "Add the eight Minecraft 1.18 background tracks to the survival and main-menu music pools in every world type.";
+        }
+        if ("shovelCreatesDirtPath".equals(key)) {
+            return "Allow shovels to turn dirt, coarse dirt, podzol, and mycelium into dirt paths.";
+        }
+        if ("shearsStopPlantGrowth".equals(key)) {
+            return "Allow shears to set kelp, cave vines, weeping vines, and twisting vines to their maximum growth age.";
+        }
+        if ("modernSaddleCrafting".equals(key)) {
+            return "Enable saddle crafting and replace saddles with 1–5 leather in the corresponding structure chests. Restart required.";
+        }
+        if ("playerLocatorBar".equals(key)) {
+            return "Enable the player locator bar in multiplayer.";
+        }
+        if ("berryHarvestToInventory".equals(key)) {
+            return "Place harvested sweet berries and glow berries into the player's inventory. Excess items drop near the player.";
+        }
+        if ("oresDropRawMaterials".equals(key)) {
+            return "Make recognized ores drop their matching raw materials with Fortune support in every world type; Silk Touch and auto-smelted outputs remain unchanged.";
+        }
+        if ("rawOreDropAmount".equals(key)) {
+            return "Base raw-material drop amount for every supported ore except copper. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("denseRawOreDrop".equals(key)) {
+            return "Apply the Dense Metals dense-ore multiplier to raw-material drops. Enabled by default, matching Raw Ore 1.5.4.";
+        }
+        if ("osvDenseRawOreMultiplier".equals(key)) {
+            return "Raw-material drop multiplier for Ore Stone Variants (osv) dense ores. The default is 2.";
+        }
+        if ("furnaceOutputAmount".equals(key)) {
+            return "Ingot output amount when a raw ore is smelted in a furnace. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("rawBlockSmelt".equals(key)) {
+            return "Allow raw ore blocks to be smelted directly into matching metal blocks. Disabled by default, matching Raw Ore 1.5.4.";
+        }
+        if ("maceratorRawOutputAmount".equals(key)) {
+            return "IndustrialCraft 2 Macerator raw-ore output amount. The Raw Ore 1.5.4 default is 2.";
+        }
+        if ("ic2BlastFurnaceSteelOutputAmount".equals(key)) {
+            return "IndustrialCraft 2 Blast Furnace steel output for raw iron. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("ic2BlastFurnaceSlagOutputAmount".equals(key)) {
+            return "IndustrialCraft 2 Blast Furnace slag output for raw iron. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("enrichmentOutputAmount".equals(key)) {
+            return "Mekanism Enrichment Chamber raw-ore output amount. The Raw Ore 1.5.4 default is 2.";
+        }
+        if ("purificationOutputAmount".equals(key)) {
+            return "Mekanism Purification Chamber raw-ore output amount. The Raw Ore 1.5.4 default is 3.";
+        }
+        if ("chemicalInjectionChamberOutputAmount".equals(key)) {
+            return "Mekanism Chemical Injection Chamber raw-ore output amount. The Raw Ore 1.5.4 default is 4.";
+        }
+        if ("chemicalDissolutionChamberMultiple".equals(key)) {
+            return "Mekanism Chemical Dissolution Chamber raw-ore processing multiplier. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("pulverizerOutputAmount".equals(key)) {
+            return "Thermal Expansion Pulverizer raw-ore primary output amount. The Raw Ore 1.5.4 default is 2.";
+        }
+        if ("pulverizerSecondaryOutputAmount".equals(key)) {
+            return "Thermal Expansion Pulverizer raw-ore secondary output amount. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("magmaCrucibleOutputMultiple".equals(key)) {
+            return "Thermal Expansion Magma Crucible raw-ore fluid output multiplier. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("fluidMultiple".equals(key)) {
+            return "Tinkers' Construct raw-ore melting fluid output multiplier. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("inductionSmelterSandOutputAmount".equals(key)) {
+            return "Thermal Expansion Induction Smelter primary output amount when processing raw ore with sand. The Raw Ore 1.5.4 default is 2.";
+        }
+        if ("inductionSmelterRichSlagOutputAmount".equals(key)) {
+            return "Thermal Expansion Induction Smelter primary output amount when processing raw ore with rich slag. The Raw Ore 1.5.4 default is 3.";
+        }
+        if ("inductionSmelterCinnabarOutputAmount".equals(key)) {
+            return "Thermal Expansion Induction Smelter primary output amount when processing raw ore with cinnabar. The Raw Ore 1.5.4 default is 3.";
+        }
+        if ("metallurgyCrusherOutputAmount".equals(key)) {
+            return "Metallurgy 4: Reforged Crusher raw-ore output amount. The Raw Ore 1.5.4 default is 2.";
+        }
+        if ("galacticraftCompressedOutputAmount".equals(key)) {
+            return "Galacticraft Compressor compressed-material output amount. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("galacticraftPlateOutputAmount".equals(key)) {
+            return "Galacticraft Compressor IndustrialCraft 2 plate output amount. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("galaxySpaceModernStorageModuleOutputAmount".equals(key)) {
+            return "Galaxy Space modern storage module recipe output amount. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("rollingMachinePlateOutputAmount".equals(key)) {
+            return "Advanced Rocketry Rolling Machine plate output amount. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("smallPlatePressOutputAmount".equals(key)) {
+            return "Advanced Rocketry Small Plate Press plate output amount. The Raw Ore 1.5.4 default is 4.";
+        }
+        if ("latheRodOutputAmount".equals(key)) {
+            return "Advanced Rocketry Lathe rod output amount. The Raw Ore 1.5.4 default is 2.";
+        }
+        if ("arcFurnaceTitaniumIridiumOutputAmount".equals(key)) {
+            return "Advanced Rocketry Electric Arc Furnace titanium-iridium alloy output amount. The Raw Ore 1.5.4 default is 2.";
+        }
+        if ("arcFurnaceTitaniumAluminideOutputAmount".equals(key)) {
+            return "Advanced Rocketry Electric Arc Furnace titanium-aluminide alloy output amount. The Raw Ore 1.5.4 default is 3.";
+        }
+        if ("techgunsYellowcakeOutputAmount".equals(key)) {
+            return "Techguns Chemical Lab yellowcake output amount for the raw uranium recipe. The Raw Ore 1.5.4 default is 3.";
+        }
+        if ("techgunsTitaniumOreOutputAmount".equals(key)) {
+            return "Techguns Reaction Chamber titanium ore output amount for the raw titanium recipe. The Raw Ore 1.5.4 default is 2.";
+        }
+        if ("techgunsRawIronOutputAmount".equals(key)) {
+            return "Techguns Reaction Chamber raw iron byproduct amount for the raw titanium recipe. The Raw Ore 1.5.4 default is 1.";
+        }
+        if ("techgunsChemicalLabAcidAmount".equals(key)) {
+            return "Techguns Chemical Lab acid input for the raw uranium recipe, in mB. The Raw Ore 1.5.4 default is 250.";
+        }
+        if ("techgunsReactionChamberAcidAmount".equals(key)) {
+            return "Techguns Reaction Chamber acid input for the raw titanium recipe, in mB. The Raw Ore 1.5.4 default is 100.";
+        }
+        if ("cropariaRefinedOutputAmount".equals(key)) {
+            return "Croparia fruit recipe refined-material output amount. The Raw Ore 1.5.4 default is 2.";
+        }
+        if ("mysticalAgricultureRefinedOutputAmount".equals(key)) {
+            return "Mystical Agriculture essence recipe refined-material output amount. The Raw Ore 1.5.4 default is 4.";
+        }
+        if ("modernCauldronFeatures".equals(key)) {
+            return "Enable lava and powder snow cauldrons, pointed dripstone filling, and precipitation accumulation in every world type.";
+        }
+        if ("modernFossilRarity".equals(key)) {
+            return "Chunk trigger denominator for lower fossils in ffd_cac. The 26.3 default is 64.";
+        }
+        if ("modernVillageGeneration".equals(key)) {
+            return "Whether to use modern village layouts. Turning it off uses the 1.12.2 or another mod's village generator in new chunks. Restart required.";
+        }
+        if ("modernVillageSpacing".equals(key)) {
+            return "Village random-spread spacing in chunks for ffd_cac. The 26.3 default is 34; separation remains 8.";
+        }
+        if ("cavesAndCliffsAdditionalBiomeCandidates".equals(key)) {
+            return "Registry names of additional Overworld biomes allowed in the ffd_cac candidate pool. Use this only for biomes that are not registered with Forge's Overworld biome lists.";
+        }
+        if ("enchantingTableEmitsLight".equals(key)) {
+            return "Make enchanting tables emit modern light level 7 in every world type.";
+        }
+        if ("pistonBreakParticles".equals(key)) {
+            return "Show the destroyed block's break particles when a piston destroys a block in every world type.";
+        }
+        if ("infestedBlocksHalfBreakTime".equals(key)) {
+            return "Give infested blocks half the breaking time of their corresponding ordinary host blocks in every world type.";
+        }
+        if ("shulkerDuplication".equals(key)) {
+            return "Allow shulkers hit by shulker bullets to duplicate using the modern nearby-shulker chance in every world type.";
+        }
+        if ("experienceOrbMerging".equals(key)) {
+            return "Merge nearby experience orbs with the same value without losing experience, and pick up merged units one at a time.";
+        }
+        if ("villagerWorkstationLossParticles".equals(key)) {
+            return "Show angry particles when villagers lose their workstation.";
+        }
+        if ("illagersIgnoreBabyVillagers".equals(key)) {
+            return "Whether illagers skip baby villagers when choosing attack targets in every world type.";
+        }
+        if ("legacyCherryGroveGeneration".equals(key)) {
+            return "Generate cherry groves in suitable highlands in non-Caves & Cliffs Overworlds. Restart required.";
+        }
+        if ("legacyMangroveSwampGeneration".equals(key)) {
+            return "Generate mangrove swamps in warm swampland in standard Overworlds. Restart required.";
+        }
+        if ("legacyTrailRuinsGeneration".equals(key)) {
+            return "Generate trail ruins in eligible biomes in standard Overworlds. Restart required.";
+        }
+        if ("extendedTrialChambersGeneration".equals(key)) {
+            return "Generate trial chambers in the Caves & Cliffs Overworld. Restart required.";
+        }
+        if ("deepCavesTrialChambersGeneration".equals(key)) {
+            return "Generate trial chambers in the Deep Caves dimension. Restart required.";
+        }
+        if ("legacyTrialChambersGeneration".equals(key)) {
+            return "Generate trial chambers in standard Overworlds. Restart required.";
+        }
+        if ("beeNestAllowedLeaves".equals(key)) {
+            return "Leaves that can generate natural bee nests. Supports modid:block, modid:block@metadata, and modid:block[property=value,property=value]. Restart required.";
+        }
+        if ("beeAdditionalPollinationTargets".equals(key)) {
+            return "Additional blocks or block states that bees can pollinate. Supported formats: modid:block, modid:block@metadata, and modid:block[property=value,property=value].";
+        }
+        if ("powderSnowMobTransformations".equals(key)) {
+            return "Powder-snow entity transformation rules. Use source entity registry name;target entity registry name. By default, skeletons become strays, zombies become frostbites, and husks and drowned become zombies.";
+        }
+        if ("powderSnowMobImmunities".equals(key)) {
+            return "Entity registry names that are immune to powder-snow freezing. Spectators and entities wearing leather armor remain handled separately.";
+        }
+        if ("powderSnowAdditionalDamage".equals(key)) {
+            return "Entity registry name;damage rules for extra damage after an entity is fully frozen in powder snow. For example minecraft:blaze;5.0.";
+        }
+        if ("powderSnowWalkableBoots".equals(key)) {
+            return "Item registry names for boots that let their wearer walk on powder snow without sinking. Leather boots always work.";
+        }
+        if ("powderSnowWalkableMobs".equals(key)) {
+            return "Entity registry names that can walk on powder snow without sinking. Defaults to rabbits, endermites, and silverfish; boot-based walking and freezing immunity remain independent.";
+        }
+        if ("powderSnowFreezingArmor".equals(key)) {
+            return "Item registry names for armor that prevents powder-snow freezing. One matching item in any armor slot is enough; vanilla leather armor always works. For example twilightforest:yeti_chestplate.";
+        }
+        if ("turtleEggDestroyingMobs".equals(key)) {
+            return "Entity registry names that actively seek and trample turtle eggs. Defaults to zombies, husks, zombie villagers, drowned, and zombified piglins. Controlled by mobGriefing.";
+        }
+        if ("turtleBabyPredatorMobs".equals(key)) {
+            return "Entity registry names that actively attack baby turtles outside water. Defaults to zombies, husks, and zombie villagers; invalid IDs and entities without supported AI are ignored safely.";
+        }
+        if ("waterSinkingMobs".equals(key)) {
+            return "Entity registry names that cannot actively swim and only sink in water. Defaults to the zombie and skeleton variants present in 1.12.2 that sink in 26.3; invalid IDs have no effect.";
+        }
+        if ("waterSinkingItems".equals(key)) {
+            return "Items that do not receive FFD water buoyancy and sink with normal gravity. Use one item registry name or item registry name:metadata per line; omitting metadata accepts every variant. An empty list keeps buoyancy for all items; invalid IDs have no effect. Restart required.";
+        }
+        if ("waterDrowningImmuneMobs".equals(key)) {
+            return "Entity registry names that do not lose air or drown in water, independently of the sinking list. Defaults to 26.3 undead types present in 1.12.2 and the Frostbite; innate underwater breathing, lava damage, and in-wall suffocation are unchanged.";
+        }
+        if ("drownedTransformationMobs".equals(key)) {
+            return "Submerged entity transformation rules, one source entity registry name;target entity registry name per line. Defaults to minecraft:zombie;farmers_future_delight:drowned and farmers_future_delight:frostbite;minecraft:zombie. Legacy source-only entries receive the drowned target automatically. Each step in a chain requires a new submersion countdown; cyclic rules are ignored.";
+        }
+        if ("impalingDamageMobs".equals(key)) {
+            return "Entity registry names that receive extra Impaling damage. Each enchantment level adds 2.5 damage by default.";
+        }
+        if ("suspiciousStewIngredients".equals(key)) {
+            return "Suspicious stew ingredient rules: item registry name;metadata;potion effect registry name;duration in ticks. 20 ticks = 1 second; instant effects also require a positive duration. Use * for all metadata; exact metadata takes priority. Rules apply to crafting and feeding brown mooshrooms. Remove entries to disable ingredients; an empty list disables all ingredients. Modded items and effects are supported; local FFD ingredients follow effective compatibility replacements. Invalid or duplicate entries are logged and skipped. Restart the game after changes.";
+        }
+        if ("chiseledBookshelfBooks".equals(key)) {
+            return "Items accepted by chiseled bookshelves. Enter one full item registry ID per line in namespace:path format. Each ID matches all variants of the item. An empty list disables new insertions and stored books remain retrievable. Use the same list on the client and server in multiplayer. Restart after changes.";
+        }
+        if ("goatScreamingChance".equals(key)) {
+            return "Base chance for a spawned or bred goat to be a screaming goat. The 26.3 default is 0.02.";
+        }
+        if ("goatSingleHornChance".equals(key)) {
+            return "Chance for a newly spawned adult goat to be missing one random horn. The 26.3 default is 0.1.";
+        }
+        if ("goatLongJumpCooldownMinTicks".equals(key)) {
+            return "Minimum delay between goat long jumps, in ticks. The 26.3 default is 600.";
+        }
+        if ("goatLongJumpCooldownMaxTicks".equals(key)) {
+            return "Maximum delay between goat long jumps, in ticks. The 26.3 default is 1200.";
+        }
+        if ("goatLongJumpHorizontalRange".equals(key)) {
+            return "Maximum horizontal search range for goat long-jump landing positions. The 26.3 default is 5 blocks.";
+        }
+        if ("goatLongJumpVerticalRange".equals(key)) {
+            return "Maximum vertical search range for goat long-jump landing positions. The 26.3 default is 5 blocks.";
+        }
+        if ("goatLongJumpPrepareTicks".equals(key)) {
+            return "Preparation time after a goat selects a long-jump landing position, in ticks. The 26.3 default is 40.";
+        }
+        if ("goatLongJumpVelocityMultiplier".equals(key)) {
+            return "Maximum long-jump launch velocity multiplier relative to the base jump strength. The 26.3 default is 3.5714288.";
+        }
+        if ("goatRamCooldownMinTicks".equals(key)) {
+            return "Minimum delay between rams for a regular goat, in ticks. The 26.3 default is 600.";
+        }
+        if ("goatRamCooldownMaxTicks".equals(key)) {
+            return "Maximum delay between rams for a regular goat, in ticks. The 26.3 default is 6000.";
+        }
+        if ("screamingGoatRamCooldownMinTicks".equals(key)) {
+            return "Minimum delay between rams for a screaming goat, in ticks. The 26.3 default is 100.";
+        }
+        if ("screamingGoatRamCooldownMaxTicks".equals(key)) {
+            return "Maximum delay between rams for a screaming goat, in ticks. The 26.3 default is 300.";
+        }
+        if ("goatRamPrepareTicks".equals(key)) {
+            return "Time a goat lowers its head at the starting position before ramming, in ticks. The 26.3 default is 20.";
+        }
+        if ("goatRamMinDistance".equals(key)) {
+            return "Minimum distance between a goat's ram starting position and its target. The 26.3 default is 4 blocks.";
+        }
+        if ("goatRamMaxDistance".equals(key)) {
+            return "Maximum distance between a goat's ram starting position and its target. The 26.3 default is 7 blocks.";
+        }
+        if ("goatRamSpeedMultiplier".equals(key)) {
+            return "Movement-speed multiplier used during the active ram. The 26.3 default is 3.0.";
+        }
+        if ("goatAdultRamKnockback".equals(key)) {
+            return "Base knockback force applied by an adult goat's ram. The 26.3 default is 2.5.";
+        }
+        if ("goatBabyRamKnockback".equals(key)) {
+            return "Base knockback force applied by a baby goat's ram. The 26.3 default is 1.0.";
+        }
+        if ("goatSpawnWeight".equals(key)) {
+            return "Goat spawn weight in modern mountain biomes. The 26.3 default is 5.";
+        }
+        if ("dolphinSpawnWeight".equals(key)) {
+            return "Dolphin spawn weight in neutral oceans. Warm and lukewarm oceans use twice this weight. The 1.13.2 default is 1.";
+        }
+        if ("dolphinMinGroupSize".equals(key)) {
+            return "Minimum number of dolphins in a natural spawn group. The 1.13.2 default is 1.";
+        }
+        if ("dolphinMaxGroupSize".equals(key)) {
+            return "Maximum number of dolphins in a natural spawn group. The 1.13.2 default is 2.";
+        }
+        if ("drownedOceanSpawnWeight".equals(key)) {
+            return "Drowned spawn-list weight in ocean biomes. The 26.3 default is 5.";
+        }
+        if ("drownedRiverSpawnWeight".equals(key)) {
+            return "Drowned spawn-list weight in ordinary river biomes. The 26.3 default is 100.";
+        }
+        if ("drownedFrozenRiverSpawnWeight".equals(key)) {
+            return "Drowned spawn-list weight in frozen river biomes. The 26.3 default is 1.";
+        }
+        if ("drownedDripstoneCaveSpawnWeight".equals(key)) {
+            return "Local drowned spawn-list weight in dripstone caves. The 26.3 default is 95.";
+        }
+        if ("goatMinGroupSize".equals(key)) {
+            return "Minimum number of goats in a natural spawn group. The 26.3 default is 1.";
+        }
+        if ("goatMaxGroupSize".equals(key)) {
+            return "Maximum number of goats in a natural spawn group. The 26.3 default is 3.";
+        }
+        if ("dripstoneGrowthChance".equals(key)) {
+            return "Chance per random tick for pointed dripstone to attempt natural growth. The 26.3 default is 0.011377778.";
+        }
+        if ("dripstoneWaterTransferChance".equals(key)) {
+            return "Chance per random tick for a stalactite to schedule water transfer into a cauldron. The 26.3 default is 0.17578125.";
+        }
+        if ("dripstoneLavaTransferChance".equals(key)) {
+            return "Chance per random tick for a stalactite to schedule lava transfer into a cauldron. The 26.3 default is 0.05859375.";
+        }
+        if ("cauldronRainFillChance".equals(key)) {
+            return "Chance per precipitation update for rain to add one water level to a cauldron. The 26.3 default is 0.05.";
+        }
+        if ("cauldronSnowFillChance".equals(key)) {
+            return "Chance per precipitation update for snow to add one powder snow level to a cauldron. The 26.3 default is 0.1.";
+        }
+        if ("dripstoneLargeMinAttempts".equals(key)) {
+            return "Minimum large-dripstone placement attempts per dripstone-cave chunk. The 26.3 default range is 10 to 48.";
+        }
+        if ("dripstoneLargeMaxAttempts".equals(key)) {
+            return "Maximum large-dripstone placement attempts per dripstone-cave chunk. The 26.3 default range is 10 to 48.";
+        }
+        if ("dripstoneClusterMinAttempts".equals(key)) {
+            return "Minimum dripstone-cluster placement attempts per dripstone-cave chunk. The 26.3 default range is 48 to 96.";
+        }
+        if ("dripstoneClusterMaxAttempts".equals(key)) {
+            return "Maximum dripstone-cluster placement attempts per dripstone-cave chunk. The 26.3 default range is 48 to 96.";
+        }
+        if ("dripstonePointedMinAttempts".equals(key)) {
+            return "Minimum scattered pointed-dripstone placement attempts per dripstone-cave chunk. The 26.3 default range is 192 to 256.";
+        }
+        if ("dripstonePointedMaxAttempts".equals(key)) {
+            return "Maximum scattered pointed-dripstone placement attempts per dripstone-cave chunk. The 26.3 default range is 192 to 256.";
+        }
+        String prefix = CATEGORY_WORLDGEN.equals(category) ? "World-generation setting: "
+            : CATEGORY_GROWTH.equals(category) ? "Growth setting: "
+            : CATEGORY_PARTICLES.equals(category) ? "Particle setting: "
+            : CATEGORY_INTERNAL.equals(category) ? "Internal setting: " : "Configuration setting: ";
+        return prefix + humanizeKey(key) + ".";
+    }
+
+    public static String humanizeKey(String key) {
+        String[] words = key.replaceAll("([a-z])([A-Z])", "$1 $2")
+                            .replaceAll("([A-Z])([A-Z][a-z])", "$1 $2").split(" ");
+        StringBuilder result = new StringBuilder();
+        for (String word : words) {
+            if (word.isEmpty()) {
+                continue;
+            }
+            if (result.length() > 0) {
+                result.append(' ');
+            }
+            result.append(englishWord(word));
+        }
+        if (result.length() > 0) {
+            result.setCharAt(0, Character.toUpperCase(result.charAt(0)));
+        }
+        return result.toString();
+    }
+
+    public static String englishWord(String word) {
+        String lower = word.toLowerCase(Locale.ROOT);
+        if ("min".equals(lower)) {
+            return "minimum";
+        }
+        if ("max".equals(lower)) {
+            return "maximum";
+        }
+        if ("y".equals(lower)) {
+            return "Y";
+        }
+        if ("id".equals(lower)) {
+            return "ID";
+        }
+        if ("gui".equals(lower)) {
+            return "GUI";
+        }
+        if ("worldgen".equals(lower)) {
+            return "world generation";
+        }
+        return lower;
+    }
+
+    public static FeatureMode defaultFeatureMode(String key) {
+        switch (key) {
+            case "barrelMode":
+            case "campfireMode":
+            case "soulFireMode":
+            case "soulCampfireMode":
+            case "smokerMode":
+            case "blastFurnaceMode":
+            case "composterMode":
+            case "stonecutterMode":
+            case "grindstoneMode":
+            case "cartographyTableMode":
+            case "loomMode":
+            case "lecternMode":
+            case "fletchingTableMode":
+            case "smithingTableMode":
+            case "bellMode":
+            case "bambooMode":
+            case "scaffoldingMode":
+            case "lanternMode":
+            case "flowersMode":
+            case "suspiciousStewMode":
+            case "stoneDecorMode":
+            case "quartzBricksMode":
+            case "cryingObsidianMode":
+            case "leatherHorseArmorMode":
+            case "kelpMode":
+            case "seagrassMode":
+            case "seaPickleMode":
+            case "coralMode":
+            case "blueIceMode":
+            case "strippedWoodMode":
+            case "prismarineDecorMode":
+            case "conduitMode":
+            case "bubbleColumnMode":
+            case "fishMode":
+            case "dolphinMode":
+            case "drownedMode":
+            case "tridentMode":
+            case "crossbowMode":
+            case "turtleMode":
+            case "axolotlMode":
+            case "catMode":
+            case "foxMode":
+            case "allayMode":
+            case "pandaMode":
+            case "pillagerMode":
+            case "ravagerMode":
+            case "wanderingTraderMode":
+            case "glowSquidMode":
+            case "glowItemFrameMode":
+            case "waterloggingMode":
+            case "aquaAcrobaticsMode":
+            case "gameModeSwitcherMode":
+                return FeatureMode.AUTO;
+            default:
+                return FeatureMode.ENABLED;
+        }
+    }
+
+    public static FeatureMode readMode(Configuration config, String key, String comment) {
+        FeatureMode defaultMode = defaultFeatureMode(key);
+        String value = config.getString(key, CATEGORY_FEATURES, defaultMode.name(),
+            comment + "。默认值为 " + defaultMode.name()
+                + "。可选值：ENABLED、DISABLED、AUTO。"
+                + ("commandCompletionMode".equals(key) || "gameModeSwitcherMode".equals(key) ? ""
+                : "ENABLED 关闭自动避让并使用本模组实现；AUTO 会逐个识别外部内容单元，并仅由本模组补齐缺失内容。"),
+            new String[]{"ENABLED", "DISABLED", "AUTO"});
+        return isCategoryEnabled(FFDConfiguration.destination(CATEGORY_FEATURES, key))
+            ? FeatureMode.parse(value, defaultMode) : FeatureMode.DISABLED;
+    }
+
+    public static FeatureMode readNonAvoidingMode(Configuration config, String key, String comment) {
+        Property property = config.get(CATEGORY_FEATURES, key, "ENABLED",
+            comment + "。默认值为 ENABLED。可选值：ENABLED、DISABLED。");
+        property.setValidValues(new String[]{"ENABLED", "DISABLED"});
+        FeatureMode mode = FeatureMode.parse(property.getString());
+        if (mode == FeatureMode.AUTO) {
+            property.set("ENABLED");
+        }
+        return mode == FeatureMode.DISABLED || !isCategoryEnabled(FFDConfiguration.destination(CATEGORY_FEATURES, key))
+            ? FeatureMode.DISABLED : FeatureMode.ENABLED;
+    }
+
+    public static boolean isContentEnabled(String id) {
+        FFDConfiguration config = configuration;
+        return config == null || config.contentEnabled(id);
+    }
+
+    public static boolean isChiseledBookshelfBook(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        ResourceLocation id = stack.getItem().getRegistryName();
+        return id != null && chiseledBookshelfBooks.contains(id.toString());
+    }
+
+    public static synchronized void load(File file) {
         configurationFile = file;
         FFDConfiguration config = new FFDConfiguration(file);
         config.prepare();
         configuration = config;
-        contentStates = config.contentStates();
         migrateSeparateConfigurations(config, file.getParentFile());
         int loadedConfigVersion = config.hasKey(CATEGORY_INTERNAL, "configVersion")
                 ? config.get(CATEGORY_INTERNAL, "configVersion", CURRENT_CONFIG_VERSION).getInt()
@@ -873,7 +1858,7 @@ public final class FFDConfig {
         armorTrimBlacklist = Arrays.stream(config.getStringList("armorTrimBlacklist", CATEGORY_COMPATIBILITY,
                 new String[0], "禁止添加纹饰的盔甲物品注册名，每行一个。已有纹饰继续显示。"
                         + " / Armor item IDs excluded from new trims, one per line. Existing trims still display."))
-                .map(String::trim).filter(id -> !id.isEmpty()).collect(Collectors.toSet());
+                                   .map(String::trim).filter(id -> !id.isEmpty()).collect(Collectors.toCollection(ObjectOpenHashSet::new));
         sulfurCubeBlockArchetypes = config.getStringList("sulfurCubeBlockArchetypes", CATEGORY_COMPATIBILITY,
                 new String[0], "硫方怪吸收方块后的行为预设。格式为 modid:block;预设 或 modid:block;元数据;预设，"
                         + "如 example:steel_block;slow_flat。省略元数据时匹配所有变种。重启后生效。"
@@ -1697,107 +2682,20 @@ public final class FFDConfig {
         if (!isCategoryEnabled("garden_awakens.generation")) paleGardenGenerationMode = FeatureMode.DISABLED;
         migrateLegacyDefaults(config, loadedConfigVersion);
         reloadDrownedTransformationRules();
-        xy177.farmersfuturedelight.common.FFDPowderSnowEvents.reloadConfig();
+        FFDPowderSnowEvents.reloadConfig();
         configVersion.set(CURRENT_CONFIG_VERSION);
         boolean bilingualCommentsChanged = applyBilingualComments(config);
 
         if (config.hasChanged() || bilingualCommentsChanged) {
             config.save();
         }
-    }
-
-    public static boolean canScheduledFunctionUseCommand(int permissionLevel) {
-        return permissionLevel <= scheduledFunctionPermissionLevel;
-    }
-
-    public static int functionPermissionLimit(int original) {
-        return scheduledFunctionPermissionLevel == 2 ? original : scheduledFunctionPermissionLevel;
-    }
-
-    public static void migrateLegacyDefaults(Configuration config, int loadedConfigVersion) {
-        String[] previousWaterDrowningImmunities = Arrays.copyOf(
-                DEFAULT_WATER_DROWNING_IMMUNITIES, DEFAULT_WATER_DROWNING_IMMUNITIES.length - 1);
-        if (loadedConfigVersion < 26 && Arrays.equals(waterDrowningImmuneMobs,
-                previousWaterDrowningImmunities)) {
-            waterDrowningImmuneMobs = DEFAULT_WATER_DROWNING_IMMUNITIES.clone();
-            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "waterDrowningImmuneMobs").get("waterDrowningImmuneMobs").set(waterDrowningImmuneMobs);
-        }
-        if (loadedConfigVersion < 26 && Arrays.equals(powderSnowMobTransformations,
-                new String[]{DEFAULT_POWDER_SNOW_TRANSFORMATIONS[0]})) {
-            powderSnowMobTransformations = DEFAULT_POWDER_SNOW_TRANSFORMATIONS.clone();
-            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "powderSnowMobTransformations").get("powderSnowMobTransformations").set(powderSnowMobTransformations);
-        }
-        if (loadedConfigVersion < 26 && Arrays.equals(drownedTransformationMobs,
-                new String[]{DEFAULT_DROWNED_TRANSFORMATIONS[0]})) {
-            drownedTransformationMobs = DEFAULT_DROWNED_TRANSFORMATIONS.clone();
-            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "drownedTransformationMobs").get("drownedTransformationMobs").set(drownedTransformationMobs);
-        }
-        int defaultStewCount = DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.length;
-        if ((loadedConfigVersion < 25 && Arrays.equals(suspiciousStewIngredients,
-                Arrays.copyOf(DEFAULT_SUSPICIOUS_STEW_INGREDIENTS, defaultStewCount - 2)))
-                || (loadedConfigVersion < 24 && Arrays.equals(suspiciousStewIngredients,
-                Arrays.copyOf(DEFAULT_SUSPICIOUS_STEW_INGREDIENTS, defaultStewCount - 3)))) {
-            suspiciousStewIngredients = DEFAULT_SUSPICIOUS_STEW_INGREDIENTS.clone();
-            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "suspiciousStewIngredients").get("suspiciousStewIngredients").set(suspiciousStewIngredients);
-        }
-        if (loadedConfigVersion < 23 && (Arrays.equals(beeNestAllowedLeaves, Arrays.copyOf(DEFAULT_BEE_NEST_LEAVES, 2))
-                || Arrays.equals(beeNestAllowedLeaves, Arrays.copyOf(DEFAULT_BEE_NEST_LEAVES, 3)))) {
-            beeNestAllowedLeaves = DEFAULT_BEE_NEST_LEAVES.clone();
-            FFDConfiguration.categoryOf(config, CATEGORY_WORLDGEN, "beeNestAllowedLeaves").get("beeNestAllowedLeaves").set(beeNestAllowedLeaves);
-        }
-        if (loadedConfigVersion < 22 && Arrays.equals(turtleEggDestroyingMobs,
-                new String[]{"minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"})) {
-            turtleEggDestroyingMobs = DEFAULT_TURTLE_EGG_DESTROYING_MOBS.clone();
-            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "turtleEggDestroyingMobs").get("turtleEggDestroyingMobs").set(turtleEggDestroyingMobs);
-        }
-        if (loadedConfigVersion < 12 && drownedRiverSpawnWeight == 1) {
-            drownedRiverSpawnWeight = 100;
-            config.get(CATEGORY_WORLDGEN, "drownedRiverSpawnWeight", 100).set(100);
-        }
-        if (loadedConfigVersion < 4 && axolotlSpawnAttemptsPerPlayer == 3) {
-            axolotlSpawnAttemptsPerPlayer = 16;
-            config.get(CATEGORY_WORLDGEN, "axolotlSpawnAttemptsPerPlayer", 16).set(16);
-        }
-        if (loadedConfigVersion < 2
-                && lushCaveMinVerticalRadius == 4 && lushCaveMaxVerticalRadius == 8) {
-            lushCaveMinVerticalRadius = 8;
-            lushCaveMaxVerticalRadius = 14;
-            config.get(CATEGORY_WORLDGEN, "lushCaveMinVerticalRadius", 8).set(8);
-            config.get(CATEGORY_WORLDGEN, "lushCaveMaxVerticalRadius", 14).set(14);
-        }
-        if (loadedConfigVersion < 1 && netherHugeFungusChanceRoll == 8) {
-            netherHugeFungusChanceRoll = 1;
-            config.get(CATEGORY_WORLDGEN, "netherHugeFungusChanceRoll", 1).set(1);
-        }
-    }
-
-    public static String[] normalizeDrownedTransformationEntries(Configuration config,
-                                                                   String[] entries) {
-        if (entries == null) {
-            return new String[0];
-        }
-        String[] normalized = entries.clone();
-        boolean changed = false;
-        for (int index = 0; index < normalized.length; index++) {
-            String entry = normalized[index];
-            if (entry == null) {
-                continue;
-            }
-            String[] parts = entry.split(";", -1);
-            if (parts.length == 1 && parseEntityId(parts[0]) != null) {
-                normalized[index] = parts[0].trim() + ";farmers_future_delight:drowned";
-                changed = true;
-            }
-        }
-        if (changed) {
-            FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "drownedTransformationMobs").get("drownedTransformationMobs").set(normalized);
-        }
-        return normalized;
+        FFDCompat.refreshRegistries();
+        configurationRevision++;
     }
 
     public static Map<ResourceLocation, ResourceLocation> parseDrownedTransformationTargets(
-            String[] entries) {
-        Map<ResourceLocation, ResourceLocation> targets = new HashMap<>();
+        String[] entries) {
+        Map<ResourceLocation, ResourceLocation> targets = new Object2ObjectOpenHashMap<>();
         if (entries == null) {
             return targets;
         }
@@ -1815,15 +2713,18 @@ public final class FFDConfig {
                 targets.put(source, target);
             }
         }
-        for (ResourceLocation start : new ArrayList<>(targets.keySet())) {
-            Map<ResourceLocation, Integer> visited = new HashMap<>();
+        for (ResourceLocation start : targets.keySet().toArray(new ResourceLocation[0])) {
+            Object2IntOpenHashMap<ResourceLocation> visited = new Object2IntOpenHashMap<>();
+            visited.defaultReturnValue(-1);
             ResourceLocation current = start;
             int order = 0;
             while (current != null && targets.containsKey(current)) {
-                Integer previous = visited.put(current, order++);
-                if (previous != null) {
-                    for (Map.Entry<ResourceLocation, Integer> entry : visited.entrySet()) {
-                        if (entry.getValue() >= previous) {
+                int previous = visited.put(current, order++);
+                if (previous >= 0) {
+                    for (ObjectIterator<Object2IntMap.Entry<ResourceLocation>> it =
+                            visited.object2IntEntrySet().fastIterator(); it.hasNext(); ) {
+                        Object2IntMap.Entry<ResourceLocation> entry = it.next();
+                        if (entry.getIntValue() >= previous) {
                             targets.remove(entry.getKey());
                         }
                     }
@@ -1835,906 +2736,11 @@ public final class FFDConfig {
         return targets;
     }
 
-    public static void reloadDrownedTransformationRules() {
-        drownedTransformationTargets = Collections.unmodifiableMap(
-                parseDrownedTransformationTargets(drownedTransformationMobs));
-    }
-
-    public static ResourceLocation parseEntityId(String value) {
-        if (value == null) {
-            return null;
-        }
-        String id = value.trim().toLowerCase(Locale.ROOT);
-        if (id.isEmpty()) {
-            return null;
-        }
-        if (id.indexOf(':') < 0) {
-            id = "minecraft:" + id;
-        }
-        try {
-            return new ResourceLocation(id);
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
-    }
-
-    public static boolean applyBilingualComments(Configuration config) {
-        boolean changed = false;
-        for (String categoryName : config.getCategoryNames()) {
-            net.minecraftforge.common.config.ConfigCategory category = config.getCategory(categoryName);
-            String categoryComment = bilingualCategoryComment(categoryName);
-            if (!categoryComment.equals(category.getComment())) {
-                category.setComment(categoryComment);
-                changed = true;
-            }
-            for (Map.Entry<String, Property> entry : category.getValues().entrySet()) {
-                Property property = entry.getValue();
-                String comment = bilingualPropertyComment(property.getComment(), categoryName, entry.getKey());
-                if (!comment.equals(property.getComment())) {
-                    property.setComment(comment);
-                    changed = true;
-                }
-            }
-        }
-        return changed;
-    }
-
-    public static String bilingualCategoryComment(String category) {
-        if (CATEGORY_FEATURES.equals(category)) {
-            return "内容开关。\nFeature toggles for the backported content.";
-        }
-        if (CATEGORY_GAMEPLAY.equals(category)) {
-            return "通用玩法规则。\nGeneral gameplay rules.";
-        }
-        if (CATEGORY_WORLDGEN.equals(category)) {
-            return "世界生成设置。\nWorld-generation settings.";
-        }
-        if (CATEGORY_GROWTH.equals(category)) {
-            return "生长设置。\nGrowth settings.";
-        }
-        if (CATEGORY_PARTICLES.equals(category)) {
-            return "粒子视觉设置，仅影响客户端显示。\nParticle visual settings; these affect client-side rendering only.";
-        }
-        if (CATEGORY_DEBUG.equals(category)) {
-            return "诊断日志设置。\nDiagnostic logging settings.";
-        }
-        if (CATEGORY_INTERNAL.equals(category)) {
-            return "内部设置，请勿手动修改。\nInternal settings; do not edit manually.";
-        }
-        if (CATEGORY_COMPATIBILITY.equals(category)) {
-            return "模组联动配方设置。\nCross-mod recipe compatibility settings.";
-        }
-        if (CATEGORY_COMMANDS.equals(category)) {
-            return "函数与命令权限设置。\nFunction and command permission settings.";
-        }
-        return "配置分类：" + humanizeKey(category) + "。\nConfiguration category: "
-                + humanizeKey(category) + ".";
-    }
-
-    public static String bilingualPropertyComment(String comment, String category, String key) {
-        String primary = comment == null ? "" : comment;
-        int marker = primary.indexOf("\n[English] ");
-        if (marker >= 0) {
-            primary = primary.substring(0, marker);
-        }
-        if (FFDConfiguration.AUTO_COMPATIBILITY.equals(category) && FFDConfiguration.AUTO_COMPATIBILITY_RULES.equals(key)) {
-            primary = AUTO_COMPATIBILITY_COMMENT;
-        }
-        if (primary.isEmpty()) {
-            primary = "配置项：" + key + "。";
-        }
-        return primary + "\n[English] " + englishDescription(category, key);
-    }
-
-    public static String englishDescription(String category, String key) {
-        if ("crossbowLoadOnRelease".equals(key)) {
-            return "Crossbow loading timing. False (default) loads as soon as the crossbow is fully drawn while held. True loads on release after a full draw. Restart required.";
-        }
-        if ("soulFireMode".equals(key)) {
-            return "Feature mode for soul fire, soul soil, soul torches and soul lanterns. Defaults to AUTO. Restart required.";
-        }
-        if ("soulCampfireMode".equals(key)) {
-            return "Feature mode for soul campfires. Defaults to AUTO. Restart required.";
-        }
-        if ("scheduledFunctionPermissionLevel".equals(key)) {
-            return "Maximum command permission level available to functions, including vanilla game-loop functions and functions scheduled by this mod's /schedule command. Defaults to 2; valid range is 0-4. Restart required.";
-        }
-        if ("smokerMode".equals(key)) {
-            return "Feature mode for smokers. Defaults to AUTO; yields to a supported external smoker provider. Restart required.";
-        }
-        if ("campfireMode".equals(key)) {
-            return "Feature mode for campfires. Defaults to AUTO; yields to a supported external campfire provider. Restart required.";
-        }
-        if ("blastFurnaceMode".equals(key)) {
-            return "Feature mode for blast furnaces. Defaults to AUTO; yields to a supported external blast furnace provider. Restart required.";
-        }
-        if ("composterMode".equals(key)) {
-            return "Feature mode for composters. Defaults to AUTO; yields to a supported external composter provider. Restart required.";
-        }
-        if ("barrelMode".equals(key)) {
-            return "Feature mode for barrels. Defaults to AUTO; yields to a supported external barrel provider. Restart required.";
-        }
-        if ("stonecutterMode".equals(key)) {
-            return "Feature mode for the stonecutter. Defaults to AUTO; yields to a supported external stonecutter provider. Restart required.";
-        }
-        if ("loomMode".equals(key)) {
-            return "Feature mode for the loom and banner patterns. Defaults to AUTO; yields to a supported external loom provider. Restart required.";
-        }
-        if ("lecternMode".equals(key)) {
-            return "Feature mode for the lectern. Defaults to AUTO; yields to a supported external provider. Restart required.";
-        }
-        if ("fletchingTableMode".equals(key)) {
-            return "Feature mode for the fletching table. Defaults to AUTO; yields to a supported external provider. Restart required.";
-        }
-        if ("smithingTableMode".equals(key)) {
-            return "Feature mode for the smithing table. Defaults to AUTO; yields to a supported external provider. Restart required.";
-        }
-        if ("bellMode".equals(key)) {
-            return "Feature mode for bells. Defaults to AUTO; yields to a supported external provider. Restart required.";
-        }
-        if ("bellRaidHighlightRange".equals(key)) {
-            return "Range in blocks in which ringing a bell highlights raiders. Defaults to 48. Restart required.";
-        }
-        if ("catMode".equals(key)) {
-            return "Feature mode for cats. Defaults to AUTO; yields to Future MC when it provides cats. Restart required.";
-        }
-        if ("foxMode".equals(key)) {
-            return "Feature mode for foxes. Defaults to AUTO; yields to Future MC when it provides foxes. Restart required.";
-        }
-        if ("pandaMode".equals(key)) {
-            return "Feature mode for pandas. Defaults to AUTO; yields to Future MC when it provides pandas. Restart required.";
-        }
-        if ("pillagerMode".equals(key)) {
-            return "Feature mode for pillagers. Defaults to AUTO; yields to Future MC when it provides pillagers. Requires the local crossbow feature. Restart required.";
-        }
-        if ("ravagerMode".equals(key)) {
-            return "Feature mode for ravagers. Defaults to AUTO; yields to Future MC when it provides ravagers. Restart required.";
-        }
-        if ("wanderingTraderMode".equals(key)) {
-            return "Feature mode for wandering traders and trader llamas. Defaults to AUTO. Natural spawning follows doTraderSpawning. Restart required.";
-        }
-        if ("wanderingTraderCheckInterval".equals(key)) {
-            return "Interval between wandering trader spawn checks in ticks. Defaults to 1200. Restart required.";
-        }
-        if ("wanderingTraderSpawnInterval".equals(key)) {
-            return "Interval between wandering trader spawn attempts in ticks. Defaults to 24000. Restart required.";
-        }
-        if ("wanderingTraderInitialChance".equals(key)) {
-            return "Initial wandering trader spawn chance as a percentage. Defaults to 25. Restart required.";
-        }
-        if ("wanderingTraderChanceStep".equals(key)) {
-            return "Percentage added to the wandering trader spawn chance after an unsuccessful attempt. Defaults to 25. Restart required.";
-        }
-        if ("wanderingTraderMaximumChance".equals(key)) {
-            return "Maximum wandering trader spawn chance as a percentage. Defaults to 75. Restart required.";
-        }
-        if ("wanderingTraderPositionChance".equals(key)) {
-            return "Chance of accepting one wandering trader spawn position as a percentage. Defaults to 10. Restart required.";
-        }
-        if ("wanderingTraderSpawnRadius".equals(key)) {
-            return "Wandering trader spawn radius around the reference point in blocks. Defaults to 48. Restart required.";
-        }
-        if ("wanderingTraderMeetingPointRange".equals(key)) {
-            return "Range in which bells are searched for the wandering trader reference point in blocks. Defaults to 48. Restart required.";
-        }
-        if ("wanderingTraderSpawnAttempts".equals(key)) {
-            return "Number of positions checked during one wandering trader spawn attempt. Defaults to 10. Restart required.";
-        }
-        if ("wanderingTraderDespawnDelay".equals(key)) {
-            return "Wandering trader lifetime in ticks. Defaults to 48000. Restart required.";
-        }
-        if ("wanderingTraderLlamaCount".equals(key)) {
-            return "Number of trader llamas spawned with each wandering trader. Defaults to 2. Restart required.";
-        }
-        if ("wanderingTraderLlamaRadius".equals(key)) {
-            return "Trader llama spawn radius around the wandering trader in blocks. Defaults to 4. Restart required.";
-        }
-        if ("leatherHorseArmorMode".equals(key)) {
-            return "Feature mode for dyeable leather horse armor. Defaults to AUTO. Restart required.";
-        }
-        if ("stoneDecorMode".equals(key)) {
-            return "Feature mode for smooth stone blocks and additional stone stairs, slabs and walls. Defaults to AUTO; yields to supported external providers per content. Restart required.";
-        }
-        if ("quartzBricksMode".equals(key)) {
-            return "Feature mode for quartz bricks. Defaults to AUTO; yields to Unseens Nether Backport or Netherized when either provides the block. Restart required.";
-        }
-        if ("basaltMode".equals(key)) return "Basalt and polished basalt content mode.";
-        if ("netherGoldOreMode".equals(key)) return "Nether gold ore content mode.";
-        if ("soulSpeedMode".equals(key)) return "Soul Speed enchantment mode.";
-        if ("piglinMode".equals(key)) return "Piglin content mode.";
-        if ("piglinBruteMode".equals(key)) return "Piglin brute content mode.";
-        if ("zombifiedPiglinMode".equals(key)) return "Zombified piglin models and sounds mode.";
-        if ("striderMode".equals(key)) {
-            return "Strider and warped fungus on a stick content mode.";
-        }
-        if ("hoglinMode".equals(key)) {
-            return "Feature mode for hoglins. Options: ENABLED, DISABLED, AUTO. AUTO uses supported external providers. Restart required.";
-        }
-        if ("zoglinMode".equals(key)) {
-            return "Feature mode for zoglins. Options: ENABLED, DISABLED, AUTO. AUTO uses supported external providers. Restart required.";
-        }
-        if ("cryingObsidianMode".equals(key)) {
-            return "Feature mode for crying obsidian. Defaults to AUTO; yields to Future MC or Netherized when either provides the block. Restart required.";
-        }
-        if ("suspiciousStewMode".equals(key)) {
-            return "Feature mode for suspicious stew. Defaults to AUTO; yields to a supported external provider. Restart required.";
-        }
-        if ("scaffoldingMode".equals(key)) {
-            return "Feature mode for scaffolding. Defaults to AUTO; yields to a supported external provider. Restart required.";
-        }
-        if ("bambooMode".equals(key)) {
-            return "Feature mode for bamboo plants, shoots and potted bamboo. Defaults to AUTO; yields to supported external providers per content. Restart required.";
-        }
-        if ("lanternMode".equals(key)) {
-            return "Feature mode for lanterns. Defaults to AUTO. ENABLED uses this mod's lantern; DISABLED turns it off; AUTO yields to a supported external lantern provider. Restart required.";
-        }
-        if ("flowersMode".equals(key)) {
-            return "Feature mode for cornflowers, lilies of the valley, wither roses and their potted variants. Defaults to AUTO; yields to supported external providers per content. Restart required.";
-        }
-        if (FFDConfiguration.AUTO_COMPATIBILITY.equals(category) && FFDConfiguration.AUTO_COMPATIBILITY_RULES.equals(key)) {
-            return "Use one content_path@mod_id pair per line. The list determines which providers AUTO may yield to for each content entry. Changes take effect after restarting the game or server.";
-        }
-        if ("signTextMode".equals(key)) {
-            return "Enables or disables sign text dyeing and glowing. Options: ENABLED and DISABLED. Defaults to ENABLED. Restart required.";
-        }
-        if ("rawOreMaterialToggles".equals(key)) {
-            return "Per-material raw-ore toggles in material=true or material=false form. Each entry controls that raw material, its storage block, ore-drop replacement, and compatibility recipes. Missing materials default to true. Restart required.";
-        }
-        if ("deepslateCompatToggles".equals(key)) {
-            return "Per-source deep-ore compatibility toggles in modid:material=true or modid:material=false form. Sources for the same material share one deep-ore object. Missing entries default to true for the built-in compatibility list. Restart required.";
-        }
-        if ("deepslateCompatGenerationToggles".equals(key)) {
-            return "Per-source deep-ore generation settings. Use modid:material=count,size or modid:material=count,size,minY,maxY,uniform|trapezoid,discardChance[,plateau]. Sources for the same material place into one shared deep-ore object. Plateau is optional and only affects trapezoid distributions. Missing entries use the built-in defaults. Restart required.";
-        }
-        if ("lightBlockMode".equals(key)) {
-            return "Feature mode for the invisible administrator light block. ENABLED uses this mod's implementation; DISABLED turns it off; AUTO is enabled unless a compatible provider is added.";
-        }
-        if ("waterloggingMode".equals(key)) {
-            return "Feature mode for universal waterlogging. Defaults to AUTO. ENABLED uses this mod's system; DISABLED turns it off; AUTO yields to Fluidlogged API when it is installed. Restart required.";
-        }
-        if ("fluidloggingScope".equals(key)) {
-            return "Fluid scope for fluidlogged blocks. WATER accepts only water; ALL_FLUIDS accepts every placeable fluid; WHITELIST accepts only entries in fluidloggingFluidList; BLACKLIST accepts every placeable fluid except listed entries. Defaults to WATER. Restart required.";
-        }
-        if ("fluidloggingFluidList".equals(key)) {
-            return "Fluid whitelist or blacklist used by fluidloggingScope. Enter one Forge fluid registry name per line, such as water or lava; a full fluid-block registry name such as minecraft:lava is also accepted. Restart required.";
-        }
-        if ("waterloggingAdditionalBlocks".equals(key)) {
-            return "Additional fluidloggable block registry names. Empty by default; built-in support follows the corresponding Java 26.3 blocks. Confirmed legacy-world migrations add only the required blocks.";
-        }
-        if ("aquaAcrobaticsMode".equals(key)) {
-            return "Aqua Acrobatics compatibility mode. Defaults to AUTO. ENABLED and AUTO yield to Aqua Acrobatics when it is detected; DISABLED keeps Farmer's Future Delight swimming and water rendering active. Restart required.";
-        }
-        if ("conduitFrameBlocks".equals(key)) {
-            return "Conduit frame block list. Use namespace:block or namespace:block:metadata; omitting metadata accepts every variant of that block. The default list includes all prismarine variants and sea lanterns. Restart required.";
-        }
-        if ("commandCompletionMode".equals(key)) {
-            return "Feature mode for the high-version-style command completion screen. ENABLED uses this mod's screen; DISABLED turns it off; AUTO yields to Cleanroom Loader when it is detected. When Salutation is installed, both ENABLED and AUTO yield to it to prevent chat-screen conflicts. Restart required.";
-        }
-        if ("gameModeSwitcherMode".equals(key)) {
-            return "F3+F4 game mode switcher. ENABLED uses this mod's screen; DISABLED turns it off; AUTO yields when Future MC is installed. Defaults to AUTO. Client-side only. Restart required.";
-        }
-        if (CATEGORY_FEATURES.equals(category)) {
-            String featureName = "strippedWoodMode".equals(key)
-                    ? "vanilla bark wood, stripped logs, stripped wood and overworld wood decorations"
-                    : humanizeKey(key.replace("Mode", ""));
-            return "Feature mode for " + featureName
-                    + ". Defaults to " + defaultFeatureMode(key).name()
-                    + ". ENABLED uses this mod's implementation; DISABLED turns it off; AUTO resolves each compatible content unit independently and fills only missing units locally.";
-        }
-        if ("sporeBlossomParticlesEnabled".equals(key)) {
-            return "Enable falling spore particles from spore blossoms. Disabled by default.";
-        }
-        if ("logAutoCompatibilityDecisions".equals(key)) {
-            return "Log each AUTO compatibility content and world-generation decision. Disabled by default; enable only when diagnosing compatibility issues.";
-        }
-        if ("sporeBlossomParticleFrequency".equals(key)) {
-            return "Emission frequency denominator per random display tick. 1 emits every display tick; larger values reduce the frequency.";
-        }
-        if ("sporeBlossomParticleDensity".equals(key)) {
-            return "Number of falling spore particles emitted per burst. The default of 15 matches one primary particle plus fourteen ambient particles.";
-        }
-        if ("phantomSpawnMinIntervalSeconds".equals(key)) {
-            return "Minimum delay in seconds between phantom spawn checks. The 26.3 default is 60 seconds.";
-        }
-        if ("phantomSpawnMaxIntervalSeconds".equals(key)) {
-            return "Maximum delay in seconds between phantom spawn checks. The 26.3 default is 119 seconds.";
-        }
-        if ("phantomInsomniaThresholdTicks".equals(key)) {
-            return "Time without rest before phantoms begin to gain a spawn chance, in ticks. The 26.3 default is 72000 ticks.";
-        }
-        if ("hostileMobsRequireZeroBlockLight".equals(key)) {
-            return "Require block light level 0 for natural hostile mob spawning in every world type. Mob spawners are not affected.";
-        }
-        if ("cloudHeightMode".equals(key)) {
-            return "Scope for the modern cloud height. DISABLED keeps the original height; CAVES_CLIFFS_ONLY changes only Caves & Cliffs worlds; ALL_WORLDS changes every world type.";
-        }
-        if ("modernClouds".equals(key)) {
-            return "Use modern clouds. Cloud mode and height are controlled by the existing cloud settings and cloudHeightMode. Client-side only.";
-        }
-        if ("endFlashes".equals(key)) {
-            return "Enable End sky flashes, short-lived lighting and rumbles. Client-side only. Rejoin the world to apply.";
-        }
-        if ("cloudRenderDistance".equals(key)) {
-            return "Render distance for modern clouds, in chunks. Client-side only.";
-        }
-        if ("smoothBiomeSkyColors".equals(key)) {
-            return "Smoothly blend sky colors across biome borders. When disabled, use the sky color of the biome at the player's position. Client-side display only.";
-        }
-        if ("modernSkyOcclusion".equals(key)) {
-            return "Use modern fog-colored sky occlusion in the Overworld. Client-side only. Restart required.";
-        }
-        if ("modernUnderwaterFog".equals(key)) {
-            return "Use modern underwater fog colors and gradually improving underwater visibility. Independent of the water texture and tint mode. Defaults to enabled, including after upgrading an older config. Client-side display only.";
-        }
-        if ("modernRenderDistanceFog".equals(key)) {
-            return "Use modern cylindrical render-distance fog. Client-side only.";
-        }
-        if ("modernAtmosphericFog".equals(key)) {
-            return "Use modern atmospheric fog that varies with the weather. Client-side only.";
-        }
-        if ("smoothBiomeFog".equals(key)) {
-            return "Blend fog across biome borders. Client-side only.";
-        }
-        if ("improvedSkyFog".equals(key)) {
-            return "Blend the sky background into terrain fog at the edge of visibility. Client-side only.";
-        }
-        if ("improvedTransparency".equals(key)) {
-            return "Use improved transparency (experimental option). Enables the F3 + X shortcut. Client-side only.";
-        }
-        if ("creativeInventoryMode".equals(key)) {
-            return "Creative inventory categories. MOD_TAB uses the Farmer's Future Delight tab; CLASSIC places items in the classic vanilla categories; MODERN uses modern categories and ordering. Special content appears in the Farmer's Future Delight tab. Restart required.";
-        }
-        if ("waterVisualMode".equals(key)) {
-            return "Water visual mode. MODERN uses 1.13-style grayscale water textures and biome tinting; LEGACY preserves 1.12.2 water textures and tinting. Underwater fog is controlled separately by modernUnderwaterFog. Client-side only. Restart required.";
-        }
-        if ("modernWorldLoadingScreen".equals(key)) {
-            return "Use the modern-style loading screen while creating or entering a world.";
-        }
-        if ("modernMenuVisuals".equals(key)) {
-            return "Use modern menu backgrounds, layouts, and dimension transitions. Restart required.";
-        }
-        if ("modernCreateWorldScreen".equals(key)) {
-            return "Use the modern Create World screen and game rule editor. Restart required.";
-        }
-        if ("cookingRecipeBook".equals(key)) {
-            return "Show the recipe book and recipe unlock notifications for blast furnaces and smokers. Restart required.";
-        }
-        if ("modernVillagerSystem".equals(key)) {
-            return "Use the modern villager profession system, where professions follow workstation binding and changes; when disabled, villagers keep the profession assigned at birth. Restart required.";
-        }
-        if ("mainMenuBackgroundBlur".equals(key)) {
-            return "Whether to blur the main menu panorama background.";
-        }
-        if ("menuPanorama".equals(key)) {
-            return "Panorama for the title screen, menu screens, and loading screens. RESOURCE_PACK follows the active resource pack. Choose a release version from 1.12.2 through 26.4 to use its panorama from the FFD Additional Resource Pack.";
-        }
-        if ("modernBabyModels".equals(key)) {
-            return "Whether to use modern baby mob models.";
-        }
-        if ("modernLeashRendering".equals(key)) {
-            return "Whether to use modern lead attachment points.";
-        }
-        if ("modernBedSpawn".equals(key)) {
-            return "Set the respawn point by using a bed during daytime or with monsters nearby.";
-        }
-        if ("legacyDyeCompatibility".equals(key)) {
-            return "Allow bone meal, ink sacs, lapis lazuli, and cocoa beans to act as white, black, blue, and brown dyes.";
-        }
-        if ("cavesAndCliffsBackgroundMusic".equals(key)) {
-            return "Add the eight Minecraft 1.18 background tracks to the survival and main-menu music pools in every world type.";
-        }
-        if ("shovelCreatesDirtPath".equals(key)) {
-            return "Allow shovels to turn dirt, coarse dirt, podzol, and mycelium into dirt paths.";
-        }
-        if ("shearsStopPlantGrowth".equals(key)) {
-            return "Allow shears to set kelp, cave vines, weeping vines, and twisting vines to their maximum growth age.";
-        }
-        if ("modernSaddleCrafting".equals(key)) {
-            return "Enable saddle crafting and replace saddles with 1–5 leather in the corresponding structure chests. Restart required.";
-        }
-        if ("playerLocatorBar".equals(key)) {
-            return "Enable the player locator bar in multiplayer.";
-        }
-        if ("berryHarvestToInventory".equals(key)) {
-            return "Place harvested sweet berries and glow berries into the player's inventory. Excess items drop near the player.";
-        }
-        if ("oresDropRawMaterials".equals(key)) {
-            return "Make recognized ores drop their matching raw materials with Fortune support in every world type; Silk Touch and auto-smelted outputs remain unchanged.";
-        }
-        if ("rawOreDropAmount".equals(key)) {
-            return "Base raw-material drop amount for every supported ore except copper. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("denseRawOreDrop".equals(key)) {
-            return "Apply the Dense Metals dense-ore multiplier to raw-material drops. Enabled by default, matching Raw Ore 1.5.4.";
-        }
-        if ("osvDenseRawOreMultiplier".equals(key)) {
-            return "Raw-material drop multiplier for Ore Stone Variants (osv) dense ores. The default is 2.";
-        }
-        if ("furnaceOutputAmount".equals(key)) {
-            return "Ingot output amount when a raw ore is smelted in a furnace. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("rawBlockSmelt".equals(key)) {
-            return "Allow raw ore blocks to be smelted directly into matching metal blocks. Disabled by default, matching Raw Ore 1.5.4.";
-        }
-        if ("maceratorRawOutputAmount".equals(key)) {
-            return "IndustrialCraft 2 Macerator raw-ore output amount. The Raw Ore 1.5.4 default is 2.";
-        }
-        if ("ic2BlastFurnaceSteelOutputAmount".equals(key)) {
-            return "IndustrialCraft 2 Blast Furnace steel output for raw iron. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("ic2BlastFurnaceSlagOutputAmount".equals(key)) {
-            return "IndustrialCraft 2 Blast Furnace slag output for raw iron. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("enrichmentOutputAmount".equals(key)) {
-            return "Mekanism Enrichment Chamber raw-ore output amount. The Raw Ore 1.5.4 default is 2.";
-        }
-        if ("purificationOutputAmount".equals(key)) {
-            return "Mekanism Purification Chamber raw-ore output amount. The Raw Ore 1.5.4 default is 3.";
-        }
-        if ("chemicalInjectionChamberOutputAmount".equals(key)) {
-            return "Mekanism Chemical Injection Chamber raw-ore output amount. The Raw Ore 1.5.4 default is 4.";
-        }
-        if ("chemicalDissolutionChamberMultiple".equals(key)) {
-            return "Mekanism Chemical Dissolution Chamber raw-ore processing multiplier. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("pulverizerOutputAmount".equals(key)) {
-            return "Thermal Expansion Pulverizer raw-ore primary output amount. The Raw Ore 1.5.4 default is 2.";
-        }
-        if ("pulverizerSecondaryOutputAmount".equals(key)) {
-            return "Thermal Expansion Pulverizer raw-ore secondary output amount. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("magmaCrucibleOutputMultiple".equals(key)) {
-            return "Thermal Expansion Magma Crucible raw-ore fluid output multiplier. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("fluidMultiple".equals(key)) {
-            return "Tinkers' Construct raw-ore melting fluid output multiplier. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("inductionSmelterSandOutputAmount".equals(key)) {
-            return "Thermal Expansion Induction Smelter primary output amount when processing raw ore with sand. The Raw Ore 1.5.4 default is 2.";
-        }
-        if ("inductionSmelterRichSlagOutputAmount".equals(key)) {
-            return "Thermal Expansion Induction Smelter primary output amount when processing raw ore with rich slag. The Raw Ore 1.5.4 default is 3.";
-        }
-        if ("inductionSmelterCinnabarOutputAmount".equals(key)) {
-            return "Thermal Expansion Induction Smelter primary output amount when processing raw ore with cinnabar. The Raw Ore 1.5.4 default is 3.";
-        }
-        if ("metallurgyCrusherOutputAmount".equals(key)) {
-            return "Metallurgy 4: Reforged Crusher raw-ore output amount. The Raw Ore 1.5.4 default is 2.";
-        }
-        if ("galacticraftCompressedOutputAmount".equals(key)) {
-            return "Galacticraft Compressor compressed-material output amount. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("galacticraftPlateOutputAmount".equals(key)) {
-            return "Galacticraft Compressor IndustrialCraft 2 plate output amount. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("galaxySpaceModernStorageModuleOutputAmount".equals(key)) {
-            return "Galaxy Space modern storage module recipe output amount. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("rollingMachinePlateOutputAmount".equals(key)) {
-            return "Advanced Rocketry Rolling Machine plate output amount. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("smallPlatePressOutputAmount".equals(key)) {
-            return "Advanced Rocketry Small Plate Press plate output amount. The Raw Ore 1.5.4 default is 4.";
-        }
-        if ("latheRodOutputAmount".equals(key)) {
-            return "Advanced Rocketry Lathe rod output amount. The Raw Ore 1.5.4 default is 2.";
-        }
-        if ("arcFurnaceTitaniumIridiumOutputAmount".equals(key)) {
-            return "Advanced Rocketry Electric Arc Furnace titanium-iridium alloy output amount. The Raw Ore 1.5.4 default is 2.";
-        }
-        if ("arcFurnaceTitaniumAluminideOutputAmount".equals(key)) {
-            return "Advanced Rocketry Electric Arc Furnace titanium-aluminide alloy output amount. The Raw Ore 1.5.4 default is 3.";
-        }
-        if ("techgunsYellowcakeOutputAmount".equals(key)) {
-            return "Techguns Chemical Lab yellowcake output amount for the raw uranium recipe. The Raw Ore 1.5.4 default is 3.";
-        }
-        if ("techgunsTitaniumOreOutputAmount".equals(key)) {
-            return "Techguns Reaction Chamber titanium ore output amount for the raw titanium recipe. The Raw Ore 1.5.4 default is 2.";
-        }
-        if ("techgunsRawIronOutputAmount".equals(key)) {
-            return "Techguns Reaction Chamber raw iron byproduct amount for the raw titanium recipe. The Raw Ore 1.5.4 default is 1.";
-        }
-        if ("techgunsChemicalLabAcidAmount".equals(key)) {
-            return "Techguns Chemical Lab acid input for the raw uranium recipe, in mB. The Raw Ore 1.5.4 default is 250.";
-        }
-        if ("techgunsReactionChamberAcidAmount".equals(key)) {
-            return "Techguns Reaction Chamber acid input for the raw titanium recipe, in mB. The Raw Ore 1.5.4 default is 100.";
-        }
-        if ("cropariaRefinedOutputAmount".equals(key)) {
-            return "Croparia fruit recipe refined-material output amount. The Raw Ore 1.5.4 default is 2.";
-        }
-        if ("mysticalAgricultureRefinedOutputAmount".equals(key)) {
-            return "Mystical Agriculture essence recipe refined-material output amount. The Raw Ore 1.5.4 default is 4.";
-        }
-        if ("modernCauldronFeatures".equals(key)) {
-            return "Enable lava and powder snow cauldrons, pointed dripstone filling, and precipitation accumulation in every world type.";
-        }
-        if ("modernFossilRarity".equals(key)) {
-            return "Chunk trigger denominator for lower fossils in ffd_cac. The 26.3 default is 64.";
-        }
-        if ("modernVillageGeneration".equals(key)) {
-            return "Whether to use modern village layouts. Turning it off uses the 1.12.2 or another mod's village generator in new chunks. Restart required.";
-        }
-        if ("modernVillageSpacing".equals(key)) {
-            return "Village random-spread spacing in chunks for ffd_cac. The 26.3 default is 34; separation remains 8.";
-        }
-        if ("cavesAndCliffsAdditionalBiomeCandidates".equals(key)) {
-            return "Registry names of additional Overworld biomes allowed in the ffd_cac candidate pool. Use this only for biomes that are not registered with Forge's Overworld biome lists.";
-        }
-        if ("enchantingTableEmitsLight".equals(key)) {
-            return "Make enchanting tables emit modern light level 7 in every world type.";
-        }
-        if ("pistonBreakParticles".equals(key)) {
-            return "Show the destroyed block's break particles when a piston destroys a block in every world type.";
-        }
-        if ("infestedBlocksHalfBreakTime".equals(key)) {
-            return "Give infested blocks half the breaking time of their corresponding ordinary host blocks in every world type.";
-        }
-        if ("shulkerDuplication".equals(key)) {
-            return "Allow shulkers hit by shulker bullets to duplicate using the modern nearby-shulker chance in every world type.";
-        }
-        if ("experienceOrbMerging".equals(key)) {
-            return "Merge nearby experience orbs with the same value without losing experience, and pick up merged units one at a time.";
-        }
-        if ("villagerWorkstationLossParticles".equals(key)) {
-            return "Show angry particles when villagers lose their workstation.";
-        }
-        if ("illagersIgnoreBabyVillagers".equals(key)) {
-            return "Whether illagers skip baby villagers when choosing attack targets in every world type.";
-        }
-        if ("legacyCherryGroveGeneration".equals(key)) {
-            return "Generate cherry groves in suitable highlands in non-Caves & Cliffs Overworlds. Restart required.";
-        }
-        if ("legacyMangroveSwampGeneration".equals(key)) {
-            return "Generate mangrove swamps in warm swampland in standard Overworlds. Restart required.";
-        }
-        if ("legacyTrailRuinsGeneration".equals(key)) {
-            return "Generate trail ruins in eligible biomes in standard Overworlds. Restart required.";
-        }
-        if ("extendedTrialChambersGeneration".equals(key)) {
-            return "Generate trial chambers in the Caves & Cliffs Overworld. Restart required.";
-        }
-        if ("deepCavesTrialChambersGeneration".equals(key)) {
-            return "Generate trial chambers in the Deep Caves dimension. Restart required.";
-        }
-        if ("legacyTrialChambersGeneration".equals(key)) {
-            return "Generate trial chambers in standard Overworlds. Restart required.";
-        }
-        if ("beeNestAllowedLeaves".equals(key)) {
-            return "Leaves that can generate natural bee nests. Supports modid:block, modid:block@metadata, and modid:block[property=value,property=value]. Restart required.";
-        }
-        if ("beeAdditionalPollinationTargets".equals(key)) {
-            return "Additional blocks or block states that bees can pollinate. Supported formats: modid:block, modid:block@metadata, and modid:block[property=value,property=value].";
-        }
-        if ("powderSnowMobTransformations".equals(key)) {
-            return "Powder-snow entity transformation rules. Use source entity registry name;target entity registry name. By default, skeletons become strays, zombies become frostbites, and husks and drowned become zombies.";
-        }
-        if ("powderSnowMobImmunities".equals(key)) {
-            return "Entity registry names that are immune to powder-snow freezing. Spectators and entities wearing leather armor remain handled separately.";
-        }
-        if ("powderSnowAdditionalDamage".equals(key)) {
-            return "Entity registry name;damage rules for extra damage after an entity is fully frozen in powder snow. For example minecraft:blaze;5.0.";
-        }
-        if ("powderSnowWalkableBoots".equals(key)) {
-            return "Item registry names for boots that let their wearer walk on powder snow without sinking. Leather boots always work.";
-        }
-        if ("powderSnowWalkableMobs".equals(key)) {
-            return "Entity registry names that can walk on powder snow without sinking. Defaults to rabbits, endermites, and silverfish; boot-based walking and freezing immunity remain independent.";
-        }
-        if ("powderSnowFreezingArmor".equals(key)) {
-            return "Item registry names for armor that prevents powder-snow freezing. One matching item in any armor slot is enough; vanilla leather armor always works. For example twilightforest:yeti_chestplate.";
-        }
-        if ("turtleEggDestroyingMobs".equals(key)) {
-            return "Entity registry names that actively seek and trample turtle eggs. Defaults to zombies, husks, zombie villagers, drowned, and zombified piglins. Controlled by mobGriefing.";
-        }
-        if ("turtleBabyPredatorMobs".equals(key)) {
-            return "Entity registry names that actively attack baby turtles outside water. Defaults to zombies, husks, and zombie villagers; invalid IDs and entities without supported AI are ignored safely.";
-        }
-        if ("waterSinkingMobs".equals(key)) {
-            return "Entity registry names that cannot actively swim and only sink in water. Defaults to the zombie and skeleton variants present in 1.12.2 that sink in 26.3; invalid IDs have no effect.";
-        }
-        if ("waterSinkingItems".equals(key)) {
-            return "Items that do not receive FFD water buoyancy and sink with normal gravity. Use one item registry name or item registry name:metadata per line; omitting metadata accepts every variant. An empty list keeps buoyancy for all items; invalid IDs have no effect. Restart required.";
-        }
-        if ("waterDrowningImmuneMobs".equals(key)) {
-            return "Entity registry names that do not lose air or drown in water, independently of the sinking list. Defaults to 26.3 undead types present in 1.12.2 and the Frostbite; innate underwater breathing, lava damage, and in-wall suffocation are unchanged.";
-        }
-        if ("drownedTransformationMobs".equals(key)) {
-            return "Submerged entity transformation rules, one source entity registry name;target entity registry name per line. Defaults to minecraft:zombie;farmers_future_delight:drowned and farmers_future_delight:frostbite;minecraft:zombie. Legacy source-only entries receive the drowned target automatically. Each step in a chain requires a new submersion countdown; cyclic rules are ignored.";
-        }
-        if ("impalingDamageMobs".equals(key)) {
-            return "Entity registry names that receive extra Impaling damage. Each enchantment level adds 2.5 damage by default.";
-        }
-        if ("suspiciousStewIngredients".equals(key)) {
-            return "Suspicious stew ingredient rules: item registry name;metadata;potion effect registry name;duration in ticks. 20 ticks = 1 second; instant effects also require a positive duration. Use * for all metadata; exact metadata takes priority. Rules apply to crafting and feeding brown mooshrooms. Remove entries to disable ingredients; an empty list disables all ingredients. Modded items and effects are supported; local FFD ingredients follow effective compatibility replacements. Invalid or duplicate entries are logged and skipped. Restart the game after changes.";
-        }
-        if ("chiseledBookshelfBooks".equals(key)) {
-            return "Items accepted by chiseled bookshelves. Enter one full item registry ID per line in namespace:path format. Each ID matches all variants of the item. An empty list disables new insertions and stored books remain retrievable. Use the same list on the client and server in multiplayer. Restart after changes.";
-        }
-        if ("goatScreamingChance".equals(key)) {
-            return "Base chance for a spawned or bred goat to be a screaming goat. The 26.3 default is 0.02.";
-        }
-        if ("goatSingleHornChance".equals(key)) {
-            return "Chance for a newly spawned adult goat to be missing one random horn. The 26.3 default is 0.1.";
-        }
-        if ("goatLongJumpCooldownMinTicks".equals(key)) {
-            return "Minimum delay between goat long jumps, in ticks. The 26.3 default is 600.";
-        }
-        if ("goatLongJumpCooldownMaxTicks".equals(key)) {
-            return "Maximum delay between goat long jumps, in ticks. The 26.3 default is 1200.";
-        }
-        if ("goatLongJumpHorizontalRange".equals(key)) {
-            return "Maximum horizontal search range for goat long-jump landing positions. The 26.3 default is 5 blocks.";
-        }
-        if ("goatLongJumpVerticalRange".equals(key)) {
-            return "Maximum vertical search range for goat long-jump landing positions. The 26.3 default is 5 blocks.";
-        }
-        if ("goatLongJumpPrepareTicks".equals(key)) {
-            return "Preparation time after a goat selects a long-jump landing position, in ticks. The 26.3 default is 40.";
-        }
-        if ("goatLongJumpVelocityMultiplier".equals(key)) {
-            return "Maximum long-jump launch velocity multiplier relative to the base jump strength. The 26.3 default is 3.5714288.";
-        }
-        if ("goatRamCooldownMinTicks".equals(key)) {
-            return "Minimum delay between rams for a regular goat, in ticks. The 26.3 default is 600.";
-        }
-        if ("goatRamCooldownMaxTicks".equals(key)) {
-            return "Maximum delay between rams for a regular goat, in ticks. The 26.3 default is 6000.";
-        }
-        if ("screamingGoatRamCooldownMinTicks".equals(key)) {
-            return "Minimum delay between rams for a screaming goat, in ticks. The 26.3 default is 100.";
-        }
-        if ("screamingGoatRamCooldownMaxTicks".equals(key)) {
-            return "Maximum delay between rams for a screaming goat, in ticks. The 26.3 default is 300.";
-        }
-        if ("goatRamPrepareTicks".equals(key)) {
-            return "Time a goat lowers its head at the starting position before ramming, in ticks. The 26.3 default is 20.";
-        }
-        if ("goatRamMinDistance".equals(key)) {
-            return "Minimum distance between a goat's ram starting position and its target. The 26.3 default is 4 blocks.";
-        }
-        if ("goatRamMaxDistance".equals(key)) {
-            return "Maximum distance between a goat's ram starting position and its target. The 26.3 default is 7 blocks.";
-        }
-        if ("goatRamSpeedMultiplier".equals(key)) {
-            return "Movement-speed multiplier used during the active ram. The 26.3 default is 3.0.";
-        }
-        if ("goatAdultRamKnockback".equals(key)) {
-            return "Base knockback force applied by an adult goat's ram. The 26.3 default is 2.5.";
-        }
-        if ("goatBabyRamKnockback".equals(key)) {
-            return "Base knockback force applied by a baby goat's ram. The 26.3 default is 1.0.";
-        }
-        if ("goatSpawnWeight".equals(key)) {
-            return "Goat spawn weight in modern mountain biomes. The 26.3 default is 5.";
-        }
-        if ("dolphinSpawnWeight".equals(key)) {
-            return "Dolphin spawn weight in neutral oceans. Warm and lukewarm oceans use twice this weight. The 1.13.2 default is 1.";
-        }
-        if ("dolphinMinGroupSize".equals(key)) {
-            return "Minimum number of dolphins in a natural spawn group. The 1.13.2 default is 1.";
-        }
-        if ("dolphinMaxGroupSize".equals(key)) {
-            return "Maximum number of dolphins in a natural spawn group. The 1.13.2 default is 2.";
-        }
-        if ("drownedOceanSpawnWeight".equals(key)) {
-            return "Drowned spawn-list weight in ocean biomes. The 26.3 default is 5.";
-        }
-        if ("drownedRiverSpawnWeight".equals(key)) {
-            return "Drowned spawn-list weight in ordinary river biomes. The 26.3 default is 100.";
-        }
-        if ("drownedFrozenRiverSpawnWeight".equals(key)) {
-            return "Drowned spawn-list weight in frozen river biomes. The 26.3 default is 1.";
-        }
-        if ("drownedDripstoneCaveSpawnWeight".equals(key)) {
-            return "Local drowned spawn-list weight in dripstone caves. The 26.3 default is 95.";
-        }
-        if ("goatMinGroupSize".equals(key)) {
-            return "Minimum number of goats in a natural spawn group. The 26.3 default is 1.";
-        }
-        if ("goatMaxGroupSize".equals(key)) {
-            return "Maximum number of goats in a natural spawn group. The 26.3 default is 3.";
-        }
-        if ("dripstoneGrowthChance".equals(key)) {
-            return "Chance per random tick for pointed dripstone to attempt natural growth. The 26.3 default is 0.011377778.";
-        }
-        if ("dripstoneWaterTransferChance".equals(key)) {
-            return "Chance per random tick for a stalactite to schedule water transfer into a cauldron. The 26.3 default is 0.17578125.";
-        }
-        if ("dripstoneLavaTransferChance".equals(key)) {
-            return "Chance per random tick for a stalactite to schedule lava transfer into a cauldron. The 26.3 default is 0.05859375.";
-        }
-        if ("cauldronRainFillChance".equals(key)) {
-            return "Chance per precipitation update for rain to add one water level to a cauldron. The 26.3 default is 0.05.";
-        }
-        if ("cauldronSnowFillChance".equals(key)) {
-            return "Chance per precipitation update for snow to add one powder snow level to a cauldron. The 26.3 default is 0.1.";
-        }
-        if ("dripstoneLargeMinAttempts".equals(key)) {
-            return "Minimum large-dripstone placement attempts per dripstone-cave chunk. The 26.3 default range is 10 to 48.";
-        }
-        if ("dripstoneLargeMaxAttempts".equals(key)) {
-            return "Maximum large-dripstone placement attempts per dripstone-cave chunk. The 26.3 default range is 10 to 48.";
-        }
-        if ("dripstoneClusterMinAttempts".equals(key)) {
-            return "Minimum dripstone-cluster placement attempts per dripstone-cave chunk. The 26.3 default range is 48 to 96.";
-        }
-        if ("dripstoneClusterMaxAttempts".equals(key)) {
-            return "Maximum dripstone-cluster placement attempts per dripstone-cave chunk. The 26.3 default range is 48 to 96.";
-        }
-        if ("dripstonePointedMinAttempts".equals(key)) {
-            return "Minimum scattered pointed-dripstone placement attempts per dripstone-cave chunk. The 26.3 default range is 192 to 256.";
-        }
-        if ("dripstonePointedMaxAttempts".equals(key)) {
-            return "Maximum scattered pointed-dripstone placement attempts per dripstone-cave chunk. The 26.3 default range is 192 to 256.";
-        }
-        String prefix = CATEGORY_WORLDGEN.equals(category) ? "World-generation setting: "
-                : CATEGORY_GROWTH.equals(category) ? "Growth setting: "
-                : CATEGORY_PARTICLES.equals(category) ? "Particle setting: "
-                : CATEGORY_INTERNAL.equals(category) ? "Internal setting: " : "Configuration setting: ";
-        return prefix + humanizeKey(key) + ".";
-    }
-
-    public static String humanizeKey(String key) {
-        String[] words = key.replaceAll("([a-z])([A-Z])", "$1 $2")
-                .replaceAll("([A-Z])([A-Z][a-z])", "$1 $2").split(" ");
-        StringBuilder result = new StringBuilder();
-        for (String word : words) {
-            if (word.isEmpty()) {
-                continue;
-            }
-            if (result.length() > 0) {
-                result.append(' ');
-            }
-            result.append(englishWord(word));
-        }
-        if (result.length() > 0) {
-            result.setCharAt(0, Character.toUpperCase(result.charAt(0)));
-        }
-        return result.toString();
-    }
-
-    public static String englishWord(String word) {
-        String lower = word.toLowerCase(Locale.ROOT);
-        if ("min".equals(lower)) {
-            return "minimum";
-        }
-        if ("max".equals(lower)) {
-            return "maximum";
-        }
-        if ("y".equals(lower)) {
-            return "Y";
-        }
-        if ("id".equals(lower)) {
-            return "ID";
-        }
-        if ("gui".equals(lower)) {
-            return "GUI";
-        }
-        if ("worldgen".equals(lower)) {
-            return "world generation";
-        }
-        return lower;
-    }
-
-    public static FeatureMode defaultFeatureMode(String key) {
-        switch (key) {
-            case "barrelMode":
-            case "campfireMode":
-            case "soulFireMode":
-            case "soulCampfireMode":
-            case "smokerMode":
-            case "blastFurnaceMode":
-            case "composterMode":
-            case "stonecutterMode":
-            case "grindstoneMode":
-            case "cartographyTableMode":
-            case "loomMode":
-            case "lecternMode":
-            case "fletchingTableMode":
-            case "smithingTableMode":
-            case "bellMode":
-            case "bambooMode":
-            case "scaffoldingMode":
-            case "lanternMode":
-            case "flowersMode":
-            case "suspiciousStewMode":
-            case "stoneDecorMode":
-            case "quartzBricksMode":
-            case "cryingObsidianMode":
-            case "leatherHorseArmorMode":
-            case "kelpMode":
-            case "seagrassMode":
-            case "seaPickleMode":
-            case "coralMode":
-            case "blueIceMode":
-            case "strippedWoodMode":
-            case "prismarineDecorMode":
-            case "conduitMode":
-            case "bubbleColumnMode":
-            case "fishMode":
-            case "dolphinMode":
-            case "drownedMode":
-            case "tridentMode":
-            case "crossbowMode":
-            case "turtleMode":
-            case "axolotlMode":
-            case "catMode":
-            case "foxMode":
-            case "allayMode":
-            case "pandaMode":
-            case "pillagerMode":
-            case "ravagerMode":
-            case "wanderingTraderMode":
-            case "glowSquidMode":
-            case "glowItemFrameMode":
-            case "waterloggingMode":
-            case "aquaAcrobaticsMode":
-            case "gameModeSwitcherMode":
-                return FeatureMode.AUTO;
-            default:
-                return FeatureMode.ENABLED;
-        }
-    }
-
-    public static FeatureMode readMode(Configuration config, String key, String comment) {
-        FeatureMode defaultMode = defaultFeatureMode(key);
-        String value = config.getString(key, CATEGORY_FEATURES, defaultMode.name(),
-                comment + "。默认值为 " + defaultMode.name()
-                        + "。可选值：ENABLED、DISABLED、AUTO。"
-                        + ("commandCompletionMode".equals(key) || "gameModeSwitcherMode".equals(key) ? ""
-                                : "ENABLED 关闭自动避让并使用本模组实现；AUTO 会逐个识别外部内容单元，并仅由本模组补齐缺失内容。"),
-                new String[]{"ENABLED", "DISABLED", "AUTO"});
-        return isCategoryEnabled(FFDConfiguration.destination(CATEGORY_FEATURES, key))
-                ? FeatureMode.parse(value, defaultMode) : FeatureMode.DISABLED;
-    }
-
-    public static FeatureMode readNonAvoidingMode(Configuration config, String key, String comment) {
-        Property property = config.get(CATEGORY_FEATURES, key, "ENABLED",
-                comment + "。默认值为 ENABLED。可选值：ENABLED、DISABLED。");
-        property.setValidValues(new String[]{"ENABLED", "DISABLED"});
-        FeatureMode mode = FeatureMode.parse(property.getString());
-        if (mode == FeatureMode.AUTO) {
-            property.set("ENABLED");
-        }
-        return mode == FeatureMode.DISABLED || !isCategoryEnabled(FFDConfiguration.destination(CATEGORY_FEATURES, key))
-                ? FeatureMode.DISABLED : FeatureMode.ENABLED;
-    }
-
     public static boolean isRawOreMaterialEnabled(String material) {
         if (material == null) {
             return false;
         }
-        Boolean enabled = rawOreMaterialStates.get(material.trim().toLowerCase(Locale.ROOT));
-        return enabled == null || enabled;
-    }
-
-    public static boolean isChiseledBookshelfBook(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        ResourceLocation id = stack.getItem().getRegistryName();
-        return id != null && chiseledBookshelfBooks.contains(id.toString());
-    }
-
-    public static Set<String> parseChiseledBookshelfBooks(String[] entries) {
-        return Arrays.stream(entries).map(String::trim).collect(Collectors.toSet());
-    }
-
-    public static boolean isWaterloggingEnabled() {
-        if (waterloggingMode == FeatureMode.DISABLED) {
-            return false;
-        }
-        if (waterloggingMode == FeatureMode.AUTO) {
-            return !Loader.isModLoaded("fluidlogged_api");
-        }
-        return true;
-    }
-
-    public static boolean isAquaAcrobaticsCompatibilityEnabled() {
-        if (!Loader.isModLoaded("aquaacrobatics")) {
-            return false;
-        }
-        return aquaAcrobaticsMode == FeatureMode.ENABLED
-                || aquaAcrobaticsMode == FeatureMode.AUTO;
+        return rawOreMaterialStates.getBoolean(material.trim().toLowerCase(Locale.ROOT));
     }
 
     public static boolean isConduitFrameBlock(IBlockState state) {
@@ -2760,11 +2766,11 @@ public final class FFDConfig {
             }
             int separator = value.lastIndexOf(':');
             String id = value;
-            Integer requestedMetadata = null;
+            int requestedMetadata = metadata;
             if (separator > 0 && separator < value.length() - 1) {
                 String suffix = value.substring(separator + 1).trim();
                 try {
-                    requestedMetadata = Integer.valueOf(suffix);
+                    requestedMetadata = Integer.parseInt(suffix);
                     id = value.substring(0, separator).trim();
                 } catch (NumberFormatException ignored) {
                 }
@@ -2779,7 +2785,7 @@ public final class FFDConfig {
             if (configuredBlock != state.getBlock()) {
                 continue;
             }
-            if (requestedMetadata == null || requestedMetadata.intValue() == metadata) {
+            if (requestedMetadata == metadata) {
                 return true;
             }
         }
@@ -2819,11 +2825,11 @@ public final class FFDConfig {
             }
             int separator = value.lastIndexOf(':');
             String configuredId = value;
-            Integer requestedMetadata = null;
+            int requestedMetadata = metadata;
             if (separator > 0 && separator < value.length() - 1) {
                 String suffix = value.substring(separator + 1).trim();
                 try {
-                    requestedMetadata = Integer.valueOf(suffix);
+                    requestedMetadata = Integer.parseInt(suffix);
                     configuredId = value.substring(0, separator).trim();
                 } catch (NumberFormatException ignored) {
                 }
@@ -2836,7 +2842,7 @@ public final class FFDConfig {
             }
             Item configuredItem = ForgeRegistries.ITEMS.getValue(configured);
             if (configuredItem == stack.getItem()
-                    && (requestedMetadata == null || requestedMetadata.intValue() == metadata)) {
+                    && requestedMetadata == metadata) {
                 return true;
             }
         }
@@ -2850,7 +2856,7 @@ public final class FFDConfig {
         ResourceLocation source = EntityList.getKey(entity);
         ResourceLocation target = source == null ? null : drownedTransformationTargets.get(source);
         Class<? extends Entity> targetClass = target == null ? null : EntityList.getClass(target);
-        return targetClass != null && net.minecraft.entity.EntityLivingBase.class.isAssignableFrom(targetClass)
+        return targetClass != null && EntityLivingBase.class.isAssignableFrom(targetClass)
                 ? target : null;
     }
 
@@ -2902,85 +2908,103 @@ public final class FFDConfig {
         return false;
     }
 
-    public static boolean isAdditionalWaterloggingBlock(Block block) {
-        if (block == null || block.getRegistryName() == null) {
+    public static Set<String> parseChiseledBookshelfBooks(String[] entries) {
+        return Arrays.stream(entries).map(String::trim).collect(Collectors.toCollection(ObjectOpenHashSet::new));
+    }
+
+    public static boolean isWaterloggingEnabled() {
+        FeatureMode mode = waterloggingMode;
+        return mode != FeatureMode.DISABLED && (mode != FeatureMode.AUTO || !FFDCompat.isFluidloggedApiLoaded());
+    }
+
+    public static boolean isAquaAcrobaticsCompatibilityEnabled() {
+        if (!FFDCompat.isAquaAcrobaticsLoaded()) {
             return false;
         }
-        for (String name : waterloggingAdditionalBlocks) {
-            if (name != null && block.getRegistryName().toString().equals(name.trim())) {
-                return true;
-            }
+        return aquaAcrobaticsMode == FeatureMode.ENABLED
+            || aquaAcrobaticsMode == FeatureMode.AUTO;
+    }
+
+    public static boolean isAdditionalWaterloggingBlock(Block block) {
+        BlockNames index = globalBlockNames;
+        if (index == null || index.source != waterloggingAdditionalBlocks) {
+            refreshWaterloggingBlocks();
+            index = globalBlockNames;
         }
-        return false;
+        return index.contains(block);
     }
 
-    private static final java.util.Map<net.minecraft.world.World, net.minecraft.nbt.NBTTagCompound>
-            remoteFluidPolicies = new java.util.WeakHashMap<>();
-
-    public static synchronized void receiveFluidPolicy(net.minecraft.world.World world,
-                                                        net.minecraft.nbt.NBTTagCompound policy) {
-        if (world.isRemote) remoteFluidPolicies.put(world, policy.copy());
+    public static synchronized long refreshWaterloggingBlocks() {
+        String[] source = waterloggingAdditionalBlocks;
+        BlockNames index = globalBlockNames;
+        boolean changed = index == null || !Arrays.equals(index.snapshot, source);
+        if (changed || index.source != source) globalBlockNames = new BlockNames(source);
+        if (changed) blockNamesRevision++;
+        return blockNamesRevision;
     }
 
-    public static net.minecraft.nbt.NBTTagCompound fluidPolicy() {
-        net.minecraft.nbt.NBTTagCompound policy = new net.minecraft.nbt.NBTTagCompound();
+    public static synchronized void receiveFluidPolicy(World world, NBTTagCompound policy) {
+        if (!world.isRemote) return;
+        RemotePolicy previous = remoteFluidPolicies.get(world);
+        if (previous == null || !previous.source.equals(policy)) {
+            remoteFluidPolicies.put(world, new RemotePolicy(policy));
+        }
+    }
+
+    public static synchronized NBTTagCompound fluidPolicy() {
+        refreshWaterloggingBlocks();
+        NBTTagCompound policy = new NBTTagCompound();
         policy.setBoolean("Enabled", isWaterloggingEnabled());
         policy.setString("Scope", fluidloggingScope == null ? "WATER" : fluidloggingScope.name());
-        net.minecraft.nbt.NBTTagList blocks = new net.minecraft.nbt.NBTTagList();
-        for (String value : waterloggingAdditionalBlocks)
-            blocks.appendTag(new net.minecraft.nbt.NBTTagString(value));
+        NBTTagList blocks = new NBTTagList();
+        for (String value : globalBlockNames.snapshot)
+            blocks.appendTag(new NBTTagString(value));
         policy.setTag("Blocks", blocks);
-        net.minecraft.nbt.NBTTagList fluids = new net.minecraft.nbt.NBTTagList();
+        NBTTagList fluids = new NBTTagList();
         for (String value : fluidloggingFluidList)
-            fluids.appendTag(new net.minecraft.nbt.NBTTagString(value));
+            fluids.appendTag(new NBTTagString(value));
         policy.setTag("Fluids", fluids);
         return policy;
     }
 
-    public static synchronized boolean isAdditionalWaterloggingBlock(
-            net.minecraft.world.IBlockAccess access, Block block) {
-        net.minecraft.world.World world =
-                xy177.farmersfuturedelight.common.fluid.FFDFluidloggedData.resolveWorld(access);
-        net.minecraft.nbt.NBTTagCompound policy = remoteFluidPolicies.get(world);
-        if (policy == null) return isAdditionalWaterloggingBlock(block);
-        if (!policy.getBoolean("Enabled") || block.getRegistryName() == null) return false;
-        net.minecraft.nbt.NBTTagList list = policy.getTagList("Blocks", 8);
-        for (int i = 0; i < list.tagCount(); i++)
-            if (block.getRegistryName().toString().equals(list.getStringTagAt(i).trim())) return true;
-        return false;
+    private static RemotePolicy remotePolicy(IBlockAccess access) {
+        World world = FFDFluidloggedData.resolveWorld(access);
+        return world == null || !world.isRemote ? null : remoteFluidPolicies.get(world);
     }
 
-    public static synchronized boolean isFluidAllowed(net.minecraft.world.IBlockAccess access, Fluid fluid) {
-        net.minecraft.world.World world =
-                xy177.farmersfuturedelight.common.fluid.FFDFluidloggedData.resolveWorld(access);
-        net.minecraft.nbt.NBTTagCompound policy = remoteFluidPolicies.get(world);
+    public static synchronized boolean isAdditionalWaterloggingBlock(IBlockAccess access, Block block) {
+        RemotePolicy policy = remotePolicy(access);
+        return policy == null ? isAdditionalWaterloggingBlock(block) : policy.enabled && policy.blocks.contains(block);
+    }
+
+    public static synchronized boolean isFluidAllowed(IBlockAccess access, Fluid fluid) {
+        RemotePolicy policy = remotePolicy(access);
         if (policy == null) return isFluidAllowed(fluid);
-        if (!policy.getBoolean("Enabled") || fluid == null || fluid.getBlock() == null) return false;
-        FluidloggingScope scope = FluidloggingScope.parse(policy.getString("Scope"));
-        if (scope == FluidloggingScope.WATER) return fluid == FluidRegistry.WATER;
-        if (scope == FluidloggingScope.ALL_FLUIDS) return true;
-        boolean listed = false;
-        net.minecraft.nbt.NBTTagList list = policy.getTagList("Fluids", 8);
-        for (int i = 0; i < list.tagCount(); i++) {
-            String name = list.getStringTagAt(i).trim();
-            listed |= name.equalsIgnoreCase(fluid.getName())
-                    || name.equalsIgnoreCase(String.valueOf(fluid.getBlock().getRegistryName()));
+        if (!policy.enabled || fluid == null || fluid.getBlock() == null) return false;
+        if (policy.scope == FluidloggingScope.WATER) return fluid == FluidRegistry.WATER;
+        if (policy.scope == FluidloggingScope.ALL_FLUIDS) return true;
+        String fluidName = fluid.getName();
+        String blockName = String.valueOf(fluid.getBlock().getRegistryName());
+        for (String name : policy.fluids) {
+            if (name.equalsIgnoreCase(fluidName) || name.equalsIgnoreCase(blockName)) {
+                return policy.scope == FluidloggingScope.WHITELIST;
+            }
         }
-        return scope == FluidloggingScope.WHITELIST ? listed : !listed;
+        return policy.scope == FluidloggingScope.BLACKLIST;
     }
 
     public static synchronized void allowMigratedFluid(Block host, Fluid fluid)
-            throws java.io.IOException {
+            throws IOException {
         if (configurationFile == null) {
-            throw new java.io.IOException("Configuration path is unavailable");
+            throw new IOException("Configuration path is unavailable");
         }
-        java.util.LinkedHashSet<String> blocks =
-                new java.util.LinkedHashSet<>(Arrays.asList(waterloggingAdditionalBlocks));
-        if (!xy177.farmersfuturedelight.api.WaterloggedBlockApi
+        ObjectLinkedOpenHashSet<String> blocks =
+            new ObjectLinkedOpenHashSet<>(Arrays.asList(waterloggingAdditionalBlocks));
+        if (!WaterloggedBlockApi
                 .canBeWaterlogged(host.getDefaultState())) {
             blocks.add(host.getRegistryName().toString());
         }
-        java.util.List<String> fluids = new ArrayList<>(Arrays.asList(fluidloggingFluidList));
+        ObjectArrayList<String> fluids = new ObjectArrayList<>(Arrays.asList(fluidloggingFluidList));
         FluidloggingScope scope = fluidloggingScope == null
                 ? FluidloggingScope.WATER : fluidloggingScope;
         if (scope == FluidloggingScope.WATER && fluid != FluidRegistry.WATER) {
@@ -2992,51 +3016,61 @@ public final class FFDConfig {
             fluids.add(fluid.getName());
         } else if (scope == FluidloggingScope.BLACKLIST) {
             String blockName = fluid.getBlock().getRegistryName().toString();
-            fluids.removeIf(name -> name.trim().equalsIgnoreCase(fluid.getName())
-                    || name.trim().equalsIgnoreCase(blockName));
+            Object[] names = fluids.elements();
+            int kept = 0;
+            int count = fluids.size();
+            for (int i = 0; i < count; i++) {
+                String name = ((String) names[i]).trim();
+                if (!name.equalsIgnoreCase(fluid.getName()) && !name.equalsIgnoreCase(blockName)) {
+                    names[kept++] = names[i];
+                }
+            }
+            fluids.size(kept);
         }
-        java.nio.file.Path target = configurationFile.toPath().toAbsolutePath();
-        java.nio.file.Path staged = java.nio.file.Files.createTempFile(
+        String[] blockNames = blocks.toArray(new String[0]);
+        String[] fluidNames = fluids.toArray(new String[0]);
+        Path target = configurationFile.toPath().toAbsolutePath();
+        Path staged = Files.createTempFile(
                 target.getParent(), "ffd-migration-", ".cfg");
         try {
-        if (java.nio.file.Files.exists(target)) java.nio.file.Files.copy(target, staged,
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        if (Files.exists(target)) Files.copy(target, staged,
+                StandardCopyOption.REPLACE_EXISTING);
         Configuration config = new FFDConfiguration(staged.toFile());
         config.get(CATEGORY_FEATURES, "waterloggingAdditionalBlocks", new String[0])
-                .set(blocks.toArray(new String[0]));
+                .set(blockNames);
         config.get(CATEGORY_FEATURES, "fluidloggingScope", "WATER").set(scope.name());
         config.get(CATEGORY_FEATURES, "fluidloggingFluidList", new String[0])
-                .set(fluids.toArray(new String[0]));
+                .set(fluidNames);
         if (waterloggingMode == FeatureMode.DISABLED) {
             config.get(CATEGORY_FEATURES, "waterloggingMode", "AUTO").set("AUTO");
         }
         config.save();
         Configuration verify = new FFDConfiguration(staged.toFile());
         if (!Arrays.equals(verify.get(CATEGORY_FEATURES, "waterloggingAdditionalBlocks",
-                        new String[0]).getStringList(), blocks.toArray(new String[0]))
+                        new String[0]).getStringList(), blockNames)
                 || !scope.name().equals(verify.get(CATEGORY_FEATURES,
                         "fluidloggingScope", "WATER").getString())
                 || !Arrays.equals(verify.get(CATEGORY_FEATURES, "fluidloggingFluidList",
-                        new String[0]).getStringList(), fluids.toArray(new String[0]))
+                        new String[0]).getStringList(), fluidNames)
                 || "DISABLED".equals(verify.get(CATEGORY_FEATURES,
                         "waterloggingMode", "AUTO").getString())) {
-            throw new java.io.IOException("Could not persist migration configuration");
+            throw new IOException("Could not persist migration configuration");
         }
         try {
-            java.nio.file.Files.move(staged, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
-            java.nio.file.Files.move(staged, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException unsupported) {
+            Files.move(staged, target, StandardCopyOption.REPLACE_EXISTING);
         }
         } finally {
-            java.nio.file.Files.deleteIfExists(staged);
+            Files.deleteIfExists(staged);
         }
-        configuration.get(CATEGORY_FEATURES, "waterloggingAdditionalBlocks", new String[0]).set(blocks.toArray(new String[0]));
+        configuration.get(CATEGORY_FEATURES, "waterloggingAdditionalBlocks", new String[0]).set(blockNames);
         configuration.get(CATEGORY_FEATURES, "fluidloggingScope", "WATER").set(scope.name());
-        configuration.get(CATEGORY_FEATURES, "fluidloggingFluidList", new String[0]).set(fluids.toArray(new String[0]));
-        waterloggingAdditionalBlocks = blocks.toArray(new String[0]);
+        configuration.get(CATEGORY_FEATURES, "fluidloggingFluidList", new String[0]).set(fluidNames);
+        waterloggingAdditionalBlocks = blockNames;
         fluidloggingScope = scope;
-        fluidloggingFluidList = fluids.toArray(new String[0]);
+        fluidloggingFluidList = fluidNames;
         if (waterloggingMode == FeatureMode.DISABLED) {
             configuration.get(CATEGORY_FEATURES, "waterloggingMode", "AUTO").set("AUTO");
             if (isCategoryEnabled("aquatic.mechanics")) waterloggingMode = FeatureMode.AUTO;
@@ -3047,14 +3081,18 @@ public final class FFDConfig {
         ConfigCategory category = config.getCategory(FFDConfiguration.AUTO_COMPATIBILITY);
         String rulesKey = FFDConfiguration.AUTO_COMPATIBILITY_RULES;
         Set<String> defaultRules = enabledAutoCompatibilityRules(defaults);
-        Set<String> rules = new LinkedHashSet<>(defaultRules);
+        Set<String> rules = new ObjectLinkedOpenHashSet<>(defaultRules);
         if (config.hasKey(CATEGORY_FEATURES, "autoCompatibilityToggles")) {
             ConfigCategory legacy = config.getCategory(CATEGORY_FEATURES);
-            parseAutoCompatibilityStates(legacy.remove("autoCompatibilityToggles").getStringList())
-                    .forEach((key, enabled) -> updateAutoCompatibilityRule(rules, key, enabled));
+            String[] entries = legacy.remove("autoCompatibilityToggles").getStringList();
+            for (ObjectIterator<Object2BooleanMap.Entry<String>> it =
+                    FFDMapIterators.fastIterator(parseAutoCompatibilityStates(entries)); it.hasNext(); ) {
+                Object2BooleanMap.Entry<String> entry = it.next();
+                updateAutoCompatibilityRule(rules, entry.getKey(), entry.getBooleanValue());
+            }
             if (legacy.isEmpty() && legacy.getChildren().isEmpty()) config.removeCategory(legacy);
         }
-        for (String key : new ArrayList<>(category.keySet())) {
+        for (String key : category.keySet().toArray(new String[0])) {
             if (!AUTO_COMPATIBILITY_RULE.matcher(key).matches()) continue;
             Property previous = category.remove(key);
             updateAutoCompatibilityRule(rules, key.toLowerCase(Locale.ROOT), previous.getBoolean(true));
@@ -3075,13 +3113,17 @@ public final class FFDConfig {
     }
 
     private static Set<String> enabledAutoCompatibilityRules(String[] entries) {
-        Map<String, String> ordered = new LinkedHashMap<>();
+        Object2ObjectLinkedOpenHashMap<String, String> ordered = new Object2ObjectLinkedOpenHashMap<>();
         addAutoCompatibilityEntries(ordered, entries, true);
-        Set<String> rules = new LinkedHashSet<>();
-        ordered.forEach((key, entry) -> {
+        Set<String> rules = new ObjectLinkedOpenHashSet<>();
+        ObjectIterator<Object2ObjectMap.Entry<String, String>> it = ordered.object2ObjectEntrySet().fastIterator();
+        while (it.hasNext()) {
+            Object2ObjectMap.Entry<String, String> rule = it.next();
+            String key = rule.getKey();
+            String entry = rule.getValue();
             if (AUTO_COMPATIBILITY_RULE.matcher(key).matches()
                     && Boolean.parseBoolean(entry.substring(entry.indexOf('=') + 1).trim())) rules.add(key);
-        });
+        }
         return rules;
     }
 
@@ -3183,7 +3225,7 @@ public final class FFDConfig {
             try {
                 Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE,
                         StandardCopyOption.REPLACE_EXISTING);
-            } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
+            } catch (AtomicMoveNotSupportedException unsupported) {
                 Files.move(staged, target, StandardCopyOption.REPLACE_EXISTING);
             }
         } finally {
@@ -3232,8 +3274,8 @@ public final class FFDConfig {
         return autoCompatibilityRules == null || autoCompatibilityRules.contains(key);
     }
 
-    public static Map<String, Boolean> parseAutoCompatibilityStates(String[] entries) {
-        Map<String, Boolean> states = new HashMap<>();
+    public static Object2BooleanMap<String> parseAutoCompatibilityStates(String[] entries) {
+        Object2BooleanLinkedOpenHashMap<String> states = new Object2BooleanLinkedOpenHashMap<>();
         if (entries == null) {
             return states;
         }
@@ -3256,17 +3298,22 @@ public final class FFDConfig {
                     || !("true".equalsIgnoreCase(value) || "false".equalsIgnoreCase(value))) {
                 continue;
             }
-            states.put(contentPath + "@" + modId, Boolean.parseBoolean(value));
+            String key = contentPath + "@" + modId;
+            states.put(key, Boolean.parseBoolean(value));
         }
         return states;
     }
 
     public static String[] mergeAutoCompatibilityDefaults(String[] defaults,
-                                                            String[] configured) {
-        Map<String, String> merged = new LinkedHashMap<>();
+                                                          String[] configured) {
+        Map<String, String> merged = new Object2ObjectLinkedOpenHashMap<>();
         addAutoCompatibilityEntries(merged, defaults, false);
         addAutoCompatibilityEntries(merged, configured, true);
         return merged.values().toArray(new String[0]);
+    }
+
+    public static Object2BooleanMap<String> defaultRawOreMaterialStates() {
+        return parseRawOreMaterialStates(null);
     }
 
     public static void addAutoCompatibilityEntries(Map<String, String> entries,
@@ -3457,16 +3504,12 @@ public final class FFDConfig {
         return defaults;
     }
 
-    public static Map<String, Boolean> defaultRawOreMaterialStates() {
-        Map<String, Boolean> states = new HashMap<>();
+    public static Object2BooleanMap<String> parseRawOreMaterialStates(String[] entries) {
+        Object2BooleanOpenHashMap<String> states = new Object2BooleanOpenHashMap<>();
+        states.defaultReturnValue(true);
         for (String material : FFDRawOres.NAMES) {
             states.put(material, true);
         }
-        return states;
-    }
-
-    public static Map<String, Boolean> parseRawOreMaterialStates(String[] entries) {
-        Map<String, Boolean> states = defaultRawOreMaterialStates();
         if (entries == null) {
             return states;
         }
@@ -3487,6 +3530,49 @@ public final class FFDConfig {
             states.put(material, Boolean.parseBoolean(value));
         }
         return states;
+    }
+
+    private static final class BlockNames {
+        final String[] source;
+        final String[] snapshot;
+        final ObjectOpenHashSet<String> names;
+
+        BlockNames(String[] source) {
+            this.source = source;
+            snapshot = source.clone();
+            names = new ObjectOpenHashSet<>(source.length);
+            for (String value : snapshot) {
+                if (value != null) names.add(value.trim());
+            }
+        }
+
+        boolean contains(Block block) {
+            if (names.isEmpty() || block == null) return false;
+            ResourceLocation name = block.getRegistryName();
+            return name != null && names.contains(name.toString());
+        }
+    }
+
+    private static final class RemotePolicy {
+        final NBTTagCompound source;
+        final boolean enabled;
+        final FluidloggingScope scope;
+        final BlockNames blocks;
+        final String[] fluids;
+
+        RemotePolicy(NBTTagCompound policy) {
+            source = policy.copy();
+            enabled = source.getBoolean("Enabled");
+            scope = FluidloggingScope.parse(source.getString("Scope"));
+            blocks = new BlockNames(strings(source.getTagList("Blocks", 8)));
+            fluids = strings(source.getTagList("Fluids", 8));
+        }
+
+        private static String[] strings(NBTTagList list) {
+            String[] values = new String[list.tagCount()];
+            for (int i = 0; i < values.length; i++) values[i] = list.getStringTagAt(i).trim();
+            return values;
+        }
     }
 
     public static int readSeagrassAttempts(Configuration config, String key, int defaultValue, String biome) {

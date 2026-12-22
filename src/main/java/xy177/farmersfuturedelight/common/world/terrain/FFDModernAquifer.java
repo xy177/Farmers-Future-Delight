@@ -1,13 +1,13 @@
 package xy177.farmersfuturedelight.common.world.terrain;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.function.IntBinaryOperator;
 
 public final class FFDModernAquifer {
     private static final int WAY_BELOW_MIN_Y = -4064;
@@ -17,8 +17,7 @@ public final class FFDModernAquifer {
             {-2, 1}, {-1, 1}, {0, 1}, {1, 1}
     };
 
-    private final FFDModernWorldgenData data;
-    private final java.util.function.IntBinaryOperator surfaceSampler;
+    private final IntBinaryOperator surfaceSampler;
     private final FFDNoiseRouter router;
     private final FFDXoroshiroRandom.PositionalFactory randomFactory;
     private final FluidStatus[] statusCache;
@@ -29,7 +28,7 @@ public final class FFDModernAquifer {
     private final int[] distances = new int[4];
     private final int[] closest = new int[4];
     private final double[] barrierNoise = new double[1];
-    private final Map<Long, Integer> preliminarySurfaceCache = new HashMap<>();
+    private final Long2IntOpenHashMap preliminarySurfaceCache = new Long2IntOpenHashMap(11 * 11);
     private final int minGridX;
     private final int minGridY;
     private final int minGridZ;
@@ -43,9 +42,9 @@ public final class FFDModernAquifer {
     }
 
     public FFDModernAquifer(FFDModernWorldgenData data, int chunkX, int chunkZ,
-                            java.util.function.IntBinaryOperator surfaceSampler) {
-        this.data = data;
+                            IntBinaryOperator surfaceSampler) {
         this.surfaceSampler = surfaceSampler;
+        preliminarySurfaceCache.defaultReturnValue(Integer.MIN_VALUE);
         router = data.router();
         randomFactory = data.positionalFactory("minecraft:aquifer");
         int minBlockX = chunkX << 4;
@@ -310,8 +309,8 @@ public final class FFDModernAquifer {
         int quantizedX = Math.floorDiv(x, 4) * 4;
         int quantizedZ = Math.floorDiv(z, 4) * 4;
         long key = ((long) quantizedX << 32) ^ (quantizedZ & 0xFFFFFFFFL);
-        Integer cached = preliminarySurfaceCache.get(key);
-        if (cached == null) {
+        int cached = preliminarySurfaceCache.get(key);
+        if (cached == Integer.MIN_VALUE && !preliminarySurfaceCache.containsKey(key)) {
             cached = surfaceSampler.applyAsInt(quantizedX, quantizedZ);
             preliminarySurfaceCache.put(key, cached);
         }

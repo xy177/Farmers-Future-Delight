@@ -1,8 +1,6 @@
 package xy177.farmersfuturedelight.common.world.modern;
 
-import java.util.HashMap;
-import java.util.Map;
-import javax.annotation.Nullable;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -12,8 +10,10 @@ import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.util.Constants;
 
+import javax.annotation.Nullable;
+
 public final class StructureDecorationColumns extends WorldSavedData {
-    private final Map<Integer, NBTTagCompound> columns = new HashMap<>();
+    private final Int2ObjectOpenHashMap<NBTTagCompound> columns = new Int2ObjectOpenHashMap<>();
 
     public StructureDecorationColumns(String name) {
         super(name);
@@ -48,19 +48,14 @@ public final class StructureDecorationColumns extends WorldSavedData {
             storage.setData(name, region);
         }
         int key = columnKey(x, z);
-        Map<IBlockState, Integer> ids = new HashMap<>();
-        NBTTagList palette = new NBTTagList();
+        DecorationTerrainSnapshots.Palette palette = new DecorationTerrainSnapshots.Palette();
         int[] indices = new int[states.length];
         for (int index = 0; index < states.length; index++) {
-            indices[index] = ids.computeIfAbsent(states[index], state -> {
-                int id = palette.tagCount();
-                palette.appendTag(NBTUtil.writeBlockState(new NBTTagCompound(), state));
-                return id;
-            });
+            indices[index] = palette.id(states[index]);
         }
         NBTTagCompound entry = new NBTTagCompound();
         entry.setInteger("Column", key);
-        entry.setTag("Palette", palette);
+        entry.setTag("Palette", palette.entries);
         entry.setIntArray("Blocks", indices);
         region.columns.put(key, entry);
         region.markDirty();
