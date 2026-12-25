@@ -1,7 +1,5 @@
 package xy177.farmersfuturedelight.common.vibration;
 
-import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
@@ -18,6 +16,11 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.entity.EntityWarden;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDWardenWarning {
@@ -55,10 +58,22 @@ public final class FFDWardenWarning {
     }
 
     public static int warn(WorldServer world, BlockPos pos, EntityPlayerMP source) {
-        if (EntityWarden.hasNearbyWarden(world, pos)) return 0;
+        return withWarningTargets(world, pos, source, bounds -> {
+        }, FFDWardenWarning::writeWarning);
+    }
+
+    public static int planWarning(WorldServer world, BlockPos pos, EntityPlayerMP source,
+                                  Consumer<AxisAlignedBB> scan, BiConsumer<EntityPlayerMP, Integer> target) {
+        return withWarningTargets(world, pos, source, scan, target);
+    }
+
+    private static int withWarningTargets(WorldServer world, BlockPos pos, EntityPlayerMP source,
+                                          Consumer<AxisAlignedBB> scan, BiConsumer<EntityPlayerMP, Integer> target) {
+        if (EntityWarden.hasNearbyWarden(world, pos, scan)) return 0;
         Vec3d center = FFDVibrations.center(pos);
-        List<EntityPlayerMP> players = world.getEntitiesWithinAABB(EntityPlayerMP.class,
-                new AxisAlignedBB(pos).grow(WARNING_RANGE), player -> eligible(player)
+        AxisAlignedBB bounds = new AxisAlignedBB(pos).grow(WARNING_RANGE);
+        scan.accept(bounds);
+        List<EntityPlayerMP> players = world.getEntitiesWithinAABB(EntityPlayerMP.class, bounds, player -> eligible(player)
                         && player.getDistanceSq(center.x, center.y, center.z) < WARNING_RANGE * WARNING_RANGE);
         if (!players.contains(source)) players.add(source);
         int highest = 0;
@@ -68,16 +83,18 @@ public final class FFDWardenWarning {
             highest = Math.max(highest, warning.getInteger("Level"));
         }
         int level = Math.min(MAX_LEVEL, highest + 1);
-        for (EntityPlayerMP player : players) {
-            NBTTagCompound warning = new NBTTagCompound();
-            warning.setInteger("Level", level);
-            warning.setInteger("Cooldown", COOLDOWN);
-            warning.setInteger("UntilDecay", DECAY);
-            NBTTagCompound persisted = persistent(player);
-            persisted.setTag(KEY, warning);
-            player.getEntityData().setTag(EntityPlayer.PERSISTED_NBT_TAG, persisted);
-        }
+        for (EntityPlayerMP player : players) target.accept(player, level);
         return level;
+    }
+
+    private static void writeWarning(EntityPlayerMP player, int level) {
+        NBTTagCompound warning = new NBTTagCompound();
+        warning.setInteger("Level", level);
+        warning.setInteger("Cooldown", COOLDOWN);
+        warning.setInteger("UntilDecay", DECAY);
+        NBTTagCompound persisted = persistent(player);
+        persisted.setTag(KEY, warning);
+        player.getEntityData().setTag(EntityPlayer.PERSISTED_NBT_TAG, persisted);
     }
 
     @SubscribeEvent

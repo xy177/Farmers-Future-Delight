@@ -1,8 +1,5 @@
 package xy177.farmersfuturedelight.common.block;
 
-import java.util.Locale;
-import java.util.Random;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.properties.PropertyEnum;
@@ -18,11 +15,21 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
+import xy177.farmersfuturedelight.common.tile.FFDActiveBlockTicks;
+import xy177.farmersfuturedelight.common.tile.FFDActiveBlockTicks.ActivitySink;
+import xy177.farmersfuturedelight.common.tile.FFDActiveBlockTicks.SulfurAction;
+import xy177.farmersfuturedelight.common.tile.FFDActiveBlockTicks.SulfurSource;
 import xy177.farmersfuturedelight.common.tile.TileEntityPotentSulfur;
 import xy177.farmersfuturedelight.common.vibration.FFDVibrations;
+
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.Locale;
+import java.util.Random;
 
 public final class BlockPotentSulfur extends BlockFutureStone {
     public enum SulfurState implements IStringSerializable {
@@ -63,21 +70,38 @@ public final class BlockPotentSulfur extends BlockFutureStone {
         return state.getValue(STATE).ordinal();
     }
 
+    @Nullable
+    private static FFDVibrations.Event transitionEvent(SulfurState before, SulfurState after) {
+        if (after.launches()) return FFDVibrations.Event.BLOCK_ACTIVATE;
+        return before.launches() ? FFDVibrations.Event.BLOCK_DEACTIVATE : null;
+    }
+
+    private static void planEmission(BlockPos pos, FFDVibrations.Event event, IBlockState state, ActivitySink sink) {
+        sink.emit(event, event.frequency(), FFDVibrations.center(pos), null, state);
+    }
+
     @Override
-    public int damageDropped(IBlockState state) {
+    public int damageDropped(@Nonnull IBlockState state) {
         return 0;
     }
 
     @Override
-    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing face, float hitX, float hitY,
-                                            float hitZ, int meta, EntityLivingBase placer, EnumHand hand) {
+    public IBlockState getStateForPlacement(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull EnumFacing face, float hitX, float hitY,
+                                            float hitZ, int meta, @Nonnull EntityLivingBase placer, @Nonnull EnumHand hand) {
         return getDefaultState().withProperty(STATE, applicableState(world, pos, SulfurState.DRY));
     }
 
     public SulfurState applicableState(IBlockAccess world, BlockPos pos, SulfurState current) {
+        return applicableState(world, pos, current, null);
+    }
+
+    private SulfurState applicableState(IBlockAccess world, BlockPos pos, SulfurState current,
+                                        @Nullable ActivitySink sink) {
+        if (sink != null) sink.read(pos.up());
         if (!WaterloggedBlockApi.isWaterSource(world, pos.up())) {
             return SulfurState.DRY;
         }
+        if (sink != null) sink.read(pos.down());
         IBlockState below = world.getBlockState(pos.down());
         Block block = below.getBlock();
         if ((block == Blocks.LAVA || block == Blocks.FLOWING_LAVA)
@@ -91,31 +115,70 @@ public final class BlockPotentSulfur extends BlockFutureStone {
     }
 
     @Override
-    public boolean hasTileEntity(IBlockState state) {
+    public boolean hasTileEntity(@Nonnull IBlockState state) {
         return true;
     }
 
     @Override
-    public TileEntity createTileEntity(World world, IBlockState state) {
+    public TileEntity createTileEntity(@Nonnull World world, @Nonnull IBlockState state) {
         return new TileEntityPotentSulfur();
     }
 
     @Override
-    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
-        if (!world.isRemote && refreshState(world, pos, state) == state.getValue(STATE)
+    public void onBlockAdded(World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
+        if (!world.isRemote && FFDActiveBlockTicks.allowSulfurSource(world, pos, state, SulfurSource.ADDED, null)) {
+            refreshAdded(world, pos, state, world.getTotalWorldTime());
+        }
+    }
+
+    private void refreshAdded(World world, BlockPos pos, IBlockState state, long tick) {
+        if (refreshState(world, pos, state, tick) == state.getValue(STATE)
                 && state.getValue(STATE).launches()) {
-            activate(world, pos, state);
+            activate(world, pos, state, tick);
         }
     }
 
     @Override
-    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos neighbor) {
-        if (!world.isRemote && neighbor.getX() == pos.getX() && neighbor.getZ() == pos.getZ()) {
+    public void neighborChanged(@Nonnull IBlockState state, World world, @Nonnull BlockPos pos, @Nonnull Block block, @Nonnull BlockPos neighbor) {
+        if (!world.isRemote && neighbor.getX() == pos.getX() && neighbor.getZ() == pos.getZ()
+            && FFDActiveBlockTicks.allowSulfurSource(world, pos, state, SulfurSource.NEIGHBOR, neighbor)) {
             refreshState(world, pos, state);
         }
     }
 
+    public void applySulfurSource(WorldServer world, SulfurAction action) {
+        if (action.kind == SulfurSource.ADDED) {
+            refreshAdded(world, action.pos, action.state, action.tick);
+        } else if (action.kind == SulfurSource.LOAD) {
+            TileEntity tile = world.getTileEntity(action.pos);
+            if (tile instanceof TileEntityPotentSulfur) {
+                ((TileEntityPotentSulfur) tile).startEffects(action.tick);
+                refreshState(world, action.pos, action.state, action.tick);
+            }
+        } else {
+            refreshState(world, action.pos, action.state, action.tick);
+        }
+    }
+
+    public void planSulfurSource(WorldServer world, SulfurAction action, ActivitySink sink) {
+        SulfurState current = action.state.getValue(STATE);
+        SulfurState next = applicableState(world, action.pos, current, sink);
+        if (next != current) {
+            if (next == SulfurState.DORMANT) {
+                TileEntity tile = world.getTileEntity(action.pos);
+                if (tile instanceof TileEntityPotentSulfur) sink.dirty(tile);
+            }
+            planSulfurState(action.pos, action.state, next, sink);
+        } else if (action.kind == SulfurSource.ADDED && current.launches()) {
+            planEmission(action.pos, FFDVibrations.Event.BLOCK_ACTIVATE, action.state, sink);
+        }
+    }
+
     public SulfurState refreshState(World world, BlockPos pos, IBlockState state) {
+        return refreshState(world, pos, state, world.getTotalWorldTime());
+    }
+
+    private SulfurState refreshState(World world, BlockPos pos, IBlockState state, long tick) {
         SulfurState current = state.getValue(STATE);
         SulfurState next = applicableState(world, pos, current);
         if (next != current) {
@@ -125,33 +188,49 @@ public final class BlockPotentSulfur extends BlockFutureStone {
                     ((TileEntityPotentSulfur) tile).resetCountdown();
                 }
             }
-            setSulfurState(world, pos, state, next);
+            setSulfurState(world, pos, state, next, tick);
         }
         return next;
     }
 
     public void setSulfurState(World world, BlockPos pos, IBlockState state, SulfurState next) {
+        setSulfurState(world, pos, state, next, world.getTotalWorldTime());
+    }
+
+    private void setSulfurState(World world, BlockPos pos, IBlockState state, SulfurState next, long tick) {
         IBlockState updated = state.withProperty(STATE, next);
         if (!world.setBlockState(pos, updated, 3)) {
             return;
         }
-        if (next.launches()) {
-            activate(world, pos, updated);
-        } else if (state.getValue(STATE).launches()) {
-            FFDVibrations.emit(world, FFDVibrations.Event.BLOCK_DEACTIVATE, pos, null, state);
+        FFDVibrations.Event event = transitionEvent(state.getValue(STATE), next);
+        if (event == FFDVibrations.Event.BLOCK_ACTIVATE) {
+            activate(world, pos, updated, tick);
+        } else if (event != null) {
+            FFDVibrations.emitAt(world, event, pos, null, state, tick);
         }
     }
 
+    public void planSulfurState(BlockPos pos, IBlockState state, SulfurState next, ActivitySink sink) {
+        IBlockState updated = state.withProperty(STATE, next);
+        sink.write(pos, updated, 3);
+        FFDVibrations.Event event = transitionEvent(state.getValue(STATE), next);
+        if (event != null) planEmission(pos, event, next.launches() ? updated : state, sink);
+    }
+
     public void activate(World world, BlockPos pos, IBlockState state) {
+        activate(world, pos, state, world.getTotalWorldTime());
+    }
+
+    private void activate(World world, BlockPos pos, IBlockState state, long tick) {
         world.addBlockEvent(pos, this, 0, 0);
         world.playSound(null, pos, state.getValue(STATE) == SulfurState.CONTINUOUS
                 ? FFDSounds.GEYSER_CONTINUOUS_START : FFDSounds.GEYSER_ERUPTION_START,
                 SoundCategory.BLOCKS, 1.0F, 1.0F);
-        FFDVibrations.emit(world, FFDVibrations.Event.BLOCK_ACTIVATE, pos, null, state);
+        FFDVibrations.emitAt(world, FFDVibrations.Event.BLOCK_ACTIVATE, pos, null, state, tick);
     }
 
     @Override
-    public boolean eventReceived(IBlockState state, World world, BlockPos pos, int id, int data) {
+    public boolean eventReceived(@Nonnull IBlockState state, World world, @Nonnull BlockPos pos, int id, int data) {
         TileEntity tile = world.getTileEntity(pos);
         if (tile instanceof TileEntityPotentSulfur) {
             ((TileEntityPotentSulfur) tile).startEffects();
@@ -160,7 +239,7 @@ public final class BlockPotentSulfur extends BlockFutureStone {
     }
 
     @Override
-    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, Random random) {
+    public void randomDisplayTick(IBlockState state, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull Random random) {
         if (state.getValue(STATE) == SulfurState.DRY || !WaterloggedBlockApi.isWaterSource(world, pos.up())) {
             return;
         }

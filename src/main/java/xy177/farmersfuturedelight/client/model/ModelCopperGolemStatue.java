@@ -4,10 +4,11 @@ import net.minecraft.client.model.ModelBase;
 import xy177.farmersfuturedelight.common.block.BlockCopperGolemStatue.Pose;
 
 public final class ModelCopperGolemStatue extends ModelBase {
-    private final AnimatedEntityModelParts[] poses = new AnimatedEntityModelParts[Pose.values().length];
+    private final AnimatedEntityModelParts[] poses = new AnimatedEntityModelParts[Pose.COUNT];
 
     public ModelCopperGolemStatue() {
-        for (Pose pose : Pose.values()) {
+        for (int i = 0; i < Pose.COUNT; i++) {
+            Pose pose = Pose.fromId(i);
             AnimatedEntityModelParts mesh = new AnimatedEntityModelParts(this, "copper_golem",
                     pose == Pose.STANDING ? "body" : pose.getName());
             if (pose == Pose.STANDING) mesh.part("root").offsetPosition(0.0F, -24.0F, 0.0F);

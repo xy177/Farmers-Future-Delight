@@ -583,7 +583,7 @@ public class EntityPanda extends EntityAnimal {
     }
 
     public static byte normalizeGene(byte gene) {
-        return gene >= 0 && gene < Gene.values().length ? gene : (byte) 0;
+        return gene >= 0 && gene < Gene.VALUES.length ? gene : (byte) 0;
     }
 
     public static Gene randomGene(EntityPanda panda) {
@@ -618,6 +618,8 @@ public class EntityPanda extends EntityAnimal {
         NORMAL(0, false), LAZY(1, false), WORRIED(2, false), PLAYFUL(3, false),
         BROWN(4, true), WEAK(5, true), AGGRESSIVE(6, false);
 
+        private static final Gene[] VALUES = values();
+
         private final int id;
         private final boolean recessive;
 
@@ -627,7 +629,7 @@ public class EntityPanda extends EntityAnimal {
         }
 
         public static Gene byId(int id) {
-            return id >= 0 && id < values().length ? values()[id] : NORMAL;
+            return id >= 0 && id < VALUES.length ? VALUES[id] : NORMAL;
         }
 
         public static Gene random(java.util.Random random) {

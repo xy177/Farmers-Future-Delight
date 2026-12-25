@@ -13,9 +13,13 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.world.modern.ModernSectionContents;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDLegacyOakMigration {
+    private static final ResourceLocation OAK_CARRIER = new ResourceLocation(FarmerFutureDelight.MODID,
+            "waterlogged_state/" + FarmerFutureDelight.MODID + "/oak_trapdoor");
+
     private FFDLegacyOakMigration() {
     }
 
@@ -24,20 +28,28 @@ public final class FFDLegacyOakMigration {
         if (event.getWorld().isRemote) {
             return;
         }
-        Chunk chunk = event.getChunk();
-        NBTTagList sections = event.getData().getCompoundTag("Level").getTagList("Sections", 10);
         int buttonId = Block.getIdFromBlock(FFDBlocks.OVERWORLD_BUTTONS[0]);
         int plateId = Block.getIdFromBlock(FFDBlocks.OVERWORLD_PRESSURE_PLATES[0]);
         int doorId = Block.getIdFromBlock(FFDBlocks.OVERWORLD_TRAPDOORS[0]);
-        ResourceLocation carrierName = new ResourceLocation(FarmerFutureDelight.MODID,
-                "waterlogged_state/" + FarmerFutureDelight.MODID + "/oak_trapdoor");
-        int carrierId = net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS.containsKey(carrierName)
+        int carrierId = net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS.containsKey(OAK_CARRIER)
                 ? Block.getIdFromBlock(net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS
-                        .getValue(carrierName)) : -1;
+                        .getValue(OAK_CARRIER)) : -1;
+        // The legacy comparison below decodes at most 8 bits of Blocks and 4 of Add.
+        // Registry IDs can change between saves. A Palette tag alone says nothing
+        // about whether this comparison can succeed on a particular installation.
+        int minimumId = Math.min(Math.min(unsignedId(buttonId), unsignedId(plateId)),
+                Math.min(unsignedId(doorId), unsignedId(carrierId)));
+        if (minimumId > 0xFFF) return;
+
+        Chunk chunk = event.getChunk();
+        NBTTagList sections = event.getData().getCompoundTag("Level").getTagList("Sections", 10);
         for (int sectionIndex = 0; sectionIndex < sections.tagCount(); sectionIndex++) {
             NBTTagCompound section = sections.getCompoundTagAt(sectionIndex);
+            if (!section.hasKey("Blocks", 7)) continue;
             byte[] ids = section.getByteArray("Blocks");
+            if (ids.length == 0) continue;
             byte[] high = section.getByteArray("Add");
+            if (high.length == 0 && minimumId > 0xFF) continue;
             int sectionY = section.getByte("Y");
             ExtendedBlockStorage storage = null;
             for (ExtendedBlockStorage candidate : chunk.getBlockStorageArray()) {
@@ -46,7 +58,7 @@ public final class FFDLegacyOakMigration {
                     break;
                 }
             }
-            if (storage == null) {
+            if (storage == null || !ModernSectionContents.mayContain(storage, FFDLegacyOakMigration::legacyOak)) {
                 continue;
             }
             for (int index = 0; index < Math.min(4096, ids.length); index++) {
@@ -78,5 +90,15 @@ public final class FFDLegacyOakMigration {
                 chunk.markDirty();
             }
         }
+    }
+
+    private static int unsignedId(int id) {
+        return id < 0 ? Integer.MAX_VALUE : id;
+    }
+
+    private static boolean legacyOak(IBlockState state) {
+        Block block = state.getBlock();
+        return block == FFDBlocks.OVERWORLD_BUTTONS[0] || block == FFDBlocks.OVERWORLD_PRESSURE_PLATES[0]
+                || block == FFDBlocks.OVERWORLD_TRAPDOORS[0];
     }
 }

@@ -3,22 +3,19 @@ package xy177.farmersfuturedelight.client.render;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelZombieVillager;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
-import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -48,7 +45,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -64,6 +60,14 @@ import xy177.farmersfuturedelight.common.registry.FFDZombieVillagerState;
 public final class RenderModernZombieVillager extends RenderLiving<EntityZombieVillager> {
     private static final String[] BADGES = {"stone", "iron", "gold", "emerald", "diamond"};
     private static final Map<ResourceLocation, String> HATS = new HashMap<>();
+    private static final Reference2IntOpenHashMap<Class<?>> VANILLA_LAYERS = new Reference2IntOpenHashMap<>(4);
+    static {
+        VANILLA_LAYERS.put(LayerCustomHead.class, 1);
+        VANILLA_LAYERS.put(LayerElytra.class, 2);
+        VANILLA_LAYERS.put(LayerHeldItem.class, 4);
+        VANILLA_LAYERS.put(LayerVillagerArmor.class, 8);
+    }
+
     private static RenderModernZombieVillager adultRenderer;
     private static RenderModernZombieVillager babyRenderer;
     private static boolean reloadRegistered;
@@ -105,13 +109,10 @@ public final class RenderModernZombieVillager extends RenderLiving<EntityZombieV
             babyRenderer = new RenderModernZombieVillager(Minecraft.getMinecraft().getRenderManager(), true);
         }
         RenderModernZombieVillager renderer = zombie.isChild() ? babyRenderer : adultRenderer;
-        List<LayerRenderer<?>> layers = ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class,
-                event.getRenderer(), "field_177097_h");
+        List<? extends LayerRenderer<?>> layers = event.getRenderer().layerRenderers;
         if (!renderer.externalLayers.synchronize(renderer, layers, renderer.layerRenderers)) return;
         if (!FFDRenderLayerBridge.cancelOriginalModernRender(event)) return;
-        boolean outlines = ObfuscationReflectionHelper.getPrivateValue(Render.class,
-                event.getRenderer(), "field_188301_f");
-        renderer.setRenderOutlines(outlines);
+        renderer.setRenderOutlines(event.getRenderer().renderOutlines);
         try {
             FFDMoBendsCompat.renderModernModel(zombie, () -> renderer.doRender(
                     zombie, event.getX(), event.getY(), event.getZ(),
@@ -122,15 +123,15 @@ public final class RenderModernZombieVillager extends RenderLiving<EntityZombieV
     }
 
     public static boolean hasVanillaLayers(RenderLivingBase<?> renderer) {
-        List<LayerRenderer<?>> layers = ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class,
-                renderer, "field_177097_h");
-        Set<Class<?>> expected = new HashSet<>(Arrays.asList(LayerCustomHead.class, LayerElytra.class,
-                LayerHeldItem.class, LayerVillagerArmor.class));
-        for (LayerRenderer<?> layer : layers) {
-            if (FFDRenderLayerBridge.supports(layer)) continue;
-            if (!expected.remove(layer.getClass())) return false;
+        // Each vanilla layer must appear exactly once, in any order.
+        int remaining = (1 << VANILLA_LAYERS.size()) - 1;
+        for (LayerRenderer<?> layer : renderer.layerRenderers) {
+            int bit = VANILLA_LAYERS.getInt(layer.getClass());
+            if (bit == 0 && FFDRenderLayerBridge.supports(layer)) continue;
+            if ((remaining & bit) == 0) return false;
+            remaining &= ~bit;
         }
-        return expected.isEmpty();
+        return remaining == 0;
     }
 
     public static NBTTagCompound state(EntityZombieVillager zombie) {

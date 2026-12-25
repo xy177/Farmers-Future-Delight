@@ -133,7 +133,7 @@ public class BlockAmethystCluster extends BlockAmethyst implements IWaterloggabl
 
     @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
-        for (EnumFacing facing : EnumFacing.values()) {
+        for (EnumFacing facing : EnumFacing.VALUES) {
             if (canAttach(world, pos, facing)) {
                 return true;
             }

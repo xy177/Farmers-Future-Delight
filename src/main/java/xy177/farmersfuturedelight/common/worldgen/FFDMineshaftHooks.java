@@ -1,9 +1,20 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntArrays;
+import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntBinaryOperator;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFalling;
@@ -17,7 +28,10 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.gen.structure.MapGenMineshaft;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureMineshaftPieces;
@@ -40,7 +54,13 @@ public final class FFDMineshaftHooks {
             "com.yungnickyoung.minecraft.bettermineshafts.world.generator.pieces.SmallTunnel";
     private static final int YUNG_MAX_DOWN = 48;
     private static final int YUNG_MAX_UP = 64;
-    private static final Map<String, Field> YUNG_FIELDS = new ConcurrentHashMap<>();
+    private static final ClassValue<ConcurrentHashMap<String, Optional<MethodHandle>>> YUNG_SUPPORT_GETTERS =
+            new ClassValue<ConcurrentHashMap<String, Optional<MethodHandle>>>() {
+                @Override
+                protected ConcurrentHashMap<String, Optional<MethodHandle>> computeValue(Class<?> type) {
+                    return new ConcurrentHashMap<>();
+                }
+            };
 
     private FFDMineshaftHooks() {
     }
@@ -64,31 +84,75 @@ public final class FFDMineshaftHooks {
             return;
         }
 
-        int offset;
-        if (type == net.minecraft.world.gen.structure.MapGenMineshaft.Type.MESA) {
+        int offset = heightOffset(bounds, random, type, FFDHeightHooks.minY(world), world.getSeaLevel(),
+                extendedGenerator == null ? null : extendedGenerator::estimateModernSurfaceHeight);
+        bounds.offset(0, offset, 0);
+        for (StructureComponent component : start.getComponents()) component.offset(0, offset, 0);
+    }
+
+    public static int heightOffset(StructureBoundingBox bounds, Random random, MapGenMineshaft.Type type,
+                                   int minimumY, int seaLevel, IntBinaryOperator surfaceHeights) {
+        if (type == MapGenMineshaft.Type.MESA) {
             int centerX = (bounds.minX + bounds.maxX) >> 1;
             int centerZ = (bounds.minZ + bounds.maxZ) >> 1;
-            int surface = extendedGenerator == null
-                    ? FFDStructureHooks.estimateModernSurfaceHeight(world, centerX, centerZ)
-                    : extendedGenerator.estimateModernSurfaceHeight(centerX, centerZ);
-            int seaLevel = world.getSeaLevel();
+            int surface = surfaceHeights == null ? seaLevel : surfaceHeights.applyAsInt(centerX, centerZ);
             int target = surface <= seaLevel
                     ? seaLevel : seaLevel + random.nextInt(surface - seaLevel + 1);
             int centerY = (bounds.minY + bounds.maxY) >> 1;
-            offset = target - centerY;
-        } else {
-            int seaLevelMinusMargin = world.getSeaLevel() - 10;
-            int minimumMaxY = FFDHeightHooks.minY(world) + bounds.getYSize() + 1;
-            int targetMaxY = minimumMaxY;
-            if (targetMaxY < seaLevelMinusMargin) {
-                targetMaxY += random.nextInt(seaLevelMinusMargin - targetMaxY);
+            return target - centerY;
+        }
+        int targetMaxY = minimumY + bounds.getYSize() + 1;
+        if (targetMaxY < seaLevel - 10) targetMaxY += random.nextInt(seaLevel - 10 - targetMaxY);
+        return targetMaxY - bounds.maxY;
+    }
+
+    public static Supports captureSupports(WorldServer world, StructureStart start) {
+        if (!world.isCallingFromMinecraftThread()) throw new IllegalStateException("Mineshaft capture requires the world thread");
+        Supports supports = new Supports(getChainState());
+        if (!FFDHeightHooks.isExtended(world)) return supports;
+        if (start instanceof StructureMineshaftStart) {
+            for (StructureComponent component : start.getComponents()) {
+                if (component instanceof StructureMineshaftPieces.Corridor) {
+                    corridorAnchors(component, supports::add);
+                }
             }
-            offset = targetMaxY - bounds.maxY;
+        } else if (YUNG_START_CLASS.equals(start.getClass().getName())) {
+            yungAnchors(start, supports::add);
+        }
+        return supports;
+    }
+
+    @FunctionalInterface
+    private interface AnchorConsumer {
+        void add(BlockPos floor, int roofHeight);
+    }
+
+    public static final class Supports {
+        private final LongArrayList positions = new LongArrayList();
+        private final IntArrayList roofs = new IntArrayList();
+        private final IBlockState chain;
+
+        private Supports(IBlockState chain) {
+            this.chain = chain;
         }
 
-        bounds.offset(0, offset, 0);
-        for (StructureComponent component : start.getComponents()) {
-            component.offset(0, offset, 0);
+        private void add(BlockPos floor, int roof) {
+            positions.add(floor.toLong());
+            roofs.add(roof);
+        }
+
+        public int size() { return positions.size(); }
+        public BlockPos anchor(int index) { return BlockPos.fromLong(positions.getLong(index)); }
+
+        public void place(FFDFeature.Editor area, StructureBoundingBox target) {
+            long[] coordinates = positions.elements();
+            int[] heights = roofs.elements();
+            for (int i = 0, count = positions.size(); i < count; i++) {
+                BlockPos anchor = BlockPos.fromLong(coordinates[i]);
+                if (!isInsideChunkXZ(target, anchor)) continue;
+                if (heights[i] == 0) placeCorridorSupport(area, anchor, chain);
+                else placeYungSupport(area, anchor, heights[i], chain);
+            }
         }
     }
 
@@ -112,21 +176,27 @@ public final class FFDMineshaftHooks {
 
     public static void addYungMineshaftSupports(StructureStart start, World world,
                                                    StructureBoundingBox chunkBounds) {
+        yungAnchors(start, (floor, roof) -> {
+            if (isInsideChunkXZ(chunkBounds, floor)) placeYungSupport(world, floor, roof, getChainState());
+        });
+    }
+
+    private static void yungAnchors(StructureStart start, AnchorConsumer out) {
         for (StructureComponent component : start.getComponents()) {
             String className = component.getClass().getName();
             if (YUNG_BIG_TUNNEL_CLASS.equals(className)) {
-                for (Integer support : readYungSupports(component, "bigSupports")) {
-                    addYungSupport(component, world, chunkBounds, 1, support + 1, 4);
-                    addYungSupport(component, world, chunkBounds, 7, support + 1, 4);
+                for (int support : readYungSupports(component, "bigSupports")) {
+                    out.add(toWorldPos(component, 1, 0, support + 1), 4);
+                    out.add(toWorldPos(component, 7, 0, support + 1), 4);
                 }
-                for (Integer support : readYungSupports(component, "smallSupports")) {
-                    addYungSupport(component, world, chunkBounds, 2, support, 3);
-                    addYungSupport(component, world, chunkBounds, 6, support, 3);
+                for (int support : readYungSupports(component, "smallSupports")) {
+                    out.add(toWorldPos(component, 2, 0, support), 3);
+                    out.add(toWorldPos(component, 6, 0, support), 3);
                 }
             } else if (YUNG_SMALL_TUNNEL_CLASS.equals(className)) {
-                for (Integer support : readYungSupports(component, "supports")) {
-                    addYungSupport(component, world, chunkBounds, 1, support, 3);
-                    addYungSupport(component, world, chunkBounds, 3, support, 3);
+                for (int support : readYungSupports(component, "supports")) {
+                    out.add(toWorldPos(component, 1, 0, support), 3);
+                    out.add(toWorldPos(component, 3, 0, support), 3);
                 }
             }
         }
@@ -139,18 +209,20 @@ public final class FFDMineshaftHooks {
         if (!isInsideChunkXZ(chunkBounds, floorAnchor)) {
             return;
         }
+        placeYungSupport(world, floorAnchor, roofLocalY, getChainState());
+    }
+
+    private static void placeYungSupport(IBlockAccess world, BlockPos floorAnchor, int roofLocalY, IBlockState chain) {
         IBlockState anchorState = world.getBlockState(floorAnchor);
         if (isStructureReplaceable(world, floorAnchor, anchorState)) {
             return;
         }
-        IBlockState verticalState = world.getBlockState(toWorldPos(component, localX, 1, localZ));
+        IBlockState verticalState = world.getBlockState(floorAnchor.up());
         SupportMaterial material = SupportMaterial.forStructure(anchorState, verticalState);
-        BlockPos roofAnchor = toWorldPos(component, localX, roofLocalY, localZ);
-        fillYungPillarDownOrChainUp(world, floorAnchor, roofAnchor, material,
-                getChainState());
+        fillYungPillarDownOrChainUp(world, floorAnchor, floorAnchor.up(roofLocalY), material, chain);
     }
 
-    public static void fillYungPillarDownOrChainUp(World world, BlockPos floorAnchor,
+    private static void fillYungPillarDownOrChainUp(IBlockAccess world, BlockPos floorAnchor,
                                                      BlockPos roofAnchor,
                                                      SupportMaterial material,
                                                      IBlockState chainState) {
@@ -170,7 +242,7 @@ public final class FFDMineshaftHooks {
                     return;
                 }
                 checkBelow = distance <= YUNG_MAX_DOWN && emptyBelow
-                        && belowPos.getY() > FFDHeightHooks.minY(world);
+                        && belowPos.getY() > FFDFeatureAccess.minY(world);
             }
 
             if (checkAbove) {
@@ -184,36 +256,56 @@ public final class FFDMineshaftHooks {
                     return;
                 }
                 checkAbove = distance <= YUNG_MAX_UP && emptyAbove
-                        && abovePos.getY() < FFDHeightHooks.maxYExclusive(world);
+                        && abovePos.getY() < FFDFeatureAccess.maxY(world);
             }
         }
     }
 
-    public static List<Integer> readYungSupports(StructureComponent component, String fieldName) {
+    public static int[] readYungSupports(StructureComponent component, String fieldName) {
         try {
-            Field field = YUNG_FIELDS.get(fieldKey(component.getClass(), fieldName));
-            if (field == null) {
-                field = component.getClass().getDeclaredField(fieldName);
-                field.setAccessible(true);
-                Field previous = YUNG_FIELDS.putIfAbsent(
-                        fieldKey(component.getClass(), fieldName), field);
-                if (previous != null) {
-                    field = previous;
-                }
+            Class<?> type = component.getClass();
+            ConcurrentHashMap<String, Optional<MethodHandle>> handles = YUNG_SUPPORT_GETTERS.get(type);
+            Optional<MethodHandle> resolved = handles.get(fieldName);
+            if (resolved == null) {
+                resolved = handles.computeIfAbsent(fieldName, name -> findYungSupportGetter(type, name));
             }
-            Object value = field.get(component);
+            if (!resolved.isPresent()) return IntArrays.EMPTY_ARRAY;
+            Object value = (Object) resolved.get().invokeExact(component);
+            if (value instanceof IntList) return ((IntList) value).toIntArray();
             if (value instanceof List<?>) {
-                java.util.ArrayList<Integer> result = new java.util.ArrayList<>();
-                for (Object entry : (List<?>) value) {
-                    if (entry instanceof Number) {
-                        result.add(((Number) entry).intValue());
+                List<?> entries = (List<?>) value;
+                int count = entries.size();
+                int[] result = new int[count];
+                int used = 0;
+                if (entries instanceof ObjectArrayList<?>) {
+                    Object[] values = ((ObjectArrayList<?>) entries).elements();
+                    for (int i = 0; i < count; i++) {
+                        if (values[i] instanceof Number) result[used++] = ((Number) values[i]).intValue();
                     }
+                } else {
+                    for (Object entry : entries) if (entry instanceof Number) result[used++] = ((Number) entry).intValue();
                 }
-                return result;
+                return used == count ? result : java.util.Arrays.copyOf(result, used);
             }
-        } catch (ReflectiveOperationException | RuntimeException exception) {
+        } catch (Error error) {
+            throw error;
+        } catch (Throwable unavailable) {
         }
-        return java.util.Collections.emptyList();
+        return IntArrays.EMPTY_ARRAY;
+    }
+
+    private static Optional<MethodHandle> findYungSupportGetter(Class<?> type, String fieldName) {
+        try {
+            Field field = type.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            MethodHandle getter = MethodHandles.lookup().unreflectGetter(field);
+            if (Modifier.isStatic(field.getModifiers())) {
+                getter = MethodHandles.dropArguments(getter, 0, StructureComponent.class);
+            }
+            return Optional.of(getter.asType(MethodType.methodType(Object.class, StructureComponent.class)));
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            return Optional.empty();
+        }
     }
 
     public static String fieldKey(Class<?> type, String fieldName) {
@@ -227,12 +319,21 @@ public final class FFDMineshaftHooks {
             return;
         }
 
+        corridorAnchors(corridor, (anchor, roof) -> {
+            if (isInsideChunkXZ(chunkBounds, anchor)) placeCorridorSupport(world, anchor, getChainState());
+        });
+    }
+
+    private static void corridorAnchors(StructureComponent corridor, AnchorConsumer out) {
+        if (corridor.getBoundingBox() == null || corridor.getCoordBaseMode() == null) return;
         StructureBoundingBox corridorBounds = corridor.getBoundingBox();
         int length = (corridor.getCoordBaseMode().getAxis() == EnumFacing.Axis.Z
                 ? corridorBounds.getZSize() : corridorBounds.getXSize()) - 1;
-        addDoubleSupport(corridor, world, chunkBounds, 2);
+        out.add(toWorldPos(corridor, 0, -1, 2), 0);
+        out.add(toWorldPos(corridor, 2, -1, 2), 0);
         if (length > 4) {
-            addDoubleSupport(corridor, world, chunkBounds, length - 2);
+            out.add(toWorldPos(corridor, 0, -1, length - 2), 0);
+            out.add(toWorldPos(corridor, 2, -1, length - 2), 0);
         }
     }
 
@@ -249,15 +350,19 @@ public final class FFDMineshaftHooks {
             return;
         }
 
+        placeCorridorSupport(world, anchor, getChainState());
+    }
+
+    private static void placeCorridorSupport(IBlockAccess world, BlockPos anchor, IBlockState chain) {
         IBlockState anchorState = world.getBlockState(anchor);
         SupportMaterial material = SupportMaterial.forPlanks(anchorState);
         if (material == null) {
             return;
         }
-        fillPillarDownOrChainUp(world, anchor, material, getChainState(), 20, 50);
+        fillPillarDownOrChainUp(world, anchor, material, chain, 20, 50);
     }
 
-    public static void fillPillarDownOrChainUp(World world, BlockPos anchor,
+    private static void fillPillarDownOrChainUp(IBlockAccess world, BlockPos anchor,
                                                  SupportMaterial material,
                                                  IBlockState chainState,
                                                  int maxDown, int maxUp) {
@@ -279,7 +384,7 @@ public final class FFDMineshaftHooks {
                     return;
                 }
                 checkBelow = distance <= maxDown && emptyBelow
-                        && belowPos.getY() > FFDHeightHooks.minY(world);
+                        && belowPos.getY() > FFDFeatureAccess.minY(world);
             }
 
             if (checkAbove) {
@@ -288,22 +393,22 @@ public final class FFDMineshaftHooks {
                 boolean emptyAbove = isStructureReplaceable(world, abovePos, aboveState);
                 if (!emptyAbove && !(aboveState.getBlock() instanceof BlockFalling)
                         && aboveState.isSideSolid(world, abovePos, EnumFacing.DOWN)) {
-                    world.setBlockState(anchor.up(), material.fenceState, 2);
+                    FFDFeatureAccess.set(world, anchor.up(), material.fenceState, 2);
                     fillColumn(world, anchor.getX(), anchor.getZ(), anchorY + 2,
                             anchorY + distance, chainState);
                     return;
                 }
                 checkAbove = distance <= maxUp && emptyAbove
-                        && abovePos.getY() < FFDHeightHooks.maxYExclusive(world);
+                        && abovePos.getY() < FFDFeatureAccess.maxY(world);
             }
             distance++;
         }
     }
 
-    public static void fillColumn(World world, int x, int z, int bottomInclusive,
+    public static void fillColumn(IBlockAccess world, int x, int z, int bottomInclusive,
                                    int topExclusive, IBlockState state) {
         for (int y = bottomInclusive; y < topExclusive; y++) {
-            world.setBlockState(new BlockPos(x, y, z), state, 2);
+            FFDFeatureAccess.set(world, new BlockPos(x, y, z), state, 2);
         }
     }
 
@@ -312,7 +417,7 @@ public final class FFDMineshaftHooks {
                 && pos.getZ() >= chunkBounds.minZ && pos.getZ() <= chunkBounds.maxZ;
     }
 
-    public static boolean isStructureReplaceable(World world, BlockPos pos, IBlockState state) {
+    public static boolean isStructureReplaceable(IBlockAccess world, BlockPos pos, IBlockState state) {
         Material material = state.getMaterial();
         return material == Material.AIR || material.isLiquid()
                 || state.getBlock().isReplaceable(world, pos);

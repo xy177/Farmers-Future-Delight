@@ -27,6 +27,7 @@ import xy177.farmersfuturedelight.common.network.FFDGuiHandler;
 import xy177.farmersfuturedelight.common.tile.TileEntityGrindstone;
 
 public class BlockGrindstone extends BlockContainer {
+    private static final Face[] FACES = Face.values();
     private static final AxisAlignedBB[][] SHAPES = createShapes();
     public static final PropertyDirection FACING =
             PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
@@ -108,7 +109,7 @@ public class BlockGrindstone extends BlockContainer {
             new AxisAlignedBB(12, 5, 3, 14, 11, 9)
         };
         AxisAlignedBB[][] result = new AxisAlignedBB[12][];
-        for (Face face : Face.values()) {
+        for (Face face : FACES) {
             for (EnumFacing facing : EnumFacing.Plane.HORIZONTAL) {
                 AxisAlignedBB[] parts = new AxisAlignedBB[north.length];
                 for (int index = 0; index < north.length; index++) {
@@ -172,10 +173,9 @@ public class BlockGrindstone extends BlockContainer {
 
     @Override
     public IBlockState getStateFromMeta(int metadata) {
-        Face[] faces = Face.values();
         return getDefaultState().withProperty(FACING,
                 EnumFacing.getHorizontal(metadata & 3))
-                .withProperty(FACE, faces[(metadata >> 2) % faces.length]);
+                .withProperty(FACE, FACES[(metadata >> 2) % FACES.length]);
     }
 
     @Override

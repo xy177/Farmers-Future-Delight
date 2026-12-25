@@ -1,0 +1,58 @@
+def checks = [
+    'common.AquaticColumnsTest',
+    'common.AquaticPlansTest',
+    'common.BeeNestCandidatesTest',
+    'common.SupportValidationTest',
+    'common.BubbleColumnEventsTest',
+    'common.entity.FrogMovementTest',
+    'common.item.TreasurePlanTest',
+    'common.world.PlantCandidatesTest',
+    'common.world.VerticalBiomeSidesTest',
+    'common.world.modern.ModernGenerationBridgeTest',
+    'common.world.modern.ModernGenerationParityTest',
+    'common.world.modern.ModernMapPreviewTest',
+    'common.world.modern.ModernStructurePreparationTest',
+    'common.world.modern.ModernTerrainStageTest',
+    'common.world.modern.ModernNoiseColumnCursorTest',
+    'common.world.terrain.FFDModernAquiferTest',
+    'common.worldgen.OceanColumnHeightsTest',
+    'common.worldgen.DedicatedBiomeAccessTest',
+    'common.worldgen.CherrySupportTest',
+    'common.worldgen.DripstonePlacementTest',
+    'common.worldgen.FFDAnimalSpawningTest',
+    'common.worldgen.FFDStructurePlansTest',
+    'common.worldgen.FFDStructureStartsTest',
+    'common.worldgen.StructureTerrainTest',
+    'common.worldgen.TrialTemplatePlacementTest',
+    'common.worldgen.WorldGenAmethystGeodesTest',
+    'common.worldgen.ModernOreTraceTest',
+    'common.worldgen.WorldGenModernOreVeinsTest',
+    'core.DedicatedWorldCreationTest'
+]
+def launcher = javaToolchains.launcherFor(java.toolchain)
+def suite = tasks.register('generationChecks') {
+    group = 'verification'
+    description = 'Run standalone terrain, structure and decoration regression checks.'
+}
+checks.each { suffix ->
+    def entry = "xy177.farmersfuturedelight.$suffix"
+    if (!file("src/test/java/${entry.replace('.', '/')}.java").isFile()) return
+    def runner = tasks.register('run' + suffix.tokenize('.').last(), JavaExec) {
+        dependsOn tasks.named('testClasses')
+        classpath = sourceSets.test.runtimeClasspath
+        javaLauncher = launcher
+        mainClass = entry
+        enableAssertions = true
+        workingDir = layout.buildDirectory.dir("test-work/$name").get().asFile
+        doFirst { workingDir.mkdirs() }
+    }
+    suite.configure { dependsOn runner }
+    tasks.named('test', Test) {
+        exclude entry.replace('.', '/') + '*.class'
+    }
+}
+tasks.named('test', Test) {
+    dependsOn suite
+    exclude 'xy177/farmersfuturedelight/common/world/GenerationWorld*.class'
+    exclude 'xy177/farmersfuturedelight/core/TransformedSections*.class'
+}

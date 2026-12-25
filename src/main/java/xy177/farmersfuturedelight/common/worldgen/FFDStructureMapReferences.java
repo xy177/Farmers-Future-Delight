@@ -1,9 +1,11 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagLong;
@@ -15,7 +17,7 @@ import net.minecraft.world.storage.WorldSavedData;
 
 public final class FFDStructureMapReferences extends WorldSavedData {
     private static final String DATA_NAME = "ffd_structure_map_references";
-    private final Map<String, Set<Long>> references = new HashMap<>();
+    private final Object2ObjectLinkedOpenHashMap<String, LongSet> references = new Object2ObjectLinkedOpenHashMap<>();
 
     public FFDStructureMapReferences() {
         this(DATA_NAME);
@@ -37,7 +39,7 @@ public final class FFDStructureMapReferences extends WorldSavedData {
     }
 
     boolean contains(String structure, int chunkX, int chunkZ) {
-        Set<Long> claimed = references.get(structure);
+        LongSet claimed = references.get(structure);
         return claimed != null && claimed.contains(ChunkPos.asLong(chunkX, chunkZ));
     }
 
@@ -46,7 +48,7 @@ public final class FFDStructureMapReferences extends WorldSavedData {
     }
 
     void claim(String structure, int chunkX, int chunkZ) {
-        if (references.computeIfAbsent(structure, ignored -> new HashSet<>())
+        if (references.computeIfAbsent(structure, ignored -> new LongLinkedOpenHashSet())
                 .add(ChunkPos.asLong(chunkX, chunkZ))) markDirty();
     }
 
@@ -54,9 +56,10 @@ public final class FFDStructureMapReferences extends WorldSavedData {
     public void readFromNBT(NBTTagCompound tag) {
         references.clear();
         for (String name : tag.getKeySet()) {
-            Set<Long> claimed = new HashSet<>();
             NBTTagList positions = tag.getTagList(name, 4);
-            for (int index = 0; index < positions.tagCount(); index++)
+            int count = positions.tagCount();
+            LongSet claimed = new LongLinkedOpenHashSet(count);
+            for (int index = 0; index < count; index++)
                 claimed.add(((NBTTagLong) positions.get(index)).getLong());
             references.put(name, claimed);
         }
@@ -64,9 +67,11 @@ public final class FFDStructureMapReferences extends WorldSavedData {
 
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound tag) {
-        for (Map.Entry<String, Set<Long>> entry : references.entrySet()) {
+        for (ObjectIterator<Object2ObjectMap.Entry<String, LongSet>> entries =
+                references.object2ObjectEntrySet().fastIterator(); entries.hasNext(); ) {
+            Object2ObjectMap.Entry<String, LongSet> entry = entries.next();
             NBTTagList positions = new NBTTagList();
-            for (long position : entry.getValue()) positions.appendTag(new NBTTagLong(position));
+            for (LongIterator it = entry.getValue().iterator(); it.hasNext(); ) positions.appendTag(new NBTTagLong(it.nextLong()));
             tag.setTag(entry.getKey(), positions);
         }
         return tag;

@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class FFDVerticalBiome {
+    private static final VerticalBiomeDefinition.Stage[] FEATURE_STAGES = VerticalBiomeDefinition.Stage.values();
     private static final List<FFDVerticalBiome> BY_ID = new ObjectArrayList<>();
     private static final Map<ResourceLocation, FFDVerticalBiome> BY_NAME = new Object2ObjectLinkedOpenHashMap<>();
     private static volatile FFDVerticalBiome[] samplingEntries = new FFDVerticalBiome[0];
@@ -69,10 +70,12 @@ public final class FFDVerticalBiome {
 
     private final int id;
     private final VerticalBiomeDefinition definition;
+    final String savedName;
 
     private FFDVerticalBiome(int id, VerticalBiomeDefinition definition) {
         this.id = id;
         this.definition = definition;
+        savedName = definition == null ? "" : definition.getRegistryName().toString();
     }
 
     public boolean isEnabledForNaturalGeneration() {
@@ -133,15 +136,15 @@ public final class FFDVerticalBiome {
             if (entry.definition.getSelectionRule() != null) {
                 samples.add(entry);
             }
-            for (VerticalBiomeDefinition.Stage stage : VerticalBiomeDefinition.Stage.values()) {
+            for (VerticalBiomeDefinition.Stage stage : FEATURE_STAGES) {
                 if (entry.definition.getFeature(stage) != null) {
                     features.add(entry);
                     break;
                 }
             }
         }
-        samples.sort(Comparator.comparing(entry -> entry.registryName().toString()));
-        features.sort(Comparator.comparing(entry -> entry.registryName().toString()));
+        samples.sort(Comparator.comparing(entry -> entry.savedName));
+        features.sort(Comparator.comparing(entry -> entry.savedName));
         samplingEntries = samples.toArray(new FFDVerticalBiome[0]);
         featureEntries = features.toArray(new FFDVerticalBiome[0]);
     }

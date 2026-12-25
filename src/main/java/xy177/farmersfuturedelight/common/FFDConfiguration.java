@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.common;
 import it.unimi.dsi.fastutil.objects.Object2BooleanLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMaps;
+import it.unimi.dsi.fastutil.objects.Object2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -24,6 +25,8 @@ public final class FFDConfiguration extends Configuration {
     public static final String DEEP_CAVES = "caves_and_cliffs.generation";
     private static final String ENABLED = "enabled";
     private static final String GROUP_ENABLED = "enable_";
+    private static final byte GROUP_ON = 1;
+    private static final byte GROUP_OFF = -1;
     private static final String[] LEGACY_CATEGORIES = {
             "features", "gameplay", "worldgen", "growth", "particles", "compatibility", "commands", "debug"
     };
@@ -226,17 +229,17 @@ public final class FFDConfiguration extends Configuration {
         return path;
     }
 
-    private final Object2BooleanLinkedOpenHashMap<String> groupStates = new Object2BooleanLinkedOpenHashMap<>();
+    private static final String[] THEMES = GROUPS.keySet().toArray(new String[0]);
+    private final Object2ByteOpenHashMap<String> groupStates = new Object2ByteOpenHashMap<>();
     private final Object2BooleanLinkedOpenHashMap<String> contentStates = new Object2BooleanLinkedOpenHashMap<>();
 
     public FFDConfiguration(File file) {
         super(file);
-        groupStates.defaultReturnValue(true);
         contentStates.defaultReturnValue(true);
     }
 
     public static List<String> themes() {
-        return new ObjectArrayList<>(GROUPS.keySet());
+        return new ObjectArrayList<>(THEMES);
     }
 
     private boolean readSwitch(String category, String key) {
@@ -261,12 +264,15 @@ public final class FFDConfiguration extends Configuration {
             String theme = entry.getKey();
             ConfigCategory category = getCategory(theme);
             List<String> order = new ObjectArrayList<>();
-            if (!"general".equals(theme)) groupStates.put(theme, readSwitch(theme, ENABLED));
+            boolean configurable = !"general".equals(theme);
+            boolean themeEnabled = !configurable || readSwitch(theme, ENABLED);
+            groupStates.put(theme, themeEnabled ? GROUP_ON : GROUP_OFF);
             order.add(ENABLED);
             for (String group : entry.getValue()) {
                 String categoryName = theme + "." + group;
                 getCategory(categoryName);
-                if (!"general".equals(theme)) groupStates.put(categoryName, readSwitch(theme, GROUP_ENABLED + group));
+                boolean groupEnabled = !configurable || readSwitch(theme, GROUP_ENABLED + group);
+                groupStates.put(categoryName, themeEnabled && groupEnabled ? GROUP_ON : GROUP_OFF);
                 order.add(GROUP_ENABLED + group);
             }
             category.setPropertyOrder(order);
@@ -283,9 +289,17 @@ public final class FFDConfiguration extends Configuration {
     }
 
     public boolean enabled(String category) {
+        byte state = groupStates.getByte(category);
+        if (state != 0) return state == GROUP_ON;
         int split = category.indexOf('.');
-        return groupStates.getBoolean(category)
-            && (split < 0 || groupStates.getBoolean(category.substring(0, split)));
+        if (split > 0) {
+            for (String theme : THEMES) {
+                if (theme.length() == split && category.startsWith(theme)) {
+                    return groupStates.getByte(theme) != GROUP_OFF;
+                }
+            }
+        }
+        return true;
     }
 
     public Object2BooleanMap<String> contentStates() {

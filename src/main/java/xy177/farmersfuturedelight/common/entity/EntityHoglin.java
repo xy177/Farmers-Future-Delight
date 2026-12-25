@@ -430,7 +430,7 @@ public class EntityHoglin extends EntityAnimal implements IMob {
     protected boolean canDropLoot() { return true; }
 
     @Override
-    protected int getExperiencePoints(EntityPlayer player) { return isChild() && !isZoglin() ? 3 : 5; }
+    public int getExperiencePoints(EntityPlayer player) { return isChild() && !isZoglin() ? 3 : 5; }
 
     @Override
     protected void dropLoot(boolean wasRecentlyHit, int lootingModifier, DamageSource source) {

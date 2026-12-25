@@ -36,7 +36,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.vibration.FFDVibrations;
@@ -318,10 +317,7 @@ public class EntityCamel extends AbstractHorse {
         boolean keepFront = !world.isRemote && !isHorseSaddled() && passenger instanceof EntityPlayer
                 && super.getControllingPassenger() instanceof EntityPlayer;
         super.addPassenger(passenger);
-        if (keepFront) {
-            List<Entity> passengers = ObfuscationReflectionHelper.getPrivateValue(Entity.class, this, "field_184244_h");
-            if (passengers.get(0) == passenger) Collections.swap(passengers, 0, 1);
-        }
+        if (keepFront && riddenByEntities.get(0) == passenger) Collections.swap(riddenByEntities, 0, 1);
     }
 
     @Override

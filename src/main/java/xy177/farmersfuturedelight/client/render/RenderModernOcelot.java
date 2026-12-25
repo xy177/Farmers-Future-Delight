@@ -2,15 +2,12 @@ package xy177.farmersfuturedelight.client.render;
 
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.Render;
-import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderOcelot;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.entity.passive.EntityOcelot;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.RenderLivingEvent;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.common.FFDConfig;
 
 public final class RenderModernOcelot extends RenderOcelot {
@@ -27,8 +24,7 @@ public final class RenderModernOcelot extends RenderOcelot {
     static void renderOcelot(RenderLivingEvent.Pre<?> event) {
         if (FFDConfig.catMode == FFDConfig.FeatureMode.DISABLED
                 || event.getRenderer().getClass() != RenderOcelot.class) return;
-        List<LayerRenderer<?>> layers = ObfuscationReflectionHelper.getPrivateValue(
-                RenderLivingBase.class, event.getRenderer(), "field_177097_h");
+        List<? extends LayerRenderer<?>> layers = event.getRenderer().layerRenderers;
         for (LayerRenderer<?> layer : layers) {
             if (!layer.getClass().getName().startsWith("net.minecraft.client.renderer.entity.")
                     && !FFDRenderLayerBridge.supports(layer)) return;
@@ -36,8 +32,7 @@ public final class RenderModernOcelot extends RenderOcelot {
         if (renderer == null) renderer = new RenderModernOcelot(Minecraft.getMinecraft().getRenderManager());
         if (!renderer.externalLayers.synchronize(renderer, layers, renderer.layerRenderers)) return;
         if (!FFDRenderLayerBridge.cancelOriginalRender(event)) return;
-        renderer.setRenderOutlines(ObfuscationReflectionHelper.getPrivateValue(
-                Render.class, event.getRenderer(), "field_188301_f"));
+        renderer.setRenderOutlines(event.getRenderer().renderOutlines);
         try {
             renderer.doRender((EntityOcelot) event.getEntity(), event.getX(), event.getY(), event.getZ(),
                     event.getEntity().rotationYaw, event.getPartialRenderTick());

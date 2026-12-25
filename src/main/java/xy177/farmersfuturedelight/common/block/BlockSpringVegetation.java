@@ -99,20 +99,32 @@ public class BlockSpringVegetation extends BlockBush implements IShearable {
 
     @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
-        return world.getBlockState(pos).getBlock().isReplaceable(world, pos)
-                && canBlockStay(world, pos, getDefaultState());
+        return canPlaceForGeneration(world, pos);
     }
 
     @Override
     public boolean canBlockStay(World world, BlockPos pos, IBlockState state) {
+        return canStay(world, pos, state.getBlock() == this);
+    }
+
+    public boolean canPlaceForGeneration(IBlockAccess area, BlockPos pos) {
+        return area.getBlockState(pos).getBlock().isReplaceable(area, pos)
+                && (area instanceof World ? canBlockStay((World) area, pos, getDefaultState()) : canStayForGeneration(area, pos));
+    }
+
+    public boolean canStayForGeneration(IBlockAccess area, BlockPos pos) {
+        return canStay(area, pos, true);
+    }
+
+    private boolean canStay(IBlockAccess area, BlockPos pos, boolean forgePlant) {
         BlockPos below = pos.down();
-        IBlockState ground = world.getBlockState(below);
+        IBlockState ground = area.getBlockState(below);
         Block block = ground.getBlock();
         if (soil == Soil.CACTUS) {
-            if (block == Blocks.CACTUS || block == Blocks.FARMLAND || ground.isSideSolid(world, below, EnumFacing.UP)) {
+            if (block == Blocks.CACTUS || block == Blocks.FARMLAND || ground.isSideSolid(area, below, EnumFacing.UP)) {
                 return true;
             }
-            AxisAlignedBB box = ground.getCollisionBoundingBox(world, below);
+            AxisAlignedBB box = ground.getCollisionBoundingBox(area, below);
             return box != null && box.maxY >= 1.0D && box.minX <= 7.0D / 16.0D && box.maxX >= 9.0D / 16.0D
                     && box.minZ <= 7.0D / 16.0D && box.maxZ >= 9.0D / 16.0D;
         }
@@ -122,7 +134,7 @@ public class BlockSpringVegetation extends BlockBush implements IShearable {
                 || block == Blocks.MYCELIUM
                 || soil == Soil.DRY && (block == Blocks.SAND || block == Blocks.HARDENED_CLAY
                 || block == Blocks.STAINED_HARDENED_CLAY || block == FFDBlocks.SUSPICIOUS_SAND)
-                || super.canBlockStay(world, pos, state);
+                || (forgePlant ? block.canSustainPlant(ground, area, below, EnumFacing.UP, this) : canSustainBush(ground));
     }
 
     @Override

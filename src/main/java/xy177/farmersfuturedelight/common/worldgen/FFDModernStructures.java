@@ -3,7 +3,6 @@ package xy177.farmersfuturedelight.common.worldgen;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.WorldType;
@@ -32,6 +31,7 @@ import xy177.farmersfuturedelight.common.registry.FFDEntities;
 import xy177.farmersfuturedelight.common.world.FFDWorldTypes;
 import xy177.farmersfuturedelight.common.world.FFDWorldgenTerrain;
 import xy177.farmersfuturedelight.common.world.modern.FFDChunkLoadProgress;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationBridge;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 import javax.annotation.Nullable;
@@ -40,7 +40,6 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -106,6 +105,13 @@ public final class FFDModernStructures {
     public static FFDStructureBeard prepareTerrain(World world, ChunkGeneratorOverworld generator, int chunkX, int chunkZ,
                                                    @Nullable FFDChunkLoadProgress progress,
                                                    @Nullable FFDStructureBeard.Previews previews) {
+        return prepareTerrain(world, generator, chunkX, chunkZ, progress, previews, null);
+    }
+
+    public static FFDStructureBeard prepareTerrain(World world, ChunkGeneratorOverworld generator, int chunkX, int chunkZ,
+                                                   @Nullable FFDChunkLoadProgress progress,
+                                                   @Nullable FFDStructureBeard.Previews previews,
+                                                   @Nullable FFDStructureBeard predicted) {
         if (!supported(world, generator)) return FFDStructureBeard.EMPTY;
         FFDStructureBeard.Builder builder;
         try (FFDHeightHooks.WorldgenHeightScope ignored = FFDHeightHooks.enterExtendedWorldgenHeight()) {
@@ -114,11 +120,11 @@ public final class FFDModernStructures {
         }
         int scanRadius = -1;
         FFDModernVillageGenerator villages = FFDStructureHooks.villages(generator);
-        if (villages != null) {
+        if (villages != null && FFDStructureQueries.binding(world, FFDStructureQueries.VILLAGE) == null) {
             villages.generate(world, chunkX, chunkZ, null);
             scanRadius = villages.addTerrain(chunkX, chunkZ, builder);
         }
-        if (pillagerType() != null) {
+        if (FFDStructureQueries.binding(world, FFDStructureQueries.OUTPOST) == null && pillagerType() != null) {
             MapGenFFDPillagerOutpost outposts = OUTPOSTS.computeIfAbsent(world, ignored -> new MapGenFFDPillagerOutpost());
             outposts.generate(world, chunkX, chunkZ, null);
             scanRadius = Math.max(scanRadius, outposts.addTerrain(chunkX, chunkZ, builder));
@@ -132,7 +138,7 @@ public final class FFDModernStructures {
             int index = progress.index(chunkX, chunkZ);
             if (index >= 0) progress.advance(index, FFDChunkLoadProgress.STRUCTURE_REFERENCES);
         }
-        return builder.build();
+        return builder.confirm(predicted);
     }
 
     public static boolean isOutpost(String name) {
@@ -141,12 +147,16 @@ public final class FFDModernStructures {
     }
 
     public static BlockPos locateOutpost(World world, BlockPos position, boolean unexplored) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(world, FFDStructureQueries.OUTPOST);
+        if (index != null) return index.locate(FFDStructureQueries.OUTPOST, "", position, unexplored, 100);
         if (!supported(world) || pillagerType() == null) return null;
         return OUTPOSTS.computeIfAbsent(world, ignored -> new MapGenFFDPillagerOutpost())
                 .getNearestStructurePos(world, position, unexplored);
     }
 
     public static boolean insideOutpost(World world, BlockPos position) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(world, FFDStructureQueries.OUTPOST);
+        if (index != null) return index.inside(FFDStructureQueries.OUTPOST, "", position, false);
         if (!supported(world) || pillagerType() == null) return false;
         MapGenFFDPillagerOutpost outposts = OUTPOSTS.computeIfAbsent(world, ignored -> new MapGenFFDPillagerOutpost());
         outposts.generate(world, position.getX() >> 4, position.getZ() >> 4, null);
@@ -185,14 +195,15 @@ public final class FFDModernStructures {
     }
 
     public static void generate(World world, int chunkX, int chunkZ) {
+        if (ModernGenerationBridge.managed(world)) return;
         MapGenFFDTrialChambers.populate(world, chunkX, chunkZ);
         MapGenFFDTrailRuins.populate(world, chunkX, chunkZ);
         MapGenFFDAbandonedCamp.populate(world, chunkX, chunkZ);
-        if (!supported(world) || pillagerType() == null) return;
+        if (FFDStructureQueries.binding(world, FFDStructureQueries.OUTPOST) != null
+                || !supported(world) || pillagerType() == null) return;
         MapGenFFDPillagerOutpost generator = OUTPOSTS.computeIfAbsent(world, ignored -> new MapGenFFDPillagerOutpost());
         generator.generate(world, chunkX, chunkZ, null);
-        generator.generateStructure(world, new Random(world.getSeed() ^ (long) chunkX * 341873128712L
-                ^ (long) chunkZ * 132897987541L ^ 165745296L), new ChunkPos(chunkX, chunkZ));
+        generator.populateStarts(world, chunkX, chunkZ);
     }
 
     static void defer(World world, FFDJigsawStructureStart start) {
@@ -208,11 +219,13 @@ public final class FFDModernStructures {
     @SubscribeEvent
     public static void onWorldTick(TickEvent.WorldTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.world instanceof WorldServer) || !CHANGED.remove(event.world)) return;
+        if (ModernGenerationBridge.managed(event.world)) return;
         Set<FFDJigsawStructureStart> pending = PENDING.get(event.world);
         if (pending == null) return;
         Iterator<FFDJigsawStructureStart> iterator = pending.iterator();
         while (iterator.hasNext()) {
             FFDJigsawStructureStart start = iterator.next();
+            if (FFDStructureQueries.binding(event.world, start.storage()) != null) continue;
             if (start.resume((WorldServer) event.world)) {
                 MapGenFFDTrialChambers.resumeCaveVines(event.world, start);
                 MapGenStructureData data = (MapGenStructureData) event.world.getPerWorldStorage()
@@ -230,10 +243,15 @@ public final class FFDModernStructures {
 
     @SubscribeEvent
     public static void onPotentialSpawns(WorldEvent.PotentialSpawns event) {
-        MapGenFFDPillagerOutpost outpost = OUTPOSTS.get(event.getWorld());
         List<Biome.SpawnListEntry> spawns = RaiderSpawnConfiguration.outpostSpawns(event.getType());
-        if (outpost == null || spawns == null
-                || !outpost.isPositionInStructure(event.getWorld(), event.getPos())) return;
+        if (spawns == null) return;
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(event.getWorld(), FFDStructureQueries.OUTPOST);
+        if (index != null) {
+            if (!index.inside(FFDStructureQueries.OUTPOST, "", event.getPos(), true)) return;
+        } else {
+            MapGenFFDPillagerOutpost outpost = OUTPOSTS.get(event.getWorld());
+            if (outpost == null || !outpost.isPositionInStructure(event.getWorld(), event.getPos())) return;
+        }
         event.getList().clear();
         event.getList().addAll(spawns);
     }

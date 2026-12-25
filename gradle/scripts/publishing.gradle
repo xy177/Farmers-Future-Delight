@@ -1,0 +1,12 @@
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifact tasks.named('reobfJar')
+        }
+    }
+    repositories {
+        maven {
+            url = layout.projectDirectory.dir('mcmodsrepo')
+        }
+    }
+}

@@ -1,6 +1,7 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
 import java.util.Random;
+import java.util.function.Function;
 
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
@@ -16,6 +17,7 @@ import xy177.farmersfuturedelight.common.item.FFDTreasureMaps;
 
 public final class FFDBuriedTreasureMapFunction extends LootFunction {
     private static final ThreadLocal<BlockPos> ORIGIN = new ThreadLocal<>();
+    private static final ThreadLocal<Function<BlockPos, ItemStack>> PREPARE_MAP = new ThreadLocal<>();
 
     private FFDBuriedTreasureMapFunction(LootCondition[] conditions) {
         super(conditions);
@@ -26,6 +28,11 @@ public final class FFDBuriedTreasureMapFunction extends LootFunction {
         BlockPos origin = ORIGIN.get();
         if (origin == null) {
             return stack;
+        }
+        Function<BlockPos, ItemStack> prepare = PREPARE_MAP.get();
+        if (prepare != null) {
+            ItemStack prepared = prepare.apply(origin);
+            return prepared.isEmpty() ? stack : prepared;
         }
         BlockPos target = FFDOceanStructureLocator.findBuriedTreasure(
                 context.getWorld(), origin, 100);
@@ -38,6 +45,21 @@ public final class FFDBuriedTreasureMapFunction extends LootFunction {
 
     static void end() {
         ORIGIN.remove();
+    }
+
+    static void prepare(BlockPos origin, Function<BlockPos, ItemStack> maps, Runnable lootRoll) {
+        BlockPos previousOrigin = ORIGIN.get();
+        Function<BlockPos, ItemStack> previousMaps = PREPARE_MAP.get();
+        ORIGIN.set(origin);
+        PREPARE_MAP.set(maps);
+        try {
+            lootRoll.run();
+        } finally {
+            if (previousOrigin == null) ORIGIN.remove();
+            else ORIGIN.set(previousOrigin);
+            if (previousMaps == null) PREPARE_MAP.remove();
+            else PREPARE_MAP.set(previousMaps);
+        }
     }
 
     public static final class Serializer extends LootFunction.Serializer<FFDBuriedTreasureMapFunction> {

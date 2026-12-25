@@ -1,7 +1,6 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.List;
-import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
@@ -22,10 +21,10 @@ import net.minecraft.world.World;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.template.PlacementSettings;
 import net.minecraft.world.gen.structure.template.Template;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.entity.EntityPiglin;
 import xy177.farmersfuturedelight.common.entity.EntityHoglin;
 import xy177.farmersfuturedelight.common.registry.FFDEntities;
@@ -40,9 +39,8 @@ final class FFDJigsawEntities {
 
     static void place(World world, Template template, BlockPos origin, PlacementSettings settings) {
         if (settings.getIgnoreEntities()) return;
-        List<Template.EntityInfo> entities = ObfuscationReflectionHelper.getPrivateValue(Template.class, template, "field_186271_b");
         StructureBoundingBox bounds = settings.getBoundingBox();
-        for (Template.EntityInfo info : entities) {
+        for (Template.EntityInfo info : template.entities) {
             BlockPos blockPosition = origin.add(Template.transformedBlockPos(settings, info.blockPos));
             if (bounds != null && !bounds.isVecInside(blockPosition)) continue;
             Vec3d local = transform(info.pos, settings.getMirror(), settings.getRotation());
@@ -54,20 +52,32 @@ final class FFDJigsawEntities {
     public static void spawn(World world, NBTTagCompound data, Vec3d position, Mirror mirror,
                               Rotation rotation, Entity mount, int depth) {
         if (depth > 16) throw new IllegalArgumentException("Structure entity passenger limit exceeded");
+        Entity entity = createEntity(world, data, position, mirror, rotation);
+        if (entity == null || !world.spawnEntity(entity)) return;
+        if (mount != null) entity.startRiding(mount, true);
+        NBTTagList passengers = data.getTagList("Passengers", 10);
+        for (int index = 0, count = passengers.tagCount(); index < count; index++) {
+            spawn(world, passengers.getCompoundTagAt(index).copy(), position, mirror, rotation, entity, depth + 1);
+        }
+    }
+
+    @Nullable
+    static Entity createEntity(World world, NBTTagCompound data, Vec3d position, Mirror mirror, Rotation rotation) {
         String identifier = data.getString("id");
         if ("minecraft:cushion".equals(identifier)) {
             data.setString("id", "farmers_future_delight:cushion");
             String color = data.getString("color");
-            for (EnumDyeColor dye : EnumDyeColor.values()) {
+            for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+                EnumDyeColor dye = FFDEnumValues.dyeColor(dyeIndex);
                 if (color.equals(dye.getName()) || dye == EnumDyeColor.SILVER && color.equals("light_gray")) {
                     data.setInteger("Color", dye.getMetadata());
                     break;
                 }
             }
-            if (!FFDItems.isItemRegistered(FFDCampingContent.cushion(EnumDyeColor.byMetadata(data.getInteger("Color"))))) return;
+            if (!FFDItems.isItemRegistered(FFDCampingContent.cushion(EnumDyeColor.byMetadata(data.getInteger("Color"))))) return null;
         }
         boolean allay = FFDEntities.ALLAY_ID.toString().equals(identifier);
-        if (allay && FFDConfig.allayMode == FFDConfig.FeatureMode.DISABLED) return;
+        if (allay && FFDConfig.allayMode == FFDConfig.FeatureMode.DISABLED) return null;
         boolean piglin = FFDEntities.PIGLIN_ID.toString().equals(identifier);
         boolean brute = FFDEntities.PIGLIN_BRUTE_ID.toString().equals(identifier);
         boolean hoglin = FFDEntities.HOGLIN_ID.toString().equals(identifier);
@@ -79,12 +89,19 @@ final class FFDJigsawEntities {
                         ? FFDCompat.Feature.CAT : null;
         if (provider != null) {
             EntityEntry external = FFDCompat.getExternalEntityEntry(provider, new ResourceLocation(identifier).getResourcePath());
-            if (external == null) return;
+            if (external == null) return null;
             data.setString("id", external.getRegistryName().toString());
         }
-        data.removeTag("UUIDMost");
-        data.removeTag("UUIDLeast");
         data.removeTag("UUID");
+        FFDStructureActors.ActorWorld context = world instanceof FFDStructureActors.ActorWorld
+                ? (FFDStructureActors.ActorWorld) world : null;
+        if (context == null) {
+            data.removeTag("UUIDMost");
+            data.removeTag("UUIDLeast");
+        } else {
+            data.setUniqueId("UUID", context.primary);
+            data.removeTag("Passengers");
+        }
         NBTTagList coordinates = new NBTTagList();
         coordinates.appendTag(new NBTTagDouble(position.x));
         coordinates.appendTag(new NBTTagDouble(position.y));
@@ -92,7 +109,7 @@ final class FFDJigsawEntities {
         data.setTag("Pos", coordinates);
         Entity entity = EntityList.createEntityFromNBT(data, world);
         if (entity == null) throw new IllegalArgumentException("Unknown structure entity " + identifier);
-        entity.setUniqueId(UUID.randomUUID());
+        if (context != null) context.requireId(entity, context.primary);
         float yaw = entity.getMirroredYaw(mirror) + entity.rotationYaw - entity.getRotatedYaw(rotation);
         entity.setLocationAndAngles(position.x, position.y, position.z, yaw, entity.rotationPitch);
         if (entity instanceof EntityLiving) {
@@ -125,16 +142,11 @@ final class FFDJigsawEntities {
                 }
             }
         }
-        if (!world.spawnEntity(entity)) return;
-        if (mount != null) entity.startRiding(mount, true);
-        NBTTagList passengers = data.getTagList("Passengers", 10);
-        for (int index = 0; index < passengers.tagCount(); index++) {
-            spawn(world, passengers.getCompoundTagAt(index).copy(), position, mirror, rotation, entity, depth + 1);
-        }
+        return entity;
     }
 
     public static void restoreEquipment(EntityLiving entity, NBTTagList equipment, EntityEquipmentSlot... slots) {
-        for (int index = 0; index < slots.length && index < equipment.tagCount(); index++) {
+        for (int index = 0, count = Math.min(slots.length, equipment.tagCount()); index < count; index++) {
             NBTTagCompound encoded = equipment.getCompoundTagAt(index);
             if (!encoded.hasKey("id", 8)) continue;
             ItemStack stack = new ItemStack(encoded);

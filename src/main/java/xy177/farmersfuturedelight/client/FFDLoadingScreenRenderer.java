@@ -5,13 +5,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 public final class FFDLoadingScreenRenderer extends LoadingScreenRenderer {
     private final Minecraft minecraft;
-    private final Framebuffer framebuffer;
     private final FFDLoadingPanoramaRenderer panoramaRenderer =
             new FFDLoadingPanoramaRenderer();
     private final FFDLoadingProgress progress;
@@ -21,8 +18,6 @@ public final class FFDLoadingScreenRenderer extends LoadingScreenRenderer {
     public FFDLoadingScreenRenderer(Minecraft minecraft, boolean creatingWorld) {
         super(minecraft);
         this.minecraft = minecraft;
-        this.framebuffer = ObfuscationReflectionHelper.getPrivateValue(
-                LoadingScreenRenderer.class, this, "field_146588_g");
         this.framebuffer.setFramebufferFilter(9728);
         this.progress = FFDLoadingProgress.begin(creatingWorld);
     }

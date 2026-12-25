@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.shader.ShaderManager;
 import net.minecraft.network.play.server.SPacketRespawn;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import org.apache.logging.log4j.LogManager;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
@@ -59,7 +58,7 @@ public final class FFDMenuTransitions {
 
     public static boolean credits(GuiWinGame screen) {
         if (!FFDConfig.modernMenuVisuals) return false;
-        boolean poem = ObfuscationReflectionHelper.getPrivateValue(GuiWinGame.class, screen, "field_193980_h");
+        boolean poem = screen.poem;
         Minecraft mc = Minecraft.getMinecraft();
         if (poem) endPortal(screen.width, screen.height);
         else {

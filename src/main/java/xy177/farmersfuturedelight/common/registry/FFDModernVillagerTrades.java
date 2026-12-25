@@ -19,7 +19,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -54,8 +53,7 @@ public final class FFDModernVillagerTrades {
     public static boolean populate(EntityVillager villager) {
         if (!FFDConfig.modernVillagerSystem) return false;
         if (FFDProfessionWorkstations.isProfessionUnassigned(villager)) {
-            ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                    new MerchantRecipeList(), "field_70963_i");
+            villager.buyingList = new MerchantRecipeList();
             return true;
         }
         if (!canManage(villager) || !FFDVillagerRestocking.isManaged(villager)) return false;
@@ -66,12 +64,11 @@ public final class FFDModernVillagerTrades {
         NBTTagCompound state = FFDVillagerRestocking.getState(villager);
         int level = Math.max(1, Math.min(5, state.getInteger("level")));
         int generated = state.getInteger("generatedLevel");
-        MerchantRecipeList recipes = ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class,
-                villager, "field_70963_i");
+        MerchantRecipeList recipes = villager.buyingList;
         if (recipes == null) {
             recipes = new MerchantRecipeList();
             generated = 0;
-            ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager, recipes, "field_70963_i");
+            villager.buyingList = recipes;
         }
         for (int rank = generated + 1; rank <= level; rank++) {
             String groupId = profession + "/level_" + rank;
@@ -99,7 +96,7 @@ public final class FFDModernVillagerTrades {
         state.setInteger("generatedLevel", level);
         if ("librarian".equals(profession)) state.setBoolean(LIBRARIAN_BOOKS_FIXED, true);
         state.setString("profileKey", FFDTradeConfiguration.getVillagerProfileKey(villager));
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager, level, "field_175562_bw");
+        villager.careerLevel = level;
         villager.getEntityData().setBoolean(FFDTradeConfiguration.getAppliedTag(), true);
         FFDVillagerRestocking.wrapOffers(villager, recipes);
         return true;
@@ -114,13 +111,12 @@ public final class FFDModernVillagerTrades {
         if (state.getBoolean("hasTraded") || state.getInteger("experience") != 0) return;
         String key = FFDTradeConfiguration.getVillagerProfileKey(villager);
         if (key.equals(state.getString("profileKey"))) return;
-        MerchantRecipeList recipes = ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class,
-                villager, "field_70963_i");
+        MerchantRecipeList recipes = villager.buyingList;
         if (recipes == null) return;
         for (MerchantRecipe recipe : recipes) {
             if (recipe.getToolUses() != 0 || !(recipe instanceof FFDModernMerchantRecipe)) return;
         }
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager, null, "field_70963_i");
+        villager.buyingList = null;
         state.setInteger("generatedLevel", 0);
         populate(villager);
     }
@@ -131,8 +127,7 @@ public final class FFDModernVillagerTrades {
                 || !villager.getEntityData().getBoolean(FFDTradeConfiguration.getAppliedTag())
                 || !"librarian".equals(FFDProfessionWorkstations.getCareerName(villager))
                 || FFDTradeConfiguration.hasTradeOverrides(villager)) return;
-        MerchantRecipeList recipes = ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class,
-                villager, "field_70963_i");
+        MerchantRecipeList recipes = villager.buyingList;
         if (recipes == null || recipes.isEmpty()) return;
         if (recipes.stream().noneMatch(recipe -> recipe.getItemToSell().getItem() == Items.ENCHANTED_BOOK)) {
             load();
@@ -205,8 +200,7 @@ public final class FFDModernVillagerTrades {
         String career = FFDProfessionWorkstations.getCareerName(villager);
         if (career == null) {
             int careerIndex = profession.getRandomCareer(villager.getRNG());
-            ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                    careerIndex + 1, "field_175563_bv");
+            villager.careerId = careerIndex + 1;
             career = profession.getCareer(careerIndex).getName();
         }
         if ("farmers_future_delight:mason".equals(id.toString())) return "mason";

@@ -29,7 +29,7 @@ public class BlockBuddingAmethyst extends BlockAmethyst {
             return;
         }
 
-        EnumFacing direction = EnumFacing.values()[random.nextInt(EnumFacing.values().length)];
+        EnumFacing direction = EnumFacing.VALUES[random.nextInt(EnumFacing.VALUES.length)];
         BlockPos growPos = pos.offset(direction);
         IBlockState relative = world.getBlockState(growPos);
         Block next = null;

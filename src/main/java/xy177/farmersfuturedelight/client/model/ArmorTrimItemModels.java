@@ -18,7 +18,6 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ItemOverrideList;
-import net.minecraft.client.renderer.block.model.ModelBakery;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -38,7 +37,6 @@ import net.minecraftforge.client.model.ItemLayerModel;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.resource.VanillaResourceType;
 import net.minecraftforge.fml.client.FMLClientHandler;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -61,8 +59,6 @@ public final class ArmorTrimItemModels {
     private static final String[] MASKS = {"helmet", "chestplate", "leggings", "boots"};
     private static final Map<Item, ModelResourceLocation> CUSTOM = new LinkedHashMap<>();
     private static final Map<ResourceLocation, List<BakedQuad>> OVERLAYS = new HashMap<>();
-    private static final java.lang.reflect.Field ITEM_VARIANTS = ObfuscationReflectionHelper.findField(
-            ModelBakery.class, "field_177613_u");
 
     private ArmorTrimItemModels() {
     }
@@ -124,13 +120,8 @@ public final class ArmorTrimItemModels {
         }
     }
 
-    @SuppressWarnings("unchecked")
     public static Map<Item, List<String>> itemVariants(ModelLoader loader) {
-        try {
-            return (Map<Item, List<String>>) ITEM_VARIANTS.get(loader);
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException("Cannot read armor item model variants", exception);
-        }
+        return loader.variantNames;
     }
 
     public static void wrap(ModelBakeEvent event, ModelResourceLocation location) {

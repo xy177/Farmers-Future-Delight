@@ -88,6 +88,10 @@ public class BlockMoss extends Block implements IGrowable {
     }
 
     protected static BlockPos findSurface(World world, BlockPos start) {
+        return findSurface((IBlockAccess) world, start);
+    }
+
+    protected static BlockPos findSurface(IBlockAccess world, BlockPos start) {
         BlockPos cursor = start;
         int offset = 0;
         while (world.isAirBlock(cursor) && offset++ < VERTICAL_RANGE) {

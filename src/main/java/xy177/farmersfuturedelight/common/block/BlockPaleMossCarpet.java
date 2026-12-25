@@ -26,6 +26,7 @@ import net.minecraft.world.World;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
+import xy177.farmersfuturedelight.common.worldgen.FFDFeature;
 
 public final class BlockPaleMossCarpet extends Block implements IGrowable {
     public static final PropertyBool BOTTOM = PropertyBool.create("bottom");
@@ -97,6 +98,10 @@ public final class BlockPaleMossCarpet extends Block implements IGrowable {
 
     @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
+        return hasGround(world, pos);
+    }
+
+    private boolean hasGround(IBlockAccess world, BlockPos pos) {
         return !world.isAirBlock(pos.down()) && world.getBlockState(pos.down()).getBlock() != this;
     }
 
@@ -109,9 +114,17 @@ public final class BlockPaleMossCarpet extends Block implements IGrowable {
     }
 
     public void place(World world, BlockPos pos, Random random, int flags) {
-        if (world.isAirBlock(pos) && canPlaceBlockAt(world, pos)) {
-            world.setBlockState(pos, getDefaultState(), flags);
-            addTopper(world, pos, random, flags, false);
+        place((IBlockAccess) world, pos, random, flags);
+    }
+
+    public void place(FFDFeature.Editor area, BlockPos pos, Random random, int flags) {
+        place((IBlockAccess) area, pos, random, flags);
+    }
+
+    private void place(IBlockAccess area, BlockPos pos, Random random, int flags) {
+        if (area.isAirBlock(pos) && hasGround(area, pos)) {
+            BlockPaleMoss.set(area, pos, getDefaultState(), flags);
+            addTopper(area, pos, random, flags, false);
         }
     }
 
@@ -131,9 +144,13 @@ public final class BlockPaleMossCarpet extends Block implements IGrowable {
     }
 
     public boolean hasFace(World world, BlockPos pos) {
+        return hasFace((IBlockAccess) world, pos);
+    }
+
+    private boolean hasFace(IBlockAccess area, BlockPos pos) {
         for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
-            if (world.isBlockLoaded(pos.offset(side))
-                    && canAttach(world, pos, side) && canAttach(world, pos.down(), side)) {
+            if ((!(area instanceof World) || ((World) area).isBlockLoaded(pos.offset(side)))
+                    && canAttach(area, pos, side) && canAttach(area, pos.down(), side)) {
                 return true;
             }
         }
@@ -141,9 +158,13 @@ public final class BlockPaleMossCarpet extends Block implements IGrowable {
     }
 
     public void addTopper(World world, BlockPos pos, Random random, int flags, boolean fertilized) {
+        addTopper((IBlockAccess) world, pos, random, flags, fertilized);
+    }
+
+    private void addTopper(IBlockAccess area, BlockPos pos, Random random, int flags, boolean fertilized) {
         BlockPos above = pos.up();
-        if (world.isAirBlock(above) && hasFace(world, above) && (fertilized || random.nextBoolean())) {
-            world.setBlockState(above, getDefaultState().withProperty(BOTTOM, false), flags);
+        if (area.isAirBlock(above) && hasFace(area, above) && (fertilized || random.nextBoolean())) {
+            BlockPaleMoss.set(area, above, getDefaultState().withProperty(BOTTOM, false), flags);
         }
     }
 

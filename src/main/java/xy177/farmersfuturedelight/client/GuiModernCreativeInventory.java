@@ -1,23 +1,14 @@
 package xy177.farmersfuturedelight.client;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 public final class GuiModernCreativeInventory extends GuiContainerCreative {
-    private static final Field PAGE = ObfuscationReflectionHelper.findField(GuiContainerCreative.class, "tabPage");
-    private static final Field PAGES = ObfuscationReflectionHelper.findField(GuiContainerCreative.class, "maxPages");
-    private static final Field SELECTED = ObfuscationReflectionHelper.findField(GuiContainerCreative.class, "field_147058_w");
-    private static final Method SELECT_TAB = ObfuscationReflectionHelper.findMethod(GuiContainerCreative.class,
-            "func_147050_b", void.class, CreativeTabs.class);
     private long layoutGeneration = -1;
     private CreativeTabs selectedTabSnapshot;
 
@@ -26,13 +17,9 @@ public final class GuiModernCreativeInventory extends GuiContainerCreative {
     }
 
     public static void restoreSelection(CreativeTabs[] previousTabs) {
-        try {
-            int selected = SELECTED.getInt(null);
-            CreativeTabs tab = selected >= 0 && selected < previousTabs.length ? previousTabs[selected] : null;
-            SELECTED.setInt(null, tab == null ? -1 : tab.getTabIndex());
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException("Unable to preserve creative inventory selection", exception);
-        }
+        int selected = selectedTabIndex;
+        CreativeTabs tab = selected >= 0 && selected < previousTabs.length ? previousTabs[selected] : null;
+        selectedTabIndex = tab == null ? -1 : tab.getTabIndex();
     }
 
     @Override
@@ -42,12 +29,8 @@ public final class GuiModernCreativeInventory extends GuiContainerCreative {
     }
 
     public void initializeLayout() {
-        try {
-            PAGE.setInt(null, Math.max(0, Math.min(page(), FFDCreativeInventory.maxPage())));
-            if (!selectedTabVisible()) SELECTED.setInt(null, FFDCreativeInventory.firstTab(page()).getTabIndex());
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException("Unable to restore creative inventory selection", exception);
-        }
+        tabPage = Math.max(0, Math.min(page(), FFDCreativeInventory.maxPage()));
+        if (!selectedTabVisible()) selectedTabIndex = FFDCreativeInventory.firstTab(page()).getTabIndex();
         super.initGui();
         selectedTabSnapshot = selectedTab();
         synchronizeLayout();
@@ -77,22 +60,18 @@ public final class GuiModernCreativeInventory extends GuiContainerCreative {
     }
 
     public void synchronizeLayout() {
-        try {
-            int pages = FFDCreativeInventory.maxPage();
-            PAGES.setInt(this, pages);
-            PAGE.setInt(null, Math.max(0, Math.min(page(), pages)));
-            if (!selectedTabVisible()) SELECT_TAB.invoke(this, FFDCreativeInventory.firstTab(page()));
-            else if (selectedTabSnapshot != selectedTab()) SELECT_TAB.invoke(this, selectedTab());
-            selectedTabSnapshot = selectedTab();
-            buttonList.removeIf(button -> button.id == 101 || button.id == 102);
-            if (pages > 0) {
-                buttonList.add(new GuiButton(101, guiLeft, guiTop - 50, 20, 20, "<"));
-                buttonList.add(new GuiButton(102, guiLeft + xSize - 20, guiTop - 50, 20, 20, ">"));
-            }
-            layoutGeneration = FFDCreativeInventory.tabSnapshotGeneration();
-        } catch (IllegalAccessException | InvocationTargetException exception) {
-            throw new IllegalStateException("Unable to synchronize creative inventory pages", exception);
+        int pages = FFDCreativeInventory.maxPage();
+        maxPages = pages;
+        tabPage = Math.max(0, Math.min(page(), pages));
+        if (!selectedTabVisible()) setCurrentCreativeTab(FFDCreativeInventory.firstTab(page()));
+        else if (selectedTabSnapshot != selectedTab()) setCurrentCreativeTab(selectedTab());
+        selectedTabSnapshot = selectedTab();
+        buttonList.removeIf(button -> button.id == 101 || button.id == 102);
+        if (pages > 0) {
+            buttonList.add(new GuiButton(101, guiLeft, guiTop - 50, 20, 20, "<"));
+            buttonList.add(new GuiButton(102, guiLeft + xSize - 20, guiTop - 50, 20, 20, ">"));
         }
+        layoutGeneration = FFDCreativeInventory.tabSnapshotGeneration();
     }
 
     @Override
@@ -102,11 +81,7 @@ public final class GuiModernCreativeInventory extends GuiContainerCreative {
     }
 
     public int page() {
-        try {
-            return PAGE.getInt(null);
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException("Unable to read creative inventory page", exception);
-        }
+        return tabPage;
     }
 
     public static int column(CreativeTabs tab) {

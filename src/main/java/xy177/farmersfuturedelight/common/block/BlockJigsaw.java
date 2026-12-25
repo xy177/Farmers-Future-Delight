@@ -59,9 +59,8 @@ public final class BlockJigsaw extends Block {
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
-        Orientation[] orientations = Orientation.values();
         return getDefaultState().withProperty(ORIENTATION,
-                orientations[Math.floorMod(meta, orientations.length)]);
+                Orientation.VALUES[Math.floorMod(meta, Orientation.VALUES.length)]);
     }
 
     @Override
@@ -111,6 +110,8 @@ public final class BlockJigsaw extends Block {
         DOWN_SOUTH(EnumFacing.DOWN, EnumFacing.SOUTH),
         DOWN_WEST(EnumFacing.DOWN, EnumFacing.WEST);
 
+        private static final Orientation[] VALUES = values();
+
         public final EnumFacing front;
         public final EnumFacing top;
 
@@ -125,7 +126,7 @@ public final class BlockJigsaw extends Block {
         }
 
         public static Orientation of(EnumFacing front, EnumFacing top) {
-            for (Orientation orientation : values()) {
+            for (Orientation orientation : VALUES) {
                 if (orientation.front == front && orientation.top == top) return orientation;
             }
             throw new IllegalArgumentException("Invalid jigsaw orientation: " + front + "/" + top);

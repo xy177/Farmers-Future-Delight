@@ -1,6 +1,5 @@
 package xy177.farmersfuturedelight.client;
 
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -16,7 +15,6 @@ import net.minecraft.world.WorldType;
 import net.minecraft.world.storage.WorldInfo;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -33,8 +31,6 @@ public final class FFDWorldCreation {
     private static final int RULES = 19814;
     private static final Map<GuiCreateWorld, State> STATES = new WeakHashMap<>();
     private static final ThreadLocal<State> CREATING = new ThreadLocal<>();
-    private static final Method MORE = ObfuscationReflectionHelper.findMethod(GuiCreateWorld.class,
-            "func_146316_a", Void.TYPE, Boolean.TYPE);
 
     private FFDWorldCreation() { }
 
@@ -70,14 +66,9 @@ public final class FFDWorldCreation {
         layout(screen, state);
     }
 
-    public static <T> T get(GuiCreateWorld screen, String name) {
-        return ObfuscationReflectionHelper.getPrivateValue(GuiCreateWorld.class, screen, name);
-    }
-
     public static void layout(GuiCreateWorld screen, State state) {
-        try { MORE.invoke(screen, state.tab != 0); }
-        catch (ReflectiveOperationException ex) { throw new IllegalStateException(ex); }
-        GuiTextField name = get(screen, "field_146333_g"), seed = get(screen, "field_146335_h");
+        screen.showMoreWorldOptions(state.tab != 0);
+        GuiTextField name = screen.worldNameField, seed = screen.worldSeedField;
         int center = screen.width / 2;
         int contentHeight = state.tab == 0 ? 117 : state.tab == 1 ? 113 : 76;
         int first = 24 + (int) ((screen.height - 33 - 24 - contentHeight) / 6.0F);
@@ -92,8 +83,8 @@ public final class FFDWorldCreation {
         seed.y = first + 41;
         seed.width = 308;
         seed.setVisible(state.tab == 1);
-        boolean hardcore = get(screen, "field_146337_w");
-        WorldType type = WorldType.WORLD_TYPES[(Integer) get(screen, "field_146331_K")];
+        boolean hardcore = screen.hardCoreMode;
+        WorldType type = WorldType.WORLD_TYPES[screen.selectedIndex];
         for (GuiButton b : state.buttons) {
             if (b.id >= FIRST_TAB && b.id < FIRST_TAB + 3) {
                 b.x = tabsLeft + (b.id - FIRST_TAB) * tabWidth;
@@ -120,7 +111,7 @@ public final class FFDWorldCreation {
                 if (b.id == 6) {
                     b.enabled = !hardcore && type != WorldType.DEBUG_ALL_BLOCK_STATES;
                     b.displayString = I18n.format("ffd.create.allow_commands") + ": "
-                            + I18n.format((Boolean) get(screen, "field_146340_t") && !hardcore ? "options.on" : "options.off");
+                            + I18n.format(screen.allowCheats && !hardcore ? "options.on" : "options.off");
                 }
             } else if (state.tab == 1 && (b.id == 4 || b.id == 5 || b.id == 7 || b.id == 8)) {
                 b.visible = true;
@@ -148,8 +139,8 @@ public final class FFDWorldCreation {
             event.setCanceled(true);
             if (state.tab == id - FIRST_TAB) return;
             state.tab = id - FIRST_TAB;
-            ((GuiTextField) get(screen, "field_146333_g")).setFocused(state.tab == 0);
-            ((GuiTextField) get(screen, "field_146335_h")).setFocused(state.tab == 1);
+            screen.worldNameField.setFocused(state.tab == 0);
+            screen.worldSeedField.setFocused(state.tab == 1);
             layout(screen, state);
         } else if (id == DIFFICULTY) {
             event.setCanceled(true);
@@ -184,7 +175,7 @@ public final class FFDWorldCreation {
             tile("header_separator", lastTab.x + lastTab.width, 22,
                     screen.width - lastTab.x - lastTab.width, 2, 32, 2);
         }
-        GuiTextField input = get(screen, state.tab == 0 ? "field_146333_g" : "field_146335_h");
+        GuiTextField input = state.tab == 0 ? screen.worldNameField : screen.worldSeedField;
         net.minecraft.client.gui.FontRenderer font = Minecraft.getMinecraft().fontRenderer;
         if (state.tab != 2) {
             font.drawStringWithShadow(I18n.format(state.tab == 0 ? "selectWorld.enterName" : "selectWorld.enterSeed"),
@@ -199,8 +190,8 @@ public final class FFDWorldCreation {
                 if (state.tab == 1 && (b.id == 4 || b.id == 7)) {
                     font.drawStringWithShadow(I18n.format(b.id == 4 ? "ffd.create.structures" : "ffd.create.bonus_chest"),
                             screen.width / 2 - 155, b.y + 6, b.enabled ? 0xFFFFFF : 0xA0A0A0);
-                    boolean on = b.id == 4 ? get(screen, "field_146341_s")
-                            : (Boolean) get(screen, "field_146338_v") && !(Boolean) get(screen, "field_146337_w");
+                    boolean on = b.id == 4 ? screen.generateStructuresEnabled
+                            : screen.bonusChestEnabled && !screen.hardCoreMode;
                     text = I18n.format(on ? "options.on" : "options.off");
                 }
                 drawButton(b, text, mouseX, mouseY);

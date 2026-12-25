@@ -1,10 +1,5 @@
 package xy177.farmersfuturedelight.common;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.WeakHashMap;
 import net.minecraft.block.BlockRedstoneWire;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
@@ -28,6 +23,15 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
+import xy177.farmersfuturedelight.core.FFDRedstoneAccess;
+
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.function.Predicate;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDRedstoneWire {
@@ -78,15 +82,18 @@ public final class FFDRedstoneWire {
     }
 
     public static IBlockState raw(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return ((xy177.farmersfuturedelight.core.FFDRedstoneAccess) Blocks.REDSTONE_WIRE)
+        return ((FFDRedstoneAccess) Blocks.REDSTONE_WIRE)
                 .ffd$getWireState(state, world, pos);
     }
 
     public static IBlockState actual(IBlockState state, IBlockAccess world, BlockPos pos) {
-        boolean empty = isolated(state);
         boolean dot = world instanceof World ? isDot((World) world, pos)
                 : FarmerFutureDelight.proxy.isRedstoneDot(pos);
-        if (empty && dot) return state;
+        return actual(state, dot);
+    }
+
+    private static IBlockState actual(IBlockState state, boolean dot) {
+        if (dot && isolated(state)) return state;
         boolean northSouth = connected(state, EnumFacing.NORTH)
                 || connected(state, EnumFacing.SOUTH);
         boolean eastWest = connected(state, EnumFacing.EAST)
@@ -108,10 +115,25 @@ public final class FFDRedstoneWire {
 
     public static int power(BlockRedstoneWire wire, IBlockState state, IBlockAccess world,
                             BlockPos pos, EnumFacing side) {
-        if (!wire.canProvidePower(state) || side == EnumFacing.DOWN) return 0;
+        return power(state, world, pos, side, wire.canProvidePower(state), null, true);
+    }
+
+    /**
+     * Weak and strong wire output for a private view. A null predicate means no dot attachments.
+     */
+    public static int power(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side,
+                            boolean canProvidePower, @Nullable Predicate<BlockPos> dots) {
+        return power(state, world, pos, side, canProvidePower, dots, false);
+    }
+
+    private static int power(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side,
+                             boolean canProvidePower, @Nullable Predicate<BlockPos> dots, boolean live) {
+        if (!canProvidePower || side == EnumFacing.DOWN) return 0;
         int power = state.getValue(BlockRedstoneWire.POWER);
         if (power == 0 || side == EnumFacing.UP) return power;
-        IBlockState connectionState = actual(raw(state, world, pos), world, pos);
+        IBlockState connections = raw(state, world, pos);
+        IBlockState connectionState = live ? actual(connections, world, pos)
+            : actual(connections, dots != null && dots.test(pos));
         return connected(connectionState, side.getOpposite()) ? power : 0;
     }
 
@@ -124,7 +146,7 @@ public final class FFDRedstoneWire {
         if (!changed) return;
         world.markChunkDirty(pos, null);
         if (world instanceof WorldServer) {
-            for (EntityPlayerMP player : ((WorldServer) world).getMinecraftServer().getPlayerList().getPlayers()) {
+            for (EntityPlayerMP player : world.getMinecraftServer().getPlayerList().getPlayers()) {
                 if (player.world == world && ((WorldServer) world).getPlayerChunkMap()
                         .isPlayerWatchingChunk(player, pos.getX() >> 4, pos.getZ() >> 4)) {
                     FFDNetwork.sendRedstoneDots(player, pos.getX() >> 4, pos.getZ() >> 4,
@@ -156,7 +178,7 @@ public final class FFDRedstoneWire {
                 || !isolated(raw(state, event.getWorld(), event.getPos()))) return;
         if (!event.getWorld().isRemote) {
             setDot(event.getWorld(), event.getPos(), !isDot(event.getWorld(), event.getPos()));
-            for (EnumFacing facing : EnumFacing.values()) {
+            for (EnumFacing facing : EnumFacing.VALUES) {
                 BlockPos neighbor = event.getPos().offset(facing);
                 event.getWorld().notifyNeighborsOfStateChange(neighbor, Blocks.REDSTONE_WIRE, false);
             }

@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.api;
 
+import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
@@ -38,6 +39,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.property.ExtendedBlockState;
 import net.minecraftforge.common.property.IUnlistedProperty;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -198,11 +200,53 @@ public final class WaterloggedBlockApi {
     }
 
     private static boolean containsUniversalProperty(IBlockState state) {
-        if (!state.getProperties().containsKey(UNIVERSAL_WATERLOGGED)) {
+        ImmutableMap<IProperty<?>, Comparable<?>> properties = state.getProperties();
+        if (usesStandardListedProperties(state)) {
+            return containsUniversalWaterloggedProperty(properties);
+        }
+        if (!properties.containsKey(UNIVERSAL_WATERLOGGED)) {
             return false;
         }
         for (IProperty<?> property : state.getPropertyKeys()) {
             if (property == UNIVERSAL_WATERLOGGED) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean usesZeroDefaultMetadata(IBlockState state) {
+        if (usesStandardListedProperties(state)) {
+            ImmutableMap<IProperty<?>, Comparable<?>> properties = state.getProperties();
+            int size = properties.size();
+            // Block's default encoder already returns zero for an empty listed property map.
+            return size == 0 || size == 1 && properties.keySet().asList().get(0) == UNIVERSAL_WATERLOGGED;
+        }
+        // Keep the original getPropertyKeys calls for wrappers whose views may differ.
+        return state.getPropertyKeys().size() == 1 && hasUniversalWaterloggedProperty(state);
+    }
+
+    public static boolean hasListedProperty(IBlockState state, IProperty<?> property) {
+        return usesStandardListedProperties(state) ? state.getProperties().containsKey(property)
+            : state.getPropertyKeys().contains(property);
+    }
+
+    private static boolean usesStandardListedProperties(IBlockState state) {
+        // StateImplementation provides both views from the same immutable map. Custom states may override either view.
+        Class<?> type = state.getClass();
+        return type == BlockStateContainer.StateImplementation.class
+            || type == ExtendedBlockState.ExtendedStateImplementation.class;
+    }
+
+    private static boolean containsUniversalWaterloggedProperty(
+        ImmutableMap<IProperty<?>, Comparable<?>> properties) {
+        if (!properties.containsKey(UNIVERSAL_WATERLOGGED)) {
+            return false;
+        }
+        // Equal PropertyBool keys are not necessarily the universal property instance.
+        List<IProperty<?>> keys = properties.keySet().asList();
+        for (int i = 0; i < keys.size(); i++) {
+            if (keys.get(i) == UNIVERSAL_WATERLOGGED) {
                 return true;
             }
         }
@@ -459,7 +503,7 @@ public final class WaterloggedBlockApi {
         if (wetState == null && FFDConfig.isAdditionalWaterloggingBlock(world, state.getBlock())) {
             FFDStoredFluidStates.set(world, pos, sourceState(fluid));
             world.notifyNeighborsOfStateChange(pos, state.getBlock(), false);
-            world.scheduleUpdate(pos, state.getBlock(), fluidTickRate(world, fluid));
+            FFDStoredFluidStates.schedule(world, pos, state.getBlock(), fluidTickRate(world, fluid));
             return true;
         }
         if (wetState == null) {
@@ -469,7 +513,7 @@ public final class WaterloggedBlockApi {
             return false;
         }
         recordContainedFluid(world, pos, fluid);
-        world.scheduleUpdate(pos, wetState.getBlock(), fluidTickRate(world, fluid));
+        FFDStoredFluidStates.schedule(world, pos, wetState.getBlock(), fluidTickRate(world, fluid));
         return true;
     }
 
@@ -558,13 +602,17 @@ public final class WaterloggedBlockApi {
                 : Blocks.AIR.getDefaultState();
     }
 
-    public static boolean restoreFluid(World world, BlockPos pos, IBlockState state, int flags) {
-        IBlockState replacement = getReplacementState(world, pos, state);
+    public static IBlockState restoredFluidState(IBlockState replacement) {
         Block block = replacement.getBlock();
         if (block == Blocks.WATER || block == Blocks.LAVA) {
-            replacement = BlockLiquid.getFlowingBlock(replacement.getMaterial()).getDefaultState()
+            return BlockLiquid.getFlowingBlock(replacement.getMaterial()).getDefaultState()
                     .withProperty(BlockLiquid.LEVEL, replacement.getValue(BlockLiquid.LEVEL));
         }
+        return replacement;
+    }
+
+    public static boolean restoreFluid(World world, BlockPos pos, IBlockState state, int flags) {
+        IBlockState replacement = restoredFluidState(getReplacementState(world, pos, state));
         boolean changed = world.setBlockState(pos, replacement, flags);
         if (changed) {
             FFDFluidloggedData.set(world, pos, null);
@@ -602,7 +650,7 @@ public final class WaterloggedBlockApi {
             return 0;
         }
         if (state == null || state.getMaterial() != Material.WATER
-                || !state.getPropertyKeys().contains(BlockLiquid.LEVEL)) {
+            || !hasListedProperty(state, BlockLiquid.LEVEL)) {
             return -1;
         }
         int depth = state.getValue(BlockLiquid.LEVEL);

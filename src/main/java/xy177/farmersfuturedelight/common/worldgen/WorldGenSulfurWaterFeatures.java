@@ -16,6 +16,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.gen.structure.template.PlacementSettings;
 import net.minecraft.world.gen.structure.template.Template;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.block.BlockPotentSulfur;
 import xy177.farmersfuturedelight.common.block.BlockPotentSulfur.SulfurState;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
@@ -138,7 +139,7 @@ final class WorldGenSulfurWaterFeatures {
             }
         }
         Template template = Springs.TEMPLATES[size][random.nextInt(SPRING_COUNTS[size])];
-        Rotation rotation = Rotation.values()[random.nextInt(Rotation.values().length)];
+        Rotation rotation = FFDEnumValues.rotation(random.nextInt(FFDEnumValues.ROTATION_COUNT));
         EnumFacing negativeX = rotation.rotate(EnumFacing.WEST);
         EnumFacing negativeZ = rotation.rotate(EnumFacing.NORTH);
         BlockPos origin = center.down(7).offset(negativeX, template.getSize().getX() / 2)

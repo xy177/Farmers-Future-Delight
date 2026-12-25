@@ -1,6 +1,6 @@
 package xy177.farmersfuturedelight.common.entity;
 
-import java.util.ArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.entity.EnumCreatureType;
@@ -113,8 +113,8 @@ public enum FFDWolfVariants implements IEntityLivingData {
         BiomeProvider provider = world.getBiomeProvider();
         if (biome == recorded && provider instanceof FFDModernBiomeProvider && !provider.isFixedBiome()
                 && provider.getBiome(pos) == recorded) {
-            FFDModernBiomeProvider modern = (FFDModernBiomeProvider) provider;
-            return modern.resolver().sampleFuzzy(pos.getX(), pos.getZ()).biome.id().substring("minecraft:".length());
+            return ((FFDModernBiomeProvider) provider).resolver().sampleFuzzy(pos.getX(), pos.getZ()).biome
+                    .id().substring("minecraft:".length());
         }
         return biome.getRegistryName().getResourcePath();
     }
@@ -134,7 +134,17 @@ public enum FFDWolfVariants implements IEntityLivingData {
     }
 
     public static void updateSpawns(List<Biome.SpawnListEntry> spawns, String biome) {
-        spawns.removeIf(entry -> entry.entityClass == EntityWolf.class);
+        if (spawns instanceof ObjectArrayList) {
+            ObjectArrayList<?> list = (ObjectArrayList<?>) spawns;
+            Object[] entries = list.elements();
+            int size = list.size(), kept = 0;
+            for (int i = 0; i < size; i++) {
+                if (((Biome.SpawnListEntry) entries[i]).entityClass != EntityWolf.class) entries[kept++] = entries[i];
+            }
+            if (kept < size) list.removeElements(kept, size);
+        } else {
+            spawns.removeIf(entry -> entry.entityClass == EntityWolf.class);
+        }
         Biome.SpawnListEntry entry = spawnEntry(biome);
         if (entry != null) spawns.add(entry);
     }
@@ -153,17 +163,17 @@ public enum FFDWolfVariants implements IEntityLivingData {
         List<Biome.SpawnListEntry> original = biome.getSpawnableList(type);
         if (!managed(biome)) return original;
         BlockPos center = new BlockPos(x + width / 2, 0, z + depth / 2);
-        List<Biome.SpawnListEntry> spawns = new ArrayList<>(original);
+        ObjectArrayList<Biome.SpawnListEntry> spawns = new ObjectArrayList<>(original);
         updateSpawns(spawns, biomePath(world, world.getTopSolidOrLiquidBlock(center), biome));
         return spawns;
     }
 
     public static Biome.SpawnListEntry selectWorldgenSpawn(Random worldRandom, List<Biome.SpawnListEntry> spawns,
             Random chunkRandom) {
-        for (Biome.SpawnListEntry entry : spawns) {
-            if (entry.entityClass == EntityArmadillo.class) {
-                return WeightedRandom.getRandomItem(chunkRandom, spawns);
-            }
+        Object[] entries = spawns instanceof ObjectArrayList ? ((ObjectArrayList<?>) spawns).elements() : null;
+        for (int i = 0, size = spawns.size(); i < size; i++) {
+            Biome.SpawnListEntry entry = entries == null ? spawns.get(i) : (Biome.SpawnListEntry) entries[i];
+            if (entry.entityClass == EntityArmadillo.class) return WeightedRandom.getRandomItem(chunkRandom, spawns);
         }
         return WeightedRandom.getRandomItem(worldRandom, spawns);
     }
@@ -178,8 +188,7 @@ public enum FFDWolfVariants implements IEntityLivingData {
         if (provider instanceof FFDModernBiomeProvider && !provider.isFixedBiome()) {
             int centerX = x + width / 2;
             int centerZ = z + depth / 2;
-            FFDModernBiomeProvider modern = (FFDModernBiomeProvider) provider;
-            switch (modern.resolver().sampleFuzzy(centerX, centerZ).biome) {
+            switch (((FFDModernBiomeProvider) provider).resolver().sampleFuzzy(centerX, centerZ).biome) {
                 case WOODED_BADLANDS: return 0.04F;
                 case BADLANDS:
                 case ERODED_BADLANDS: return 0.03F;

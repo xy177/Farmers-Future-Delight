@@ -125,8 +125,7 @@ public final class FFDFriendsMenu {
     public void hover(GuiScreenEvent.DrawScreenEvent.Post event) {
         GuiScreen screen = event.getGui();
         if (!(screen instanceof GuiMainMenu) && !(screen instanceof GuiIngameMenu) && !(screen instanceof GuiOptions)) return;
-        List<GuiButton> buttons = net.minecraftforge.fml.common.ObfuscationReflectionHelper
-                .getPrivateValue(GuiScreen.class, screen, "field_146292_n");
+        List<GuiButton> buttons = screen.buttonList;
         for (GuiButton button : buttons) {
             if (!(button instanceof FFDFriendsWidgets.Button)) continue;
             if (button.id == FRIENDS) {

@@ -32,7 +32,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.Explosion;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
@@ -240,13 +239,7 @@ public class BlockBeehive extends Block {
     }
 
     public static boolean releasesBees(Explosion explosion) {
-        Entity exploder;
-        try {
-            exploder = ReflectionHelper.getPrivateValue(Explosion.class, explosion,
-                    "exploder", "field_77283_e");
-        } catch (RuntimeException ignored) {
-            return false;
-        }
+        Entity exploder = explosion == null ? null : explosion.exploder;
         return exploder instanceof EntityTNTPrimed || exploder instanceof EntityMinecartTNT
                 || exploder instanceof EntityCreeper || exploder instanceof EntityWither
                 || exploder instanceof EntityWitherSkull;

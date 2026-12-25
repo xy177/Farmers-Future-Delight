@@ -15,7 +15,6 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.SoundEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
@@ -52,7 +51,7 @@ public final class FFDMountEquipment {
     }
 
     public static boolean shearHorse(AbstractHorse horse, EntityPlayer player, ItemStack tool) {
-        IInventory inventory = ObfuscationReflectionHelper.getPrivateValue(AbstractHorse.class, horse, "field_110296_bG");
+        IInventory inventory = horse.horseChest;
         ItemStack body = inventory.getStackInSlot(1);
         ItemStack saddle = inventory.getStackInSlot(0);
         if (horse.isArmor(body) && canShear(player, body)) {

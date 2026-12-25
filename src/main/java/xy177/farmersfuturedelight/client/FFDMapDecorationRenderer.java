@@ -16,15 +16,17 @@ import net.minecraft.world.storage.MapData;
 import net.minecraft.world.storage.MapDecoration;
 import net.minecraftforge.common.util.Constants.NBT;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.item.FFDMapBanners;
 import xy177.farmersfuturedelight.common.item.FFDMapDecorationData;
 import xy177.farmersfuturedelight.common.item.FFDMapDecorations;
 
 public final class FFDMapDecorationRenderer {
-    private static final ResourceLocation[] BANNER_TEXTURES = new ResourceLocation[EnumDyeColor.values().length];
+    private static final ResourceLocation[] BANNER_TEXTURES = new ResourceLocation[FFDEnumValues.DYE_COUNT];
 
     static {
-        for (EnumDyeColor color : EnumDyeColor.values()) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            EnumDyeColor color = FFDEnumValues.dyeColor(dyeIndex);
             String name = color == EnumDyeColor.SILVER ? "light_gray" : color.getName();
             BANNER_TEXTURES[color.getMetadata()] = new ResourceLocation(FarmerFutureDelight.MODID,
                     "textures/map/decorations/" + name + "_banner.png");

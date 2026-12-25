@@ -750,7 +750,7 @@ public final class EntityHappyGhast extends EntityAnimal implements EntityFlying
 
         public boolean nearBlock(BlockPos pos) {
             if (!world.isBlockLoaded(pos) || !world.isAirBlock(pos)) return false;
-            for (EnumFacing direction : EnumFacing.values()) {
+            for (EnumFacing direction : EnumFacing.VALUES) {
                 for (int distance = 1; distance < 16; distance++) {
                     BlockPos offset = pos.offset(direction, distance);
                     if (!world.isBlockLoaded(offset)) break;

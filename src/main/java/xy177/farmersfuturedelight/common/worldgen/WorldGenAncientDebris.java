@@ -85,7 +85,7 @@ public final class WorldGenAncientDebris {
     }
 
     public static boolean isAirExposed(World world, BlockPos pos) {
-        for (EnumFacing facing : EnumFacing.values()) {
+        for (EnumFacing facing : EnumFacing.VALUES) {
             BlockPos neighbor = pos.offset(facing);
             if (!world.isBlockLoaded(neighbor, false)) {
                 continue;

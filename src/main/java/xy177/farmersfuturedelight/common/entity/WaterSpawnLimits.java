@@ -1,7 +1,8 @@
 package xy177.farmersfuturedelight.common.entity;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap;
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.passive.EntitySquid;
@@ -12,7 +13,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 
 public final class WaterSpawnLimits {
-    private Map<EntityPlayer, Integer> counts;
+    private Reference2IntOpenHashMap<EntityPlayer> counts;
     private ChunkPos chunk;
     private boolean checked;
     private boolean allowed;
@@ -30,9 +31,11 @@ public final class WaterSpawnLimits {
 
     public void count(Entity entity) {
         if (entity.isDead || !entity.isCreatureType(EnumCreatureType.WATER_CREATURE, true)) return;
-        for (Map.Entry<EntityPlayer, Integer> entry : counts.entrySet()) {
+        ObjectIterator<Reference2IntMap.Entry<EntityPlayer>> it = counts.reference2IntEntrySet().fastIterator();
+        while (it.hasNext()) {
+            Reference2IntMap.Entry<EntityPlayer> entry = it.next();
             if (inRange(entry.getKey(), entity.chunkCoordX, entity.chunkCoordZ)) {
-                entry.setValue(entry.getValue() + 1);
+                entry.setValue(entry.getIntValue() + 1);
             }
         }
     }
@@ -40,7 +43,7 @@ public final class WaterSpawnLimits {
     public boolean hasRoom(WorldServer world) {
         if (checked) return allowed;
         if (counts == null) {
-            counts = new IdentityHashMap<>();
+            counts = new Reference2IntOpenHashMap<>();
             for (EntityPlayer player : world.playerEntities) {
                 if (!player.isSpectator()) counts.put(player, 0);
             }
@@ -49,8 +52,10 @@ public final class WaterSpawnLimits {
         int limit = EnumCreatureType.WATER_CREATURE.getMaxNumberOfCreature();
         checked = true;
         allowed = false;
-        for (Map.Entry<EntityPlayer, Integer> entry : counts.entrySet()) {
-            if (entry.getValue() < limit && inRange(entry.getKey(), chunk.x, chunk.z)) {
+        ObjectIterator<Reference2IntMap.Entry<EntityPlayer>> it = counts.reference2IntEntrySet().fastIterator();
+        while (it.hasNext()) {
+            Reference2IntMap.Entry<EntityPlayer> entry = it.next();
+            if (entry.getIntValue() < limit && inRange(entry.getKey(), chunk.x, chunk.z)) {
                 allowed = true;
                 break;
             }

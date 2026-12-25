@@ -593,7 +593,7 @@ public final class EntitySulfurCube extends EntityAgeable implements IShearable 
     }
 
     @Override
-    protected int getExperiencePoints(EntityPlayer player) {
+    public int getExperiencePoints(EntityPlayer player) {
         return isChild() ? 0 : 1 + rand.nextInt(2);
     }
 

@@ -3,11 +3,11 @@ package xy177.farmersfuturedelight.common;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSerializationContext;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityZombie;
@@ -38,7 +38,6 @@ import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.FrogVariants;
 import xy177.farmersfuturedelight.common.entity.EntityFrog;
@@ -46,10 +45,6 @@ import xy177.farmersfuturedelight.common.registry.FFDItems;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDEntityLootTables {
-    private static final Field ATTACKING_PLAYER =
-            ObfuscationReflectionHelper.findField(EntityLivingBase.class, "field_70717_bb");
-    private static final Field LOOT_DAMAGE_SOURCE =
-            ObfuscationReflectionHelper.findField(LootContext.class, "field_186503_f");
     public static final ResourceLocation DROWNED = table("drowned");
     public static final ResourceLocation FROSTBITE = table("frostbite");
     public static final ResourceLocation BOGGED = table("bogged");
@@ -180,12 +175,8 @@ public final class FFDEntityLootTables {
             DamageSource source, boolean recentlyHit) {
         LootContext.Builder context = new LootContext.Builder(world)
                 .withLootedEntity(entity).withDamageSource(source);
-        try {
-            EntityPlayer player = (EntityPlayer) ATTACKING_PLAYER.get(entity);
-            if (recentlyHit && player != null) context.withPlayer(player).withLuck(player.getLuck());
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException(exception);
-        }
+        EntityPlayer player = entity.attackingPlayer;
+        if (recentlyHit && player != null) context.withPlayer(player).withLuck(player.getLuck());
         return context.build();
     }
 
@@ -207,18 +198,11 @@ public final class FFDEntityLootTables {
     }
 
     private static final class PlayerCredit implements LootCondition {
-        private static final Field RECENTLY_HIT =
-                ObfuscationReflectionHelper.findField(EntityLivingBase.class, "field_70718_bc");
-
         @Override
         public boolean testCondition(Random random, LootContext context) {
             if (context.getKillerPlayer() != null) return true;
-            try {
-                return context.getLootedEntity() instanceof EntityLivingBase
-                        && RECENTLY_HIT.getInt(context.getLootedEntity()) > 0;
-            } catch (IllegalAccessException exception) {
-                throw new IllegalStateException(exception);
-            }
+            Entity lootedEntity = context.getLootedEntity();
+            return lootedEntity instanceof EntityLivingBase && ((EntityLivingBase) lootedEntity).recentlyHit > 0;
         }
 
         private static final class Serializer extends LootCondition.Serializer<PlayerCredit> {
@@ -268,11 +252,7 @@ public final class FFDEntityLootTables {
     }
 
     public static DamageSource getLootDamageSource(LootContext context) {
-        try {
-            return (DamageSource) LOOT_DAMAGE_SOURCE.get(context);
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException(exception);
-        }
+        return context.damageSource;
     }
 
     private static final class DamageType implements LootCondition {

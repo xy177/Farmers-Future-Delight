@@ -1,27 +1,30 @@
 package xy177.farmersfuturedelight.common.block;
 
-import java.util.ArrayList;
-import java.util.List;
-import net.minecraft.entity.Entity;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.Mirror;
+import net.minecraft.util.Rotation;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.state.BlockFaceShape;
+import net.minecraft.world.Explosion;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
@@ -30,7 +33,12 @@ import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.registry.FFDStats;
 import xy177.farmersfuturedelight.common.tile.TileEntityBell;
 
+import javax.annotation.Nonnull;
+import java.util.ArrayList;
+import java.util.List;
+
 public class BlockBell extends BlockContainer {
+    private static final BellAttachment[] ATTACHMENTS = BellAttachment.values();
     public static final PropertyDirection FACING =
             PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
     public static final PropertyEnum<BellAttachment> ATTACHMENT =
@@ -55,17 +63,17 @@ public class BlockBell extends BlockContainer {
     }
 
     @Override
-    public TileEntity createNewTileEntity(World world, int metadata) {
+    public TileEntity createNewTileEntity(@Nonnull World world, int metadata) {
         return new TileEntityBell();
     }
 
     @Override
-    public EnumBlockRenderType getRenderType(IBlockState state) {
+    public EnumBlockRenderType getRenderType(@Nonnull IBlockState state) {
         return EnumBlockRenderType.MODEL;
     }
 
     @Override
-    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing side,
+    public IBlockState getStateForPlacement(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull EnumFacing side,
                                             float hitX, float hitY, float hitZ, int metadata,
                                             EntityLivingBase placer) {
         return placementState(world, pos, side, placer.getHorizontalFacing());
@@ -106,7 +114,7 @@ public class BlockBell extends BlockContainer {
     public IBlockState getStateFromMeta(int metadata) {
         return getDefaultState()
                 .withProperty(FACING, EnumFacing.getHorizontal(metadata & 3))
-                .withProperty(ATTACHMENT, BellAttachment.values()[(metadata >> 2) & 3]);
+                .withProperty(ATTACHMENT, ATTACHMENTS[(metadata >> 2) & 3]);
     }
 
     @Override
@@ -116,8 +124,8 @@ public class BlockBell extends BlockContainer {
     }
 
     @Override
-    public boolean canPlaceBlockAt(World world, BlockPos pos) {
-        for (EnumFacing facing : EnumFacing.values()) {
+    public boolean canPlaceBlockAt(@Nonnull World world, @Nonnull BlockPos pos) {
+        for (EnumFacing facing : EnumFacing.VALUES) {
             if (isSolidSupport(world, pos.offset(facing), facing.getOpposite())) {
                 return true;
             }
@@ -126,19 +134,19 @@ public class BlockBell extends BlockContainer {
     }
 
     @Override
-    public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
+    public boolean canPlaceBlockOnSide(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull EnumFacing side) {
         return placementState(world, pos, side, EnumFacing.NORTH) != null;
     }
 
     @Override
-    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+    public void onBlockAdded(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
         super.onBlockAdded(world, pos, state);
         updatePower(world, pos, state);
     }
 
     @Override
-    public void neighborChanged(IBlockState state, World world, BlockPos pos,
-                                net.minecraft.block.Block neighborBlock, BlockPos neighborPos) {
+    public void neighborChanged(IBlockState state, @Nonnull World world, @Nonnull BlockPos pos,
+                                @Nonnull Block neighborBlock, @Nonnull BlockPos neighborPos) {
         BellAttachment attachment = state.getValue(ATTACHMENT);
         if (attachment == BellAttachment.SINGLE_WALL
                 || attachment == BellAttachment.DOUBLE_WALL) {
@@ -175,8 +183,8 @@ public class BlockBell extends BlockContainer {
     }
 
     @Override
-    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
-                                    EntityPlayer player, EnumHand hand, EnumFacing face,
+    public boolean onBlockActivated(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state,
+                                    @Nonnull EntityPlayer player, @Nonnull EnumHand hand, @Nonnull EnumFacing face,
                                     float hitX, float hitY, float hitZ) {
         boolean hit = onHit(world, pos, state, face, hitY);
         if (hit && !world.isRemote) {
@@ -195,26 +203,31 @@ public class BlockBell extends BlockContainer {
     }
 
     @Override
-    public boolean eventReceived(IBlockState state, World world, BlockPos pos,
+    public boolean eventReceived(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos,
                                  int eventId, int eventParameter) {
-        super.eventReceived(state, world, pos, eventId, eventParameter);
+        if (eventId == 1 && TileEntityBell.hasObserver(world)) {
+            // BlockContainer already forwards the event to the tile.
+            return super.eventReceived(state, world, pos, eventId, eventParameter);
+        }
+        boolean handled = super.eventReceived(state, world, pos, eventId, eventParameter);
         TileEntity tile = world.getTileEntity(pos);
+        if (eventId == 1 && tile instanceof TileEntityBell && ((TileEntityBell) tile).hasManagedRing()) return handled;
         return tile != null && tile.receiveClientEvent(eventId, eventParameter);
     }
 
     @Override
-    public IBlockState withRotation(IBlockState state, net.minecraft.util.Rotation rotation) {
+    public IBlockState withRotation(IBlockState state, Rotation rotation) {
         return state.withProperty(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    public IBlockState withMirror(IBlockState state, net.minecraft.util.Mirror mirror) {
+    public IBlockState withMirror(IBlockState state, Mirror mirror) {
         return state.withRotation(mirror.toRotation(state.getValue(FACING)));
     }
 
     @Override
-    public void onBlockDestroyedByExplosion(World world, BlockPos pos,
-                                            net.minecraft.world.Explosion explosion) {
+    public void onBlockDestroyedByExplosion(World world, @Nonnull BlockPos pos,
+                                            @Nonnull Explosion explosion) {
         if (!world.isRemote) {
             ring(world, pos, null);
         }
@@ -232,7 +245,7 @@ public class BlockBell extends BlockContainer {
         EnumFacing hitDirection = direction == null ? state.getValue(FACING) : direction;
         ((TileEntityBell) tile).ring(hitDirection);
         world.playSound(null, pos, FFDSounds.BELL_USE,
-                net.minecraft.util.SoundCategory.BLOCKS, 2.0F, 1.0F);
+            SoundCategory.BLOCKS, 2.0F, 1.0F);
     }
 
     public void updatePower(World world, BlockPos pos, IBlockState state) {
@@ -253,7 +266,7 @@ public class BlockBell extends BlockContainer {
     }
 
     @Override
-    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+    public IBlockState getActualState(@Nonnull IBlockState state, IBlockAccess world, @Nonnull BlockPos pos) {
         TileEntity tile = world.getTileEntity(pos);
         return tile instanceof TileEntityBell
                 ? state.withProperty(POWERED, ((TileEntityBell) tile).isPowered()) : state;
@@ -297,23 +310,23 @@ public class BlockBell extends BlockContainer {
     }
 
     @Override
-    public boolean isOpaqueCube(IBlockState state) {
+    public boolean isOpaqueCube(@Nonnull IBlockState state) {
         return false;
     }
 
     @Override
-    public boolean isFullCube(IBlockState state) {
+    public boolean isFullCube(@Nonnull IBlockState state) {
         return false;
     }
 
     @Override
-    public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state,
-                                            BlockPos pos, EnumFacing side) {
+    public BlockFaceShape getBlockFaceShape(@Nonnull IBlockAccess world, @Nonnull IBlockState state,
+                                            @Nonnull BlockPos pos, @Nonnull EnumFacing side) {
         return BlockFaceShape.UNDEFINED;
     }
 
     @Override
-    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+    public AxisAlignedBB getBoundingBox(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos) {
         List<AxisAlignedBB> shapes = shapes(state);
         AxisAlignedBB bounds = shapes.get(0);
         for (int index = 1; index < shapes.size(); index++) {
@@ -323,8 +336,8 @@ public class BlockBell extends BlockContainer {
     }
 
     @Override
-    public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos,
-                                      AxisAlignedBB entityBox, List<AxisAlignedBB> boxes,
+    public void addCollisionBoxToList(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos,
+                                      @Nonnull AxisAlignedBB entityBox, @Nonnull List<AxisAlignedBB> boxes,
                                       Entity entity, boolean actualState) {
         for (AxisAlignedBB shape : shapes(state)) {
             addCollisionBoxToList(pos, entityBox, boxes, shape);
@@ -332,8 +345,8 @@ public class BlockBell extends BlockContainer {
     }
 
     @Override
-    public RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos,
-                                            Vec3d start, Vec3d end) {
+    public RayTraceResult collisionRayTrace(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos,
+                                            @Nonnull Vec3d start, @Nonnull Vec3d end) {
         RayTraceResult closest = null;
         double distance = Double.MAX_VALUE;
         for (AxisAlignedBB shape : shapes(state)) {

@@ -1,7 +1,9 @@
 package xy177.farmersfuturedelight.common.world;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.block.state.IBlockState;
@@ -18,19 +20,21 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationBridge;
 import xy177.farmersfuturedelight.common.world.modern.ModernSectionContents;
+import xy177.farmersfuturedelight.common.world.modern.ModernTerrainPipeline;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDGeneratedBlockEntities {
-    private static final Map<Chunk, Map<BlockPos, Entry>> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Chunk, Batch> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
 
     private FFDGeneratedBlockEntities() {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (!(event.getWorld() instanceof WorldServer)) return;
+        if (!(event.getWorld() instanceof WorldServer) || ModernGenerationBridge.managed(event.getWorld())) return;
         WorldServer world = (WorldServer) event.getWorld();
         Chunk chunk = event.getChunk();
         if (world.isCallingFromMinecraftThread()) {
@@ -76,11 +80,14 @@ public final class FFDGeneratedBlockEntities {
     }
 
     private static boolean applyPending(WorldServer world, Chunk chunk) {
-        Map<BlockPos, Entry> entries = PENDING.remove(chunk);
-        if (entries == null) return false;
+        Batch batch = PENDING.remove(chunk);
+        if (batch == null) return false;
         boolean applied = false;
-        for (Map.Entry<BlockPos, Entry> pending : entries.entrySet()) {
-            BlockPos pos = pending.getKey();
+        for (ObjectIterator<Long2ObjectMap.Entry<Entry>> it = batch.entries.long2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+            Long2ObjectMap.Entry<Entry> pending = it.next();
+            long key = pending.getLongKey();
+            BlockPos pos = new BlockPos((int) (key >> 38), (int) (key << 52 >> 52) + batch.yOffset,
+                    (int) (key << 26 >> 38));
             Entry entry = pending.getValue();
             IBlockState state = chunk.getBlockState(pos);
             if (state.getBlock() != entry.state.getBlock() || !hasTileEntity(state)
@@ -103,33 +110,64 @@ public final class FFDGeneratedBlockEntities {
         return applied;
     }
 
+    @FunctionalInterface
+    public interface Visitor {
+        void accept(int x, int y, int z, IBlockState state, NBTTagCompound data);
+    }
+
     public static final class Pending {
-        private Map<BlockPos, Entry> entries;
+        private Long2ObjectLinkedOpenHashMap<Entry> entries;
+        private ModernGenerationBridge.Protection protection;
+
+        public void protect(ModernGenerationBridge.Protection protection) {
+            this.protection = protection;
+        }
 
         public boolean stage(int x, int y, int z, IBlockState state, NBTTagCompound data) {
-            if (!hasTileEntity(state)) return false;
-            if (entries == null) entries = new HashMap<>();
-            entries.put(new BlockPos(x, y, z), new Entry(state, data.copy()));
+            if (!hasTileEntity(state) || protection != null && protection.protectedAt(x & 15, y, z & 15)) return false;
+            if (entries == null) entries = new Long2ObjectLinkedOpenHashMap<>();
+            entries.put(ModernTerrainPipeline.blockKey(x, y, z), new Entry(state, data.copy()));
             return true;
         }
 
         public void blockChanged(int x, int y, int z, IBlockState state) {
             if (entries == null || entries.isEmpty()) return;
-            BlockPos pos = new BlockPos(x, y, z);
+            long pos = ModernTerrainPipeline.blockKey(x, y, z);
             Entry entry = entries.get(pos);
             if (entry != null && (entry.state.getBlock() != state.getBlock() || !hasTileEntity(state))) entries.remove(pos);
         }
 
+        public void remove(int x, int y, int z) {
+            if (entries != null && (protection == null || !protection.protectedAt(x & 15, y, z & 15))) {
+                entries.remove(ModernTerrainPipeline.blockKey(x, y, z));
+            }
+        }
+
+        public void visit(Visitor visitor) {
+            if (entries == null) return;
+            for (ObjectIterator<Long2ObjectMap.Entry<Entry>> it = entries.long2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+                Long2ObjectMap.Entry<Entry> pair = it.next();
+                long key = pair.getLongKey();
+                Entry entry = pair.getValue();
+                visitor.accept((int) (key >> 38), (int) (key << 52 >> 52), (int) (key << 26 >> 38),
+                        entry.state, entry.data.copy());
+            }
+        }
+
         public void remember(Chunk chunk, int yOffset) {
             if (entries == null || entries.isEmpty()) return;
-            if (yOffset == 0) {
-                PENDING.put(chunk, entries);
-            } else {
-                Map<BlockPos, Entry> actual = new HashMap<>();
-                entries.forEach((pos, entry) -> actual.put(pos.up(yOffset), entry));
-                PENDING.put(chunk, actual);
-            }
+            PENDING.put(chunk, new Batch(entries, yOffset));
             entries = null;
+        }
+    }
+
+    private static final class Batch {
+        final Long2ObjectLinkedOpenHashMap<Entry> entries;
+        final int yOffset;
+
+        Batch(Long2ObjectLinkedOpenHashMap<Entry> entries, int yOffset) {
+            this.entries = entries;
+            this.yOffset = yOffset;
         }
     }
 

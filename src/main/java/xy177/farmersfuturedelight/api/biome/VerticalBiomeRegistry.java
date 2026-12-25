@@ -1,11 +1,13 @@
 package xy177.farmersfuturedelight.api.biome;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
@@ -26,6 +28,7 @@ public final class VerticalBiomeRegistry {
     private static volatile BiPredicate<World, BlockPos> kelpFilter;
     private static final Map<ResourceLocation, Predicate<BlockPos>> UNDERWATER_MAGMA_FILTERS = new ConcurrentHashMap<>();
     private static final Set<Block> CARVER_PROTECTED_BLOCKS = ConcurrentHashMap.newKeySet();
+    private static volatile long terrainRevision;
 
     private VerticalBiomeRegistry() {
     }
@@ -64,10 +67,13 @@ public final class VerticalBiomeRegistry {
     }
 
     public static boolean allowsSeagrass(World world, BlockPos pos) {
-        if (SEAGRASS_FILTERS.isEmpty()) {
-            return true;
-        }
-        VerticalBiomeDefinition biome = getBiome(world, pos);
+        return allowsSeagrass(world, pos, null);
+    }
+
+    public static boolean allowsSeagrass(World world, BlockPos pos,
+                                          @Nullable Function<BlockPos, VerticalBiomeDefinition> lookup) {
+        if (SEAGRASS_FILTERS.isEmpty()) return true;
+        VerticalBiomeDefinition biome = lookup == null ? getBiome(world, pos) : lookup.apply(pos);
         BiPredicate<World, BlockPos> filter = biome == null ? null : SEAGRASS_FILTERS.get(biome.getRegistryName());
         return filter == null || filter.test(world, pos);
     }
@@ -77,13 +83,18 @@ public final class VerticalBiomeRegistry {
         kelpFilter = kelpFilter == null ? filter : kelpFilter.and(filter);
     }
 
+    public static boolean hasKelpFilter() { return kelpFilter != null; }
+
+    public static boolean hasSeagrassFilters() { return !SEAGRASS_FILTERS.isEmpty(); }
+
     public static boolean allowsKelp(World world, BlockPos pos) {
         BiPredicate<World, BlockPos> filter = kelpFilter;
         return filter == null || filter.test(world, pos);
     }
 
-    public static void registerUnderwaterMagmaFilter(ResourceLocation biomeId, Predicate<BlockPos> filter) {
+    public static synchronized void registerUnderwaterMagmaFilter(ResourceLocation biomeId, Predicate<BlockPos> filter) {
         UNDERWATER_MAGMA_FILTERS.merge(biomeId, filter, Predicate::and);
+        terrainRevision++;
     }
 
     public static boolean hasUnderwaterMagmaFilters() {
@@ -95,8 +106,23 @@ public final class VerticalBiomeRegistry {
         return filter == null || filter.test(pos);
     }
 
-    public static void registerCarverProtectedBlock(Block block) {
-        CARVER_PROTECTED_BLOCKS.add(block);
+    public static synchronized void registerCarverProtectedBlock(Block block) {
+        if (CARVER_PROTECTED_BLOCKS.add(block)) terrainRevision++;
+    }
+
+    public static long terrainRevision() {
+        return terrainRevision;
+    }
+
+    public static synchronized String[] terrainBindings() {
+        String[] result = new String[CARVER_PROTECTED_BLOCKS.size() + UNDERWATER_MAGMA_FILTERS.size()];
+        int i = 0;
+        for (Block block : CARVER_PROTECTED_BLOCKS) {
+            result[i++] = "carver:" + Objects.requireNonNull(block.getRegistryName(), "Unregistered protected block");
+        }
+        for (ResourceLocation id : UNDERWATER_MAGMA_FILTERS.keySet()) result[i++] = "magma:" + id;
+        Arrays.sort(result);
+        return result;
     }
 
     public static boolean isCarverProtected(Block block) {

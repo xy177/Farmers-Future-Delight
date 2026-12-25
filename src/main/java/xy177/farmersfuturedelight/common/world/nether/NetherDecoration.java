@@ -3,7 +3,15 @@ package xy177.farmersfuturedelight.common.world.nether;
 import com.google.common.collect.ImmutableSet;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+import xy177.farmersfuturedelight.common.world.nether.NetherFeaturePlacement.CompiledFeature;
+
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -11,10 +19,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
-import xy177.farmersfuturedelight.common.world.nether.NetherFeaturePlacement.Feature;
+import java.util.function.Consumer;
 
 final class NetherDecoration {
     private static final FFDVerticalBiome[] BIOMES = {FFDVerticalBiome.NETHER_WASTES, FFDVerticalBiome.SOUL_SAND_VALLEY,
@@ -24,7 +29,7 @@ final class NetherDecoration {
             "ore_gold_nether", "ore_gold_deltas", "ore_soul_sand", "patch_crimson_roots", "patch_soul_fire", "spring_delta");
     private final Map<FFDVerticalBiome, Set<String>> biomeFeatures = new HashMap<>();
     private final List<List<String>> steps = new ArrayList<>();
-    private final Map<String, Feature> features = new HashMap<>();
+    private final Map<String, CompiledFeature> features = new HashMap<>();
     private final World world;
     private final NetherBiomeSource biomes;
 
@@ -69,7 +74,7 @@ final class NetherDecoration {
             Set<String> visited = new HashSet<>();
             Set<String> visiting = new HashSet<>();
             for (String name : outgoing.keySet()) visit(name, outgoing, visited, visiting, ordered);
-            java.util.Collections.reverse(ordered);
+            Collections.reverse(ordered);
             for (String name : ordered) if (!features.containsKey(name))
                 features.put(name, compiler.placed(NetherMaterialNoise.resource("placed_feature/" + name)));
             steps.add(ordered);
@@ -98,11 +103,18 @@ final class NetherDecoration {
                 features.get(name).place(new NetherFeaturePlacement.Context(world, biomes, name, biomeFeatures), random, origin);
             }
             if (step == 2) NetherBiomeFeatures.generate(world, biomes, chunkX, chunkZ,
-                    xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage.LOCAL_MODIFICATIONS);
+                VerticalBiomeDefinition.Stage.LOCAL_MODIFICATIONS);
             if (step == 7) NetherBiomeFeatures.generate(world, biomes, chunkX, chunkZ,
-                    xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage.UNDERGROUND_DECORATION);
+                VerticalBiomeDefinition.Stage.UNDERGROUND_DECORATION);
             if (step == 9) NetherBiomeFeatures.generate(world, biomes, chunkX, chunkZ,
-                    xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition.Stage.VEGETATION);
+                VerticalBiomeDefinition.Stage.VEGETATION);
         }
+    }
+
+    void visitMaterials(Consumer<IBlockState> output, Consumer<String> unresolved) {
+        for (List<String> step : steps) {
+            for (String name : step) features.get(name).materials.forEach(output);
+        }
+        NetherBiomeFeatures.visitUnknownOutputs(unresolved);
     }
 }

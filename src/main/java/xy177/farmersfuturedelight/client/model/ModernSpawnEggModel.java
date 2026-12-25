@@ -169,7 +169,7 @@ public final class ModernSpawnEggModel extends BakedModelWrapper<IBakedModel> {
         private Untinted(IBakedModel original) {
             super(original);
             quads.put(null, withoutTint(original.getQuads(null, null, 0L)));
-            for (EnumFacing side : EnumFacing.values()) {
+            for (EnumFacing side : EnumFacing.VALUES) {
                 quads.put(side, withoutTint(original.getQuads(null, side, 0L)));
             }
         }

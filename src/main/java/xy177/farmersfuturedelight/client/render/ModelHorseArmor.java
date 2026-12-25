@@ -10,32 +10,31 @@ import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.model.PositionTextureVertex;
 import net.minecraft.client.model.TexturedQuad;
 import net.minecraft.util.math.Vec3d;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 public final class ModelHorseArmor extends ModelHorse {
     private final Set<ModelRenderer> armoredParts = Collections.newSetFromMap(
             new IdentityHashMap<ModelRenderer, Boolean>());
 
     public ModelHorseArmor() {
-        remap("field_110715_k", source(0, 32, -5, -8, -17, 10, 10, 22, 0.05F, false), 0, 1);
-        remap("field_110716_h", source(0, 35, -2.05F, -6, -2, 4, 12, 7, 0, false), 0, 1);
-        remap("field_110709_a", source(0, 13, -3, -11, -2, 6, 5, 7, 0.1F, false), 0, 1);
+        remap(this.body, source(0, 32, -5, -8, -17, 10, 10, 22, 0.05F, false), 0, 1);
+        remap(this.neck, source(0, 35, -2.05F, -6, -2, 4, 12, 7, 0, false), 0, 1);
+        remap(this.head, source(0, 13, -3, -11, -2, 6, 5, 7, 0.1F, false), 0, 1);
         ModelBox mouth = source(0, 25, -2, -11, -7, 4, 5, 5, 0.1F, false);
-        remap("field_178711_b", mouth, 0, 0.6F);
-        remap("field_178712_c", mouth, 0.6F, 1);
-        remap("field_110705_d", source(19, 16, 0.55F, -13, 4, 2, 3, 1, -0.001F, false), 0, 1);
-        remap("field_110706_e", source(19, 16, -2.55F, -13, 4, 2, 3, 1, -0.001F, false), 0, 1);
-        remap("field_110714_j", source(56, 36, -1, -11, 5.01F, 2, 16, 2, 0.1F, false), 0, 1);
-        leg("field_110688_A", "field_110689_B", "field_110690_C", true, true);
-        leg("field_110684_D", "field_110685_E", "field_110686_F", true, false);
-        leg("field_110711_o", "field_110719_v", "field_110718_w", false, true);
-        leg("field_110722_x", "field_110721_y", "field_110720_z", false, false);
+        remap(this.upperMouth, mouth, 0, 0.6F);
+        remap(this.lowerMouth, mouth, 0.6F, 1);
+        remap(this.horseLeftEar, source(19, 16, 0.55F, -13, 4, 2, 3, 1, -0.001F, false), 0, 1);
+        remap(this.horseRightEar, source(19, 16, -2.55F, -13, 4, 2, 3, 1, -0.001F, false), 0, 1);
+        remap(this.mane, source(56, 36, -1, -11, 5.01F, 2, 16, 2, 0.1F, false), 0, 1);
+        leg(this.frontLeftLeg, this.frontLeftShin, this.frontLeftHoof, true, true);
+        leg(this.frontRightLeg, this.frontRightShin, this.frontRightHoof, true, false);
+        leg(this.backLeftLeg, this.backLeftShin, this.backLeftHoof, false, true);
+        leg(this.backRightLeg, this.backRightShin, this.backRightHoof, false, false);
         for (ModelRenderer part : boxList) {
             if (!armoredParts.contains(part)) part.cubeList.clear();
         }
     }
 
-    public void leg(String upper, String shin, String hoof, boolean front, boolean left) {
+    public void leg(ModelRenderer upper, ModelRenderer shin, ModelRenderer hoof, boolean front, boolean left) {
         ModelBox template = source(48, 21, left ? -3 : -1, -1.01F, front ? -1.9F : -1,
                 4, 11, 4, 0.1F, left);
         float upperLength = front ? 8 : 9;
@@ -55,8 +54,7 @@ public final class ModelHorseArmor extends ModelHorse {
                 width, height, depth, deformation, mirrored);
     }
 
-    public void remap(String field, ModelBox template, float start, float end) {
-        ModelRenderer part = ObfuscationReflectionHelper.getPrivateValue(ModelHorse.class, this, field);
+    public void remap(ModelRenderer part, ModelBox template, float start, float end) {
         armoredParts.add(part);
         ModelBox original = part.cubeList.get(0);
         ModelBox replacement = new RemappedBox(part, original);
@@ -70,7 +68,7 @@ public final class ModelHorseArmor extends ModelHorse {
             for (TexturedQuad candidate : sourceFaces) {
                 if (normal.dotProduct(normal(candidate)) > 0.99D) sourceFace = candidate;
             }
-            if (sourceFace == null) throw new IllegalStateException("Missing horse armor face: " + field);
+            if (sourceFace == null) throw new IllegalStateException("Missing horse armor face: " + part);
             PositionTextureVertex first = sourceFace.vertexPositions[0];
             Vec3d across = sourceFace.vertexPositions[1].vector3D.subtract(first.vector3D);
             Vec3d down = sourceFace.vertexPositions[3].vector3D.subtract(first.vector3D);
@@ -100,7 +98,7 @@ public final class ModelHorseArmor extends ModelHorse {
     }
 
     public static TexturedQuad[] faces(ModelBox box) {
-        return ObfuscationReflectionHelper.getPrivateValue(ModelBox.class, box, "field_78254_i");
+        return box.quadList;
     }
 
     private static final class RemappedBox extends ModelBox {

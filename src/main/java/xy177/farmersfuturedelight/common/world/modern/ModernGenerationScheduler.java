@@ -2,10 +2,12 @@ package xy177.farmersfuturedelight.common.world.modern;
 
 import com.google.common.base.Predicate;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Biomes;
 import net.minecraft.server.management.PlayerChunkMapEntry;
@@ -23,23 +25,28 @@ import xy177.farmersfuturedelight.core.FFDHeightHooks;
 import javax.annotation.Nullable;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
-import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.PriorityBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 
 public final class ModernGenerationScheduler implements AutoCloseable {
     private final ModernGenerationSettings settings;
     private static final int CONSUMED_LIMIT = 4096;
     private static final int TERRAIN_HINT = 2;
+    private static final boolean STRUCTURE_TERRAIN = Boolean.parseBoolean(
+            System.getProperty("ffd.worldgen.structureTerrain", "true"));
     private final long seed;
+    private final FFDModernStoneProvider stones;
+    private volatile ModernGenerationBridge external;
     private final boolean skylight;
     private final boolean deepCaves;
     private final Thread owner = Thread.currentThread();
@@ -97,6 +104,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
                                       IntIntFunction<ModernGenerationInput> inputs,
                                      boolean deepCaves) {
         this.seed = seed;
+        this.stones = stones;
         this.inputs = inputs;
         this.skylight = skylight;
         this.deepCaves = deepCaves;
@@ -108,7 +116,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         } else {
             AtomicInteger threadNumber = new AtomicInteger();
             executor = new ThreadPoolExecutor(settings.workers, settings.workers, 30L, TimeUnit.SECONDS,
-                    new PriorityBlockingQueue<>(), runnable -> {
+                    new PriorityBlockingQueue<>(11, ModernGenerationScheduler::compareWork), runnable -> {
                         Thread thread = new Thread(runnable, "FFD-Worldgen-" + threadNumber.incrementAndGet());
                         thread.setDaemon(true);
                         return thread;
@@ -137,6 +145,32 @@ public final class ModernGenerationScheduler implements AutoCloseable {
 
     public static long key(int chunkX, int chunkZ) {
         return (long) chunkX << 32 ^ chunkZ & 0xffffffffL;
+    }
+
+    ModernGenerationBridge handOff(World world) {
+        checkOwner();
+        if (structureDecorationWorld != world || seed != world.getSeed()) {
+            throw new IllegalArgumentException("Generator belongs to a different world");
+        }
+        if (requests != 0 || sequence != 0 || inputDepth != 0 || explicitGenerationDepth != 0 || !pending.isEmpty()) {
+            throw new IllegalStateException("External generation must be selected before the first terrain request");
+        }
+        ModernGenerationBridge bridge = new ModernGenerationBridge(world, seed, skylight, deepCaves, stones);
+        external = bridge;
+        close();
+        return bridge;
+    }
+
+    public boolean externallyManaged() {
+        return external != null;
+    }
+
+    ModernGenerationBridge bridge() {
+        return external;
+    }
+
+    FFDModernStoneProvider materialStones() {
+        return stones;
     }
 
     public void enableStructureDecoration(World world) {
@@ -201,6 +235,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         checkOwner();
         ModernNoiseContext context = executor == null ? synchronousContext : contexts.get();
         context.finishStructureDecoration(prepared, target, skylight, loadingProgress);
+        prepared.generateTerrainStages(skylight);
     }
 
     public ModernProtoChunk restoreUnmodifiedTerrain(ModernProtoChunk prepared) {
@@ -212,7 +247,9 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         int index = progress == null ? -1 : progress.index(input.chunkX, input.chunkZ);
         ModernProtoChunk result = ModernProtoChunk.generate(context, input.chunkX, input.chunkZ, skylight, input.structureTerrain);
         result.decorationSelection = prepared.decorationSelection;
+        result.terrainWork = prepared.terrainWork == null ? null : prepared.terrainWork.retry(structureDecorationWorld);
         context.finish(result, input, skylight, progress, index, result.decorationSelection != null);
+        result.generateTerrainStages(skylight);
         return result;
     }
 
@@ -253,9 +290,9 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     void discardUntrackedRequests(ChunkPredicate needed) {
         checkOwner();
         if (executor == null || explicitGenerationDepth != 0) return;
-        Iterator<Task> iterator = pending.values().iterator();
+        ObjectIterator<Long2ObjectMap.Entry<Task>> iterator = pending.long2ObjectEntrySet().fastIterator();
         while (iterator.hasNext()) {
-            Task task = iterator.next();
+            Task task = iterator.next().getValue();
             if (task.failedHint() || (task.priority == 0 && !needed.test(task.chunkX, task.chunkZ)
                     && (task.isDone() || executor.remove(task)))) {
                 task.cancel(false);
@@ -275,9 +312,9 @@ public final class ModernGenerationScheduler implements AutoCloseable {
             playerDeadline = Math.max(playerDeadline, playerTickStart + TimeUnit.MILLISECONDS.toNanos(budgetMillis));
         }
         int hints = 0;
-        Iterator<Task> iterator = pending.values().iterator();
+        ObjectIterator<Long2ObjectMap.Entry<Task>> iterator = pending.long2ObjectEntrySet().fastIterator();
         while (iterator.hasNext()) {
-            Task task = iterator.next();
+            Task task = iterator.next().getValue();
             if (task.priority == TERRAIN_HINT) hints++;
             if (task.priority != 0 || !task.isDone() || task.isCancelled() || !task.success
                 || ModernSpawnPreparation.hasPendingRequest(world, task.chunkX, task.chunkZ)) continue;
@@ -387,17 +424,42 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         }
     }
 
+    private static int compareWork(Runnable left, Runnable right) {
+        if (left instanceof Task) return right instanceof Task ? ((Task) left).compareTo((Task) right) : -1;
+        return right instanceof Task ? 1 : 0;
+    }
+
+    boolean scheduleMapPreview(FutureTask<?> job) {
+        if (!canOffer() || deepCaves || executor.getQueue().size() >= settings.workers) return false;
+        try {
+            executor.execute(job);
+            return true;
+        } catch (RejectedExecutionException stopped) {
+            return false;
+        }
+    }
+
+    boolean removeMapPreview(FutureTask<?> job) {
+        return executor.remove(job);
+    }
+
     private boolean canOffer() {
         return Thread.currentThread() == owner && !closed && executor != null && !executor.isShutdown()
                 && inputDepth == 0;
     }
 
     public boolean offerTerrainHint(int chunkX, int chunkZ) {
+        return offerTerrainHint(chunkX, chunkZ, 0);
+    }
+
+    public boolean offerTerrainHint(int chunkX, int chunkZ, int rank) {
         if (deepCaves || !canOffer() || pending.size() >= settings.capacity) return false;
         long key = key(chunkX, chunkZ);
         if (pending.containsKey(key) || consumed.contains(key)) return false;
         try {
-            return submitOffer(key, createTask(chunkX, chunkZ, TERRAIN_HINT));
+            Task task = createTask(chunkX, chunkZ, TERRAIN_HINT);
+            task.rank = rank;
+            return submitOffer(key, task);
         } catch (RuntimeException unavailable) {
             return false;
         }
@@ -411,7 +473,9 @@ public final class ModernGenerationScheduler implements AutoCloseable {
             long distance = distance(chunkX, chunkZ);
             Task farthest = null;
             long farthestKey = 0L;
-            for (Task candidate : pending.values()) {
+            for (ObjectIterator<Long2ObjectMap.Entry<Task>> iterator = pending.long2ObjectEntrySet().fastIterator();
+                 iterator.hasNext(); ) {
+                Task candidate = iterator.next().getValue();
                 long candidateDistance = distance(candidate.chunkX, candidate.chunkZ);
                 if (candidate.priority != 0 && candidateDistance > distance
                     && (candidate.isDone() || !candidate.started)) {
@@ -441,7 +505,9 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     private boolean reserveSlot(boolean required) {
         if (pending.size() < settings.capacity) return true;
         Task victim = null;
-        for (Task task : pending.values()) {
+        for (ObjectIterator<Long2ObjectMap.Entry<Task>> iterator = pending.long2ObjectEntrySet().fastIterator();
+             iterator.hasNext(); ) {
+            Task task = iterator.next().getValue();
             if (task.priority == TERRAIN_HINT) {
                 victim = task;
                 if (task.isDone() || !task.started) break;
@@ -489,11 +555,15 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     public void close() {
         if (closed) return;
         closed = true;
-        for (Task task : pending.values()) task.cancel(true);
+        for (ObjectIterator<Long2ObjectMap.Entry<Task>> iterator = pending.long2ObjectEntrySet().fastIterator();
+             iterator.hasNext(); ) iterator.next().getValue().cancel(true);
         pending.clear();
         consumed.clear();
-        if (executor != null) executor.shutdownNow();
-        else cache.clear();
+        if (executor != null) {
+            for (Runnable queued : executor.shutdownNow()) {
+                if (queued instanceof FutureTask) ((FutureTask<?>) queued).cancel(false);
+            }
+        } else cache.clear();
         contexts.remove();
     }
 
@@ -502,6 +572,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     }
 
     public Task createTask(int chunkX, int chunkZ, int priority) {
+        checkOwner();
         inputDepth++;
         try {
             return buildTask(chunkX, chunkZ, priority);
@@ -520,25 +591,34 @@ public final class ModernGenerationScheduler implements AutoCloseable {
                 : StructureDecorationStage.select(structureDecorationWorld, chunkX, chunkZ);
         if (decoration != null) decoration.enableTerrainPreview(this::prepareDecorationPreview);
         FFDStructureBeard terrain = input == null ? FFDStructureBeard.EMPTY : input.structureTerrain;
-        FFDStructureBeard prediction = structurePreviews != null && !deepCaves
+        Supplier<FFDStructureBeard> preview = structurePreviews != null && !deepCaves
             && (decoration == null || !decoration.readsDecorationTerrain())
             && input != null && input.mapFeaturesEnabled && terrain.isEmpty() && Thread.currentThread() == owner
-            ? structurePreviews.preview(chunkX, chunkZ, FFDHeightHooks.MIN_Y, FFDHeightHooks.MAX_Y_EXCLUSIVE)
-            : FFDStructureBeard.EMPTY;
+            ? structurePreviews.capture(chunkX, chunkZ, FFDHeightHooks.MIN_Y, FFDHeightHooks.MAX_Y_EXCLUSIVE)
+            : null;
+        ModernProtoChunk.StructureInputs structureInputs = preview != null && STRUCTURE_TERRAIN && decoration == null
+                ? ModernProtoChunk.StructureInputs.capture(structureDecorationWorld, seed) : null;
+        ModernTerrainWork work = input == null || structureDecorationWorld == null ? null
+                : ModernTerrainWork.prepare(structureDecorationWorld, input, deepCaves);
         inputNanos += System.nanoTime() - inputStart;
         return new Task(() -> {
             long start = System.nanoTime();
             long cpuStart = threadMetrics.isCurrentThreadCpuTimeSupported()
                     && threadMetrics.isThreadCpuTimeEnabled() ? threadMetrics.getCurrentThreadCpuTime() : -1L;
             ModernNoiseContext context = executor == null ? synchronousContext : contexts.get();
+            FFDStructureBeard prediction = preview == null ? FFDStructureBeard.EMPTY : preview.get();
             ModernProtoChunk result = ModernProtoChunk.generate(context, chunkX, chunkZ, skylight,
-                prediction.isEmpty() ? terrain : prediction);
+                    prediction.isEmpty() ? terrain : prediction);
             baseNanos.addAndGet(System.nanoTime() - start);
             result.decorationSelection = decoration;
+            result.terrainWork = work;
             if (!prediction.isEmpty()) {
                 result.previewInput = input;
-            } else if (input != null) {
+                result.structureInputs = structureInputs;
+            }
+            if (input != null && (prediction.isEmpty() || structureInputs != null)) {
                 context.finish(result, input, skylight, progress, progressIndex, decoration != null);
+                result.generateTerrainStages(skylight);
             }
             calculationNanos.addAndGet(System.nanoTime() - start);
             if (cpuStart >= 0L) calculationCpuNanos.addAndGet(threadMetrics.getCurrentThreadCpuTime() - cpuStart);
@@ -573,6 +653,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         private final ModernGenerationInput input;
         private final boolean hinted;
         private int priority;
+        private int rank;
         private volatile boolean started;
         private boolean success;
         private volatile DecorationTerrainSnapshots.Terrain localPreview;
@@ -610,6 +691,7 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         @Override
         public int compareTo(Task other) {
             int comparison = Integer.compare(priority, other.priority);
+            if (comparison == 0 && priority == TERRAIN_HINT) comparison = Integer.compare(rank, other.rank);
             return comparison == 0 ? Long.compare(order, other.order) : comparison;
         }
     }

@@ -16,7 +16,6 @@ import net.minecraftforge.fml.common.Loader;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 final class WorldgenBlockLight {
-    private static final EnumFacing[] FACINGS = EnumFacing.values();
     private static final int DEFAULT_LIGHT = EnumSkyBlock.BLOCK.defaultLightValue;
 
     private final World world;
@@ -86,7 +85,7 @@ final class WorldgenBlockLight {
                             && MathHelper.abs(x - originX)
                             + MathHelper.abs(y - originY)
                             + MathHelper.abs(z - originZ) < updateRange) {
-                        for (EnumFacing facing : FACINGS) {
+                        for (EnumFacing facing : EnumFacing.VALUES) {
                             int nextX = x + facing.getFrontOffsetX();
                             int nextY = y + facing.getFrontOffsetY();
                             int nextZ = z + facing.getFrontOffsetZ();
@@ -180,7 +179,7 @@ final class WorldgenBlockLight {
             return light;
         }
 
-        for (EnumFacing facing : FACINGS) {
+        for (EnumFacing facing : EnumFacing.VALUES) {
             neighbor.setPos(pos).move(facing);
             int neighboring = getLight(world, neighbor) - opacity;
             if (neighboring > light) {

@@ -1,18 +1,11 @@
 package xy177.farmersfuturedelight.common;
 
-import java.io.File;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonDeserializationContext;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSerializationContext;
+import com.google.gson.JsonSyntaxException;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
@@ -31,11 +24,12 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.loot.LootContext;
 import net.minecraft.world.storage.loot.LootTable;
 import net.minecraft.world.storage.loot.LootTableList;
+import net.minecraft.world.storage.loot.LootTableManager;
 import net.minecraft.world.storage.loot.conditions.LootCondition;
 import net.minecraft.world.storage.loot.conditions.LootConditionManager;
+import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent;
 import net.minecraftforge.event.world.WorldEvent;
-import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -43,9 +37,23 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.world.biome.FFDBiomeCompatibility;
 
+import javax.annotation.Nonnull;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Supplier;
+
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDBlockLootTables {
     private static final ThreadLocal<BlockLootContext> ACTIVE_CONTEXT = new ThreadLocal<>();
+    private static final ThreadLocal<TemplateScope> TEMPLATE_SCOPE = new ThreadLocal<>();
     private static final Set<ResourceLocation> REGISTERED_TABLES = new HashSet<>();
     private static final Map<ResourceLocation, Boolean> BUILTIN_RESOURCE_CACHE = new HashMap<>();
     private static final Map<String, Boolean> WORLD_RESOURCE_CACHE = new HashMap<>();
@@ -80,22 +88,32 @@ public final class FFDBlockLootTables {
         if (!(event.getWorld() instanceof WorldServer)) {
             return;
         }
-        String prefix = ((WorldServer) event.getWorld()).getSaveHandler()
-                .getWorldDirectory().getAbsolutePath() + '|';
+        String prefix = event.getWorld().getSaveHandler()
+                             .getWorldDirectory().getAbsolutePath() + '|';
         WORLD_RESOURCE_CACHE.keySet().removeIf(key -> key.startsWith(prefix));
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onBlockDrops(HarvestDropsEvent event) {
-        if (event.getWorld().isRemote || !(event.getWorld() instanceof WorldServer)) {
-            return;
+        World eventWorld = event.getWorld();
+        if (eventWorld.isRemote) return;
+        TemplateLoot template = templateLoot(eventWorld);
+        if (template != null) {
+            template.apply(event);
+        } else if (eventWorld instanceof WorldServer) {
+            WorldServer world = (WorldServer) eventWorld;
+            EntityPlayer player = event.getHarvester();
+            ItemStack tool = player == null ? ItemStack.EMPTY : player.getHeldItemMainhand().copy();
+            replaceDrops(event, generateLoot(world, event.getState(), tool, player, origin(event)));
         }
-        WorldServer world = (WorldServer) event.getWorld();
-        EntityPlayer player = event.getHarvester();
-        ItemStack tool = player == null ? ItemStack.EMPTY : player.getHeldItemMainhand().copy();
+    }
+
+    private static Vec3d origin(HarvestDropsEvent event) {
         BlockPos pos = event.getPos();
-        List<ItemStack> drops = generateLoot(world, event.getState(), tool, player,
-                new Vec3d(pos.getX(), pos.getY(), pos.getZ()));
+        return new Vec3d(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    private static void replaceDrops(HarvestDropsEvent event, List<ItemStack> drops) {
         if (drops == null) {
             return;
         }
@@ -153,6 +171,8 @@ public final class FFDBlockLootTables {
     }
 
     public static boolean hasLootTable(World world, IBlockState state) {
+        TemplateLoot template = templateLoot(world);
+        if (template != null) return template.hasTable(state);
         if (!(world instanceof WorldServer)) {
             return false;
         }
@@ -175,6 +195,102 @@ public final class FFDBlockLootTables {
             return null;
         }
         return new ResourceLocation(blockId.getResourceDomain(), "blocks/" + blockId.getResourcePath());
+    }
+
+    /**
+     * Capture on the server thread after registry loading. Recapture after reloading loot tables.
+     */
+    public static TemplateLoot captureTemplateLoot(WorldServer world) {
+        if (!world.isCallingFromMinecraftThread())
+            throw new IllegalStateException("Loot capture requires the world thread");
+        Set<ResourceLocation> roots = new TreeSet<>();
+        for (Block block : ForgeRegistries.BLOCKS) {
+            ResourceLocation id = tableId(block);
+            if (id != null && hasResource(world, id)) roots.add(id);
+        }
+        for (ResourceLocation id : roots) registerTable(id);
+        LootTableManager manager = world.getLootTableManager();
+        return new TemplateLoot(new FFDTemplateLootTables(roots, manager::getLootTableFromLocation));
+    }
+
+    private static TemplateLoot templateLoot(World world) {
+        for (TemplateScope scope = TEMPLATE_SCOPE.get(); scope != null; scope = scope.parent) {
+            if (scope.world == world) return scope.loot;
+        }
+        return null;
+    }
+
+    static boolean privateCondition(LootCondition condition) {
+        return condition instanceof BlockStateProperty || condition instanceof MatchTool
+            || condition instanceof LocationCheck && ((LocationCheck) condition).biomes.isEmpty();
+    }
+
+    public static final class TemplateLoot {
+        private final FFDTemplateLootTables tables;
+
+        TemplateLoot(FFDTemplateLootTables tables) {
+            this.tables = tables;
+        }
+
+        private boolean hasTable(IBlockState state) {
+            return tables.has(tableId(state.getBlock()));
+        }
+
+        /**
+         * Check before dispatch. A false result requires owner-side handling of the whole drop operation.
+         */
+        public boolean canApply(IBlockState state) {
+            return tables.canApply(tableId(state.getBlock()));
+        }
+
+        /**
+         * Scope one dispatch on an isolated world with its own random stream and no harvester.
+         */
+        public <T> T withWorld(World world, Supplier<T> action) {
+            Objects.requireNonNull(world, "Private loot world");
+            TemplateScope parent = TEMPLATE_SCOPE.get();
+            TEMPLATE_SCOPE.set(new TemplateScope(world, this, parent));
+            try {
+                return action.get();
+            } finally {
+                if (parent == null) TEMPLATE_SCOPE.remove();
+                else TEMPLATE_SCOPE.set(parent);
+            }
+        }
+
+        /**
+         * Invoked at HIGHEST by the ordinary subscriber while the private event is in scope.
+         */
+        public void apply(HarvestDropsEvent event) {
+            World world = event.getWorld();
+            if (templateLoot(world) != this || world.isRemote || event.getHarvester() != null) {
+                throw new IllegalArgumentException("Expected a scoped private harvest without a player");
+            }
+            IBlockState state = event.getState();
+            ResourceLocation id = tableId(state.getBlock());
+            if (!tables.canApply(id)) throw new IllegalStateException("Block loot requires the owner: " + id);
+            if (!tables.has(id)) return;
+            BlockLootContext previous = ACTIVE_CONTEXT.get();
+            ACTIVE_CONTEXT.set(new BlockLootContext(world, state, ItemStack.EMPTY, origin(event)));
+            try {
+                replaceDrops(event, tables.generate(id, world));
+            } finally {
+                if (previous == null) ACTIVE_CONTEXT.remove();
+                else ACTIVE_CONTEXT.set(previous);
+            }
+        }
+    }
+
+    private static final class TemplateScope {
+        final World world;
+        final TemplateLoot loot;
+        final TemplateScope parent;
+
+        TemplateScope(World world, TemplateLoot loot, TemplateScope parent) {
+            this.world = world;
+            this.loot = loot;
+            this.parent = parent;
+        }
     }
 
     public static boolean hasResource(WorldServer world, ResourceLocation tableId) {
@@ -216,12 +332,12 @@ public final class FFDBlockLootTables {
     }
 
     private static final class BlockLootContext {
-        private final WorldServer world;
+        private final World world;
         private final IBlockState state;
         private final ItemStack tool;
         private final Vec3d origin;
 
-        private BlockLootContext(WorldServer world, IBlockState state, ItemStack tool,
+        private BlockLootContext(World world, IBlockState state, ItemStack tool,
                                  Vec3d origin) {
             this.world = world;
             this.state = state;
@@ -240,7 +356,7 @@ public final class FFDBlockLootTables {
         }
 
         @Override
-        public boolean testCondition(Random random, LootContext lootContext) {
+        public boolean testCondition(@Nonnull Random random, @Nonnull LootContext lootContext) {
             BlockLootContext context = FFDBlockLootTables.context();
             if (context == null || context.state == null
                     || !blockId.equals(context.state.getBlock().getRegistryName())) {
@@ -277,7 +393,7 @@ public final class FFDBlockLootTables {
 
             @Override
             public void serialize(JsonObject object, BlockStateProperty condition,
-                                  JsonSerializationContext context) {
+                                  @Nonnull JsonSerializationContext context) {
                 object.addProperty("block", condition.blockId.toString());
                 JsonObject properties = new JsonObject();
                 for (Map.Entry<String, String> entry : condition.properties.entrySet()) {
@@ -287,21 +403,21 @@ public final class FFDBlockLootTables {
             }
 
             @Override
-            public BlockStateProperty deserialize(JsonObject object,
-                                                  JsonDeserializationContext context) {
+            public BlockStateProperty deserialize(@Nonnull JsonObject object,
+                                                  @Nonnull JsonDeserializationContext context) {
                 ResourceLocation blockId = new ResourceLocation(JsonUtils.getString(object, "block"));
                 Block block = ForgeRegistries.BLOCKS.getValue(blockId);
                 if (block == null) {
-                    throw new com.google.gson.JsonSyntaxException("Unknown block " + blockId);
+                    throw new JsonSyntaxException("Unknown block " + blockId);
                 }
                 Map<String, String> properties = new HashMap<>();
                 if (object.has("properties")) {
                     JsonObject propertyObject = JsonUtils.getJsonObject(object, "properties");
-                    for (Map.Entry<String, com.google.gson.JsonElement> entry : propertyObject.entrySet()) {
+                    for (Map.Entry<String, JsonElement> entry : propertyObject.entrySet()) {
                         IProperty<?> property = BlockStateProperty.findProperty(block, entry.getKey());
                         String value = entry.getValue().getAsString();
                         if (property == null || !hasPropertyValue(property, value)) {
-                            throw new com.google.gson.JsonSyntaxException(
+                            throw new JsonSyntaxException(
                                     "Invalid property " + entry.getKey() + "=" + value + " for " + blockId);
                         }
                         properties.put(entry.getKey(), value);
@@ -330,7 +446,7 @@ public final class FFDBlockLootTables {
         }
 
         @Override
-        public boolean testCondition(Random random, LootContext lootContext) {
+        public boolean testCondition(@Nonnull Random random, @Nonnull LootContext lootContext) {
             BlockLootContext context = FFDBlockLootTables.context();
             if (context == null || context.tool.isEmpty()) {
                 return false;
@@ -362,8 +478,8 @@ public final class FFDBlockLootTables {
             }
 
             @Override
-            public void serialize(JsonObject object, MatchTool condition,
-                                  JsonSerializationContext context) {
+            public void serialize(@Nonnull JsonObject object, MatchTool condition,
+                                  @Nonnull JsonSerializationContext context) {
                 JsonObject predicate = new JsonObject();
                 JsonArray items = new JsonArray();
                 for (ResourceLocation itemId : condition.itemIds) {
@@ -392,12 +508,12 @@ public final class FFDBlockLootTables {
             }
 
             @Override
-            public MatchTool deserialize(JsonObject object, JsonDeserializationContext context) {
+            public MatchTool deserialize(@Nonnull JsonObject object, @Nonnull JsonDeserializationContext context) {
                 JsonObject predicate = JsonUtils.getJsonObject(object, "predicate");
-                for (Map.Entry<String, com.google.gson.JsonElement> entry : predicate.entrySet()) {
+                for (Map.Entry<String, JsonElement> entry : predicate.entrySet()) {
                     if (!"item".equals(entry.getKey()) && !"items".equals(entry.getKey())
                             && !"data".equals(entry.getKey()) && !"enchantments".equals(entry.getKey())) {
-                        throw new com.google.gson.JsonSyntaxException(
+                        throw new JsonSyntaxException(
                                 "Unsupported match_tool predicate " + entry.getKey());
                     }
                 }
@@ -406,7 +522,7 @@ public final class FFDBlockLootTables {
                     itemIds.add(new ResourceLocation(JsonUtils.getString(predicate, "item")));
                 }
                 if (predicate.has("items")) {
-                    for (com.google.gson.JsonElement entry : JsonUtils.getJsonArray(predicate, "items")) {
+                    for (JsonElement entry : JsonUtils.getJsonArray(predicate, "items")) {
                         itemIds.add(new ResourceLocation(entry.getAsString()));
                     }
                 }
@@ -414,7 +530,7 @@ public final class FFDBlockLootTables {
                         ? JsonUtils.getInt(predicate, "data") : null;
                 List<EnchantmentRequirement> enchantments = new ArrayList<>();
                 if (predicate.has("enchantments")) {
-                    for (com.google.gson.JsonElement element : JsonUtils.getJsonArray(predicate,
+                    for (JsonElement element : JsonUtils.getJsonArray(predicate,
                             "enchantments")) {
                         JsonObject entry = JsonUtils.getJsonObject(element, "enchantment");
                         ResourceLocation id = new ResourceLocation(JsonUtils.getString(entry, "enchantment"));
@@ -441,7 +557,7 @@ public final class FFDBlockLootTables {
         }
 
         @Override
-        public boolean testCondition(Random random, LootContext lootContext) {
+        public boolean testCondition(@Nonnull Random random, @Nonnull LootContext lootContext) {
             BlockLootContext context = FFDBlockLootTables.context();
             if (context == null || context.origin == null) {
                 return false;
@@ -464,8 +580,8 @@ public final class FFDBlockLootTables {
             }
 
             @Override
-            public void serialize(JsonObject object, LocationCheck condition,
-                                  JsonSerializationContext context) {
+            public void serialize(@Nonnull JsonObject object, LocationCheck condition,
+                                  @Nonnull JsonSerializationContext context) {
                 JsonObject predicate = new JsonObject();
                 JsonArray biomes = new JsonArray();
                 for (ResourceLocation biome : condition.biomes) {
@@ -477,7 +593,7 @@ public final class FFDBlockLootTables {
 
             @Override
             public LocationCheck deserialize(JsonObject object,
-                                             JsonDeserializationContext context) {
+                                             @Nonnull JsonDeserializationContext context) {
                 JsonObject predicate = object.has("predicate")
                         ? JsonUtils.getJsonObject(object, "predicate") : new JsonObject();
                 Set<ResourceLocation> biomes = new HashSet<>();
@@ -485,14 +601,14 @@ public final class FFDBlockLootTables {
                     biomes.add(new ResourceLocation(JsonUtils.getString(predicate, "biome")));
                 }
                 if (predicate.has("biomes")) {
-                    for (com.google.gson.JsonElement biome
+                    for (JsonElement biome
                             : JsonUtils.getJsonArray(predicate, "biomes")) {
                         biomes.add(new ResourceLocation(biome.getAsString()));
                     }
                 }
-                for (Map.Entry<String, com.google.gson.JsonElement> entry : predicate.entrySet()) {
+                for (Map.Entry<String, JsonElement> entry : predicate.entrySet()) {
                     if (!"biome".equals(entry.getKey()) && !"biomes".equals(entry.getKey())) {
-                        throw new com.google.gson.JsonSyntaxException(
+                        throw new JsonSyntaxException(
                                 "Unsupported location_check predicate " + entry.getKey());
                     }
                 }

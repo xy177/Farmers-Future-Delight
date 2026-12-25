@@ -21,6 +21,10 @@ public final class VerticalBiomeClimate implements ToDoubleFunction<VerticalBiom
         return new Builder();
     }
 
+    public long highestY(int surfaceY) {
+        return Math.min(maxY, (long) surfaceY - surfaceBuffer);
+    }
+
     @Override
     public double applyAsDouble(VerticalBiomeSample sample) {
         if (sample.getY() < minY || sample.getY() > maxY

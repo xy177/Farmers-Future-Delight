@@ -43,6 +43,7 @@ public final class ModernGenerationLifecycle {
 
     public static void beginPlayerTick(WorldServer world, List<PlayerChunkMapEntry> missing,
                                        List<PlayerChunkMapEntry> sending) {
+        if (ModernGenerationBridge.managed(world)) return;
         ModernGenerationScheduler scheduler = schedulerFor(world);
         if (scheduler == null) {
             NetherGeneration.beginPlayerTick(world);
@@ -70,6 +71,7 @@ public final class ModernGenerationLifecycle {
     }
 
     public static Chunk providePlayerChunk(ChunkProviderServer provider, int chunkX, int chunkZ) {
+        if (ModernGenerationBridge.managed(provider)) return provider.getLoadedChunk(chunkX, chunkZ);
         ModernGenerationScheduler scheduler = schedulerFor(provider);
         if (scheduler == null) {
             return NetherGeneration.canPreparePlayerChunk(provider.world) ? provider.provideChunk(chunkX, chunkZ)
@@ -92,14 +94,15 @@ public final class ModernGenerationLifecycle {
     }
 
     public static boolean deferFluidTick(World world, BlockPos pos, Block block) {
-        if (!isActive(world)
+        if ((!isActive(world) && !ModernGenerationBridge.managed(world))
                 || world.isAreaLoaded(pos.add(-1, 0, -1), pos.add(1, 0, 1))) return false;
         world.scheduleUpdate(pos, block, Math.max(1, block.tickRate(world)));
         return true;
     }
 
     public static Chunk cachedChunk(World world, int chunkX, int chunkZ) {
-        return isActive(world) ? ((WorldServer) world).getChunkProvider().getLoadedChunk(chunkX, chunkZ)
+        return isActive(world) || ModernGenerationBridge.managed(world)
+                ? ((WorldServer) world).getChunkProvider().getLoadedChunk(chunkX, chunkZ)
                 : world.getChunkFromChunkCoords(chunkX, chunkZ);
     }
 
@@ -112,6 +115,11 @@ public final class ModernGenerationLifecycle {
 
     @SubscribeEvent
     public static void unload(WorldEvent.Unload event) {
+        if (ModernGenerationBridge.unload(event.getWorld())) {
+            ModernStructurePreparation.close(event.getWorld());
+            ModernChunkLighting.clearCache();
+            return;
+        }
         ModernGenerationScheduler scheduler = schedulerFor(event.getWorld());
         if (scheduler == null) return;
         try {

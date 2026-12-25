@@ -1,5 +1,7 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.MathHelper;
@@ -7,10 +9,6 @@ import xy177.farmersfuturedelight.api.biome.VerticalBiomeRegistry;
 
 import javax.annotation.Nullable;
 import java.util.BitSet;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Random;
 
 public final class WorldGenModernCarvers {
@@ -26,70 +24,28 @@ public final class WorldGenModernCarvers {
     private static final float EXTRA_CAVE_PROBABILITY = 0.07F;
     private static final float CANYON_PROBABILITY = 0.01F;
 
-    private final long worldSeed;
-    private final Map<Long, SourcePlan> sourcePlans = new LinkedHashMap<Long, SourcePlan>(512, 0.75F, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, SourcePlan> eldest) {
-            return size() > 512;
-        }
-    };
-    private final Map<Long, CarvingMask> carvingMasks =
-            new LinkedHashMap<Long, CarvingMask>(128, 0.75F, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<Long, CarvingMask> eldest) {
-                    return size() > 128;
-                }
-            };
+    // A 16-chunk flight revisits each mask from four neighboring cave walls.
+    // 512 entries keep their bit arrays under 6 MiB, including the center masks.
+    static final int MASK_CAPACITY = 512;
+    private final SourceSeed caves;
+    private final SourceSeed extraCaves;
+    private final SourceSeed canyons;
+    private final Long2ObjectLinkedOpenHashMap<CarvingMask> carvingMasks =
+            new Long2ObjectLinkedOpenHashMap<>(MASK_CAPACITY);
 
     public WorldGenModernCarvers(long worldSeed) {
-        this.worldSeed = worldSeed;
+        caves = new SourceSeed(worldSeed);
+        extraCaves = new SourceSeed(worldSeed + 1L);
+        canyons = new SourceSeed(worldSeed + 2L);
     }
 
     public BitSet generate(int chunkX, int chunkZ, Access access) {
         return applyMask(maskForChunk(chunkX, chunkZ).bits, access);
     }
 
-    public synchronized CarvingMask maskForChunk(int chunkX, int chunkZ) {
-        long key = ((long) chunkX & 0xFFFFFFFFL) | (long) chunkZ << 32;
-        CarvingMask cached = carvingMasks.get(key);
-        if (cached != null) {
-            return cached;
-        }
-        BitSet mask = new BitSet(16 * 16 * HEIGHT);
-        for (int sourceX = chunkX - SOURCE_RANGE; sourceX <= chunkX + SOURCE_RANGE; sourceX++) {
-            for (int sourceZ = chunkZ - SOURCE_RANGE; sourceZ <= chunkZ + SOURCE_RANGE; sourceZ++) {
-                for (PlannedFeature feature : sourcePlan(sourceX, sourceZ).features) {
-                    feature.apply(mask, chunkX, chunkZ);
-                }
-            }
-        }
-        CarvingMask created = new CarvingMask(mask);
-        carvingMasks.put(key, created);
-        return created;
-    }
-
-    public synchronized SourcePlan sourcePlan(int sourceX, int sourceZ) {
-        long key = ((long) sourceX & 0xFFFFFFFFL) | (long) sourceZ << 32;
-        SourcePlan cached = sourcePlans.get(key);
-        if (cached != null) {
-            return cached;
-        }
-        List<PlannedFeature> features = new ArrayList<>();
-        planCaves(features, sourceX, sourceZ,
-                largeFeatureRandom(worldSeed, sourceX, sourceZ), CAVE_PROBABILITY,
-                -56, 180);
-        planCaves(features, sourceX, sourceZ,
-                largeFeatureRandom(worldSeed + 1L, sourceX, sourceZ),
-                EXTRA_CAVE_PROBABILITY, -56, 47);
-        planCanyon(features, sourceX, sourceZ,
-                largeFeatureRandom(worldSeed + 2L, sourceX, sourceZ));
-        SourcePlan created = new SourcePlan(features);
-        sourcePlans.put(key, created);
-        return created;
-    }
-
-    public static void planCaves(List<PlannedFeature> features, int sourceX, int sourceZ,
-                                  Random random, float probability, int minY, int maxY) {
+    private static void carveCaves(BitSet mask, int chunkX, int chunkZ, int sourceX, int sourceZ,
+                                   Random random, Random tunnelRandom,
+                                   float probability, int minY, int maxY) {
         if (random.nextFloat() > probability) {
             return;
         }
@@ -107,9 +63,9 @@ public final class WorldGenModernCarvers {
                 double roomVerticalMultiplier = uniform(random, 0.1F, 0.9F);
                 float roomThickness = 1.0F + random.nextFloat() * 6.0F;
                 double horizontalRadius = 1.5D + MathHelper.sin(1.5707964F) * roomThickness;
-                features.add(new SingleShapeFeature(Shape.cave(x + 1.0D, y, z,
+                carveShape(mask, chunkX, chunkZ, x + 1.0D, y, z,
                         horizontalRadius, horizontalRadius * roomVerticalMultiplier,
-                        floorLevel)));
+                    floorLevel, null);
                 tunnelCount += random.nextInt(4);
             }
 
@@ -118,33 +74,25 @@ public final class WorldGenModernCarvers {
                 float verticalRotation = (random.nextFloat() - 0.5F) / 4.0F;
                 float thickness = caveThickness(random);
                 int distance = MAX_DISTANCE - random.nextInt(MAX_DISTANCE / 4);
-                features.add(planTunnel(random.nextLong(), x, y, z,
+                carveTunnel(mask, chunkX, chunkZ, tunnelRandom, random.nextLong(), x, y, z,
                         horizontalMultiplier, verticalMultiplier, thickness,
                         horizontalRotation, verticalRotation, 0, distance, 1.0D,
-                        floorLevel));
+                    floorLevel);
             }
         }
     }
 
-    public static float caveThickness(Random random) {
-        float thickness = trapezoid(random, 0.0F, 3.0F, 1.0F);
-        if (random.nextInt(10) == 0) {
-            thickness *= random.nextFloat() * random.nextFloat() * 3.0F + 1.0F;
-        }
-        return thickness;
-    }
-
-    public static TunnelFeature planTunnel(long tunnelSeed, double x, double y, double z,
-                                            double horizontalMultiplier, double verticalMultiplier,
-                                            float thickness, float horizontalRotation,
-                                            float verticalRotation, int step, int distance,
-                                            double yScale, double floorLevel) {
-        Random random = new Random(tunnelSeed);
+    private static void carveTunnel(BitSet mask, int chunkX, int chunkZ, Random random,
+                                    long tunnelSeed, double x, double y, double z,
+                                    double horizontalMultiplier, double verticalMultiplier,
+                                    float thickness, float horizontalRotation,
+                                    float verticalRotation, int step, int distance,
+                                    double yScale, double floorLevel) {
+        random.setSeed(tunnelSeed);
         int splitPoint = random.nextInt(distance / 2) + distance / 4;
         boolean steep = random.nextInt(6) == 0;
         float verticalDelta = 0.0F;
         float horizontalDelta = 0.0F;
-        List<Shape> shapes = new ArrayList<>();
 
         for (int currentStep = step; currentStep < distance; currentStep++) {
             double horizontalRadius = 1.5D + MathHelper.sin(
@@ -165,31 +113,46 @@ public final class WorldGenModernCarvers {
                     * random.nextFloat() * 4.0F;
 
             if (currentStep == splitPoint && thickness > 1.0F) {
-                TunnelFeature firstBranch = planTunnel(random.nextLong(), x, y, z,
+                // The parent ends at the split. Draw both independent child inputs
+                // before reusing its random stream, so neither branch can affect the other.
+                long firstSeed = random.nextLong();
+                float firstThickness = random.nextFloat() * 0.5F + 0.5F;
+                long secondSeed = random.nextLong();
+                float secondThickness = random.nextFloat() * 0.5F + 0.5F;
+                carveTunnel(mask, chunkX, chunkZ, random, firstSeed, x, y, z,
                         horizontalMultiplier, verticalMultiplier,
-                        random.nextFloat() * 0.5F + 0.5F,
+                    firstThickness,
                         horizontalRotation - 1.5707964F, verticalRotation / 3.0F,
                         currentStep, distance, 1.0D, floorLevel);
-                TunnelFeature secondBranch = planTunnel(random.nextLong(), x, y, z,
+                carveTunnel(mask, chunkX, chunkZ, random, secondSeed, x, y, z,
                         horizontalMultiplier, verticalMultiplier,
-                        random.nextFloat() * 0.5F + 0.5F,
+                    secondThickness,
                         horizontalRotation + 1.5707964F, verticalRotation / 3.0F,
                         currentStep, distance, 1.0D, floorLevel);
-                return new TunnelFeature(shapes, firstBranch, secondBranch);
+                return;
             }
             if (random.nextInt(4) == 0) {
                 continue;
             }
-            shapes.add(Shape.caveTunnel(x, y, z,
-                        horizontalRadius * horizontalMultiplier,
-                        verticalRadius * verticalMultiplier, floorLevel,
-                        currentStep, distance, thickness));
+            if (!canReach(chunkX, chunkZ, x, z, currentStep, distance, thickness)) {
+                return;
+            }
+            carveShape(mask, chunkX, chunkZ, x, y, z,
+                horizontalRadius * horizontalMultiplier,
+                verticalRadius * verticalMultiplier, floorLevel, null);
         }
-        return new TunnelFeature(shapes, null, null);
     }
 
-    public static void planCanyon(List<PlannedFeature> features, int sourceX, int sourceZ,
-                                   Random random) {
+    public static float caveThickness(Random random) {
+        float thickness = trapezoid(random, 0.0F, 3.0F, 1.0F);
+        if (random.nextInt(10) == 0) {
+            thickness *= random.nextFloat() * random.nextFloat() * 3.0F + 1.0F;
+        }
+        return thickness;
+    }
+
+    private static void carveCanyon(BitSet mask, int chunkX, int chunkZ, int sourceX, int sourceZ,
+                                    Random random, Random tunnelRandom, float[] widthFactors) {
         if (random.nextFloat() > CANYON_PROBABILITY) {
             return;
         }
@@ -200,18 +163,19 @@ public final class WorldGenModernCarvers {
         float verticalRotation = uniform(random, -0.125F, 0.125F);
         float thickness = trapezoid(random, 0.0F, 6.0F, 2.0F);
         int distance = (int) (MAX_DISTANCE * uniform(random, 0.75F, 1.0F));
-        features.add(planCanyonTunnel(random.nextLong(), x, y, z,
-                thickness, horizontalRotation, verticalRotation, distance));
+        carveCanyonTunnel(mask, chunkX, chunkZ, tunnelRandom, widthFactors, random.nextLong(),
+            x, y, z, thickness, horizontalRotation, verticalRotation, distance);
     }
 
-    public static TunnelFeature planCanyonTunnel(long tunnelSeed, double x, double y, double z,
-                                                  float thickness, float horizontalRotation,
-                                                  float verticalRotation, int distance) {
-        Random random = new Random(tunnelSeed);
-        float[] widthFactors = canyonWidthFactors(random);
+    private static void carveCanyonTunnel(BitSet mask, int chunkX, int chunkZ, Random random,
+                                          float[] widthFactors, long tunnelSeed, double x,
+                                          double y, double z, float thickness,
+                                          float horizontalRotation, float verticalRotation,
+                                          int distance) {
+        random.setSeed(tunnelSeed);
+        fillCanyonWidthFactors(random, widthFactors);
         float verticalDelta = 0.0F;
         float horizontalDelta = 0.0F;
-        List<Shape> shapes = new ArrayList<>();
 
         for (int currentStep = 0; currentStep < distance; currentStep++) {
             double horizontalRadius = 1.5D + MathHelper.sin(
@@ -236,14 +200,15 @@ public final class WorldGenModernCarvers {
             if (random.nextInt(4) == 0) {
                 continue;
             }
-            shapes.add(Shape.canyon(x, y, z, horizontalRadius, verticalRadius, widthFactors,
-                    currentStep, distance, thickness));
+            if (!canReach(chunkX, chunkZ, x, z, currentStep, distance, thickness)) {
+                return;
+            }
+            carveShape(mask, chunkX, chunkZ, x, y, z, horizontalRadius, verticalRadius,
+                0.0D, widthFactors);
         }
-        return new TunnelFeature(shapes, null, null);
     }
 
-    public static float[] canyonWidthFactors(Random random) {
-        float[] factors = new float[384];
+    private static void fillCanyonWidthFactors(Random random, float[] factors) {
         float factor = 1.0F;
         for (int index = 0; index < factors.length; index++) {
             if (index == 0 || random.nextInt(3) == 0) {
@@ -251,15 +216,12 @@ public final class WorldGenModernCarvers {
             }
             factors[index] = factor * factor;
         }
-        return factors;
     }
 
-    public static void applyShape(BitSet mask, int chunkX, int chunkZ, Shape shape) {
-        double x = shape.x;
-        double y = shape.y;
-        double z = shape.z;
-        double horizontalRadius = shape.horizontalRadius;
-        double verticalRadius = shape.verticalRadius;
+    private static void carveShape(BitSet mask, int chunkX, int chunkZ,
+                                   double x, double y, double z, double horizontalRadius,
+                                   double verticalRadius, double floorLevel,
+                                   @Nullable float[] widthFactors) {
         double centerX = chunkX * 16 + 8.0D;
         double centerZ = chunkZ * 16 + 8.0D;
         double maxDelta = 16.0D + horizontalRadius * 2.0D;
@@ -287,7 +249,8 @@ public final class WorldGenModernCarvers {
                 }
                 for (int worldY = maxY; worldY > minY; worldY--) {
                     double normalizedY = (worldY - 0.5D - y) / verticalRadius;
-                    if (!shape.shouldSkip(normalizedX, normalizedY, normalizedZ, worldY)) {
+                    if (!shouldSkip(normalizedX, normalizedY, normalizedZ, worldY,
+                        floorLevel, widthFactors)) {
                         mask.set(maskIndex(localX, worldY, localZ));
                     }
                 }
@@ -295,11 +258,29 @@ public final class WorldGenModernCarvers {
         }
     }
 
+    private static boolean shouldSkip(double normalizedX, double normalizedY,
+                                      double normalizedZ, int worldY,
+                                      double floorLevel, @Nullable float[] widthFactors) {
+        if (widthFactors == null) {
+            return normalizedY <= floorLevel
+                || normalizedX * normalizedX + normalizedY * normalizedY
+                + normalizedZ * normalizedZ >= 1.0D;
+        }
+        int index = worldY - MIN_Y;
+        return index < 0 || index >= widthFactors.length
+            || (normalizedX * normalizedX + normalizedZ * normalizedZ)
+            * widthFactors[index] + normalizedY * normalizedY / 6.0D >= 1.0D;
+    }
+
     public static BitSet applyMask(BitSet mask, Access access) {
-        BitSet carvedPositions = new BitSet(16 * 16 * HEIGHT);
+        BitSet carvedPositions = new BitSet(mask.length());
+        int first = mask.nextSetBit(0);
+        if (first < 0) return carvedPositions;
+        int bottom = blockYAt(first);
+        int top = Math.min(MAX_Y, blockYAt(mask.length() - 1));
         for (int localX = 0; localX < 16; localX++) {
             for (int localZ = 0; localZ < 16; localZ++) {
-                for (int y = MAX_Y; y >= MIN_Y; y--) {
+                for (int y = top; y >= bottom; y--) {
                     if (!mask.get(maskIndex(localX, y, localZ))) {
                         continue;
                     }
@@ -332,6 +313,43 @@ public final class WorldGenModernCarvers {
         return carvedPositions;
     }
 
+    public CarvingMask maskForChunk(int chunkX, int chunkZ) {
+        long key = ((long) chunkX & 0xFFFFFFFFL) | (long) chunkZ << 32;
+        synchronized (carvingMasks) {
+            CarvingMask cached = carvingMasks.getAndMoveToLast(key);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        BitSet mask = new BitSet(16 * 16 * HEIGHT);
+        CarverRandom sourceRandom = new CarverRandom();
+        CarverRandom tunnelRandom = new CarverRandom();
+        float[] canyonWidths = new float[384];
+        for (int sourceX = chunkX - SOURCE_RANGE; sourceX <= chunkX + SOURCE_RANGE; sourceX++) {
+            for (int sourceZ = chunkZ - SOURCE_RANGE; sourceZ <= chunkZ + SOURCE_RANGE; sourceZ++) {
+                sourceRandom.setSeed(caves.at(sourceX, sourceZ));
+                carveCaves(mask, chunkX, chunkZ, sourceX, sourceZ,
+                    sourceRandom, tunnelRandom, CAVE_PROBABILITY, -56, 180);
+                sourceRandom.setSeed(extraCaves.at(sourceX, sourceZ));
+                carveCaves(mask, chunkX, chunkZ, sourceX, sourceZ,
+                    sourceRandom, tunnelRandom, EXTRA_CAVE_PROBABILITY, -56, 47);
+                sourceRandom.setSeed(canyons.at(sourceX, sourceZ));
+                carveCanyon(mask, chunkX, chunkZ, sourceX, sourceZ,
+                    sourceRandom, tunnelRandom, canyonWidths);
+            }
+        }
+        CarvingMask created = new CarvingMask(mask);
+        synchronized (carvingMasks) {
+            CarvingMask cached = carvingMasks.getAndMoveToLast(key);
+            if (cached != null) {
+                return cached;
+            }
+            carvingMasks.put(key, created);
+            if (carvingMasks.size() > MASK_CAPACITY) carvingMasks.removeFirst();
+            return created;
+        }
+    }
+
     public static boolean canReach(int chunkX, int chunkZ, double x, double z,
                                     int currentStep, int totalSteps, float thickness) {
         double offsetX = x - (chunkX * 16 + 8.0D);
@@ -361,12 +379,44 @@ public final class WorldGenModernCarvers {
         return min + random.nextFloat() * secondSlope + random.nextFloat() * firstSlope;
     }
 
-    public static Random largeFeatureRandom(long seed, int chunkX, int chunkZ) {
-        Random random = new Random(seed);
-        long xScale = random.nextLong();
-        long zScale = random.nextLong();
-        random.setSeed(chunkX * xScale ^ chunkZ * zScale ^ seed);
-        return random;
+    // setLargeFeatureSeed draws the same two scales for every source of a given carver.
+    private static final class SourceSeed {
+        private final long base, xScale, zScale;
+
+        private SourceSeed(long base) {
+            this.base = base;
+            Random random = new Random(base);
+            xScale = random.nextLong();
+            zScale = random.nextLong();
+        }
+
+        private long at(int x, int z) {
+            return x * xScale ^ z * zScale ^ base;
+        }
+    }
+
+    // The mask invocation owns both streams, including every recursive branch.
+    // Keep Random's bounded draws and signed nextLong composition. Carvers never use Gaussian draws.
+    private static final class CarverRandom extends Random {
+        private static final long serialVersionUID = 1L;
+        private static final long MULTIPLIER = 0x5DEECE66DL;
+        private static final long MASK = (1L << 48) - 1;
+        private long state;
+
+        private CarverRandom() {
+            super(0L);
+        }
+
+        @Override
+        public void setSeed(long seed) {
+            state = (seed ^ MULTIPLIER) & MASK;
+        }
+
+        @Override
+        protected int next(int bits) {
+            state = (state * MULTIPLIER + 0xBL) & MASK;
+            return (int) (state >>> (48 - bits));
+        }
     }
 
     public static int maskIndex(int localX, int y, int localZ) {
@@ -404,10 +454,13 @@ public final class WorldGenModernCarvers {
             }
             int cacheIndex = (xAxis ? 0 : 1) * 2 + (edge & 1);
             if (edgeEntries[cacheIndex] == null) {
-                List<Integer> values = new ArrayList<>();
+                IntArrayList values = new IntArrayList();
                 int fixed = edge & 15;
+                int first = bits.nextSetBit(0);
+                int bottom = first < 0 ? MAX_Y + 1 : blockYAt(first);
+                int top = blockYAt(bits.length() - 1);
                 for (int offset = 0; offset < 16; offset++) {
-                    for (int y = MIN_Y; y <= MAX_Y; y++) {
+                    for (int y = bottom; y <= top; y++) {
                         int localX = xAxis ? fixed : offset;
                         int localZ = xAxis ? offset : fixed;
                         if (bits.get(maskIndex(localX, y, localZ))) {
@@ -415,136 +468,9 @@ public final class WorldGenModernCarvers {
                         }
                     }
                 }
-                int[] result = new int[values.size()];
-                for (int i = 0; i < result.length; i++) {
-                    result[i] = values.get(i);
-                }
-                edgeEntries[cacheIndex] = result;
+                edgeEntries[cacheIndex] = values.toIntArray();
             }
             return edgeEntries[cacheIndex];
-        }
-    }
-
-    private static final class SourcePlan {
-        private final List<PlannedFeature> features;
-
-        private SourcePlan(List<PlannedFeature> features) {
-            this.features = features;
-        }
-    }
-
-    private interface PlannedFeature {
-        void apply(BitSet mask, int chunkX, int chunkZ);
-    }
-
-    private static final class SingleShapeFeature implements PlannedFeature {
-        private final Shape shape;
-
-        private SingleShapeFeature(Shape shape) {
-            this.shape = shape;
-        }
-
-        @Override
-        public void apply(BitSet mask, int chunkX, int chunkZ) {
-            applyShape(mask, chunkX, chunkZ, shape);
-        }
-    }
-
-    private static final class TunnelFeature implements PlannedFeature {
-        private final List<Shape> shapes;
-        private final TunnelFeature firstBranch;
-        private final TunnelFeature secondBranch;
-
-        private TunnelFeature(List<Shape> shapes, TunnelFeature firstBranch,
-                              TunnelFeature secondBranch) {
-            this.shapes = shapes;
-            this.firstBranch = firstBranch;
-            this.secondBranch = secondBranch;
-        }
-
-        @Override
-        public void apply(BitSet mask, int chunkX, int chunkZ) {
-            for (Shape shape : shapes) {
-                if (!canReach(chunkX, chunkZ, shape.x, shape.z,
-                        shape.currentStep, shape.totalSteps, shape.thickness)) {
-                    return;
-                }
-                applyShape(mask, chunkX, chunkZ, shape);
-            }
-            if (firstBranch != null) {
-                firstBranch.apply(mask, chunkX, chunkZ);
-                secondBranch.apply(mask, chunkX, chunkZ);
-            }
-        }
-    }
-
-    private static final class Shape {
-        private static final int CAVE = 0;
-        private static final int CANYON = 1;
-
-        private final double x;
-        private final double y;
-        private final double z;
-        private final double horizontalRadius;
-        private final double verticalRadius;
-        private final int type;
-        private final double floorLevel;
-        private final float[] widthFactors;
-        private final boolean limitedReach;
-        private final int currentStep;
-        private final int totalSteps;
-        private final float thickness;
-
-        private Shape(double x, double y, double z, double horizontalRadius,
-                      double verticalRadius, int type, double floorLevel,
-                      float[] widthFactors, boolean limitedReach,
-                      int currentStep, int totalSteps, float thickness) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.horizontalRadius = horizontalRadius;
-            this.verticalRadius = verticalRadius;
-            this.type = type;
-            this.floorLevel = floorLevel;
-            this.widthFactors = widthFactors;
-            this.limitedReach = limitedReach;
-            this.currentStep = currentStep;
-            this.totalSteps = totalSteps;
-            this.thickness = thickness;
-        }
-
-        public static Shape cave(double x, double y, double z, double horizontalRadius,
-                                  double verticalRadius, double floorLevel) {
-            return new Shape(x, y, z, horizontalRadius, verticalRadius,
-                    CAVE, floorLevel, null, false, 0, 0, 0.0F);
-        }
-
-        public static Shape caveTunnel(double x, double y, double z,
-                                        double horizontalRadius, double verticalRadius,
-                                        double floorLevel, int currentStep,
-                                        int totalSteps, float thickness) {
-            return new Shape(x, y, z, horizontalRadius, verticalRadius,
-                    CAVE, floorLevel, null, true, currentStep, totalSteps, thickness);
-        }
-
-        public static Shape canyon(double x, double y, double z, double horizontalRadius,
-                                    double verticalRadius, float[] widthFactors,
-                                    int currentStep, int totalSteps, float thickness) {
-            return new Shape(x, y, z, horizontalRadius, verticalRadius,
-                    CANYON, 0.0D, widthFactors, true, currentStep, totalSteps, thickness);
-        }
-
-        public boolean shouldSkip(double normalizedX, double normalizedY,
-                                   double normalizedZ, int worldY) {
-            if (type == CAVE) {
-                return normalizedY <= floorLevel
-                        || normalizedX * normalizedX + normalizedY * normalizedY
-                        + normalizedZ * normalizedZ >= 1.0D;
-            }
-            int index = worldY - MIN_Y;
-            return index < 0 || index >= widthFactors.length
-                    || (normalizedX * normalizedX + normalizedZ * normalizedZ)
-                    * widthFactors[index] + normalizedY * normalizedY / 6.0D >= 1.0D;
         }
     }
 

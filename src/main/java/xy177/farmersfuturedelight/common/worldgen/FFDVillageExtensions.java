@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,8 +34,8 @@ final class FFDVillageExtensions {
                 world.getBiomeProvider(), 0, random, origin.getX(), origin.getZ(), weights, 0);
     }
 
-    List<StructureVillagePieces.PieceWeight> available() {
-        List<StructureVillagePieces.PieceWeight> result = new ArrayList<>();
+    ObjectArrayList<StructureVillagePieces.PieceWeight> available() {
+        ObjectArrayList<StructureVillagePieces.PieceWeight> result = new ObjectArrayList<>();
         for (StructureVillagePieces.PieceWeight weight : weights) {
             if (weight.villagePieceWeight > 0 && weight.canSpawnMoreVillagePieces()) result.add(weight);
         }
@@ -57,22 +58,23 @@ final class FFDVillageExtensions {
         return piece;
     }
 
-    List<StructureComponent> build(StructureVillagePieces.PieceWeight weight, BlockPos origin, EnumFacing facing,
-                                   int depth, List<StructureBoundingBox> occupied,
-                                   StructureBoundingBox enclosing, Random random) {
+    boolean build(StructureVillagePieces.PieceWeight weight, BlockPos origin, EnumFacing facing,
+                  int depth, ObjectArrayList<StructureBoundingBox> occupied, StructureBoundingBox enclosing,
+                  Random random, List<StructureComponent> additions) {
         if (start == null || facing.getAxis() == EnumFacing.Axis.Y || !weight.canSpawnMoreVillagePiecesOfType(depth)) {
-            return Collections.emptyList();
+            return false;
         }
-        List<StructureComponent> components = new ArrayList<>();
-        for (StructureBoundingBox bounds : occupied) components.add(new ReservedSpace(bounds));
-        int first = components.size();
+        int first = occupied.size();
+        List<StructureComponent> components = new ArrayList<>(first + 1);
+        Object[] spaces = occupied.elements();
+        for (int i = 0; i < first; i++) components.add(new ReservedSpace((StructureBoundingBox) spaces[i]));
         StructureVillagePieces.Village piece = VillagerRegistry.getVillageComponent(weight, start, components, random,
                 origin.getX(), origin.getY(), origin.getZ(), facing, depth);
-        if (piece == null) return Collections.emptyList();
+        if (piece == null) return false;
         StructureBoundingBox bounds = piece.getBoundingBox();
         if (enclosing != null && (bounds.minX < enclosing.minX || bounds.maxX > enclosing.maxX
                 || bounds.minY < enclosing.minY || bounds.maxY > enclosing.maxY
-                || bounds.minZ < enclosing.minZ || bounds.maxZ > enclosing.maxZ)) return Collections.emptyList();
+                || bounds.minZ < enclosing.minZ || bounds.maxZ > enclosing.maxZ)) return false;
         components.add(piece);
         weight.villagePiecesSpawned++;
         start.lastPlaced = weight;
@@ -88,7 +90,14 @@ final class FFDVillageExtensions {
             StructureComponent next = pending.remove(random.nextInt(pending.size()));
             next.buildComponent(start, components, random);
         }
-        return new ArrayList<>(components.subList(first, components.size()));
+        int count = components.size();
+        if (count <= first) return false;
+        for (int i = first; i < count; i++) {
+            StructureComponent addition = components.get(i);
+            additions.add(addition);
+            occupied.add(addition.getBoundingBox());
+        }
+        return true;
     }
 
     private static final class ReservedSpace extends StructureComponent {

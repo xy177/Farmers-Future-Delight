@@ -1,51 +1,65 @@
 package xy177.farmersfuturedelight.client;
 
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.WeakHashMap;
-
-import net.minecraft.client.renderer.block.model.IBakedModel;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
-import net.minecraft.client.renderer.block.model.ModelResourceLocation;
-import net.minecraft.client.renderer.color.BlockColors;
-import net.minecraft.client.renderer.color.IBlockColor;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.audio.SoundManager;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiChat;
+import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiGameOver;
 import net.minecraft.client.gui.GuiMainMenu;
-import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.multiplayer.PlayerControllerMP;
-import net.minecraft.client.renderer.ItemRenderer;
+import net.minecraft.client.gui.GuiScreenBook;
+import net.minecraft.client.gui.GuiScreenWorking;
+import net.minecraft.client.gui.GuiSleepMP;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiEditSign;
 import net.minecraft.client.gui.inventory.GuiInventory;
-import net.minecraft.client.gui.GuiSleepMP;
-import net.minecraft.client.resources.I18n;
+import net.minecraft.client.model.ModelIllager;
+import net.minecraft.client.model.ModelIronGolem;
+import net.minecraft.client.multiplayer.PlayerControllerMP;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.ItemRenderer;
+import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraft.client.renderer.block.statemap.BlockStateMapper;
+import net.minecraft.client.renderer.color.BlockColors;
+import net.minecraft.client.renderer.color.IBlockColor;
+import net.minecraft.client.renderer.entity.RenderEvoker;
+import net.minecraft.client.renderer.entity.RenderHorse;
+import net.minecraft.client.renderer.entity.RenderIllusionIllager;
+import net.minecraft.client.renderer.entity.RenderLivingBase;
+import net.minecraft.client.renderer.entity.RenderVindicator;
+import net.minecraft.client.renderer.entity.layers.LayerCustomHead;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.monster.EntityEvoker;
+import net.minecraft.entity.monster.EntityIllusionIllager;
+import net.minecraft.entity.monster.EntityIronGolem;
+import net.minecraft.entity.monster.EntityVindicator;
 import net.minecraft.entity.passive.EntityHorse;
+import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemBow;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.client.CPacketClientStatus;
+import net.minecraft.tileentity.TileEntitySign;
+import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumHandSide;
-import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Timer;
-import net.minecraft.network.play.client.CPacketClientStatus;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.world.ColorizerGrass;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
@@ -53,73 +67,89 @@ import net.minecraft.world.biome.BiomeColorHelper;
 import net.minecraftforge.client.event.ColorHandlerEvent;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.FOVUpdateEvent;
-import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.client.event.InputUpdateEvent;
+import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderSpecificHandEvent;
-import net.minecraftforge.client.event.InputUpdateEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.sound.PlaySoundSourceEvent;
 import net.minecraftforge.client.model.IModel;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
-import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
-import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.registries.IRegistryDelegate;
-import net.minecraft.client.renderer.entity.RenderHorse;
-import net.minecraft.client.renderer.entity.RenderLivingBase;
-import net.minecraft.client.model.ModelIronGolem;
-import net.minecraft.entity.monster.EntityIronGolem;
+import org.apache.logging.log4j.LogManager;
+import paulscode.sound.SoundSystem;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
-import xy177.farmersfuturedelight.client.model.WaterloggedPlantBakedModel;
-import xy177.farmersfuturedelight.client.model.SpyglassBakedModel;
-import xy177.farmersfuturedelight.client.model.TridentBakedModel;
-import xy177.farmersfuturedelight.client.model.SignParticleBakedModel;
-import xy177.farmersfuturedelight.client.render.LayerLeatherHorseArmor;
-import xy177.farmersfuturedelight.client.render.LayerIronGolemCracks;
-import xy177.farmersfuturedelight.client.render.LayerWolfArmor;
-import xy177.farmersfuturedelight.client.model.CustomRawOreModelLoader;
-import xy177.farmersfuturedelight.client.model.CustomDeepslateOreModelLoader;
-import xy177.farmersfuturedelight.client.model.CustomStrippedWoodModelLoader;
-import xy177.farmersfuturedelight.client.sound.MovingSoundBee;
 import xy177.farmersfuturedelight.client.chat.FFDChatScreen;
 import xy177.farmersfuturedelight.client.chat.FFDSleepChatScreen;
+import xy177.farmersfuturedelight.client.model.CustomDeepslateOreModelLoader;
+import xy177.farmersfuturedelight.client.model.CustomRawOreModelLoader;
+import xy177.farmersfuturedelight.client.model.CustomStrippedWoodModelLoader;
+import xy177.farmersfuturedelight.client.model.GrayKeySprite;
+import xy177.farmersfuturedelight.client.model.ModelModernAdultWolf;
+import xy177.farmersfuturedelight.client.model.SignParticleBakedModel;
+import xy177.farmersfuturedelight.client.model.SpyglassBakedModel;
+import xy177.farmersfuturedelight.client.model.TridentBakedModel;
+import xy177.farmersfuturedelight.client.model.WaterloggedPlantBakedModel;
+import xy177.farmersfuturedelight.client.particle.ParticleCherryLeaf;
+import xy177.farmersfuturedelight.client.particle.ParticleCopperInteraction;
+import xy177.farmersfuturedelight.client.particle.ParticleSculk;
+import xy177.farmersfuturedelight.client.particle.ParticleSulfur;
+import xy177.farmersfuturedelight.client.particle.ParticleTintedLeaf;
+import xy177.farmersfuturedelight.client.particle.ParticleTrialEffect;
+import xy177.farmersfuturedelight.client.particle.ParticleVibration;
+import xy177.farmersfuturedelight.client.particle.ParticleWindGust;
+import xy177.farmersfuturedelight.client.render.LayerIronGolemCracks;
+import xy177.farmersfuturedelight.client.render.LayerLeatherHorseArmor;
+import xy177.farmersfuturedelight.client.render.LayerWolfArmor;
+import xy177.farmersfuturedelight.client.sound.MovingSoundBee;
 import xy177.farmersfuturedelight.common.FFDConfig;
-import xy177.farmersfuturedelight.common.FFDSignText;
+import xy177.farmersfuturedelight.common.FFDGameplayEvents;
 import xy177.farmersfuturedelight.common.FFDPowderSnowEvents;
 import xy177.farmersfuturedelight.common.FFDRiptide;
+import xy177.farmersfuturedelight.common.FFDSignText;
 import xy177.farmersfuturedelight.common.entity.EntityBee;
 import xy177.farmersfuturedelight.common.entity.EntityCamel;
 import xy177.farmersfuturedelight.common.entity.EntityChestBoat;
-import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.common.item.ItemBrush;
 import xy177.farmersfuturedelight.common.item.ItemCrossbow;
+import xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor;
 import xy177.farmersfuturedelight.common.item.ItemSpear;
+import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDCustomRawOres;
-import xy177.farmersfuturedelight.common.registry.FFDCustomDeepslateOres;
 import xy177.farmersfuturedelight.common.registry.FFDCustomStrippedWoods;
 import xy177.farmersfuturedelight.common.registry.FFDDeepslateOreCompat;
+import xy177.farmersfuturedelight.common.registry.FFDEntities;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
 import xy177.farmersfuturedelight.core.FFDCoreCompat;
-import xy177.farmersfuturedelight.core.FFDHeightHooks;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class ClientEventHandler {
@@ -165,8 +195,7 @@ public final class ClientEventHandler {
     @SubscribeEvent
     public static void adjustHoneyDripAttenuation(PlaySoundSourceEvent event) {
         if (FFDSounds.BEEHIVE_DRIP.getSoundName().equals(event.getSound().getSoundLocation())) {
-            paulscode.sound.SoundSystem system = ObfuscationReflectionHelper.getPrivateValue(
-                    SoundManager.class, event.getManager(), "field_148620_e");
+            SoundSystem system = event.getManager().sndSystem;
             if (system != null) {
                 system.setDistOrRoll(event.getUuid(), 8.0F * Math.max(1.0F, event.getSound().getVolume()));
             }
@@ -206,13 +235,13 @@ public final class ClientEventHandler {
         }
         Minecraft minecraft = Minecraft.getMinecraft();
         GuiScreen next = event.getGui();
-        if (next != null && next.getClass() == net.minecraft.client.gui.GuiScreenWorking.class
+        if (next != null && next.getClass() == GuiScreenWorking.class
                 && minecraft.loadingScreen instanceof FFDLoadingScreenRenderer) {
             FFDLoadingScreenRenderer renderer = (FFDLoadingScreenRenderer) minecraft.loadingScreen;
             event.setGui(renderer.createTerrainScreen());
             return;
         }
-        if (next != null && next.getClass() == net.minecraft.client.gui.GuiDownloadTerrain.class) {
+        if (next != null && next.getClass() == GuiDownloadTerrain.class) {
             if (minecraft.currentScreen instanceof FFDDownloadTerrainScreen
                     && ((FFDDownloadTerrainScreen) minecraft.currentScreen).beginTerrainWait()) {
                 event.setCanceled(true);
@@ -237,7 +266,7 @@ public final class ClientEventHandler {
         GuiScreen screen = Minecraft.getMinecraft().currentScreen;
         if (event.getType() == RenderGameOverlayEvent.ElementType.ALL && (screen instanceof GuiSignEditor
                 || screen instanceof FFDDownloadTerrainScreen
-                || FFDConfig.modernMenuVisuals && screen instanceof net.minecraft.client.gui.GuiDownloadTerrain)) {
+            || FFDConfig.modernMenuVisuals && screen instanceof GuiDownloadTerrain)) {
             event.setCanceled(true);
         }
     }
@@ -274,36 +303,27 @@ public final class ClientEventHandler {
             return;
         }
         GuiEditSign screen = (GuiEditSign) event.getGui();
-        net.minecraft.tileentity.TileEntitySign sign = ObfuscationReflectionHelper.getPrivateValue(
-                GuiEditSign.class, screen, "field_146848_f");
+        TileEntitySign sign = screen.tileSign;
         if (sign != null) {
             event.setGui(new GuiSignEditor(sign,
                     FFDSignText.isBackSide(sign, Minecraft.getMinecraft().player)));
         }
     }
 
-    @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
-    public static void onWritableBookGuiOpen(net.minecraftforge.client.event.GuiOpenEvent event) {
+    @SubscribeEvent
+    public static void onWritableBookGuiOpen(GuiOpenEvent event) {
         if (event.getGui() == null
-                || event.getGui().getClass() != net.minecraft.client.gui.GuiScreenBook.class) {
+            || event.getGui().getClass() != GuiScreenBook.class) {
             return;
         }
-        net.minecraft.client.gui.GuiScreenBook screen =
-                (net.minecraft.client.gui.GuiScreenBook) event.getGui();
+        GuiScreenBook screen =
+            (GuiScreenBook) event.getGui();
         try {
-            boolean writable = net.minecraftforge.fml.common.ObfuscationReflectionHelper.getPrivateValue(
-                    net.minecraft.client.gui.GuiScreenBook.class, screen, "field_146475_i");
-            net.minecraft.item.ItemStack book =
-                    net.minecraftforge.fml.common.ObfuscationReflectionHelper.getPrivateValue(
-                            net.minecraft.client.gui.GuiScreenBook.class, screen, "field_146474_h");
-            net.minecraft.entity.player.EntityPlayer player =
-                    net.minecraftforge.fml.common.ObfuscationReflectionHelper.getPrivateValue(
-                            net.minecraft.client.gui.GuiScreenBook.class, screen, "field_146468_g");
-            if (writable && book.getItem() == net.minecraft.init.Items.WRITABLE_BOOK) {
-                event.setGui(new GuiWritableBookEditor(player, book));
+            if (screen.bookIsUnsigned && screen.book.getItem() == Items.WRITABLE_BOOK) {
+                event.setGui(new GuiWritableBookEditor(screen.editingPlayer, screen.book));
             }
         } catch (RuntimeException exception) {
-            org.apache.logging.log4j.LogManager.getLogger("FFD Client")
+            LogManager.getLogger("FFD Client")
                     .warn("Could not replace writable-book editor", exception);
         }
     }
@@ -317,17 +337,22 @@ public final class ClientEventHandler {
     }
 
     @SubscribeEvent
+    public static void stitchCustomDeepslateOres(TextureStitchEvent.Pre event) {
+        CustomDeepslateOreModelLoader.INSTANCE.stitch(event.getMap());
+    }
+
+    @SubscribeEvent
     public static void stitchParticles(TextureStitchEvent.Pre event) {
-        event.getMap().setTextureEntry(new xy177.farmersfuturedelight.client.model.GrayKeySprite(
+        event.getMap().setTextureEntry(new GrayKeySprite(
                 id("item/iron_nautilus_armor"), event.getMap()));
-        event.getMap().setTextureEntry(new xy177.farmersfuturedelight.client.model.GrayKeySprite(
+        event.getMap().setTextureEntry(new GrayKeySprite(
                 id("particle/glow"), event.getMap()));
-        xy177.farmersfuturedelight.client.particle.ParticleWindGust.stitchSprites(event.getMap());
-        xy177.farmersfuturedelight.client.particle.ParticleCopperInteraction.stitchSprites(event.getMap());
-        xy177.farmersfuturedelight.client.particle.ParticleTrialEffect.stitchSprites(event.getMap());
-        xy177.farmersfuturedelight.client.particle.ParticleSulfur.stitchSprites(event.getMap());
-        xy177.farmersfuturedelight.client.particle.ParticleVibration.stitchSprites(event.getMap());
-        xy177.farmersfuturedelight.client.particle.ParticleSculk.stitchSprites(event.getMap());
+        ParticleWindGust.stitchSprites(event.getMap());
+        ParticleCopperInteraction.stitchSprites(event.getMap());
+        ParticleTrialEffect.stitchSprites(event.getMap());
+        ParticleSulfur.stitchSprites(event.getMap());
+        ParticleVibration.stitchSprites(event.getMap());
+        ParticleSculk.stitchSprites(event.getMap());
         event.getMap().registerSprite(id("block/powder_snow"));
         event.getMap().registerSprite(id("particle/soul_fire_flame"));
         event.getMap().registerSprite(id("particle/copper_fire_flame"));
@@ -337,8 +362,8 @@ public final class ClientEventHandler {
         event.getMap().registerSprite(id("particle/age_lock_glint"));
         event.getMap().registerSprite(id("particle/firefly"));
         event.getMap().registerSprite(id("particle/pale_trail"));
-        xy177.farmersfuturedelight.client.particle.ParticleCherryLeaf.stitchSprites(event.getMap());
-        xy177.farmersfuturedelight.client.particle.ParticleTintedLeaf.stitchSprites(event.getMap());
+        ParticleCherryLeaf.stitchSprites(event.getMap());
+        ParticleTintedLeaf.stitchSprites(event.getMap());
         event.getMap().registerSprite(id("particle/glint"));
         event.getMap().registerSprite(id("particle/drip_land"));
         event.getMap().registerSprite(id("particle/bubble"));
@@ -349,17 +374,22 @@ public final class ClientEventHandler {
         for (int i = 0; i < 8; i++) {
             event.getMap().registerSprite(id("particle/generic_" + i));
         }
-        if (xy177.farmersfuturedelight.common.registry.FFDEntities
+        if (FFDEntities
                 .isLocalGlowItemFrameEnabled()) {
             event.getMap().registerSprite(id("block/glow_item_frame"));
         }
     }
 
     @SubscribeEvent
+    public static void bakeCustomDeepslateOres(ModelBakeEvent event) {
+        CustomDeepslateOreModelLoader.INSTANCE.bake(event);
+    }
+
+    @SubscribeEvent
     public static void bakeWaterloggedPlantModels(ModelBakeEvent event) {
-        net.minecraft.client.renderer.block.statemap.BlockStateMapper mapper =
+        BlockStateMapper mapper =
                 event.getModelManager().getBlockModelShapes().getBlockStateMapper();
-        java.util.Set<ModelResourceLocation> waterloggedModels = new java.util.HashSet<>();
+        Set<ModelResourceLocation> waterloggedModels = new HashSet<>();
         for (net.minecraft.block.Block block : WaterloggedBlockApi.renderedBlocks()) {
             waterloggedModels.addAll(mapper.getVariants(block).values());
         }
@@ -432,7 +462,7 @@ public final class ClientEventHandler {
                 }
             }
         }
-        if (xy177.farmersfuturedelight.common.registry.FFDEntities
+        if (FFDEntities
                 .isLocalGlowItemFrameEnabled()) {
             bakeGlowFrameModel(event, "glow_item_frame", "glow_item_frame", "normal");
             bakeGlowFrameModel(event, "glow_item_frame_map", "glow_item_frame_map", "map");
@@ -493,28 +523,18 @@ public final class ClientEventHandler {
                         : CustomStrippedWoodModelLoader.INSTANCE.color(entry, tintIndex);
             }, customStrippedWoodBlocks.toArray(new net.minecraft.block.Block[0]));
         }
-        ArrayList<net.minecraft.block.Block> compatDeepslateOres = new ArrayList<>();
         for (FFDDeepslateOreCompat.EntryView entry : FFDDeepslateOreCompat.clientEntries()) {
-            compatDeepslateOres.add(entry.block());
-        }
-        if (!compatDeepslateOres.isEmpty()) {
-            event.getBlockColors().registerBlockColorHandler((state, world, pos, tintIndex) -> {
-                        FFDCustomDeepslateOres.Entry custom =
-                                FFDCustomDeepslateOres.find(state.getBlock());
-                        return custom == null
-                                ? FFDDeepslateOreCompat.color(state.getBlock(), tintIndex)
-                                : CustomDeepslateOreModelLoader.INSTANCE.color(custom, tintIndex);
-                    },
-                    compatDeepslateOres.toArray(new net.minecraft.block.Block[0]));
+            event.getBlockColors().registerBlockColorHandler((state, world, pos, tintIndex) ->
+                    CustomDeepslateOreModelLoader.INSTANCE.color(entry, tintIndex), entry.block());
         }
     }
 
     @SubscribeEvent
     public static void registerCustomRawOreItemColors(ColorHandlerEvent.Item event) {
         event.getItemColors().registerItemColorHandler((stack, tintIndex) -> tintIndex == 1
-                ? xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor.getColor(stack) : -1, FFDItems.WOLF_ARMOR);
+            ? ItemLeatherHorseArmor.getColor(stack) : -1, FFDItems.WOLF_ARMOR);
         event.getItemColors().registerItemColorHandler((stack, tintIndex) ->
-                tintIndex == 0 ? net.minecraft.world.ColorizerGrass.getGrassColor(0.5D, 1.0D) : -1, FFDItems.BUSH);
+            tintIndex == 0 ? ColorizerGrass.getGrassColor(0.5D, 1.0D) : -1, FFDItems.BUSH);
         if (FFDItems.isItemRegistered(FFDItems.MANGROVE_LEAVES)) {
             event.getItemColors().registerItemColorHandler((stack, tintIndex) ->
                     tintIndex == 0 ? MANGROVE_LEAF_ITEM_COLOR : 0xFFFFFF, FFDItems.MANGROVE_LEAVES);
@@ -522,7 +542,7 @@ public final class ClientEventHandler {
         if (FFDItems.isItemRegistered(FFDItems.LEATHER_HORSE_ARMOR)) {
             event.getItemColors().registerItemColorHandler((stack, tintIndex) ->
                     tintIndex == 0
-                            ? xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor
+                        ? ItemLeatherHorseArmor
                                     .getColor(stack)
                             : 0xFFFFFF, FFDItems.LEATHER_HORSE_ARMOR);
         }
@@ -559,19 +579,9 @@ public final class ClientEventHandler {
                         : CustomStrippedWoodModelLoader.INSTANCE.color(entry, tintIndex);
             }, customStrippedWoodItems.toArray(new net.minecraft.item.Item[0]));
         }
-        ArrayList<net.minecraft.item.Item> compatDeepslateOres = new ArrayList<>();
         for (FFDDeepslateOreCompat.EntryView entry : FFDDeepslateOreCompat.clientEntries()) {
-            compatDeepslateOres.add(entry.item());
-        }
-        if (!compatDeepslateOres.isEmpty()) {
-            event.getItemColors().registerItemColorHandler((stack, tintIndex) -> {
-                        FFDCustomDeepslateOres.Entry custom =
-                                FFDCustomDeepslateOres.find(stack.getItem());
-                        return custom == null
-                                ? FFDDeepslateOreCompat.color(stack.getItem(), tintIndex)
-                                : CustomDeepslateOreModelLoader.INSTANCE.color(custom, tintIndex);
-                    },
-                    compatDeepslateOres.toArray(new net.minecraft.item.Item[0]));
+            event.getItemColors().registerItemColorHandler((stack, tintIndex) ->
+                    CustomDeepslateOreModelLoader.INSTANCE.color(entry, tintIndex), entry.item());
         }
     }
 
@@ -588,9 +598,7 @@ public final class ClientEventHandler {
             BlockColors blockColors = event.getBlockColors();
             Map<net.minecraft.block.Block, IBlockColor> originalHandlers =
                     new IdentityHashMap<>();
-            Map<IRegistryDelegate<net.minecraft.block.Block>, IBlockColor> handlers =
-                    ObfuscationReflectionHelper.getPrivateValue(BlockColors.class, blockColors,
-                            "blockColorMap", "field_186725_a");
+            Map<IRegistryDelegate<net.minecraft.block.Block>, IBlockColor> handlers = blockColors.blockColorMap;
             for (net.minecraft.block.Block block : registered) {
                 IBlockColor original = handlers.get(block.delegate);
                 if (original != null) {
@@ -703,7 +711,7 @@ public final class ClientEventHandler {
                 : controller.processRightClick(player, world, hand);
     }
 
-    public static void swingRightClick(net.minecraft.client.entity.EntityPlayerSP player, EnumHand hand) {
+    public static void swingRightClick(EntityPlayerSP player, EnumHand hand) {
         if (player.getHeldItem(hand).getItem() != FFDItems.BRUSH) player.swingArm(hand);
     }
 
@@ -729,7 +737,7 @@ public final class ClientEventHandler {
         if (minecraft.player.isHandActive()) {
             ItemStack active = minecraft.player.getActiveItemStack();
             if (active.getItem() instanceof ItemCrossbow
-                    || active.getItem() instanceof net.minecraft.item.ItemBow) {
+                || active.getItem() instanceof ItemBow) {
                 visibleHand = minecraft.player.getActiveHand();
             } else if (minecraft.player.getActiveHand() == EnumHand.MAIN_HAND
                     && offHand.getItem() instanceof ItemCrossbow
@@ -843,7 +851,6 @@ public final class ClientEventHandler {
                     !right);
             GlStateManager.popMatrix();
             event.setCanceled(true);
-            return;
         }
     }
 
@@ -895,7 +902,7 @@ public final class ClientEventHandler {
         if (!useLiveSpyglassOverlay()) return;
         Minecraft minecraft = Minecraft.getMinecraft();
         if (minecraft.currentScreen instanceof GuiSignEditor
-                || minecraft.currentScreen instanceof net.minecraft.client.gui.GuiDownloadTerrain) {
+            || minecraft.currentScreen instanceof GuiDownloadTerrain) {
             scopeScale = 0.5F;
             return;
         }
@@ -912,8 +919,7 @@ public final class ClientEventHandler {
             return;
         }
 
-        Timer timer = ObfuscationReflectionHelper.getPrivateValue(Minecraft.class,
-                Minecraft.getMinecraft(), "timer", "field_71428_T");
+        Timer timer = Minecraft.getMinecraft().timer;
         scopeScale += (1.125F - scopeScale)
                 * MathHelper.clamp(0.5F * timer.elapsedPartialTicks, 0.0F, 1.0F);
         if (resolution == null) resolution = new ScaledResolution(Minecraft.getMinecraft());
@@ -1017,7 +1023,7 @@ public final class ClientEventHandler {
         EntityLivingBase entity = event.getEntity();
         if (FFDPowderSnowEvents.getFrozenPercent(entity) < 1.0F
                 && !entity.getEntityData().getBoolean(
-                        xy177.farmersfuturedelight.common.FFDGameplayEvents.DROWNED_CONVERTING_TAG)) {
+            FFDGameplayEvents.DROWNED_CONVERTING_TAG)) {
             return;
         }
         float[] rotation = {entity.prevRenderYawOffset, entity.renderYawOffset};
@@ -1054,8 +1060,8 @@ public final class ClientEventHandler {
 
     @SubscribeEvent
     public static void addWolfArmorLayer(RenderLivingEvent.Pre<?> event) {
-        if (event.getEntity().getClass() != net.minecraft.entity.passive.EntityWolf.class
-                || !(event.getRenderer().getMainModel() instanceof xy177.farmersfuturedelight.client.model.ModelModernAdultWolf)
+        if (event.getEntity().getClass() != EntityWolf.class
+            || !(event.getRenderer().getMainModel() instanceof ModelModernAdultWolf)
                 || WOLF_ARMOR_RENDERERS.containsKey(event.getRenderer())) return;
         event.getRenderer().addLayer(new LayerWolfArmor());
         WOLF_ARMOR_RENDERERS.put(event.getRenderer(), Boolean.TRUE);
@@ -1073,18 +1079,18 @@ public final class ClientEventHandler {
     @SubscribeEvent
     public static void addIllagerHeadLayer(RenderLivingEvent.Pre<?> event) {
         Class<?> entityClass = event.getEntity().getClass();
-        if (entityClass != net.minecraft.entity.monster.EntityEvoker.class
-                && entityClass != net.minecraft.entity.monster.EntityVindicator.class
-                && entityClass != net.minecraft.entity.monster.EntityIllusionIllager.class) return;
+        if (entityClass != EntityEvoker.class
+            && entityClass != EntityVindicator.class
+            && entityClass != EntityIllusionIllager.class) return;
         RenderLivingBase<?> renderer = event.getRenderer();
-        if (!(renderer.getMainModel() instanceof net.minecraft.client.model.ModelIllager)
+        if (!(renderer.getMainModel() instanceof ModelIllager)
                 || ILLAGER_HEAD_RENDERERS.containsKey(renderer)) return;
         Class<?> rendererClass = renderer.getClass();
-        if (rendererClass != net.minecraft.client.renderer.entity.RenderEvoker.class
-                && rendererClass != net.minecraft.client.renderer.entity.RenderVindicator.class
-                && rendererClass != net.minecraft.client.renderer.entity.RenderIllusionIllager.class) return;
-        renderer.addLayer(new net.minecraft.client.renderer.entity.layers.LayerCustomHead(
-                ((net.minecraft.client.model.ModelIllager) renderer.getMainModel()).head));
+        if (rendererClass != RenderEvoker.class
+            && rendererClass != RenderVindicator.class
+            && rendererClass != RenderIllusionIllager.class) return;
+        renderer.addLayer(new LayerCustomHead(
+            ((ModelIllager) renderer.getMainModel()).head));
         ILLAGER_HEAD_RENDERERS.put(renderer, Boolean.TRUE);
     }
 
@@ -1142,8 +1148,8 @@ public final class ClientEventHandler {
         if (event.getState().getBlock() != FFDBlocks.POWDER_SNOW) {
             return;
         }
-        boolean spectator = event.getEntity() instanceof net.minecraft.entity.player.EntityPlayer
-                && ((net.minecraft.entity.player.EntityPlayer) event.getEntity()).isSpectator();
+        boolean spectator = event.getEntity() instanceof EntityPlayer
+            && ((EntityPlayer) event.getEntity()).isSpectator();
         GlStateManager.setFog(GlStateManager.FogMode.LINEAR);
         GlStateManager.setFogStart(spectator ? -8.0F : 0.0F);
         GlStateManager.setFogEnd(spectator ? event.getFarPlaneDistance() * 0.5F : 2.0F);
@@ -1158,7 +1164,7 @@ public final class ClientEventHandler {
         return !active.isEmpty() && active.getItem() == FFDItems.SPYGLASS;
     }
 
-    public static int findBiomeLine(java.util.List<String> lines) {
+    public static int findBiomeLine(List<String> lines) {
         for (int index = 0; index < lines.size(); index++) {
             String line = lines.get(index);
             if (line != null && line.startsWith("Biome: ")) {
@@ -1168,16 +1174,16 @@ public final class ClientEventHandler {
         return -1;
     }
 
-    public static int waterColor(net.minecraft.block.state.IBlockState state, IBlockAccess world,
-                                  BlockPos pos, int tintIndex) {
+    public static int waterColor(IBlockState state, IBlockAccess world,
+                                 BlockPos pos, int tintIndex) {
         if (tintIndex != WaterloggedPlantBakedModel.FLUID_TINT_INDEX
                 || world == null || pos == null) {
             return 0xFFFFFF;
         }
         Fluid fluid = WaterloggedBlockApi.getContainedFluid(world, pos);
         if (fluid != null && fluid != FluidRegistry.WATER) {
-            int color = world instanceof net.minecraft.world.World
-                    ? fluid.getColor((net.minecraft.world.World) world, pos)
+            int color = world instanceof World
+                ? fluid.getColor((World) world, pos)
                     : fluid.getColor(new FluidStack(fluid, Fluid.BUCKET_VOLUME));
             return color & 0xFFFFFF;
         }

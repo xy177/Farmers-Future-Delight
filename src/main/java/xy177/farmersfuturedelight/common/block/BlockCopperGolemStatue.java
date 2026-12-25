@@ -218,6 +218,7 @@ public final class BlockCopperGolemStatue extends BlockWeatheringCopper {
         STANDING, SITTING, RUNNING, STAR;
 
         private static final Pose[] BY_ID = values();
+        public static final int COUNT = BY_ID.length;
         private final String name = name().toLowerCase(Locale.ROOT);
 
         public static Pose fromId(int id) {

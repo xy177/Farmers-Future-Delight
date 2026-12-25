@@ -51,6 +51,7 @@ import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
 
 public class BlockPointedDripstone extends BlockFalling {
+    private static final Thickness[] THICKNESSES = Thickness.values();
     public enum Thickness implements IStringSerializable {
         TIP_MERGE,
         TIP,
@@ -119,10 +120,10 @@ public class BlockPointedDripstone extends BlockFalling {
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
-        int thickness = Math.max(0, Math.min(Thickness.values().length - 1, meta / 2));
+        int thickness = Math.max(0, Math.min(THICKNESSES.length - 1, meta / 2));
         return getDefaultState()
                 .withProperty(VERTICAL_DIRECTION, (meta & 1) == 0 ? EnumFacing.UP : EnumFacing.DOWN)
-                .withProperty(THICKNESS, Thickness.values()[thickness]);
+                .withProperty(THICKNESS, THICKNESSES[thickness]);
     }
 
     @Override

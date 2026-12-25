@@ -1,9 +1,6 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
+import com.google.common.base.Optional;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockAnvil;
 import net.minecraft.block.BlockCarpet;
@@ -43,6 +40,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
+import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.block.BlockCherrySapling;
 import xy177.farmersfuturedelight.common.block.BlockFutureSlab;
 import xy177.farmersfuturedelight.common.block.BlockFutureWall;
@@ -51,8 +49,15 @@ import xy177.farmersfuturedelight.common.block.BlockSculkSensor;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDStoneDecor;
+import xy177.farmersfuturedelight.common.registry.FFDSulfurContent;
+
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 
 final class FFDStructureBlockStates {
+    private static final BlockPlanks.EnumType[] WOOD_TYPES = BlockPlanks.EnumType.values();
     private FFDStructureBlockStates() {
     }
 
@@ -165,8 +170,8 @@ final class FFDStructureBlockStates {
                         .getDefaultState().withProperty(BlockWoodSlab.VARIANT, BlockPlanks.EnumType.OAK);
             case "sulfur_spike":
                 if ("true".equals(properties.get("waterlogged"))
-                        && !xy177.farmersfuturedelight.api.WaterloggedBlockApi.hasUniversalWaterloggedProperty(
-                                xy177.farmersfuturedelight.common.registry.FFDSulfurContent.SULFUR_SPIKE.getDefaultState())) {
+                    && !WaterloggedBlockApi.hasUniversalWaterloggedProperty(
+                    FFDSulfurContent.SULFUR_SPIKE.getDefaultState())) {
                     properties.clear();
                     return Blocks.WATER.getDefaultState();
                 }
@@ -298,7 +303,7 @@ final class FFDStructureBlockStates {
     }
 
     public static IBlockState legacyWood(String path, Map<String, String> properties) {
-        for (BlockPlanks.EnumType wood : BlockPlanks.EnumType.values()) {
+        for (BlockPlanks.EnumType wood : WOOD_TYPES) {
             String prefix = wood.getName() + '_';
             if (!path.startsWith(prefix)) continue;
             switch (path.substring(prefix.length())) {
@@ -398,6 +403,15 @@ final class FFDStructureBlockStates {
         TileEntity tile = state.getBlock().createTileEntity(world, state);
         if (tile == null) return null;
         NBTTagCompound result = data.copy();
+        if (result.hasKey("LootTable", 8) && result.hasKey("Items", 9)) {
+            // A pending table takes precedence when the real inventory loads. Slot setters on
+            // this temporary tile would attempt to unpack it before a world is attached.
+            ResourceLocation id = TileEntity.getKey(tile.getClass());
+            if (id == null) throw new IllegalStateException("Unregistered structure tile " + tile.getClass().getName());
+            result.setString("id", id.toString());
+            normalizeItems(result);
+            return result;
+        }
         result.setString("id", tile.writeToNBT(new NBTTagCompound()).getString("id"));
         normalizeItems(result);
         tile.readFromNBT(result);
@@ -537,7 +551,7 @@ final class FFDStructureBlockStates {
 
     public static <Value extends Comparable<Value>> IBlockState withProperty(
             IBlockState state, IProperty<Value> property, String value) {
-        com.google.common.base.Optional<Value> parsed = property.parseValue(value);
+        Optional<Value> parsed = property.parseValue(value);
         if (!parsed.isPresent()) throw new IllegalArgumentException("Invalid property " + property.getName() + "=" + value);
         return state.withProperty(property, parsed.get());
     }

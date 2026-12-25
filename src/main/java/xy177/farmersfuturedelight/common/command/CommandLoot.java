@@ -33,8 +33,24 @@ import net.minecraft.world.storage.loot.LootContext;
 import net.minecraft.world.storage.loot.LootTable;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.common.FFDBlockLootTables;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 
 public final class CommandLoot extends FFDServerCommand {
+    // Both protected methods have many overrides. Resolve the base declaration once
+    // and let virtual dispatch select the block or mob implementation.
+    private static final Method SILK_DROP = findDropMethod(Block.class, "func_180643_i", ItemStack.class,
+            net.minecraft.block.state.IBlockState.class);
+    private static final Method ENTITY_LOOT = findDropMethod(EntityLiving.class, "func_184647_J", ResourceLocation.class);
+
+    @Nullable
+    private static Method findDropMethod(Class<?> owner, String name, Class<?> result, Class<?>... parameters) {
+        try {
+            return ObfuscationReflectionHelper.findMethod(owner, name, result, parameters);
+        } catch (RuntimeException unavailable) {
+            return null;
+        }
+    }
+
     @Override
     public String getName() {
         return "loot";
@@ -288,10 +304,9 @@ public final class CommandLoot extends FFDServerCommand {
 
     public static ItemStack getSilkTouchDrop(Block block,
                                                net.minecraft.block.state.IBlockState state) {
+        if (SILK_DROP == null) return ItemStack.EMPTY;
         try {
-            Method method = ObfuscationReflectionHelper.findMethod(Block.class,
-                    "func_180643_i", ItemStack.class, net.minecraft.block.state.IBlockState.class);
-            Object result = method.invoke(block, state);
+            Object result = SILK_DROP.invoke(block, state);
             return result instanceof ItemStack ? (ItemStack) result : ItemStack.EMPTY;
         } catch (ReflectiveOperationException | RuntimeException exception) {
             return ItemStack.EMPTY;
@@ -386,7 +401,8 @@ public final class CommandLoot extends FFDServerCommand {
         }
         if (slotName.startsWith("armor.")) {
             String armorSlot = slotName.substring("armor.".length());
-            for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
+            for (int slotIndex = 0; slotIndex < FFDEnumValues.SLOT_COUNT; slotIndex++) {
+                EntityEquipmentSlot slot = FFDEnumValues.equipmentSlot(slotIndex);
                 if (slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR
                         && slot.getName().equals(armorSlot)) {
                     return 100 + slot.getIndex();
@@ -485,24 +501,14 @@ public final class CommandLoot extends FFDServerCommand {
         }
     }
 
+    @Nullable
     public static ResourceLocation getEntityLootTable(Entity entity) {
-        if (!(entity instanceof EntityLiving)) {
+        if (!(entity instanceof EntityLiving) || ENTITY_LOOT == null) return null;
+        try {
+            return (ResourceLocation) ENTITY_LOOT.invoke(entity);
+        } catch (ReflectiveOperationException | RuntimeException exception) {
             return null;
         }
-        Class<?> current = entity.getClass();
-        while (current != null && EntityLiving.class.isAssignableFrom(current)) {
-            try {
-                Method method = current.getDeclaredMethod("getLootTable");
-                method.setAccessible(true);
-                Object value = method.invoke(entity);
-                return value instanceof ResourceLocation ? (ResourceLocation) value : null;
-            } catch (NoSuchMethodException exception) {
-                current = current.getSuperclass();
-            } catch (ReflectiveOperationException | RuntimeException exception) {
-                return null;
-            }
-        }
-        return null;
     }
 
     public static WorldServer getWorld(MinecraftServer server, ICommandSender sender) {

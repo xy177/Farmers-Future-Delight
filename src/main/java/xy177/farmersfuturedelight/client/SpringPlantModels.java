@@ -1,10 +1,7 @@
 package xy177.farmersfuturedelight.client;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
@@ -31,6 +28,10 @@ import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.LogManager;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class SpringPlantModels {
@@ -64,14 +65,31 @@ public final class SpringPlantModels {
         int red = 0;
         int green = 0;
         int blue = 0;
-        for (BlockPos sample : BlockPos.getAllInBoxMutable(pos.add(-1, 0, -1), pos.add(1, 0, 1))) {
-            Biome biome = world.getBiome(sample);
-            float temperature = MathHelper.clamp(biome.getDefaultTemperature(), 0.0F, 1.0F);
-            float moisture = MathHelper.clamp(biome.getRainfall(), 0.0F, 1.0F) * temperature;
-            int color = colors[(int) ((1 - moisture) * 255) * 256 + (int) ((1 - temperature) * 255)];
-            red += color >> 16 & 255;
-            green += color >> 8 & 255;
-            blue += color & 255;
+        int x = pos.getX();
+        int y = pos.getY();
+        int z = pos.getZ();
+        int minX = Math.min(x - 1, x + 1);
+        int maxX = Math.max(x - 1, x + 1);
+        int minZ = Math.min(z - 1, z + 1);
+        int maxZ = Math.max(z - 1, z + 1);
+        BlockPos.MutableBlockPos sample = new BlockPos.MutableBlockPos();
+        // Match the inclusive, normalized box even when an endpoint overflows.
+        for (int sampleZ = minZ; ; ++sampleZ) {
+            for (int sampleX = minX; ; ++sampleX) {
+                Biome biome = world.getBiome(sample.setPos(sampleX, y, sampleZ));
+                float temperature = MathHelper.clamp(biome.getDefaultTemperature(), 0.0F, 1.0F);
+                float moisture = MathHelper.clamp(biome.getRainfall(), 0.0F, 1.0F) * temperature;
+                int color = colors[(int) ((1 - moisture) * 255) * 256 + (int) ((1 - temperature) * 255)];
+                red += color >> 16 & 255;
+                green += color >> 8 & 255;
+                blue += color & 255;
+                if (sampleX == maxX) {
+                    break;
+                }
+            }
+            if (sampleZ == maxZ) {
+                break;
+            }
         }
         return (red / 9) << 16 | (green / 9) << 8 | blue / 9;
     }
@@ -113,7 +131,7 @@ public final class SpringPlantModels {
         if (changed) {
             event.getModelRegistry().putObject(key, new BakedModelWrapper<IBakedModel>(model) {
                 @Override
-                public List<BakedQuad> getQuads(net.minecraft.block.state.IBlockState state, EnumFacing side, long seed) {
+                public List<BakedQuad> getQuads(IBlockState state, EnumFacing side, long seed) {
                     return side == null ? quads : super.getQuads(state, side, seed);
                 }
             });

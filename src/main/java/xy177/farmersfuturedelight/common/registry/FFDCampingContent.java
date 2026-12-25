@@ -19,6 +19,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.oredict.ShapedOreRecipe;
 import net.minecraftforge.oredict.ShapelessOreRecipe;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.block.BlockFutureSlab;
 import xy177.farmersfuturedelight.common.block.BlockFutureStairs;
 import xy177.farmersfuturedelight.common.block.BlockStrawBed;
@@ -28,13 +29,13 @@ import xy177.farmersfuturedelight.common.item.ItemStrawBed;
 public final class FFDCampingContent {
     public static final BlockStrawBed STRAW_BED = new BlockStrawBed();
     public static final Item STRAW_BED_ITEM = new ItemStrawBed(STRAW_BED);
-    private static final EnumDyeColor[] COLORS = EnumDyeColor.values();
-    private static final Item[] CUSHIONS = new Item[COLORS.length];
-    private static final Forms[] WOOL = new Forms[COLORS.length];
-    private static final Forms[] CONCRETE = new Forms[COLORS.length];
+    private static final Item[] CUSHIONS = new Item[FFDEnumValues.DYE_COUNT];
+    private static final Forms[] WOOL = new Forms[FFDEnumValues.DYE_COUNT];
+    private static final Forms[] CONCRETE = new Forms[FFDEnumValues.DYE_COUNT];
 
     static {
-        for (EnumDyeColor color : COLORS) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            EnumDyeColor color = FFDEnumValues.dyeColor(dyeIndex);
             int index = color.getMetadata();
             String name = colorName(color);
             CUSHIONS[index] = new ItemCushion(color, name + "_cushion");
@@ -64,7 +65,7 @@ public final class FFDCampingContent {
     public static List<Block> blocks() {
         List<Block> blocks = new ArrayList<>();
         blocks.add(STRAW_BED);
-        for (int i = 0; i < COLORS.length; i++) {
+        for (int i = 0; i < FFDEnumValues.DYE_COUNT; i++) {
             WOOL[i].addBlocks(blocks);
             CONCRETE[i].addBlocks(blocks);
         }
@@ -75,7 +76,7 @@ public final class FFDCampingContent {
         List<Item> items = new ArrayList<>();
         items.add(STRAW_BED_ITEM);
         Collections.addAll(items, CUSHIONS);
-        for (int i = 0; i < COLORS.length; i++) {
+        for (int i = 0; i < FFDEnumValues.DYE_COUNT; i++) {
             WOOL[i].addItems(items);
             CONCRETE[i].addItems(items);
         }
@@ -101,7 +102,8 @@ public final class FFDCampingContent {
 
     public static void addRecipes(List<IRecipe> recipes) {
         recipes.add(shaped(null, new ItemStack(STRAW_BED_ITEM, 4), "###", '#', Blocks.HAY_BLOCK));
-        for (EnumDyeColor color : COLORS) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            EnumDyeColor color = FFDEnumValues.dyeColor(dyeIndex);
             int index = color.getMetadata();
             Item cushion = CUSHIONS[index];
             if (FFDItems.isItemRegistered(WOOL[index].slabItem)) {
@@ -113,7 +115,8 @@ public final class FFDCampingContent {
             List<ItemStack> otherCushions = new ArrayList<>();
             List<ItemStack> otherWoolStairs = new ArrayList<>();
             List<ItemStack> otherWoolSlabs = new ArrayList<>();
-            for (EnumDyeColor other : COLORS) {
+            for (int otherOrdinal = 0; otherOrdinal < FFDEnumValues.DYE_COUNT; otherOrdinal++) {
+                EnumDyeColor other = FFDEnumValues.dyeColor(otherOrdinal);
                 if (other == color) continue;
                 int otherIndex = other.getMetadata();
                 addColor(otherCushions, CUSHIONS[otherIndex]);

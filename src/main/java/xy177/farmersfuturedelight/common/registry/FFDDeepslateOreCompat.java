@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
@@ -26,7 +27,7 @@ import xy177.farmersfuturedelight.common.block.BlockCompatDeepslateOre;
 
 public final class FFDDeepslateOreCompat {
     private static final Logger LOGGER = LogManager.getLogger("FFD Deepslate Ore Compat");
-    private static final String MODEL_PATH = "deepslate_compat_ore";
+    public static final String GENERATED_MODEL_PREFIX = "custom_deepslate_ore/";
     private static final List<Definition> DEFINITIONS = new ArrayList<>();
     private static boolean prepared;
     private static boolean recipesRegistered;
@@ -246,7 +247,7 @@ public final class FFDDeepslateOreCompat {
             if (definition.item == null) {
                 continue;
             }
-            entries.add(new EntryView(definition.item, definition.block, definition.modelPath));
+            entries.add(new EntryView(definition));
         }
         return Collections.unmodifiableList(entries);
     }
@@ -313,7 +314,7 @@ public final class FFDDeepslateOreCompat {
         if (source == null || !sourceKey.equals(source.getRegistryName())) {
             return;
         }
-        net.minecraft.block.state.IBlockState sourceState = stateFromMeta(source, metadata);
+        IBlockState sourceState = stateFromMeta(source, metadata);
         if (sourceState == null) {
             return;
         }
@@ -323,7 +324,7 @@ public final class FFDDeepslateOreCompat {
         ItemStack sourceStack = new ItemStack(source, 1, metadata);
         Definition existing = findByMaterial(rawMaterial);
         if (existing != null) {
-            existing.addSource(modid, sourceMaterial, sourceStack, legacyPath);
+            existing.addSource(sourceMaterial, sourceStack, legacyPath);
             existing.addGenerations(buildGenerations(existing.block, legacyPath, generationSpecs));
             return;
         }
@@ -332,16 +333,24 @@ public final class FFDDeepslateOreCompat {
         }
         BlockCompatDeepslateOre block = new BlockCompatDeepslateOre(path, rawMaterial,
                 sourceState, sourceStack, fallbackHarvestLevel);
-        String modelPath = "mekanism".equals(modid)
-                ? legacyPath : MODEL_PATH;
-        DEFINITIONS.add(new Definition(modid, sourceMaterial, rawMaterial, block,
+        String modelPath = defaultModelPath(modid, sourceMaterial, rawMaterial);
+        DEFINITIONS.add(new Definition(sourceMaterial, rawMaterial, block,
                 sourceStack, buildGenerations(block, legacyPath, generationSpecs),
                 tintColor, modelPath, legacyPath));
     }
 
-    public static net.minecraft.block.state.IBlockState stateFromMeta(Block source, int metadata) {
+    // A generation preset does not imply a texture. Only these four have bundled models.
+    static String defaultModelPath(String modid, String sourceMaterial, String material) {
+        if ("mekanism".equals(modid) && ("osmium".equals(sourceMaterial) || "tin".equals(sourceMaterial)
+                || "lead".equals(sourceMaterial) || "uranium".equals(sourceMaterial))) {
+            return "deepslate_compat_mekanism_" + sourceMaterial + "_ore";
+        }
+        return GENERATED_MODEL_PREFIX + material;
+    }
+
+    public static IBlockState stateFromMeta(Block source, int metadata) {
         try {
-            net.minecraft.block.state.IBlockState state = source.getStateFromMeta(metadata);
+            IBlockState state = source.getStateFromMeta(metadata);
             if (state == null || state.getBlock() != source
                     || source.getMetaFromState(state) != metadata) {
                 return null;
@@ -366,7 +375,7 @@ public final class FFDDeepslateOreCompat {
             Definition existing = findByMaterial(material);
             if (existing != null) {
                 for (FFDCustomDeepslateOres.Source source : sources) {
-                    existing.addSource("custom", material, source.stack(), path);
+                    existing.addSource(material, source.stack(), path);
                 }
                 existing.addGenerations(buildCustomGenerations(
                         existing.block, sourceKey, entry.generation()));
@@ -380,11 +389,11 @@ public final class FFDDeepslateOreCompat {
             BlockCompatDeepslateOre block = new BlockCompatDeepslateOre(
                     path, material, primary.state(), primary.stack(), primary.harvestLevel());
             entry.bindBlock(block);
-            Definition definition = new Definition("custom", material, material, block,
+            Definition definition = new Definition(material, material, block,
                     primary.stack(), buildCustomGenerations(block, sourceKey, entry.generation()),
-                    0xFFFFFF, "custom_deepslate_ore/" + material, path, entry);
+                    0xFFFFFF, GENERATED_MODEL_PREFIX + material, path, entry);
             for (int index = 1; index < sources.size(); index++) {
-                definition.addSource("custom", material, sources.get(index).stack(), path);
+                definition.addSource(material, sources.get(index).stack(), path);
             }
             DEFINITIONS.add(definition);
         }
@@ -448,22 +457,26 @@ public final class FFDDeepslateOreCompat {
             return;
         }
         names.add("ore" + FFDRawOres.capitalize(material));
-        if ("aluminium".equals(material) || "aluminum".equals(material)) {
-            names.add("oreAluminium");
-            names.add("oreAluminum");
-        } else if ("mithril".equals(material) || "mythril".equals(material)) {
-            names.add("oreMithril");
-            names.add("oreMythril");
-        } else if ("adamantium".equals(material)) {
-            names.add("oreAdamantium");
-            names.add("oreAdamantite");
-            names.add("oreAdamantine");
+        switch (material) {
+            case "aluminium":
+            case "aluminum":
+                names.add("oreAluminium");
+                names.add("oreAluminum");
+                break;
+            case "mithril":
+            case "mythril":
+                names.add("oreMithril");
+                names.add("oreMythril");
+                break;
+            case "adamantium":
+                names.add("oreAdamantium");
+                names.add("oreAdamantite");
+                names.add("oreAdamantine");
+                break;
         }
     }
 
-    private static final class Definition {
-        private final String primaryModid;
-        private final String primarySourceMaterial;
+    public static final class Definition {
         private final String rawMaterial;
         private final BlockCompatDeepslateOre block;
         private final List<Generation> generations;
@@ -471,51 +484,46 @@ public final class FFDDeepslateOreCompat {
         private final Set<String> sourceMaterials = new LinkedHashSet<>();
         private final List<ItemStack> sourceStacks = new ArrayList<>();
         private final Set<String> legacyPaths = new LinkedHashSet<>();
-        private String modelPath;
+        private final String modelPath;
         private final Set<String> registeredOreNames = new LinkedHashSet<>();
         private final FFDCustomDeepslateOres.Entry customEntry;
         private Item item;
 
-        private Definition(String modid, String sourceMaterial, String rawMaterial,
+        public Definition(String modid, String sourceMaterial, String rawMaterial,
                            BlockCompatDeepslateOre block, ItemStack sourceStack,
                            List<Generation> generations, int tintColor) {
-            this(modid, sourceMaterial, rawMaterial, block, sourceStack, generations,
-                    tintColor, MODEL_PATH,
+            this(sourceMaterial, rawMaterial, block, sourceStack, generations,
+                    tintColor, defaultModelPath(modid, sourceMaterial, rawMaterial),
                     "deepslate_compat_" + modid + "_" + sourceMaterial + "_ore", null);
         }
 
-        private Definition(String modid, String sourceMaterial, String rawMaterial,
-                           BlockCompatDeepslateOre block, ItemStack sourceStack,
-                           List<Generation> generations, int tintColor,
-                           String modelPath, String legacyPath) {
-            this(modid, sourceMaterial, rawMaterial, block, sourceStack, generations,
+        public Definition(String sourceMaterial, String rawMaterial,
+                          BlockCompatDeepslateOre block, ItemStack sourceStack,
+                          List<Generation> generations, int tintColor,
+                          String modelPath, String legacyPath) {
+            this(sourceMaterial, rawMaterial, block, sourceStack, generations,
                     tintColor, modelPath, legacyPath, null);
         }
 
-        private Definition(String modid, String sourceMaterial, String rawMaterial,
-                           BlockCompatDeepslateOre block, ItemStack sourceStack,
-                           List<Generation> generations, int tintColor,
-                           String modelPath, String legacyPath,
-                           FFDCustomDeepslateOres.Entry customEntry) {
-            this.primaryModid = modid;
-            this.primarySourceMaterial = sourceMaterial;
+        public Definition(String sourceMaterial, String rawMaterial,
+                          BlockCompatDeepslateOre block, ItemStack sourceStack,
+                          List<Generation> generations, int tintColor,
+                          String modelPath, String legacyPath,
+                          FFDCustomDeepslateOres.Entry customEntry) {
             this.rawMaterial = rawMaterial;
             this.block = block;
             this.generations = new ArrayList<>(generations);
             this.tintColor = tintColor;
             this.modelPath = modelPath;
             this.customEntry = customEntry;
-            addSource(modid, sourceMaterial, sourceStack, legacyPath);
+            addSource(sourceMaterial, sourceStack, legacyPath);
         }
 
-        public void addSource(String modid, String sourceMaterial,
-                               ItemStack sourceStack, String legacyPath) {
+        public void addSource(String sourceMaterial,
+                              ItemStack sourceStack, String legacyPath) {
             sourceMaterials.add(sourceMaterial);
             sourceStacks.add(sourceStack.copy());
             legacyPaths.add(legacyPath);
-            if (!"mekanism".equals(modid) && !"custom".equals(modid)) {
-                modelPath = MODEL_PATH;
-            }
         }
 
         public void addGenerations(List<Generation> values) {
@@ -523,7 +531,7 @@ public final class FFDDeepslateOreCompat {
         }
     }
 
-    private static final class GenerationSpec {
+    public static final class GenerationSpec {
         private final String key;
         private final int count;
         private final int size;
@@ -533,7 +541,7 @@ public final class FFDDeepslateOreCompat {
         private final float discardChance;
         private final int plateau;
 
-        private GenerationSpec(String key, int count, int size, int minY, int maxY,
+        public GenerationSpec(String key, int count, int size, int minY, int maxY,
                                boolean trapezoid, float discardChance, int plateau) {
             this.key = key;
             this.count = count;
@@ -547,18 +555,18 @@ public final class FFDDeepslateOreCompat {
     }
 
     public static final class Generation {
-        private final net.minecraft.block.state.IBlockState state;
+        private final IBlockState state;
         private final FFDConfig.DeepslateGeneration settings;
         private final long salt;
 
-        private Generation(net.minecraft.block.state.IBlockState state,
+        public Generation(IBlockState state,
                            FFDConfig.DeepslateGeneration settings, long salt) {
             this.state = state;
             this.settings = settings;
             this.salt = salt;
         }
 
-        public net.minecraft.block.state.IBlockState state() {
+        public IBlockState state() {
             return state;
         }
 
@@ -596,34 +604,46 @@ public final class FFDDeepslateOreCompat {
     }
 
     public static final class EntryView {
-        private final Item item;
-        private final Block block;
-        private final String modelPath;
+        private final Definition definition;
 
-        private EntryView(Item item, Block block, String modelPath) {
-            this.item = item;
-            this.block = block;
-            this.modelPath = modelPath;
+        private EntryView(Definition definition) {
+            this.definition = definition;
         }
 
         public Item item() {
-            return item;
+            return definition.item;
         }
 
         public Block block() {
-            return block;
+            return definition.block;
         }
 
         public String modelPath() {
-            return modelPath;
+            return definition.modelPath;
+        }
+
+        public String material() {
+            return definition.rawMaterial;
+        }
+
+        public IBlockState sourceState() {
+            return definition.block.sourceState();
+        }
+
+        public int fallbackTint() {
+            return definition.tintColor;
+        }
+
+        public FFDCustomDeepslateOres.Entry customEntry() {
+            return definition.customEntry;
         }
     }
 
-    static final class RecipePair {
+    public static final class RecipePair {
         private final ItemStack source;
         private final ItemStack deep;
 
-        private RecipePair(ItemStack source, ItemStack deep) {
+        public RecipePair(ItemStack source, ItemStack deep) {
             this.source = source.copy();
             this.deep = deep.copy();
         }

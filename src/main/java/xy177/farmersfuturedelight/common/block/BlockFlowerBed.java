@@ -8,6 +8,8 @@ import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.init.Blocks;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.world.IBlockAccess;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -27,8 +29,7 @@ public class BlockFlowerBed extends BlockSegmentedPlant implements IGrowable {
 
     @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
-        return world.getBlockState(pos).getBlock().isReplaceable(world, pos)
-                && canBlockStay(world, pos, getDefaultState());
+        return canPlaceForGeneration(world, pos);
     }
 
     @Override
@@ -42,6 +43,14 @@ public class BlockFlowerBed extends BlockSegmentedPlant implements IGrowable {
     @Override
     public boolean canBlockStay(World world, BlockPos pos, IBlockState state) {
         return canSustainBush(world.getBlockState(pos.down())) || super.canBlockStay(world, pos, state);
+    }
+
+    public boolean canPlaceForGeneration(IBlockAccess area, BlockPos pos) {
+        if (!area.getBlockState(pos).getBlock().isReplaceable(area, pos)) return false;
+        if (area instanceof World) return canBlockStay((World) area, pos, getDefaultState());
+        BlockPos below = pos.down();
+        IBlockState state = area.getBlockState(below);
+        return canSustainBush(state) || state.getBlock().canSustainPlant(state, area, below, EnumFacing.UP, this);
     }
 
     @Override

@@ -2,12 +2,10 @@ package xy177.farmersfuturedelight.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiDownloadTerrain;
-import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.ViewFrustum;
 import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 import xy177.farmersfuturedelight.core.FFDViewFrustumAccess;
 
@@ -72,8 +70,7 @@ public final class FFDDownloadTerrainScreen extends GuiDownloadTerrain {
         }
         if (minecraft.world.getChunkProvider().getLoadedChunk(
                 position.getX() >> 4, position.getZ() >> 4) == null) return false;
-        ViewFrustum frustum = ObfuscationReflectionHelper.getPrivateValue(
-                RenderGlobal.class, minecraft.renderGlobal, "field_175008_n");
+        ViewFrustum frustum = minecraft.renderGlobal.viewFrustum;
         if (!(frustum instanceof FFDViewFrustumAccess)) {
             return minecraft.renderGlobal.hasNoChunkUpdates();
         }

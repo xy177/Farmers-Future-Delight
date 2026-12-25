@@ -26,6 +26,7 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.IWaterloggableBlock;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public final class BlockMangroveRoots extends Block implements IWaterloggableBlock {
@@ -152,7 +153,7 @@ public final class BlockMangroveRoots extends Block implements IWaterloggableBlo
 
         @Override
         public IBlockState getStateFromMeta(int meta) {
-            return getDefaultState().withProperty(AXIS, EnumFacing.Axis.values()[Math.min(2, meta & 3)]);
+            return getDefaultState().withProperty(AXIS, FFDEnumValues.axis(Math.min(2, meta & 3)));
         }
     }
 }

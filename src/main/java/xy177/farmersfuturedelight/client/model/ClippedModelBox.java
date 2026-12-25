@@ -13,51 +13,52 @@ public final class ClippedModelBox extends ModelBox {
 
     public ClippedModelBox(ModelRenderer part, ModelBox source, float cut, boolean lower, boolean closeCut) {
         super(part, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        try {
-            Field geometry = null;
-            for (Class<?> type = source.getClass(); type != null && geometry == null; type = type.getSuperclass()) {
-                for (Field field : type.getDeclaredFields()) {
-                    if (field.getType() == TexturedQuad[].class) {
-                        geometry = field;
-                        break;
-                    }
-                }
+        TexturedQuad[] originalFaces = facesOf(source);
+        float minY = Float.POSITIVE_INFINITY;
+        float maxY = Float.NEGATIVE_INFINITY;
+        for (TexturedQuad face : originalFaces) {
+            if (face == null) continue;
+            for (PositionTextureVertex vertex : face.vertexPositions) {
+                minY = Math.min(minY, (float) vertex.vector3D.y);
+                maxY = Math.max(maxY, (float) vertex.vector3D.y);
             }
-            if (geometry == null) throw new IllegalStateException("Missing model box faces " + source.getClass());
-            geometry.setAccessible(true);
-            TexturedQuad[] originalFaces = (TexturedQuad[]) geometry.get(source);
-            float minY = Float.POSITIVE_INFINITY;
-            float maxY = Float.NEGATIVE_INFINITY;
+            clipIntoFaces(face, cut, lower);
+        }
+        if (closeCut && minY < cut && maxY > cut) {
+            float capY = lower ? minY : maxY;
             for (TexturedQuad face : originalFaces) {
                 if (face == null) continue;
+                boolean cap = true;
                 for (PositionTextureVertex vertex : face.vertexPositions) {
-                    minY = Math.min(minY, (float) vertex.vector3D.y);
-                    maxY = Math.max(maxY, (float) vertex.vector3D.y);
+                    cap &= vertex.vector3D.y == capY;
                 }
-                clipIntoFaces(face, cut, lower);
-            }
-            if (closeCut && minY < cut && maxY > cut) {
-                float capY = lower ? minY : maxY;
-                for (TexturedQuad face : originalFaces) {
-                    if (face == null) continue;
-                    boolean cap = true;
-                    for (PositionTextureVertex vertex : face.vertexPositions) {
-                        cap &= vertex.vector3D.y == capY;
-                    }
-                    if (!cap) continue;
-                    PositionTextureVertex[] vertices = new PositionTextureVertex[face.vertexPositions.length];
-                    for (int index = 0; index < vertices.length; index++) {
-                        PositionTextureVertex vertex = face.vertexPositions[index];
-                        vertices[index] = new PositionTextureVertex((float) vertex.vector3D.x, cut,
-                                (float) vertex.vector3D.z, vertex.texturePositionX, vertex.texturePositionY);
-                    }
-                    faces.add(new TexturedQuad(vertices));
+                if (!cap) continue;
+                PositionTextureVertex[] vertices = new PositionTextureVertex[face.vertexPositions.length];
+                for (int index = 0; index < vertices.length; index++) {
+                    PositionTextureVertex vertex = face.vertexPositions[index];
+                    vertices[index] = new PositionTextureVertex((float) vertex.vector3D.x, cut,
+                            (float) vertex.vector3D.z, vertex.texturePositionX, vertex.texturePositionY);
                 }
+                faces.add(new TexturedQuad(vertices));
             }
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Unable to clip model box geometry", exception);
         }
         ModelBoxGeometry.setFaces(this, faces.toArray(new TexturedQuad[0]));
+    }
+
+    private static TexturedQuad[] facesOf(ModelBox source) {
+        // Modded boxes can shadow the vanilla geometry with a separate face array.
+        for (Class<?> type = source.getClass(); type != ModelBox.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (field.getType() != TexturedQuad[].class) continue;
+                try {
+                    field.setAccessible(true);
+                    return (TexturedQuad[]) field.get(source);
+                } catch (IllegalAccessException exception) {
+                    throw new IllegalStateException("Unable to clip model box geometry", exception);
+                }
+            }
+        }
+        return source.quadList;
     }
 
     public void clip(TexturedQuad face, float cut, boolean lower) {

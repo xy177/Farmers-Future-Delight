@@ -96,7 +96,7 @@ public final class BlockBrittleIce extends Block {
     }
 
     public void propagateMelting(WorldServer world, BlockPos pos) {
-        for (EnumFacing direction : EnumFacing.values()) {
+        for (EnumFacing direction : EnumFacing.VALUES) {
             BlockPos neighbor = pos.offset(direction);
             IBlockState state = world.getBlockState(neighbor);
             if (state.getBlock() == this && !slightlyMelt(world, neighbor, state)

@@ -12,7 +12,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.oredict.OreDictionary;
@@ -31,8 +30,7 @@ public final class FFDMerchantMenus {
     public static IMerchant merchant(EntityPlayerMP player) {
         if (player.openContainer == null || player.openContainer.getClass() != ContainerMerchant.class
                 || player.openContainer.inventorySlots.size() != 39) return null;
-        IMerchant merchant = ObfuscationReflectionHelper.getPrivateValue(ContainerMerchant.class,
-                (ContainerMerchant) player.openContainer, "field_75178_e");
+        IMerchant merchant = ((ContainerMerchant) player.openContainer).merchant;
         if (merchant == null || merchant.getCustomer() != player) return null;
         if (merchant.getClass() == EntityVillager.class
                 && !FFDVillagerRestocking.isManaged((EntityVillager) merchant)) return null;

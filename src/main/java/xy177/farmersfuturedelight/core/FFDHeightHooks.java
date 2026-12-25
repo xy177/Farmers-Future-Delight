@@ -27,6 +27,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.DimensionType;
 import net.minecraft.world.EnumSkyBlock;
@@ -34,6 +35,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.NextTickListEntry;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.WorldServerMulti;
 import net.minecraft.world.WorldType;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
@@ -694,7 +696,7 @@ public final class FFDHeightHooks {
         if (!isExtended(world)) {
             return encodedHeight & 255;
         }
-        Chunk chunk = world.getChunkProvider().getLoadedChunk(chunkX, chunkZ);
+        Chunk chunk = loadedChunk(world, chunkX, chunkZ);
         if (chunk == null) {
             return encodedHeight & 255;
         }
@@ -827,8 +829,8 @@ public final class FFDHeightHooks {
 
     public static boolean isSectionVisuallyEmpty(World world, int chunkX, int sectionY,
             int chunkZ) {
-        Chunk chunk = world.getChunkFromChunkCoords(chunkX, chunkZ);
-        if (chunk.isEmpty()) {
+        Chunk chunk = loadedChunk(world, chunkX, chunkZ);
+        if (chunk == null || chunk.isEmpty()) {
             return true;
         }
         ExtendedBlockStorage section = getStorageForSectionY(chunk, sectionY);
@@ -956,17 +958,26 @@ public final class FFDHeightHooks {
             int minimumY = minY(world);
             if (pos.getY() < minimumY) pos = new BlockPos(pos.getX(), minimumY, pos.getZ());
         }
-        if (!world.isValid(pos) || !world.isBlockLoaded(pos)) {
-            return type.defaultLightValue;
+        if (!world.isValid(pos)) return type.defaultLightValue;
+        ChunkProviderServer provider = vanillaProvider(world);
+        Chunk chunk = null;
+        IBlockState state;
+        if (provider != null) {
+            chunk = provider.id2ChunkMap.get(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+            if (chunk == null) return type.defaultLightValue;
+            state = chunk.getBlockState(pos);
+        } else {
+            if (!world.isBlockLoaded(pos)) return type.defaultLightValue;
+            state = world.getBlockState(pos);
         }
-        if (world.getBlockState(pos).useNeighborBrightness()) {
+        if (state.useNeighborBrightness()) {
             int light = getWorldLightFor(world, type, pos.up());
             light = Math.max(light, getWorldLightFor(world, type, pos.east()));
             light = Math.max(light, getWorldLightFor(world, type, pos.west()));
             light = Math.max(light, getWorldLightFor(world, type, pos.south()));
             return Math.max(light, getWorldLightFor(world, type, pos.north()));
         }
-        return world.getChunkFromBlockCoords(pos).getLightFor(type, pos);
+        return (chunk == null ? world.getChunkFromBlockCoords(pos) : chunk).getLightFor(type, pos);
     }
 
     public static int getWorldLightFor(World world, EnumSkyBlock type, BlockPos pos) {
@@ -976,20 +987,48 @@ public final class FFDHeightHooks {
             int minimumY = minY(world);
             if (pos.getY() < minimumY) pos = new BlockPos(pos.getX(), minimumY, pos.getZ());
         }
-        if (!world.isValid(pos) || !world.isBlockLoaded(pos)) {
-            return type.defaultLightValue;
-        }
-        return world.getChunkFromBlockCoords(pos).getLightFor(type, pos);
+        if (!world.isValid(pos)) return type.defaultLightValue;
+        Chunk chunk = presentColumn(world, pos);
+        return chunk == null ? type.defaultLightValue : chunk.getLightFor(type, pos);
+    }
+
+    @Nullable
+    private static ChunkProviderServer vanillaProvider(World world) {
+        if (world.getClass() != WorldServer.class && world.getClass() != WorldServerMulti.class) return null;
+        IChunkProvider provider = world.getChunkProvider();
+        return provider != null && provider.getClass() == ChunkProviderServer.class ? (ChunkProviderServer) provider : null;
+    }
+
+    @Nullable
+    private static Chunk loadedChunk(World world, int x, int z) {
+        IChunkProvider provider = world.getChunkProvider();
+        if (provider == null) return null;
+        return provider.getClass() == ChunkProviderServer.class
+                ? ((ChunkProviderServer) provider).id2ChunkMap.get(ChunkPos.asLong(x, z))
+                : provider.getLoadedChunk(x, z);
+    }
+
+    @Nullable
+    private static Chunk presentColumn(World world, BlockPos pos) {
+        ChunkProviderServer provider = vanillaProvider(world);
+        if (provider != null) return provider.id2ChunkMap.get(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+        return world.isBlockLoaded(pos) ? world.getChunkFromBlockCoords(pos) : null;
+    }
+
+    @Nullable
+    private static Chunk heightColumn(World world, int x, int minimumY, int z) {
+        ChunkProviderServer provider = vanillaProvider(world);
+        if (provider != null) return provider.id2ChunkMap.get(ChunkPos.asLong(x >> 4, z >> 4));
+        return world.isBlockLoaded(new BlockPos(x, minimumY, z), true)
+                ? world.getChunkFromChunkCoords(x >> 4, z >> 4) : null;
     }
 
     public static int getWorldHeight(World world, int x, int z) {
         if (x >= -30000000 && z >= -30000000 && x < 30000000 && z < 30000000) {
             boolean legacy = usesLegacyWorldgenHeight();
             int minimumY = !legacy && usesExtendedHeight(world) ? MIN_Y : 0;
-            BlockPos probe = new BlockPos(x, minimumY, z);
-            int height = world.isBlockLoaded(probe, true)
-                    ? world.getChunkFromChunkCoords(x >> 4, z >> 4).getHeightValue(x & 15, z & 15)
-                : minimumY;
+            Chunk chunk = heightColumn(world, x, minimumY, z);
+            int height = chunk == null ? minimumY : chunk.getHeightValue(x & 15, z & 15);
             return legacy
                 ? MathHelper.clamp(height, 0, 255) : height;
         }
@@ -999,30 +1038,35 @@ public final class FFDHeightHooks {
     public static int getChunksLowestHorizon(World world, int x, int z) {
         if (x >= -30000000 && z >= -30000000 && x < 30000000 && z < 30000000) {
             int minimumY = minY(world);
-            BlockPos probe = new BlockPos(x, minimumY, z);
-            return world.isBlockLoaded(probe, true)
-                    ? world.getChunkFromChunkCoords(x >> 4, z >> 4).getLowestHeight()
-                : minimumY;
+            Chunk chunk = heightColumn(world, x, minimumY, z);
+            return chunk == null ? minimumY : chunk.getLowestHeight();
         }
         return world.getSeaLevel() + 1;
     }
 
     public static BlockPos getTopSolidOrLiquidBlock(World world, BlockPos pos) {
-        Chunk chunk = world.getChunkFromBlockCoords(pos);
+        return getTopSolidOrLiquidBlock(world, world.getChunkFromBlockCoords(pos), pos);
+    }
+
+    public static BlockPos getTopSolidOrLiquidBlock(Chunk chunk, BlockPos pos) {
+        return getTopSolidOrLiquidBlock(chunk.getWorld(), chunk, pos);
+    }
+
+    private static BlockPos getTopSolidOrLiquidBlock(World world, Chunk chunk, BlockPos pos) {
         int minY = minY(world);
-        BlockPos cursor = new BlockPos(pos.getX(), Math.min(maxYExclusive(world, minY),
-                chunk.getTopFilledSegment() + 16), pos.getZ());
-        while (cursor.getY() > minY) {
-            BlockPos below = cursor.down();
+        int y = Math.min(maxYExclusive(world, minY), chunk.getTopFilledSegment() + 16);
+        BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos(pos.getX(), y, pos.getZ());
+        while (y > minY) {
+            below.setY(y - 1);
             IBlockState state = chunk.getBlockState(below);
-            if (state.getMaterial().blocksMovement()
-                    && !state.getBlock().isLeaves(state, world, below)
-                    && !state.getBlock().isFoliage(world, below)) {
-                break;
+            if (state.getMaterial().blocksMovement()) {
+                BlockPos support = below.toImmutable();
+                if (!state.getBlock().isLeaves(state, world, support)
+                        && !state.getBlock().isFoliage(world, support)) break;
             }
-            cursor = below;
+            y--;
         }
-        return cursor;
+        return new BlockPos(pos.getX(), y, pos.getZ());
     }
 
     public static void decorateBiome(Biome biome, World world, Random random, BlockPos pos) {
@@ -1031,8 +1075,20 @@ public final class FFDHeightHooks {
         }
     }
 
+    @Nullable
+    public static Chunk loadedSpawnColumn(World world, int chunkX, int chunkZ) {
+        Chunk chunk = loadedChunk(world, chunkX, chunkZ);
+        return chunk != null && chunk.isLoaded() ? chunk : null;
+    }
+
+    public static boolean skipSpawnAttempt(boolean playerNearby, World world, BlockPos pos) {
+        return playerNearby || loadedSpawnColumn(world, pos.getX() >> 4, pos.getZ() >> 4) == null;
+    }
+
+    @Nullable
     public static BlockPos getRandomChunkPosition(World world, int chunkX, int chunkZ) {
-        Chunk chunk = world.getChunkFromChunkCoords(chunkX, chunkZ);
+        Chunk chunk = loadedSpawnColumn(world, chunkX, chunkZ);
+        if (chunk == null) return null;
         int x = chunkX * 16 + world.rand.nextInt(16);
         int z = chunkZ * 16 + world.rand.nextInt(16);
         int minY = minY(world);
@@ -1125,7 +1181,7 @@ public final class FFDHeightHooks {
         IBlockState state = chunkCacheStateInBounds(world, chunkX, chunkZ, chunks, pos);
         if (state.useNeighborBrightness()) {
             int light = 0;
-            for (EnumFacing facing : EnumFacing.values()) {
+            for (EnumFacing facing : EnumFacing.VALUES) {
                 light = Math.max(light, getChunkCacheLightFor(world, chunkX, chunkZ,
                         chunks, type, pos.offset(facing)));
                 if (light >= 15) {
@@ -1139,7 +1195,7 @@ public final class FFDHeightHooks {
 
     public static int endFlashPackedLight(int packed, World world, BlockPos pos) {
         if (!usesEndFlashLight(world) || world.provider.hasSkyLight()) return packed;
-        Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        Chunk chunk = loadedChunk(world, pos.getX() >> 4, pos.getZ() >> 4);
         return chunk == null ? packed : packed | EndFlashLighting.sample(chunk, pos) << 20;
     }
 
@@ -1330,9 +1386,12 @@ public final class FFDHeightHooks {
         int[] heightMap = chunk.getHeightMap();
         Arrays.fill(heightMap, minY);
         Arrays.fill(precipitationHeightMap, -999);
-        for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) {
-                heightMap[z << 4 | x] = columnHeight(chunk, world, x, z, minY, topExclusive, air);
+        if (air == null || air.getLightOpacity() != 0
+                || !PacketHeightMap.scan(chunk, world, minY, topExclusive, air, heightMap)) {
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    heightMap[z << 4 | x] = columnHeight(chunk, world, x, z, minY, topExclusive, air);
+                }
             }
         }
         chunk.setHeightMap(heightMap);
@@ -1397,15 +1456,24 @@ public final class FFDHeightHooks {
     }
 
     public static BlockPos getPrecipitationHeight(Chunk chunk, int[] precipitationHeightMap, BlockPos pos) {
-        int localX = pos.getX() & 15;
-        int localZ = pos.getZ() & 15;
+        int y = precipitationHeightY(chunk, precipitationHeightMap, pos.getX(), pos.getZ());
+        return new BlockPos(pos.getX(), y, pos.getZ());
+    }
+
+    public static int precipitationHeightY(Chunk chunk, int worldX, int worldZ) {
+        return precipitationHeightY(chunk, chunk.precipitationHeightMap, worldX, worldZ);
+    }
+
+    private static int precipitationHeightY(Chunk chunk, int[] precipitationHeightMap, int worldX, int worldZ) {
+        int localX = worldX & 15;
+        int localZ = worldZ & 15;
         int key = localX | localZ << 4;
         if (precipitationHeightMap[key] == -999) {
             World world = chunk.getWorld();
             int minY = minY(world);
             int topY = topExclusive(chunk, world, minY) - 1;
             int result = minY;
-            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(pos.getX(), topY, pos.getZ());
+            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(worldX, topY, worldZ);
             for (int y = topY; y >= minY; y--) {
                 cursor.setY(y);
                 IBlockState state = chunk.getBlockState(cursor);
@@ -1417,7 +1485,7 @@ public final class FFDHeightHooks {
             }
             precipitationHeightMap[key] = result;
         }
-        return new BlockPos(pos.getX(), precipitationHeightMap[key], pos.getZ());
+        return precipitationHeightMap[key];
     }
 
     public static boolean isEmptyBetween(Chunk chunk, int startY, int endY) {
@@ -1474,7 +1542,7 @@ public final class FFDHeightHooks {
                             && !world.isAreaLoaded(pos, 17, false)) {
                         return queuedLightChecks;
                     }
-                    for (EnumFacing facing : EnumFacing.values()) {
+                    for (EnumFacing facing : EnumFacing.VALUES) {
                         BlockPos neighbor = pos.offset(facing);
                         if (world.getBlockState(neighbor).getLightValue(world, neighbor) > 0) {
                             world.checkLight(neighbor);

@@ -19,7 +19,7 @@ import net.minecraftforge.fluids.IFluidBlock;
 import xy177.farmersfuturedelight.common.world.FFDGeneratedFluidTicks;
 import xy177.farmersfuturedelight.common.world.biome.FFDChunkBiomes;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
-import xy177.farmersfuturedelight.common.world.modern.ModernGenerationLifecycle;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationBridge;
 import xy177.farmersfuturedelight.common.world.modern.ModernGenerationScheduler;
 import xy177.farmersfuturedelight.common.world.modern.ModernProtoChunk;
 import xy177.farmersfuturedelight.common.worldgen.FFDModernStoneProvider;
@@ -28,7 +28,7 @@ import xy177.farmersfuturedelight.common.worldgen.MapGenFFDAncientCity;
 import xy177.farmersfuturedelight.common.worldgen.MapGenFFDTrialChambers;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
-final class ChunkGeneratorDeepCaves implements IChunkGenerator, ModernGenerationLifecycle.ScheduledGenerator {
+final class ChunkGeneratorDeepCaves implements IChunkGenerator, ModernGenerationBridge.Source {
     private final World world;
     private final ModernGenerationScheduler scheduler;
     private final LongOpenHashSet populating = new LongOpenHashSet();
@@ -98,6 +98,7 @@ final class ChunkGeneratorDeepCaves implements IChunkGenerator, ModernGeneration
 
     @Override
     public void populate(int chunkX, int chunkZ) {
+        if (scheduler.externallyManaged()) return;
         long key = ChunkPos.asLong(chunkX, chunkZ);
         populating.add(key);
         try {

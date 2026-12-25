@@ -1,11 +1,10 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
 import xy177.farmersfuturedelight.common.FFDConfig;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 
 import javax.annotation.Nullable;
@@ -16,7 +15,6 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.Mirror;
@@ -37,12 +35,13 @@ import net.minecraft.world.gen.structure.template.Template;
 import net.minecraft.world.gen.structure.template.TemplateManager;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 
 public final class MapGenFFDOceanRuin extends MapGenStructure {
-    private static final int SPACING = 20;
-    private static final int SEPARATION = 8;
-    private static final int SALT = 14357621;
+    static final int SPACING = 20;
+    static final int SEPARATION = 8;
+    static final int SALT = 14357621;
     private static final String[] WARM = names("warm_", 1, 8);
     private static final String[] BIG_WARM = names("big_warm_", 4, 7);
     private static final String[] BRICK = names("brick_", 1, 8);
@@ -68,7 +67,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
     }
 
     @Override
-    protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
+    public boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
         if (!isCandidate(chunkX, chunkZ)) {
             return false;
         }
@@ -92,6 +91,9 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
     @Nullable
     BlockPos findNearest(World worldIn, BlockPos pos, boolean findUnexplored, int radius) {
         if (!FFDConfig.isContentEnabled("ocean_ruin")) return null;
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(worldIn, FFDStructureQueries.OCEAN_RUIN);
+        if (index != null) return index.locate(FFDStructureQueries.OCEAN_RUIN,
+                climate == Climate.WARM ? "warm" : climate == Climate.COLD ? "cold" : "", pos, findUnexplored, radius);
         world = worldIn;
         return findNearestStructurePosBySpacing(worldIn, this, pos, SPACING, SEPARATION,
                 SALT, false, radius, findUnexplored);
@@ -120,14 +122,17 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
                 case "Ocean_Ruin":
                 case "ocean_ruin":
                 case "minecraft:ocean_ruin":
+                case "farmers_future_delight:ocean_ruin":
                     return ANY;
                 case "Ocean_Ruin_Cold":
                 case "ocean_ruin_cold":
                 case "minecraft:ocean_ruin_cold":
+                case "farmers_future_delight:ocean_ruin_cold":
                     return COLD;
                 case "Ocean_Ruin_Warm":
                 case "ocean_ruin_warm":
                 case "minecraft:ocean_ruin_warm":
+                case "farmers_future_delight:ocean_ruin_warm":
                     return WARM;
                 default:
                     return null;
@@ -154,15 +159,32 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
         return result;
     }
 
+    static ResourceLocation templateId(String name) {
+        return new ResourceLocation(FarmerFutureDelight.MODID, "underwater_ruin/" + name);
+    }
+
+    static void visitTemplates(TemplateManager manager, boolean large, java.util.function.Consumer<Template> visitor) {
+        String[][] groups = large ? new String[][]{BIG_WARM, BIG_BRICK, BIG_CRACKED, BIG_MOSSY}
+                : new String[][]{WARM, BRICK, CRACKED, MOSSY};
+        for (String[] group : groups) {
+            for (String name : group) {
+                visitor.accept(FFDJigsawPlacement.readTemplate(manager, templateId(name)));
+            }
+        }
+    }
+
     public static final class Start extends StructureStart {
         public Start() {
         }
 
         Start(World world, Random random, int chunkX, int chunkZ, boolean warm) {
+            this(world.getSaveHandler().getStructureTemplateManager(), random, chunkX, chunkZ, warm);
+        }
+
+        Start(TemplateManager manager, Random random, int chunkX, int chunkZ, boolean warm) {
             super(chunkX, chunkZ);
-            TemplateManager manager = world.getSaveHandler().getStructureTemplateManager();
             BlockPos origin = new BlockPos(chunkX << 4, 90, chunkZ << 4);
-            Rotation rotation = Rotation.values()[random.nextInt(Rotation.values().length)];
+            Rotation rotation = FFDEnumValues.rotation(random.nextInt(FFDEnumValues.ROTATION_COUNT));
             boolean large = random.nextFloat() <= 0.3F;
             float integrity = large ? 0.9F : 0.8F;
             Piece main = addRuin(manager, components, random, origin, rotation, warm, large,
@@ -224,7 +246,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             int count = between(random, 4, 8);
             for (int i = 0; i < count && !candidates.isEmpty(); i++) {
                 BlockPos position = candidates.remove(random.nextInt(candidates.size()));
-                Rotation rotation = Rotation.values()[random.nextInt(Rotation.values().length)];
+                Rotation rotation = FFDEnumValues.rotation(random.nextInt(FFDEnumValues.ROTATION_COUNT));
                 Piece piece = preview(manager, random, position, rotation, warm);
                 if (!piece.getBoundingBox().intersectsWith(mainBounds)) {
                     components.add(piece);
@@ -297,13 +319,16 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
         }
 
         public void loadTemplate(TemplateManager manager) {
-            Template template = FFDJigsawPlacement.readTemplate(manager,
-                    new ResourceLocation(FarmerFutureDelight.MODID,
-                            "underwater_ruin/" + templateName));
+            Template template = FFDJigsawPlacement.readTemplate(manager, templateId(templateName));
             PlacementSettings settings = new PlacementSettings().setIgnoreEntities(true)
                     .setRotation(rotation).setMirror(Mirror.NONE).setReplacedBlock(Blocks.AIR)
                     .setIntegrity(integrity);
             setup(template, templatePosition, settings);
+        }
+
+        FFDOceanPlans.Piece freeze(FFDOceanPlans plans) {
+            return plans.ruin(template, templatePosition, rotation, boundingBox, templateName, integrity,
+                    warm, large, primary, archaeology);
         }
 
         @Override
@@ -352,13 +377,16 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
             Block sediment = warm ? Blocks.SAND : Blocks.GRAVEL;
             long seed = world.getSeed() ^ templatePosition.toLong() ^ templateName.hashCode();
             if (buriedFinds == null) {
-                Map<Long, BlockRotationProcessor> decayByPopulationArea = new HashMap<>();
+                Long2ObjectOpenHashMap<BlockRotationProcessor> decayByPopulationArea = new Long2ObjectOpenHashMap<>();
                 List<BlockPos> candidates = new ArrayList<>();
                 for (Template.BlockInfo block : FFDJigsawPlacement.blocks(template)) {
                     BlockPos target = templatePosition.add(Template.transformedBlockPos(placeSettings, block.pos));
                     long area = ChunkPos.asLong((target.getX() - 8) >> 4, (target.getZ() - 8) >> 4);
-                    BlockRotationProcessor decay = decayByPopulationArea.computeIfAbsent(area,
-                            ignored -> new BlockRotationProcessor(templatePosition, placeSettings));
+                    BlockRotationProcessor decay = decayByPopulationArea.get(area);
+                    if (decay == null) {
+                        decay = new BlockRotationProcessor(templatePosition, placeSettings);
+                        decayByPopulationArea.put(area, decay);
+                    }
                     if (decay.processBlock(world, target, block) != null && block.blockState.getBlock() == sediment) {
                         candidates.add(target);
                     }

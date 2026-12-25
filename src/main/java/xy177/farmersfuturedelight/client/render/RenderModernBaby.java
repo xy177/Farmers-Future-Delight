@@ -11,8 +11,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderManager;
-import net.minecraft.client.renderer.entity.Render;
-import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.layers.LayerBipedArmor;
 import net.minecraft.client.renderer.entity.layers.LayerElytra;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
@@ -44,13 +42,13 @@ import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.fml.relauncher.Side;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.client.model.ModelModernBaby;
 import xy177.farmersfuturedelight.client.model.ModelModernBabyArmor;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.entity.FFDMooshroomData;
 import xy177.farmersfuturedelight.common.entity.FFDSpringAnimals;
 import xy177.farmersfuturedelight.common.entity.FFDWolfVariants;
@@ -155,8 +153,7 @@ public final class RenderModernBaby extends RenderLiving<EntityLiving> {
         boolean young = entity.isChild();
         boolean modernYoung = young && FFDConfig.modernBabyModels;
         if (!stock && !adultRabbit && !modernYoung) return;
-        List<LayerRenderer<?>> layers = ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class,
-                event.getRenderer(), "field_177097_h");
+        List<? extends LayerRenderer<?>> layers = event.getRenderer().layerRenderers;
         for (LayerRenderer<?> layer : layers) {
             String name = layer.getClass().getName();
             if (!name.startsWith("net.minecraft.client.renderer.entity.")
@@ -172,7 +169,8 @@ public final class RenderModernBaby extends RenderLiving<EntityLiving> {
             RENDERERS.put(key, renderer);
         }
         if (entity instanceof EntityZombie) {
-            for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
+            for (int slotIndex = 0; slotIndex < FFDEnumValues.SLOT_COUNT; slotIndex++) {
+                EntityEquipmentSlot slot = FFDEnumValues.equipmentSlot(slotIndex);
                 ItemStack stack = entity.getItemStackFromSlot(slot);
                 if (slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR && stack.getItem() instanceof ItemArmor
                         && (RenderModernZombieVillager.babyArmorMaterial(stack).isEmpty()
@@ -181,8 +179,7 @@ public final class RenderModernBaby extends RenderLiving<EntityLiving> {
         }
         if (!renderer.externalLayers.synchronize(renderer, layers, renderer.layerRenderers)) return;
         if (!FFDRenderLayerBridge.cancelOriginalRender(event)) return;
-        boolean outlines = ObfuscationReflectionHelper.getPrivateValue(Render.class, event.getRenderer(), "field_188301_f");
-        renderer.setRenderOutlines(outlines);
+        renderer.setRenderOutlines(event.getRenderer().renderOutlines);
         try {
             renderer.doRender(entity, event.getX(), event.getY(), event.getZ(), entity.rotationYaw, event.getPartialRenderTick());
         } finally {
@@ -268,7 +265,8 @@ public final class RenderModernBaby extends RenderLiving<EntityLiving> {
 
         private BabyArmor() {
             super(RenderModernBaby.this);
-            for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
+            for (int slotIndex = 0; slotIndex < FFDEnumValues.SLOT_COUNT; slotIndex++) {
+                EntityEquipmentSlot slot = FFDEnumValues.equipmentSlot(slotIndex);
                 if (slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR) {
                     models.put(slot, new ModelModernBabyArmor(kind, slot, babyModel));
                 }

@@ -21,7 +21,11 @@ public final class BeeNestLeaves {
     private BeeNestLeaves() {
     }
 
-    public static synchronized boolean matches(IBlockState state) {
+    public static boolean matches(IBlockState state) {
+        return snapshot().contains(state);
+    }
+
+    static synchronized Set<IBlockState> snapshot() {
         String[] configured = FFDConfig.beeNestAllowedLeaves;
         configured = configured == null ? new String[0] : configured;
         if (!Arrays.equals(loadedEntries, configured)) {
@@ -29,10 +33,10 @@ public final class BeeNestLeaves {
             for (String entry : configured) {
                 addStates(entry, parsed);
             }
-            states = parsed;
+            states = Collections.unmodifiableSet(parsed);
             loadedEntries = configured.clone();
         }
-        return states.contains(state);
+        return states;
     }
 
     public static void addStates(String configured, Set<IBlockState> parsed) {

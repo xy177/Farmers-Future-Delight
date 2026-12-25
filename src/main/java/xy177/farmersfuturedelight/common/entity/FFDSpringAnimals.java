@@ -1,7 +1,7 @@
 package xy177.farmersfuturedelight.common.entity;
 
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 import com.google.common.base.Predicate;
@@ -99,7 +99,7 @@ public final class FFDSpringAnimals {
         pig.getEntityData().removeTag(SADDLE);
     }
 
-    private static final Set<String> COLD_BIOMES = new HashSet<>(Arrays.asList(
+    private static final Set<String> COLD_BIOMES = new ObjectOpenHashSet<>(Arrays.asList(
             "ice_flats", "ice_mountains", "mutated_ice_flats", "snowy_plains", "ice_spikes",
             "frozen_peaks", "jagged_peaks", "snowy_slopes", "grove", "deep_dark",
             "frozen_ocean", "deep_frozen_ocean", "frozen_river",
@@ -111,7 +111,7 @@ public final class FFDSpringAnimals {
             "mutated_extreme_hills", "extreme_hills_with_trees", "mutated_extreme_hills_with_trees",
             "windswept_forest", "windswept_gravelly_hills", "windswept_hills", "stony_peaks", "dappled_forest"));
 
-    private static final Set<String> WARM_BIOMES = new HashSet<>(Arrays.asList(
+    private static final Set<String> WARM_BIOMES = new ObjectOpenHashSet<>(Arrays.asList(
             "desert", "desert_hills", "mutated_desert", "warm_ocean", "lukewarm_ocean",
             "deep_lukewarm_ocean", "mangrove_swamp", "jungle", "jungle_hills", "jungle_edge",
             "mutated_jungle", "mutated_jungle_edge", "sparse_jungle", "bamboo_jungle",

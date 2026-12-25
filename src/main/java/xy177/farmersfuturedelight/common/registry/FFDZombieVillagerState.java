@@ -10,7 +10,6 @@ import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerCareer;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession;
@@ -110,11 +109,9 @@ public final class FFDZombieVillagerState {
         if (!FFDConfig.modernVillagerSystem) return;
         VillagerProfession profession = villager.getProfessionForge();
         boolean unassigned = FFDProfessionWorkstations.isProfessionUnassigned(villager);
-        int previous = ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class, villager,
-                "field_175563_bv");
+        int previous = villager.careerId;
         int career = chooseCareer(profession, previous, unassigned, villager.getRNG());
-        if (career != previous) ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class,
-                villager, career, "field_175563_bv");
+        if (career != previous) villager.careerId = career;
         NBTTagCompound state = new NBTTagCompound();
         state.setString("type", FFDVillagerTypes.ensureType(villager));
         state.setString("sourceProfession", professionId(profession));
@@ -133,8 +130,7 @@ public final class FFDZombieVillagerState {
         NBTTagCompound snapshot = FFDVillagerConversion.getMatchingSnapshot(zombie);
         int career = snapshot == null ? state.getInteger("career")
                 : snapshot.getInteger("Career");
-        if (career > 0) ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                career, "field_175563_bv");
+        if (career > 0) villager.careerId = career;
         if (state.getBoolean("unassigned")) villager.getEntityData().setBoolean(UNASSIGNED_TAG, true);
     }
 
@@ -217,7 +213,7 @@ public final class FFDZombieVillagerState {
 
     public static List<VillagerCareer> careers(VillagerProfession profession) {
         if (profession == null) return Collections.emptyList();
-        return ObfuscationReflectionHelper.getPrivateValue(VillagerProfession.class, profession, "careers");
+        return profession.careers;
     }
 
     public static String careerName(VillagerProfession profession, int career) {

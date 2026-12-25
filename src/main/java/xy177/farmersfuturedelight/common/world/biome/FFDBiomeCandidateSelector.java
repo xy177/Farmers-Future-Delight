@@ -42,6 +42,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 final class FFDBiomeCandidateSelector {
+    private static final Family[] FAMILIES = Family.values();
     private static final Logger LOGGER = LogManager.getLogger("FFD Biome Candidates");
     private static final int MAX_CELL_CACHE = 32768;
     private static final int DEFAULT_MODDED_WEIGHT = 3;
@@ -102,8 +103,7 @@ final class FFDBiomeCandidateSelector {
 
     private static EnumMap<Family, ObjectArrayList<Entry>> indexFamilies(List<Entry> entries) {
         EnumMap<Family, ObjectArrayList<Entry>> index = new EnumMap<>(Family.class);
-        Family[] families = Family.values();
-        for (Family family : families) {
+        for (Family family : FAMILIES) {
             index.put(family, new ObjectArrayList<>());
         }
         Object[] entryArray = entries instanceof ObjectArrayList ? ((ObjectArrayList<?>) entries).elements() : null;
@@ -111,7 +111,7 @@ final class FFDBiomeCandidateSelector {
         for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
             Entry entry = entryArray == null ? entries.get(entryIndex) : (Entry) entryArray[entryIndex];
             boolean glacier = FFDModernBiomeResolver.isIceAndFireGlacier(entry.biome);
-            for (Family target : families) {
+            for (Family target : FAMILIES) {
                 if (glacier || target.accepts(entry.profile.family)) {
                     index.get(target).add(entry);
                 }

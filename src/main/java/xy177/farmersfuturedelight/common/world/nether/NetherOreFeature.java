@@ -2,11 +2,7 @@ package xy177.farmersfuturedelight.common.world.nether;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.ArrayList;
-import java.util.BitSet;
-import java.util.List;
-import java.util.Random;
-import java.util.Set;
+import com.google.gson.JsonPrimitive;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -15,6 +11,13 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import xy177.farmersfuturedelight.common.world.nether.NetherFeaturePlacement.Context;
 import xy177.farmersfuturedelight.common.world.nether.NetherFeaturePlacement.Feature;
+
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.Consumer;
 
 final class NetherOreFeature implements Feature {
     private final int size;
@@ -31,8 +34,16 @@ final class NetherOreFeature implements Feature {
             JsonObject entry = element.getAsJsonObject();
             JsonObject predicate = entry.getAsJsonObject("target");
             if (predicate.has("block")) targets.add(NetherFeaturePlacement.blocks(predicate.get("block")));
-            else targets.add(NetherFeaturePlacement.blocks(new com.google.gson.JsonPrimitive("#" + predicate.get("tag").getAsString())));
+            else
+                targets.add(NetherFeaturePlacement.blocks(new JsonPrimitive("#" + predicate.get("tag").getAsString())));
             states.add(NetherFeaturePlacement.state(entry.get("state")));
+        }
+    }
+
+    void visitMaterials(Consumer<IBlockState> output) {
+        if (size <= 0) return;
+        for (int index = 0; index < states.size(); index++) {
+            if (!targets.get(index).isEmpty()) output.accept(states.get(index));
         }
     }
 
@@ -122,7 +133,7 @@ final class NetherOreFeature implements Feature {
             if (states.get(index) == null || !targets.get(index).contains(current)) continue;
             if (discard > 0 && (discard >= 1 || random.nextFloat() < discard)) {
                 boolean exposed = false;
-                for (EnumFacing direction : EnumFacing.values()) if (context.get(pos.offset(direction)).getMaterial() == Material.AIR) { exposed = true; break; }
+                for (EnumFacing direction : EnumFacing.VALUES) if (context.get(pos.offset(direction)).getMaterial() == Material.AIR) { exposed = true; break; }
                 if (exposed) continue;
             }
             context.set(pos, states.get(index));

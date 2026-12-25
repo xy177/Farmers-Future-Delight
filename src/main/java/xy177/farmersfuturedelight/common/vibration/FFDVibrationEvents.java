@@ -35,7 +35,7 @@ public final class FFDVibrationEvents {
 
     public static void onStep(Entity entity, BlockPos ground) {
         World world = entity.world;
-        if (!FFDVibrations.hasReceivers(world) || entity.isSneaking()) return;
+        if (!FFDVibrations.handlesEmissions(world) || entity.isSneaking()) return;
         IBlockState state = world.getBlockState(ground);
         if (!FFDVibrations.dampens(world.getBlockState(ground.up()))) {
             FFDVibrations.emit(world, Event.STEP, entity.getPositionVector(), entity, state);
@@ -44,7 +44,7 @@ public final class FFDVibrationEvents {
 
     public static void onSneakingMovementStep(Entity entity, boolean grounded, double verticalMovement) {
         if (grounded || !(entity instanceof EntityPlayerMP) || !entity.isSneaking()
-                || !FFDVibrations.hasReceivers(entity.world)) return;
+            || !FFDVibrations.handlesEmissions(entity.world)) return;
         EntityPlayerMP player = (EntityPlayerMP) entity;
         if (player.capabilities.isFlying || player.isSpectator()) return;
         if (verticalMovement == 0.0D || player.isOnLadder()) {
@@ -57,7 +57,7 @@ public final class FFDVibrationEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
         World world = event.getWorld();
-        if (!FFDVibrations.hasReceivers(world)) return;
+        if (!FFDVibrations.handlesEmissions(world)) return;
         if (event instanceof BlockEvent.EntityMultiPlaceEvent) {
             for (BlockSnapshot snapshot : ((BlockEvent.EntityMultiPlaceEvent) event).getReplacedBlockSnapshots()) {
                 FFDVibrations.emit(world, Event.BLOCK_PLACE, snapshot.getPos(), event.getEntity(), snapshot.getCurrentBlock());
@@ -80,7 +80,7 @@ public final class FFDVibrationEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onProjectileLand(ProjectileImpactEvent event) {
         Entity projectile = event.getEntity();
-        if (!FFDVibrations.hasReceivers(projectile.world)) return;
+        if (!FFDVibrations.handlesEmissions(projectile.world)) return;
         RayTraceResult hit = event.getRayTraceResult();
         if (hit == null || hit.typeOfHit == RayTraceResult.Type.MISS) return;
         Entity source = projectile instanceof EntityArrow ? ((EntityArrow) projectile).shootingEntity
@@ -97,7 +97,7 @@ public final class FFDVibrationEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onFall(LivingFallEvent event) {
         Entity entity = event.getEntityLiving();
-        if (!FFDVibrations.hasReceivers(entity.world) || event.getDistance() <= 0.0F) return;
+        if (!FFDVibrations.handlesEmissions(entity.world) || event.getDistance() <= 0.0F) return;
         BlockPos ground = new BlockPos(entity.posX, entity.posY - 0.2D, entity.posZ);
         if (entity.isSneaking() || !FFDVibrations.dampens(entity.world.getBlockState(ground.up()))) {
             FFDVibrations.emit(entity.world, Event.HIT_GROUND, entity.getPositionVector(), entity,
@@ -138,14 +138,14 @@ public final class FFDVibrationEvents {
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
         World world = event.getWorld();
-        if (FFDVibrations.hasReceivers(world)) {
+        if (FFDVibrations.handlesEmissions(world)) {
             FFDVibrations.emit(world, Event.EXPLODE, event.getExplosion().getPosition(),
                     event.getExplosion().getExplosivePlacedBy(), null);
         }
     }
 
     public static void emit(Entity source, Event event) {
-        if (FFDVibrations.hasReceivers(source.world)) {
+        if (FFDVibrations.handlesEmissions(source.world)) {
             FFDVibrations.emit(source.world, event, source.getPositionVector(), source, null);
         }
     }

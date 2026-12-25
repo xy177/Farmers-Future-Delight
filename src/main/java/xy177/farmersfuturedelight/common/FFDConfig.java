@@ -36,6 +36,7 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.fluid.FFDFluidloggedData;
+import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
 import xy177.farmersfuturedelight.common.registry.FFDRawOres;
 
 import java.io.File;
@@ -361,6 +362,7 @@ public final class FFDConfig {
     public static volatile String[] waterloggingAdditionalBlocks = new String[0];
     private static volatile FFDConfiguration configuration;
     private static volatile int configurationRevision;
+    private static volatile long generationEpoch;
 
     public static FFDConfiguration configuration() {
         return configuration;
@@ -801,6 +803,10 @@ public final class FFDConfig {
             FFDConfiguration.categoryOf(config, CATEGORY_GAMEPLAY, "drownedTransformationMobs").get("drownedTransformationMobs").set(normalized);
         }
         return normalized;
+    }
+
+    public static long generationEpoch() {
+        return generationEpoch;
     }
 
     public static int configurationRevision() {
@@ -1571,23 +1577,19 @@ public final class FFDConfig {
 
     public static String englishWord(String word) {
         String lower = word.toLowerCase(Locale.ROOT);
-        if ("min".equals(lower)) {
-            return "minimum";
-        }
-        if ("max".equals(lower)) {
-            return "maximum";
-        }
-        if ("y".equals(lower)) {
-            return "Y";
-        }
-        if ("id".equals(lower)) {
-            return "ID";
-        }
-        if ("gui".equals(lower)) {
-            return "GUI";
-        }
-        if ("worldgen".equals(lower)) {
-            return "world generation";
+        switch (lower) {
+            case "min":
+                return "minimum";
+            case "max":
+                return "maximum";
+            case "y":
+                return "Y";
+            case "id":
+                return "ID";
+            case "gui":
+                return "GUI";
+            case "worldgen":
+                return "world generation";
         }
         return lower;
     }
@@ -1689,6 +1691,7 @@ public final class FFDConfig {
     }
 
     public static synchronized void load(File file) {
+        generationEpoch++;
         configurationFile = file;
         FFDConfiguration config = new FFDConfiguration(file);
         config.prepare();
@@ -2894,7 +2897,7 @@ public final class FFDConfig {
             return true;
         }
         boolean listed = isFluidListed(fluid);
-        return scope == FluidloggingScope.WHITELIST ? listed : !listed;
+        return (scope == FluidloggingScope.WHITELIST) == listed;
     }
 
     public static boolean isFluidListed(Fluid fluid) {
@@ -2910,7 +2913,7 @@ public final class FFDConfig {
             }
             String normalized = entry.trim();
             if (normalized.equalsIgnoreCase(fluidName)
-                    || blockName != null && normalized.equalsIgnoreCase(blockName)) {
+                || normalized.equalsIgnoreCase(blockName)) {
                 return true;
             }
         }
@@ -2977,6 +2980,7 @@ public final class FFDConfig {
     }
 
     private static RemotePolicy remotePolicy(IBlockAccess access) {
+        if (access instanceof FFDStoredFluidStates.Page) return null;
         World world = FFDFluidloggedData.resolveWorld(access);
         return world == null || !world.isRemote ? null : remoteFluidPolicies.get(world);
     }

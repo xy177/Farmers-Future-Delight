@@ -2,7 +2,6 @@ package xy177.farmersfuturedelight.common.vibration;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import java.lang.reflect.Method;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -20,7 +19,6 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
@@ -67,7 +65,7 @@ public final class FFDSculkEvents {
         if (catalyst == null) return;
         Entity killer = event.getSource().getTrueSource();
         EntityPlayer player = killer instanceof EntityPlayer ? (EntityPlayer) killer : null;
-        int charge = entity.isChild() && !(entity instanceof IMob) ? 0 : Experience.reward(entity, player);
+        int charge = entity.isChild() && !(entity instanceof IMob) ? 0 : entity.getExperiencePoints(player);
         entity.getEntityData().setBoolean(CONSUMED, true);
         catalyst.bloom(new BlockPos(entity.posX, entity.posY + 0.5D, entity.posZ), charge);
         EntityLivingBase lastAttacker = entity.getRevengeTarget();
@@ -110,16 +108,4 @@ public final class FFDSculkEvents {
         return ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
     }
 
-    private static final class Experience {
-        private static final Method REWARD = ObfuscationReflectionHelper.findMethod(EntityLivingBase.class,
-                "func_70693_a", int.class, EntityPlayer.class);
-
-        public static int reward(EntityLivingBase entity, @Nullable EntityPlayer player) {
-            try {
-                return (int) REWARD.invoke(entity, player);
-            } catch (ReflectiveOperationException exception) {
-                throw new IllegalStateException("Cannot read sculk experience reward", exception);
-            }
-        }
-    }
 }

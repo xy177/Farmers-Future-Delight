@@ -1,7 +1,6 @@
 package xy177.farmersfuturedelight.client;
 
 import java.io.IOException;
-import java.lang.reflect.Method;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreenBook;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -14,13 +13,9 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import xy177.farmersfuturedelight.common.inventory.ContainerLectern;
 
 public class GuiLecternBook extends GuiContainer {
-    private static final Method UPDATE_BUTTONS = ReflectionHelper.findMethod(
-            GuiScreenBook.class, "updateButtons", "func_146464_h");
     private final EntityPlayer player;
     private final ContainerLectern container;
     private ItemStack displayedBook = ItemStack.EMPTY;
@@ -127,22 +122,15 @@ public class GuiLecternBook extends GuiContainer {
         @Override
         public boolean handleComponentClick(ITextComponent component) {
             boolean handled = super.handleComponentClick(component);
-            int page = ObfuscationReflectionHelper.getPrivateValue(
-                    GuiScreenBook.class, this, "field_146484_x");
-            if (page != container.getPage()) {
-                sendButton(100 + page);
+            if (currPage != container.getPage()) {
+                sendButton(100 + currPage);
             }
             return handled;
         }
 
         public void setPage(int page) {
-            ObfuscationReflectionHelper.setPrivateValue(GuiScreenBook.class, this,
-                    page, "field_146484_x");
-            try {
-                UPDATE_BUTTONS.invoke(this);
-            } catch (ReflectiveOperationException exception) {
-                throw new IllegalStateException("Cannot update lectern page controls", exception);
-            }
+            currPage = page;
+            updateButtons();
         }
 
         public void click(int mouseX, int mouseY, int button) throws IOException {

@@ -7,6 +7,9 @@ public final class FFDPerlinNoise {
     private final double[] amplitudes;
     private final double lowestFrequencyInputFactor;
     private final double lowestFrequencyValueFactor;
+    private final int[] activeOctaves;
+    private final double[] inputFactors;
+    private final double[] valueFactors;
     private final double maxValue;
 
     private FFDPerlinNoise(FFDXoroshiroRandom random, int firstOctave, double[] amplitudes,
@@ -40,6 +43,24 @@ public final class FFDPerlinNoise {
         lowestFrequencyInputFactor = Math.pow(2.0D, -zeroOctaveIndex);
         lowestFrequencyValueFactor = Math.pow(2.0D, amplitudes.length - 1)
                 / (Math.pow(2.0D, amplitudes.length) - 1.0D);
+        int activeCount = 0;
+        for (FFDImprovedNoise level : levels) {
+            if (level != null) ++activeCount;
+        }
+        activeOctaves = new int[activeCount];
+        inputFactors = new double[activeCount];
+        valueFactors = new double[activeCount];
+        double inputFactor = lowestFrequencyInputFactor;
+        double valueFactor = lowestFrequencyValueFactor;
+        for (int i = 0, active = 0; i < levels.length; ++i) {
+            if (levels[i] != null) {
+                activeOctaves[active] = i;
+                inputFactors[active] = inputFactor;
+                valueFactors[active++] = valueFactor;
+            }
+            inputFactor *= 2.0D;
+            valueFactor /= 2.0D;
+        }
         maxValue = edgeValue(2.0D);
     }
 
@@ -57,18 +78,39 @@ public final class FFDPerlinNoise {
 
     public double sample(double x, double y, double z, double yScale, double yFudge) {
         double value = 0.0D;
-        double inputFactor = lowestFrequencyInputFactor;
-        double valueFactor = lowestFrequencyValueFactor;
-        for (int i = 0; i < levels.length; i++) {
-            FFDImprovedNoise noise = levels[i];
-            if (noise != null) {
-                value += amplitudes[i] * noise.sample(wrap(x * inputFactor), wrap(y * inputFactor),
-                        wrap(z * inputFactor), yScale * inputFactor, yFudge * inputFactor) * valueFactor;
-            }
-            inputFactor *= 2.0D;
-            valueFactor /= 2.0D;
+        for (int i = 0; i < activeOctaves.length; ++i) {
+            int octave = activeOctaves[i];
+            double inputFactor = inputFactors[i];
+            value += amplitudes[octave] * levels[octave].sample(wrap(x * inputFactor), wrap(y * inputFactor),
+                    wrap(z * inputFactor), yScale * inputFactor, yFudge * inputFactor) * valueFactors[i];
         }
         return value;
+    }
+
+    final class Column {
+        private final FFDImprovedNoise.Column[] octaves = new FFDImprovedNoise.Column[activeOctaves.length];
+
+        Column() {
+            for (int i = 0; i < octaves.length; ++i) {
+                octaves[i] = levels[activeOctaves[i]].column();
+            }
+        }
+
+        void moveTo(double x, double z) {
+            for (int i = 0; i < octaves.length; ++i) {
+                double inputFactor = inputFactors[i];
+                octaves[i].moveTo(wrap(x * inputFactor), wrap(z * inputFactor));
+            }
+        }
+
+        double sample(double y) {
+            double value = 0.0D;
+            for (int i = 0; i < octaves.length; ++i) {
+                value += amplitudes[activeOctaves[i]] * octaves[i].sample(wrap(y * inputFactors[i]), 0.0D, 0.0D)
+                        * valueFactors[i];
+            }
+            return value;
+        }
     }
 
     public FFDImprovedNoise octave(int octave) {
@@ -85,12 +127,8 @@ public final class FFDPerlinNoise {
 
     public double edgeValue(double noiseValue) {
         double value = 0.0D;
-        double factor = lowestFrequencyValueFactor;
-        for (int i = 0; i < levels.length; i++) {
-            if (levels[i] != null) {
-                value += amplitudes[i] * noiseValue * factor;
-            }
-            factor /= 2.0D;
+        for (int i = 0; i < activeOctaves.length; ++i) {
+            value += amplitudes[activeOctaves[i]] * noiseValue * valueFactors[i];
         }
         return value;
     }

@@ -284,6 +284,13 @@ public final class CopperWeathering {
         UNAFFECTED,
         EXPOSED,
         WEATHERED,
-        OXIDIZED
+        OXIDIZED;
+
+        private static final WeatherState[] VALUES = values();
+        public static final int COUNT = VALUES.length;
+
+        public static WeatherState byOrdinal(int ordinal) {
+            return VALUES[ordinal];
+        }
     }
 }

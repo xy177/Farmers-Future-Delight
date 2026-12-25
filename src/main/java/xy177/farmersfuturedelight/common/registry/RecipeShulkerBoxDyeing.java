@@ -12,6 +12,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.oredict.DyeUtils;
 import net.minecraftforge.registries.IForgeRegistryEntry;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 
 public final class RecipeShulkerBoxDyeing extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
     private final EnumDyeColor color;
@@ -63,9 +64,10 @@ public final class RecipeShulkerBoxDyeing extends IForgeRegistryEntry.Impl<IReci
     @Override
     public NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> ingredients = NonNullList.create();
-        ItemStack[] boxes = new ItemStack[EnumDyeColor.values().length - 1];
+        ItemStack[] boxes = new ItemStack[FFDEnumValues.DYE_COUNT - 1];
         int index = 0;
-        for (EnumDyeColor sourceColor : EnumDyeColor.values()) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            EnumDyeColor sourceColor = FFDEnumValues.dyeColor(dyeIndex);
             if (sourceColor == color) continue;
             boxes[index++] = new ItemStack(BlockShulkerBox.getBlockByColor(sourceColor));
         }

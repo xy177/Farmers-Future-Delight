@@ -12,15 +12,17 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraft.world.gen.ChunkGeneratorFlat;
 import net.minecraft.world.gen.ChunkGeneratorOverworld;
-import net.minecraft.world.gen.ChunkProviderServer;
 import net.minecraft.world.gen.IChunkGenerator;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.api.IntIntFunction;
 import xy177.farmersfuturedelight.common.world.FFDWorldgenTerrain;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
@@ -40,15 +42,22 @@ final class FFDStructureTerrain {
                 Field random = type.getDeclaredField("rand");
                 if (!Random.class.isAssignableFrom(random.getType())) return Optional.empty();
                 random.setAccessible(true);
-                return Optional.of(new BopTerrainAccess(generateTerrain, replaceBiomeBlocks, random));
+                MethodHandles.Lookup lookup = MethodHandles.lookup();
+                return Optional.of(new BopTerrainAccess(
+                        lookup.unreflect(generateTerrain).asType(MethodType.methodType(
+                                void.class, IChunkGenerator.class, int.class, int.class, ChunkPrimer.class)),
+                        lookup.unreflect(replaceBiomeBlocks).asType(MethodType.methodType(
+                                void.class, IChunkGenerator.class, int.class, int.class, ChunkPrimer.class, Biome[].class)),
+                        lookup.unreflectGetter(random).asType(MethodType.methodType(Random.class, IChunkGenerator.class)),
+                        lookup.unreflectSetter(random).asType(MethodType.methodType(void.class, IChunkGenerator.class, Random.class))));
             } catch (ReflectiveOperationException | SecurityException exception) {
                 return Optional.empty();
             }
         }
     };
-    private static final ClassValue<Optional<Field>> GENERATOR_DELEGATES = new ClassValue<Optional<Field>>() {
+    private static final ClassValue<Optional<MethodHandle>> GENERATOR_DELEGATES = new ClassValue<Optional<MethodHandle>>() {
         @Override
-        protected Optional<Field> computeValue(Class<?> type) {
+        protected Optional<MethodHandle> computeValue(Class<?> type) {
             String fieldName;
             switch (type.getName()) {
                 case "co.aikar.timings.TimedChunkGenerator":
@@ -64,7 +73,12 @@ final class FFDStructureTerrain {
                 Field field = type.getDeclaredField(fieldName);
                 if (!IChunkGenerator.class.isAssignableFrom(field.getType())) return Optional.empty();
                 field.setAccessible(true);
-                return Optional.of(field);
+                MethodHandle getter = MethodHandles.lookup().unreflectGetter(field);
+                if (Modifier.isStatic(field.getModifiers())) {
+                    getter = MethodHandles.dropArguments(getter, 0, IChunkGenerator.class);
+                }
+                return Optional.of(getter.asType(
+                        MethodType.methodType(IChunkGenerator.class, IChunkGenerator.class)));
             } catch (ReflectiveOperationException | SecurityException exception) {
                 return Optional.empty();
             }
@@ -130,8 +144,7 @@ final class FFDStructureTerrain {
     }
 
     public static IBlockState[] flatColumn(WorldServer world, ChunkGeneratorFlat generator) {
-        IBlockState[] layers = ObfuscationReflectionHelper.getPrivateValue(ChunkGeneratorFlat.class,
-                generator, "field_82700_c");
+        IBlockState[] layers = generator.cachedBlockIDs;
         int minimum = FFDHeightHooks.minY(world);
         IBlockState[] column = new IBlockState[FFDHeightHooks.maxYExclusive(world) - minimum];
         for (int offset = 0; offset < column.length; offset++) {
@@ -209,29 +222,32 @@ final class FFDStructureTerrain {
 
     static IChunkGenerator generator(WorldServer world) {
         if (world == null || world.getChunkProvider() == null) return null;
-        IChunkGenerator generator = ObfuscationReflectionHelper.getPrivateValue(ChunkProviderServer.class,
-                world.getChunkProvider(), "field_186029_c");
+        IChunkGenerator generator = world.getChunkProvider().chunkGenerator;
         if (generator == null) return null;
-        if (!GENERATOR_DELEGATES.get(generator.getClass()).isPresent()) return generator;
+        MethodHandle getter = GENERATOR_DELEGATES.get(generator.getClass()).orElse(null);
+        if (getter == null) return generator;
         Set<IChunkGenerator> visited = new ReferenceOpenHashSet<>();
-        for (int depth = 0; depth < 16 && visited.add(generator); depth++) {
-            Optional<Field> field = GENERATOR_DELEGATES.get(generator.getClass());
-            if (!field.isPresent()) break;
+        for (int depth = 0; depth < 16 && getter != null && visited.add(generator); depth++) {
             try {
-                Object delegate = field.get().get(generator);
-                if (!(delegate instanceof IChunkGenerator) || visited.contains(delegate)) break;
-                generator = (IChunkGenerator) delegate;
-            } catch (IllegalAccessException | SecurityException exception) {
+                IChunkGenerator delegate = (IChunkGenerator) getter.invokeExact(generator);
+                if (delegate == null || visited.contains(delegate)) break;
+                generator = delegate;
+            } catch (SecurityException exception) {
+                break;
+            } catch (RuntimeException | Error failure) {
+                throw failure;
+            } catch (Throwable failure) {
                 break;
             }
+            getter = GENERATOR_DELEGATES.get(generator.getClass()).orElse(null);
         }
         return generator;
     }
 
     public static ChunkPrimer terrain(ChunkGeneratorOverworld generator, int chunkX, int chunkZ, boolean includeStructures) {
         ChunkPrimer terrain = new ChunkPrimer();
-        Biome[] previous = ObfuscationReflectionHelper.getPrivateValue(ChunkGeneratorOverworld.class, generator, "field_185981_C");
-        ObfuscationReflectionHelper.setPrivateValue(ChunkGeneratorOverworld.class, generator, null, "field_185981_C");
+        Biome[] previous = generator.biomesForGeneration;
+        generator.biomesForGeneration = null;
         boolean sampling = SAMPLING.get();
         SAMPLING.set(!includeStructures);
         try {
@@ -239,7 +255,7 @@ final class FFDStructureTerrain {
         } finally {
             if (sampling) SAMPLING.set(true);
             else SAMPLING.remove();
-            ObfuscationReflectionHelper.setPrivateValue(ChunkGeneratorOverworld.class, generator, previous, "field_185981_C");
+            generator.biomesForGeneration = previous;
         }
         return terrain;
     }
@@ -249,22 +265,20 @@ final class FFDStructureTerrain {
         ChunkPrimer terrain = new ChunkPrimer();
         Random previousRandom;
         try {
-            previousRandom = (Random) access.random.get(generator);
-            access.random.set(generator, new Random((long) chunkX * 341873128712L
+            previousRandom = (Random) access.getRandom.invokeExact(generator);
+            access.setRandom.invokeExact(generator, new Random((long) chunkX * 341873128712L
                     + (long) chunkZ * 132897987541L));
-        } catch (IllegalAccessException | SecurityException exception) {
+        } catch (Throwable exception) {
             throw new IllegalStateException("Unable to sample Biomes O' Plenty terrain", exception);
         }
         try {
-            access.generateTerrain.invoke(generator, chunkX, chunkZ, terrain);
+            access.generate(generator, chunkX, chunkZ, terrain);
             Biome[] biomes = world.getBiomeProvider().getBiomes(null, chunkX * 16, chunkZ * 16, 16, 16);
-            access.replaceBiomeBlocks.invoke(generator, chunkX, chunkZ, terrain, biomes);
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Unable to sample Biomes O' Plenty terrain", exception);
+            access.replace(generator, chunkX, chunkZ, terrain, biomes);
         } finally {
             try {
-                access.random.set(generator, previousRandom);
-            } catch (IllegalAccessException | SecurityException exception) {
+                access.setRandom.invokeExact(generator, previousRandom);
+            } catch (Throwable exception) {
                 throw new IllegalStateException("Unable to restore Biomes O' Plenty generator state", exception);
             }
         }
@@ -287,14 +301,33 @@ final class FFDStructureTerrain {
     }
 
     private static final class BopTerrainAccess {
-        private final Method generateTerrain;
-        private final Method replaceBiomeBlocks;
-        private final Field random;
+        private final MethodHandle generateTerrain;
+        private final MethodHandle replaceBiomeBlocks;
+        private final MethodHandle getRandom;
+        private final MethodHandle setRandom;
 
-        private BopTerrainAccess(Method generateTerrain, Method replaceBiomeBlocks, Field random) {
+        private BopTerrainAccess(MethodHandle generateTerrain, MethodHandle replaceBiomeBlocks, MethodHandle getRandom,
+                                 MethodHandle setRandom) {
             this.generateTerrain = generateTerrain;
             this.replaceBiomeBlocks = replaceBiomeBlocks;
-            this.random = random;
+            this.getRandom = getRandom;
+            this.setRandom = setRandom;
+        }
+
+        private void generate(IChunkGenerator generator, int x, int z, ChunkPrimer primer) {
+            try {
+                generateTerrain.invokeExact(generator, x, z, primer);
+            } catch (Throwable exception) {
+                throw new IllegalStateException("Unable to sample Biomes O' Plenty terrain", exception);
+            }
+        }
+
+        private void replace(IChunkGenerator generator, int x, int z, ChunkPrimer primer, Biome[] biomes) {
+            try {
+                replaceBiomeBlocks.invokeExact(generator, x, z, primer, biomes);
+            } catch (Throwable exception) {
+                throw new IllegalStateException("Unable to sample Biomes O' Plenty terrain", exception);
+            }
         }
     }
 }

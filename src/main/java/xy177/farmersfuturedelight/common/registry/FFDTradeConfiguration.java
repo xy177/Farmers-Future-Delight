@@ -30,7 +30,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
 import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession;
 import net.minecraftforge.registries.IForgeRegistryEntry;
@@ -727,14 +726,8 @@ public final class FFDTradeConfiguration {
         return array;
     }
 
-    public static int getCareerLevel(EntityVillager villager) {
-        try {
-            return ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class, villager,
-                    "field_175562_bw");
-        } catch (RuntimeException exception) {
-            LOGGER.warn("Could not read villager career level", exception);
-            return 0;
-        }
+    public static int getCareerLevel(@Nullable EntityVillager villager) {
+        return villager == null ? 0 : villager.careerLevel;
     }
 
     public static JsonObject emptyProfile() {

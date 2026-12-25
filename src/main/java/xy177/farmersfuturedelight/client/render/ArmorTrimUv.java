@@ -13,12 +13,9 @@ import net.minecraft.client.model.TexturedQuad;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.Vec3d;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 final class ArmorTrimUv {
     private static final ModelBiped STANDARD = new ModelBiped(0);
-    private static final java.lang.reflect.Field QUADS = ObfuscationReflectionHelper.findField(
-            ModelBox.class, "field_78254_i");
     private final List<Face> faces = new ArrayList<>();
     final Map<List<ResourceLocation>, ResourceLocation> textures = new HashMap<>();
     private boolean standard = true;
@@ -100,11 +97,7 @@ final class ArmorTrimUv {
     }
 
     public static TexturedQuad[] quads(ModelBox box) {
-        try {
-            return (TexturedQuad[]) QUADS.get(box);
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException("Cannot read armor box UVs", exception);
-        }
+        return box.quadList;
     }
 
     public static Vec3d normal(TexturedQuad face) {

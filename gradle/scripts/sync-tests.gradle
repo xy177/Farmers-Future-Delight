@@ -1,0 +1,36 @@
+// MCPForge adds the named game and its libraries to main only.
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+
+// These are standalone Java 8 checks. Keep them out of JUnit discovery and run
+// each in a fresh VM because Minecraft bootstrap and block registries are global.
+def checks = [
+    'common.world.modern.ModernNoiseChunkTest',
+    'common.worldgen.WorldGenModernCarversTest',
+    'common.worldgen.GlowLichenCandidatesTest',
+    'client.model.CustomDeepslateOreModelLoaderTest',
+    'client.model.OreDiskCacheTest',
+    'client.model.OreRestorationTest',
+    'common.block.WaterloggedRenderStateTest',
+    'common.block.OrePickBlockTest',
+    'common.fluid.FFDStoredFluidStatesTest',
+    'core.PacketHeightMapTest'
+]
+def testLauncher = javaToolchains.launcherFor(java.toolchain)
+checks.each { suffix ->
+    def entry = "xy177.farmersfuturedelight.$suffix"
+    if (!file("src/test/java/${entry.replace('.', '/')}.java").isFile()) return
+    def runner = tasks.register("run" + suffix.tokenize('.').last(), JavaExec) {
+        dependsOn tasks.named('testClasses')
+        javaLauncher = testLauncher
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = entry
+        enableAssertions = true
+        workingDir = layout.buildDirectory.dir("test-work/$name").get().asFile
+        doFirst { workingDir.mkdirs() }
+    }
+    tasks.named('test', Test) {
+        dependsOn runner
+        exclude entry.replace('.', '/') + '*.class'
+    }
+}

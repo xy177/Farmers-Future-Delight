@@ -3,17 +3,25 @@ package xy177.farmersfuturedelight.client;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceSet;
+import it.unimi.dsi.fastutil.objects.ReferenceSets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiCreateWorld;
+import net.minecraft.client.gui.GuiCustomizeSkin;
+import net.minecraft.client.gui.GuiIngameMenu;
+import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiOptionSlider;
+import net.minecraft.client.gui.GuiOptions;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiScreenOptionsSounds;
+import net.minecraft.client.gui.GuiVideoSettings;
 import net.minecraft.client.gui.chat.NarratorChatListener;
 import net.minecraft.util.text.ChatType;
 import net.minecraft.util.text.TextComponentString;
@@ -29,17 +37,16 @@ import org.apache.logging.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.client.gui.FFDGuiFriendsSettings;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class FFDGuiNavigation {
     private static final Logger LOGGER = LogManager.getLogger("FFD GUI Navigation");
-    private static final Set<String> SUPPORTED_SCREENS = new HashSet<>(Arrays.asList(
-            "net.minecraft.client.gui.GuiMainMenu", "net.minecraft.client.gui.GuiIngameMenu",
-            "net.minecraft.client.gui.GuiCreateWorld",
-            "net.minecraft.client.gui.GuiOptions", "net.minecraft.client.gui.GuiVideoSettings",
-            "net.minecraft.client.gui.GuiScreenOptionsSounds",
-            "net.minecraft.client.gui.GuiCustomizeSkin",
-            "xy177.farmersfuturedelight.client.gui.FFDGuiFriendsSettings"));
+    private static final ReferenceSet<Class<? extends GuiScreen>> SUPPORTED_SCREENS =
+            ReferenceSets.unmodifiable(new ReferenceOpenHashSet<>(Arrays.asList(
+                    GuiMainMenu.class, GuiIngameMenu.class, GuiCreateWorld.class, GuiOptions.class,
+                    GuiVideoSettings.class, GuiScreenOptionsSounds.class, GuiCustomizeSkin.class,
+                    FFDGuiFriendsSettings.class)));
     private static final Map<GuiScreen, FocusState> STATES = new WeakHashMap<>();
     private static Method actionPerformed;
 
@@ -48,8 +55,9 @@ public final class FFDGuiNavigation {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void initialize(GuiScreenEvent.InitGuiEvent.Post event) {
-        if (SUPPORTED_SCREENS.contains(event.getGui().getClass().getName())) {
-            STATES.put(event.getGui(), new FocusState(event.getButtonList()));
+        GuiScreen screen = event.getGui();
+        if (SUPPORTED_SCREENS.contains(screen.getClass())) {
+            STATES.put(screen, new FocusState(event.getButtonList()));
         }
     }
 

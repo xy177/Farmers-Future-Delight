@@ -2,15 +2,11 @@ package xy177.farmersfuturedelight.common;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.creativetab.CreativeTabs;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
-import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
 
 public abstract class FFDDeferredCreativeTab extends CreativeTabs {
-    private static final Field TAB_INDEX = ObfuscationReflectionHelper.findField(CreativeTabs.class, "field_78033_n");
-
     protected FFDDeferredCreativeTab(String label) {
         super(label);
         CREATIVE_TAB_ARRAY = Arrays.copyOf(CREATIVE_TAB_ARRAY, CREATIVE_TAB_ARRAY.length - 1);
@@ -47,10 +43,6 @@ public abstract class FFDDeferredCreativeTab extends CreativeTabs {
     }
 
     public static void setIndex(CreativeTabs tab, int index) {
-        try {
-            TAB_INDEX.setInt(tab, index);
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException("Unable to update creative tab registration", exception);
-        }
+        tab.tabIndex = index;
     }
 }

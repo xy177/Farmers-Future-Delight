@@ -1,0 +1,26 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal() {
+            content {
+                excludeGroup('org.apache.logging.log4j')
+            }
+        }
+        mavenCentral()
+        maven {
+            url = 'https://maven.minecraftforge.net/'
+        }
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.namespace == 'net.neoforged.moddev') {
+                useModule("io.github.ruixuqi:moddev-gradle:${requested.version}")
+            }
+        }
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = rootProject.projectDir.getName()

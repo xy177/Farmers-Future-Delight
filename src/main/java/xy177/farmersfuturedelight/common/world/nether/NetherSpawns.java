@@ -2,15 +2,15 @@ package xy177.farmersfuturedelight.common.world.nether;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 
 import net.minecraft.block.material.Material;
@@ -53,7 +53,7 @@ public final class NetherSpawns {
             FFDVerticalBiome.WARPED_FOREST, FFDVerticalBiome.BASALT_DELTAS
     };
     private static final Map<World, Potential> POTENTIALS = new WeakHashMap<>();
-    private static final Set<Class<?>> REPLACED = new HashSet<>();
+    private static final ReferenceOpenHashSet<Class<? extends EntityLiving>> REPLACED = new ReferenceOpenHashSet<>();
     private static EntityLiving.SpawnPlacementType lavaPlacement;
 
     private NetherSpawns() {
@@ -256,6 +256,6 @@ public final class NetherSpawns {
 
     private static final class Table {
         final Map<EnumCreatureType, List<Biome.SpawnListEntry>> spawns = new EnumMap<>(EnumCreatureType.class);
-        final Map<Class<?>, Cost> costs = new HashMap<>();
+        final Reference2ObjectOpenHashMap<Class<? extends EntityLiving>, Cost> costs = new Reference2ObjectOpenHashMap<>();
     }
 }

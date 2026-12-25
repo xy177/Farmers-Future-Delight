@@ -31,6 +31,7 @@ import net.minecraftforge.oredict.OreIngredient;
 
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
@@ -107,7 +108,8 @@ public final class FFDVanillaRecipeUpdates {
         IRecipe original = registry.getValue(originalId);
         if (original == null || original.getClass() != ShulkerBoxRecipes.ShulkerBoxColoring.class) return;
         boolean first = true;
-        for (EnumDyeColor color : EnumDyeColor.values()) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            EnumDyeColor color = FFDEnumValues.dyeColor(dyeIndex);
             RecipeShulkerBoxDyeing recipe = new RecipeShulkerBoxDyeing(color);
             ResourceLocation recipeId = first ? originalId : new ResourceLocation(FarmerFutureDelight.MODID,
                     "shulker_box_coloring_" + color.getName());
@@ -301,7 +303,8 @@ public final class FFDVanillaRecipeUpdates {
         updateDyeColorRecipes(registry, "blue", EnumDyeColor.BLUE, FFDItems.BLUE_DYE);
         updateDyeColorRecipes(registry, "brown", EnumDyeColor.BROWN, FFDItems.BROWN_DYE);
         updateDyeColorRecipes(registry, "white", EnumDyeColor.WHITE, FFDItems.WHITE_DYE);
-        for (EnumDyeColor color : EnumDyeColor.values()) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            EnumDyeColor color = FFDEnumValues.dyeColor(dyeIndex);
             updateRecoloringRecipes(registry, color);
         }
         updateDarkPrismarineRecipe(registry);
@@ -399,7 +402,8 @@ public final class FFDVanillaRecipeUpdates {
 
     public static IRecipe recoloringRecipe(String group, Item item, EnumDyeColor target, Ingredient dye) {
         List<ItemStack> colors = new ArrayList<>(15);
-        for (EnumDyeColor source : EnumDyeColor.values()) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            EnumDyeColor source = FFDEnumValues.dyeColor(dyeIndex);
             if (source != target) colors.add(new ItemStack(item, 1, source.getMetadata()));
         }
         NonNullList<Ingredient> inputs = NonNullList.create();

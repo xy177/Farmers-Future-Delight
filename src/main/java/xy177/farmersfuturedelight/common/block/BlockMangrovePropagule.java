@@ -106,6 +106,17 @@ public final class BlockMangrovePropagule extends BlockBush implements IGrowable
         return canSustainBush(world.getBlockState(pos.down())) || super.canBlockStay(world, pos, state);
     }
 
+    public boolean canBlockStay(IBlockAccess area, BlockPos pos, IBlockState state) {
+        if (area instanceof World) return canBlockStay((World) area, pos, state);
+        if (state.getBlock() == this && state.getValue(DEVELOPMENT) <= MATURE_HANGING) {
+            return area.getBlockState(pos.up()).getBlock() == FFDBlocks.MANGROVE_LEAVES;
+        }
+        BlockPos ground = pos.down();
+        IBlockState soil = area.getBlockState(ground);
+        return canSustainBush(soil) || state.getBlock() == this
+                && soil.getBlock().canSustainPlant(soil, area, ground, net.minecraft.util.EnumFacing.UP, this);
+    }
+
     @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
         return canBlockStay(world, pos, getDefaultState()) && (super.canPlaceBlockAt(world, pos)

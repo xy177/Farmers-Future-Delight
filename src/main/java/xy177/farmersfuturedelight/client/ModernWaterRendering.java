@@ -36,7 +36,6 @@ import net.minecraftforge.client.resource.VanillaResourceType;
 import net.minecraft.init.Biomes;
 import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -149,8 +148,7 @@ public final class ModernWaterRendering {
             return;
         }
         Minecraft minecraft = Minecraft.getMinecraft();
-        List<IResourcePack> packs = ObfuscationReflectionHelper.getPrivateValue(
-                Minecraft.class, minecraft, "field_110449_ao");
+        List<IResourcePack> packs = minecraft.defaultResourcePacks;
         for (IResourcePack pack : packs) {
             if (PACK_NAME.equals(pack.getPackName())) {
                 return;
@@ -165,9 +163,7 @@ public final class ModernWaterRendering {
             return;
         }
         BlockColors blockColors = event.getBlockColors();
-        Map<IRegistryDelegate<Block>, IBlockColor> handlers =
-                ObfuscationReflectionHelper.getPrivateValue(BlockColors.class, blockColors,
-                        "blockColorMap", "field_186725_a");
+        Map<IRegistryDelegate<Block>, IBlockColor> handlers = blockColors.blockColorMap;
         for (Block block : new Block[]{Blocks.WATER, Blocks.FLOWING_WATER}) {
             IBlockColor original = handlers.get(block.delegate);
             boolean customHandler = original != null && !original.getClass().getName()

@@ -63,9 +63,8 @@ public final class BlockCrafter extends BlockContainer {
 
     @Override
     public IBlockState getStateFromMeta(int metadata) {
-        Orientation[] values = Orientation.values();
         return getDefaultState().withProperty(ORIENTATION,
-                metadata < values.length ? values[metadata] : Orientation.NORTH_UP);
+                metadata < Orientation.VALUES.length ? Orientation.VALUES[metadata] : Orientation.NORTH_UP);
     }
 
     @Override
@@ -193,6 +192,8 @@ public final class BlockCrafter extends BlockContainer {
         NORTH_UP(EnumFacing.NORTH, EnumFacing.UP), SOUTH_UP(EnumFacing.SOUTH, EnumFacing.UP),
         WEST_UP(EnumFacing.WEST, EnumFacing.UP), EAST_UP(EnumFacing.EAST, EnumFacing.UP);
 
+        private static final Orientation[] VALUES = values();
+
         public final EnumFacing front;
         private final EnumFacing top;
         private final String name;
@@ -204,7 +205,7 @@ public final class BlockCrafter extends BlockContainer {
         }
 
         static Orientation of(EnumFacing front, EnumFacing top) {
-            for (Orientation orientation : values()) {
+            for (Orientation orientation : VALUES) {
                 if (orientation.front == front && orientation.top == top) return orientation;
             }
             throw new IllegalArgumentException(front + "_" + top);

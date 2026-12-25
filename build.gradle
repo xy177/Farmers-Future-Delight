@@ -1,125 +1,108 @@
-buildscript {
-    repositories {
-        maven { url = 'https://maven.minecraftforge.net/' }
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:3.+'
-    }
+import org.jetbrains.gradle.ext.Gradle
+
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'eclipse'
+    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.4.1'
+    id 'net.neoforged.moddev.mcpforge' version '2.0.185-legacy'
 }
-        
-apply plugin: 'net.minecraftforge.gradle'
-apply plugin: 'eclipse'
-apply plugin: 'maven-publish'
 
-version = '1.8.5'
-group = 'xy177.farmersfuturedelight'
-archivesBaseName = 'farmers-future-delight'
+version = mod_version
+group = root_package
+description = mod_name
 
-sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
+base {
+    archivesName = archives_base_name
+}
 
-tasks.withType(JavaCompile) {
-    options.encoding = 'UTF-8'
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(8)
+        vendor = JvmVendorSpec.AZUL
+    }
 }
 
 sourceSets {
     actiniumApi
 }
 
-sourceSets.main.output.resourcesDir = sourceSets.main.output.classesDir
-
-minecraft {
-    mappings channel: 'snapshot', version: '20171003-1.12'
-    
+mcpForge {
+    accessTransformers = [file('src/main/resources/META-INF/ffd_at.cfg')]
+    enable {
+        forgeVersion = "$minecraft_version-$forge_version"
+        mcpMappings = mcp_mappings
+        obfuscateJar = true
+    }
 
     runs {
+        configureEach {
+            gameDirectory = layout.projectDirectory.dir('run')
+            systemProperty 'fml.coreMods.load', coremod_plugin_class_name
+            systemProperty 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
+            systemProperty 'forge.logging.console.level', 'debug'
+        }
         client {
-            workingDirectory project.file('run')
-
-            property 'fml.coreMods.load', 'xy177.farmersfuturedelight.core.FFDLoadingPlugin'
-
-            mods {
-                farmers_future_delight {
-                    source sourceSets.main
-                }
-            }
-
-            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
-
-            property 'forge.logging.console.level', 'debug'
+            client()
+            disableIdeRun()
+            programArguments.addAll('--username', minecraft_username)
         }
-
         server {
-            workingDirectory project.file('run')
+            server()
+            disableIdeRun()
+        }
+    }
 
-            property 'fml.coreMods.load', 'xy177.farmersfuturedelight.core.FFDLoadingPlugin'
+    mods {
+        create(mod_id) {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
 
-            mods {
-                farmers_future_delight {
-                    source sourceSets.main
+apply from: 'gradle/scripts/dependencies.gradle'
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar) {
+    archiveClassifier = 'dev'
+}
+
+tasks.named('reobfJar') {
+    archiveClassifier = ''
+}
+
+idea {
+    module {
+        inheritOutputDirs = true
+    }
+    project {
+        settings {
+            runConfigurations {
+                "0. Create Artifacts"(Gradle) {
+                    taskNames = ['createMinecraftArtifacts']
+                }
+                "1. Run Client"(Gradle) {
+                    taskNames = ['runClient']
+                }
+                "2. Run Server"(Gradle) {
+                    taskNames = ['runServer']
+                }
+                "3. Build Mod"(Gradle) {
+                    taskNames = ['build']
                 }
             }
-
-            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
-
-            property 'forge.logging.console.level', 'debug'
+            compiler.javac {
+                javacAdditionalOptions = '-encoding utf8'
+            }
         }
     }
 }
 
-repositories {
-    maven { url = 'https://maven.blamejared.com/' }
-}
-
-dependencies {
-    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
-    compileOnly sourceSets.actiniumApi.output
-    compileOnly fg.deobf('CraftTweaker2:CraftTweaker2-MC1120-Main:1.12-4.1.20.716')
-    compileOnly fg.deobf('CraftTweaker2:CraftTweaker2-API:4.1.20.716')
-    compileOnly fg.deobf('CraftTweaker2:ZenScript:4.1.20.716')
-    compileOnly fg.deobf('mezz.jei:jei_1.12.2:4.16.1.1013')
-}
-
-processResources {
-    inputs.property 'version', project.version
-    inputs.property 'mcversion', '1.12.2'
-    filesMatching('mcmod.info') {
-        expand 'version': project.version, 'mcversion': '1.12.2'
-    }
-}
-
-jar {
-    exclude 'assets/farmers_future_delight/textures/gui/panorama/**'
-    exclude 'assets/farmers_future_delight/textures/gui/title/background/panorama_?.png'
-    manifest {
-        attributes([
-            "Specification-Title": "farmers_future_delight",
-            "Specification-Vendor": "xy177",
-            "Specification-Version": "1",
-            "Implementation-Title": project.name,
-            "Implementation-Version": "${version}",
-            "Implementation-Vendor" :"xy177",
-            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-            "FMLCorePlugin": "xy177.farmersfuturedelight.core.FFDLoadingPlugin",
-            "FMLCorePluginContainsFMLMod": "true",
-            "TweakClass": "xy177.farmersfuturedelight.bootstrap.FFDEarlyTweaker",
-            "TweakOrder": "-10000",
-            "ForceLoadAsMod": "true"
-        ])
-    }
-}
-
-jar.finalizedBy('reobfJar')
-
-publishing {
-    publications {
-        mavenJava(MavenPublication) {
-            artifact jar
-        }
-    }
-    repositories {
-        maven {
-            url "file:///${project.projectDir}/mcmodsrepo"
-        }
-    }
-}
+apply from: 'gradle/scripts/publishing.gradle'
+apply from: 'gradle/scripts/extra.gradle'
+apply from: 'gradle/scripts/jigsaw.gradle'
+apply from: 'gradle/scripts/sync-tests.gradle'
+apply from: 'gradle/scripts/generation-tests.gradle'
