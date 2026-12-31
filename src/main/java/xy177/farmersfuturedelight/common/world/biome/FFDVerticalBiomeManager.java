@@ -8,6 +8,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Biomes;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -23,6 +24,7 @@ import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import org.apache.logging.log4j.LogManager;
+import xy177.farmersfuturedelight.api.biome.EndBiomes;
 import xy177.farmersfuturedelight.common.FFDMapIterators;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
@@ -31,6 +33,7 @@ import xy177.farmersfuturedelight.common.world.modern.ModernGenerationScheduler;
 import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
 import xy177.farmersfuturedelight.common.world.nether.NetherBiomeSource;
 import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
+import xy177.farmersfuturedelight.common.world.terrain.FFDEndBiomeProvider;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
@@ -87,6 +90,13 @@ public final class FFDVerticalBiomeManager {
     }
 
     public static FFDVerticalBiome getBiome(World world, BlockPos pos) {
+        if (world != null && world.isRemote && (FFDHeightHooks.isExtended(world) || DeepCaves.isDeepCaves(world))
+                && !NetherApiCompat.isWorld(world) && !NetherGeneration.isModern(world)) {
+            synchronized (LOCK) {
+                WorldState state = stateLocked(world, false);
+                return state == null ? FFDVerticalBiome.NONE : state.clientBiome(world, pos);
+            }
+        }
         if (FFDHeightHooks.isExtended(world) && !world.isRemote
                 && !(world.provider instanceof WorldProviderHell) && !DeepCaves.isDeepCaves(world)) {
             synchronized (LOCK) {
@@ -167,8 +177,31 @@ public final class FFDVerticalBiomeManager {
 
     public static Biome applyBiomeOverride(Biome original, World world, BlockPos pos) {
         ResourceLocation override = getOverride(world, pos);
-        return override != null && ForgeRegistries.BIOMES.containsKey(override)
-                ? ForgeRegistries.BIOMES.getValue(override) : original;
+        if (override == null || !ForgeRegistries.BIOMES.containsKey(override)) return original;
+        Biome biome = ForgeRegistries.BIOMES.getValue(override);
+        return FFDEndBiomeProvider.isVanillaEnd(world) ? EndBiomes.asLegacyBiome(biome) : biome;
+    }
+
+    public static Biome naturalEndBiome(World world, int chunkX, int chunkZ) {
+        FFDEndBiomeProvider source;
+        synchronized (LOCK) {
+            WorldState state = stateLocked(world, true);
+            if (world.isRemote) {
+                return state.clientEndBiomes == null ? Biomes.SKY
+                        : state.clientEndBiomes.getOrDefault(chunkKey(chunkX, chunkZ), Biomes.SKY);
+            }
+            if (state.endSource == null) state.endSource = new FFDEndBiomeProvider(world.getSeed());
+            source = state.endSource;
+        }
+        return source.atChunk(chunkX, chunkZ);
+    }
+
+    public static void receiveEndBiome(World world, int chunkX, int chunkZ, Biome biome) {
+        synchronized (LOCK) {
+            WorldState state = stateLocked(world, true);
+            if (state.clientEndBiomes == null) state.clientEndBiomes = new Long2ObjectOpenHashMap<>();
+            state.clientEndBiomes.put(chunkKey(chunkX, chunkZ), biome);
+        }
     }
 
     public static boolean withinBuildHeight(World world, int y) {
@@ -230,12 +263,30 @@ public final class FFDVerticalBiomeManager {
     public static void loadChunkData(ChunkDataEvent.Load event) {
         World world = event.getWorld();
         Chunk chunk = event.getChunk();
+        if (FFDEndBiomeProvider.isVanillaEnd(world)) restoreEndBiomeIds(chunk);
         NBTTagCompound nbt = event.getData();
         FFDVerticalBiomeData stored = readChunkData(nbt, chunk.x, chunk.z);
         if (stored != null && (supported(world) || stored.hasOverrides())) {
             put(world, chunk.x, chunk.z, stored);
         } else if (!world.isRemote && supported(world)) {
             getOrGenerate(world, chunk.x, chunk.z);
+        }
+    }
+
+    private static void restoreEndBiomeIds(Chunk chunk) {
+        int sky = Biome.getIdForBiome(Biomes.SKY);
+        int[] ids = FFDChunkBiomes.copyIds(chunk);
+        int natural = -1;
+        for (int id : ids) {
+            if (id < 0 || id == sky) continue;
+            if (natural < 0) {
+                if (EndBiomes.asLegacyBiome(Biome.getBiome(id)) != Biomes.SKY) continue;
+                natural = Biome.getIdForBiome(naturalEndBiome(chunk.getWorld(), chunk.x, chunk.z));
+            }
+            if (id != natural) continue;
+            FFDChunkBiomes.setIds(chunk, index -> ids[index] == id ? sky : ids[index]);
+            chunk.markDirty();
+            return;
         }
     }
 
@@ -285,7 +336,14 @@ public final class FFDVerticalBiomeManager {
         if (chunk == null) {
             return;
         }
-        FFDVerticalBiomeData data = getOrGenerate(chunk.getWorld(), chunk.x, chunk.z);
+        World world = chunk.getWorld();
+        if (FFDEndBiomeProvider.isVanillaEnd(world)) {
+            Biome biome = naturalEndBiome(world, chunk.x, chunk.z);
+            if (biome != Biomes.SKY) {
+                FFDNetwork.sendEndBiome(event.getPlayer(), world.provider.getDimension(), chunk.x, chunk.z, biome);
+            }
+        }
+        FFDVerticalBiomeData data = getOrGenerate(world, chunk.x, chunk.z);
         if (data != null) {
             FFDNetwork.sendVerticalBiomes(event.getPlayer(),
                     chunk.getWorld().provider.getDimension(), chunk.x, chunk.z, data);
@@ -308,6 +366,9 @@ public final class FFDVerticalBiomeManager {
         Chunk chunk = event.getChunk();
         synchronized (LOCK) {
             WorldState state = stateLocked(event.getWorld(), false);
+            if (state != null && state.clientEndBiomes != null) {
+                state.clientEndBiomes.remove(chunkKey(chunk.x, chunk.z));
+            }
             if (state != null && state.chunks != null) {
                 FFDVerticalBiomeData stored = state.remove(chunkKey(chunk.x, chunk.z));
                 if (stored != null && !event.getWorld().isRemote) {
@@ -454,15 +515,57 @@ public final class FFDVerticalBiomeManager {
     }
 
     private static final class WorldState extends WeakReference<World> implements FFDVerticalBiomeZoomer.Source {
+        private long[] cornerKeys;
+        private int[] cornerHeights;
+        private byte[] corners;
+        private long cornerSeed;
         private Long2ObjectOpenHashMap<FFDVerticalBiomeData> chunks;
         private final long[] recentKeys = new long[16];
         private FFDVerticalBiomeData[] recentData = new FFDVerticalBiomeData[16];
         private FFDVerticalBiomeSampler sampler;
+        private FFDEndBiomeProvider endSource;
+        private Long2ObjectOpenHashMap<Biome> clientEndBiomes;
         private boolean hasZoomSeed;
         private long zoomSeed;
 
         private WorldState(World world) {
             super(world);
+        }
+
+        private FFDVerticalBiome clientBiome(World world, BlockPos pos) {
+            int x = pos.getX();
+            int y = pos.getY();
+            int z = pos.getZ();
+            FFDVerticalBiomeData owner = get(chunkKey(x >> 4, z >> 4));
+            if (owner != null && owner.hasOverrides() && withinBuildHeight(world, y)) {
+                ResourceLocation override = owner.getOverride(pos);
+                if (override != null) return FFDVerticalBiome.byRegistryName(override);
+            }
+            if (DeepCaves.isDeepCaves(world)) {
+                if (y < 0 || y >= DeepCaves.ROOF) return FFDVerticalBiome.NONE;
+                y -= DeepCaves.OFFSET;
+            }
+            long seed = zoomSeed(world);
+            if (corners == null || cornerSeed != seed) {
+                cornerSeed = seed;
+                cornerKeys = new long[1024];
+                cornerHeights = new int[1024];
+                corners = new byte[1024];
+            }
+            int slot = (x & 31) | ((z & 31) << 5);
+            long key = chunkKey(x, z);
+            int corner = corners[slot] - 1;
+            if (corner < 0 || cornerKeys[slot] != key || cornerHeights[slot] != y) {
+                corner = FFDVerticalBiomeZoomer.nearestCorner(seed, x, y, z);
+                cornerKeys[slot] = key;
+                cornerHeights[slot] = y;
+                corners[slot] = (byte) (corner + 1);
+            }
+            FFDVerticalBiome biome = FFDVerticalBiomeZoomer.sampleCorner(corner, x, y, z, this);
+            if (biome == null) return FFDVerticalBiome.NONE;
+            if (biome.caveGeneration() <= 0) return biome;
+            if (owner == null) return FFDVerticalBiome.NONE;
+            return owner.supports(biome) ? biome : owner.get(x, y, z);
         }
 
         private FFDVerticalBiomeSampler sampler(World world) {
@@ -526,4 +629,3 @@ public final class FFDVerticalBiomeManager {
         return chunkX & 0xFFFFFFFFL | (long) chunkZ << 32;
     }
 }
-

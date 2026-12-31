@@ -35,6 +35,7 @@ import xy177.farmersfuturedelight.common.entity.EntityPillager;
 import xy177.farmersfuturedelight.common.entity.EntityRavager;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerBreed;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerFarm;
+import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerFleeAfterHurt;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerJumpOnBed;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerRoutine;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerShowTrades;
@@ -129,6 +130,7 @@ public final class FFDVillagerRoutines {
         villager.tasks.addTask(1, new EntityAIAvoidEntity<>(villager, EntityRavager.class, 12.0F, 0.75D, 0.75D));
         villager.tasks.addTask(1, new EntityAIAvoidEntity<>(villager, EntityDrowned.class, 8.0F, 0.75D, 0.75D));
         villager.tasks.addTask(1, new EntityAIAvoidEntity<>(villager, EntityIllusionIllager.class, 12.0F, 0.75D, 0.75D));
+        villager.tasks.addTask(1, new EntityAIVillagerFleeAfterHurt(villager));
         villager.tasks.addTask(4, new EntityAIVillagerShowTrades(villager));
         villager.tasks.addTask(5, new EntityAIVillagerRoutine(villager));
         villager.tasks.addTask(6, new EntityAIVillagerBreed(villager));
@@ -154,10 +156,13 @@ public final class FFDVillagerRoutines {
 
     public static boolean isPanicking(EntityVillager villager) {
         if (FFDVillagerGolems.isHostileNearby(villager)) return true;
-        long now = villager.world.getTotalWorldTime();
-        if (now < villager.getEntityData().getLong(HURT_UNTIL)) return true;
+        if (wasRecentlyHurt(villager)) return true;
         EntityLivingBase attacker = villager.getRevengeTarget();
         return attacker != null && attacker.isEntityAlive() && villager.getDistanceSq(attacker) <= 36.0D;
+    }
+
+    public static boolean wasRecentlyHurt(EntityVillager villager) {
+        return villager.world.getTotalWorldTime() < villager.getEntityData().getLong(HURT_UNTIL);
     }
 
     public static void tick(EntityVillager villager) {

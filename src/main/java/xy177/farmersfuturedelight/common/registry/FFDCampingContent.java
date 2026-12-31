@@ -92,11 +92,11 @@ public final class FFDCampingContent {
 
     public static void registerFireInfo() {
         for (Forms form : WOOL) {
-            Blocks.FIRE.setFireInfo(form.stairs, 30, 60);
-            Blocks.FIRE.setFireInfo(form.slab, 30, 60);
-            Blocks.FIRE.setFireInfo(form.doubleSlab, 30, 60);
+            FFDRegistryEvents.setFireInfoIfRegistered(form.stairs, 30, 60);
+            FFDRegistryEvents.setFireInfoIfRegistered(form.slab, 30, 60);
+            FFDRegistryEvents.setFireInfoIfRegistered(form.doubleSlab, 30, 60);
         }
-        Blocks.FIRE.setFireInfo(STRAW_BED, 30, 60);
+        FFDRegistryEvents.setFireInfoIfRegistered(STRAW_BED, 30, 60);
     }
 
     public static void addRecipes(List<IRecipe> recipes) {
@@ -104,7 +104,9 @@ public final class FFDCampingContent {
         for (EnumDyeColor color : COLORS) {
             int index = color.getMetadata();
             Item cushion = CUSHIONS[index];
-            recipes.add(shaped("cushion", new ItemStack(cushion), "###", '#', WOOL[index].slabItem));
+            if (FFDItems.isItemRegistered(WOOL[index].slabItem)) {
+                recipes.add(shaped("cushion", new ItemStack(cushion), "###", '#', WOOL[index].slabItem));
+            }
             WOOL[index].addRecipes(recipes, "woolen");
             CONCRETE[index].addRecipes(recipes, "concrete");
             Ingredient dye = FFDRegistryEvents.dyeIngredient(color);
@@ -114,14 +116,18 @@ public final class FFDCampingContent {
             for (EnumDyeColor other : COLORS) {
                 if (other == color) continue;
                 int otherIndex = other.getMetadata();
-                otherCushions.add(new ItemStack(CUSHIONS[otherIndex]));
-                otherWoolStairs.add(new ItemStack(WOOL[otherIndex].stairsItem));
-                otherWoolSlabs.add(new ItemStack(WOOL[otherIndex].slabItem));
+                addColor(otherCushions, CUSHIONS[otherIndex]);
+                addColor(otherWoolStairs, WOOL[otherIndex].stairsItem);
+                addColor(otherWoolSlabs, WOOL[otherIndex].slabItem);
             }
-            recipes.add(dye(cushion, "cushion_dye", dye, otherCushions));
-            recipes.add(dye(WOOL[index].stairsItem, "wool_stairs", dye, otherWoolStairs));
-            recipes.add(dye(WOOL[index].slabItem, "wool_slabs", dye, otherWoolSlabs));
+            if (!otherCushions.isEmpty()) recipes.add(dye(cushion, "cushion_dye", dye, otherCushions));
+            if (!otherWoolStairs.isEmpty()) recipes.add(dye(WOOL[index].stairsItem, "wool_stairs", dye, otherWoolStairs));
+            if (!otherWoolSlabs.isEmpty()) recipes.add(dye(WOOL[index].slabItem, "wool_slabs", dye, otherWoolSlabs));
         }
+    }
+
+    private static void addColor(List<ItemStack> colors, Item item) {
+        if (FFDItems.isItemRegistered(item)) colors.add(new ItemStack(item));
     }
 
     public static IRecipe shaped(String group, ItemStack output, Object... ingredients) {

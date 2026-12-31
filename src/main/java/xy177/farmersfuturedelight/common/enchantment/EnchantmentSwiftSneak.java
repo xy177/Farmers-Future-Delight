@@ -4,6 +4,7 @@ import com.google.common.collect.Iterators;
 import com.google.common.collect.Lists;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -14,6 +15,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.registry.RegistryNamespaced;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.EnchantmentAvailability;
 import xy177.farmersfuturedelight.common.registry.FFDEnchantments;
 
 public final class EnchantmentSwiftSneak extends Enchantment {
@@ -45,12 +47,18 @@ public final class EnchantmentSwiftSneak extends Enchantment {
     }
 
     public static Iterator<Enchantment> discoverable(RegistryNamespaced<ResourceLocation, Enchantment> registry) {
-        return Iterators.filter(registry.iterator(), enchantment -> !(enchantment instanceof EnchantmentSwiftSneak));
+        return filter(registry, EnchantmentAvailability.discoverableOverrides());
+    }
+
+    private static Iterator<Enchantment> filter(RegistryNamespaced<ResourceLocation, Enchantment> registry,
+                                                Map<ResourceLocation, Boolean> overrides) {
+        return Iterators.filter(registry.iterator(), enchantment -> overrides.getOrDefault(
+                enchantment.getRegistryName(), !(enchantment instanceof EnchantmentSwiftSneak)));
     }
 
     public static Object randomTrade(RegistryNamespaced<ResourceLocation, Enchantment> registry, Random random) {
-        List<Enchantment> choices = Lists.newArrayList(discoverable(registry));
-        return choices.get(random.nextInt(choices.size()));
+        List<Enchantment> choices = Lists.newArrayList(filter(registry, EnchantmentAvailability.tradeableOverrides()));
+        return choices.isEmpty() ? null : choices.get(random.nextInt(choices.size()));
     }
 
     public static float sneakingSpeed(EntityPlayer player) {

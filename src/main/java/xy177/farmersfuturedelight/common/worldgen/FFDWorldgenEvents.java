@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -124,9 +125,11 @@ public final class FFDWorldgenEvents {
                         paleGarden.initWorldGenSeed(event.getSeed());
                         layers[index] = paleGarden;
                     }
-                    GenLayer dappledForest = new GenLayerDappledForest(event.getSeed(), layers[index], scale);
-                    dappledForest.initWorldGenSeed(event.getSeed());
-                    layers[index] = dappledForest;
+                    if (FFDConfig.isContentEnabled("dappled_forest")) {
+                        GenLayer dappledForest = new GenLayerDappledForest(event.getSeed(), layers[index], scale);
+                        dappledForest.initWorldGenSeed(event.getSeed());
+                        layers[index] = dappledForest;
+                    }
                 }
             }
         }

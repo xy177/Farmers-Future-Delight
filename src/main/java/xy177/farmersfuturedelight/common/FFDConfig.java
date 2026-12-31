@@ -243,6 +243,7 @@ public final class FFDConfig {
     public static FeatureMode kelpMode;
     public static FeatureMode seagrassMode;
     public static FeatureMode seaPickleMode;
+    public static FeatureMode shipwreckMode = FeatureMode.AUTO;
     public static FeatureMode coralMode;
     public static FeatureMode blueIceMode;
     public static FeatureMode strippedWoodMode;
@@ -284,6 +285,7 @@ public final class FFDConfig {
     public static FeatureMode wardenMode = FeatureMode.ENABLED;
     public static FeatureMode snifferMode = FeatureMode.ENABLED;
     public static FeatureMode bundleMode = FeatureMode.ENABLED;
+    public static boolean modernGoldenAppleRarity = true;
     public static FeatureMode othersideMode;
     public static FeatureMode amethystMode;
     public static FeatureMode netheriteMode;
@@ -897,6 +899,9 @@ public final class FFDConfig {
     }
 
     public static String englishDescription(String category, String key) {
+        if ("modernGoldenAppleRarity".equals(key)) {
+            return "Use the modern rarity for golden apples and enchanted golden apples. Restart required.";
+        }
         if ("crossbowLoadOnRelease".equals(key)) {
             return "Crossbow loading timing. False (default) loads as soon as the crossbow is fully drawn while held. True loads on release after a full draw. Restart required.";
         }
@@ -1616,6 +1621,7 @@ public final class FFDConfig {
             case "kelpMode":
             case "seagrassMode":
             case "seaPickleMode":
+            case "shipwreckMode":
             case "coralMode":
             case "blueIceMode":
             case "strippedWoodMode":
@@ -1715,6 +1721,7 @@ public final class FFDConfig {
         kelpMode = readMode(config, "kelpMode", "海带内容开关");
         seagrassMode = readMode(config, "seagrassMode", "海草内容开关");
         seaPickleMode = readMode(config, "seaPickleMode", "海泡菜内容开关");
+        shipwreckMode = readMode(config, "shipwreckMode", "沉船生成开关");
         coralMode = readMode(config, "coralMode", "珊瑚、珊瑚块与珊瑚扇内容开关");
         blueIceMode = readMode(config, "blueIceMode", "蓝冰内容开关");
         strippedWoodMode = readMode(config, "strippedWoodMode", "六面树皮木、去皮原木、去皮木及主世界木材装饰内容开关");
@@ -1772,6 +1779,8 @@ public final class FFDConfig {
         wardenMode = readNonAvoidingMode(config, "wardenMode", "监守者内容开关 / Enable wardens");
         snifferMode = readNonAvoidingMode(config, "snifferMode", "嗅探兽内容开关 / Enable sniffers");
         bundleMode = readNonAvoidingMode(config, "bundleMode", "收纳袋内容开关 / Enable bundles");
+        modernGoldenAppleRarity = config.getBoolean("modernGoldenAppleRarity", CATEGORY_GAMEPLAY, true,
+                "是否使用新版金苹果和附魔金苹果的稀有度。修改后需重启游戏。");
         othersideMode = readMode(config, "othersideMode", "《otherside》音乐唱片内容开关");
         amethystMode = readMode(config, "amethystMode", "紫水晶与紫水晶晶洞内容开关");
         netheriteMode = readMode(config, "netheriteMode", "远古残骸与下界合金内容开关");

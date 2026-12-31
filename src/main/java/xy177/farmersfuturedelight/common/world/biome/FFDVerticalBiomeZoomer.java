@@ -15,7 +15,10 @@ public final class FFDVerticalBiomeZoomer {
 
     public static FFDVerticalBiome getBiome(long zoomSeed, int blockX, int blockY, int blockZ,
                                              Source source) {
-        int corner = nearestCorner(zoomSeed, blockX, blockY, blockZ);
+        return sampleCorner(nearestCorner(zoomSeed, blockX, blockY, blockZ), blockX, blockY, blockZ, source);
+    }
+
+    static FFDVerticalBiome sampleCorner(int corner, int blockX, int blockY, int blockZ, Source source) {
         int quartX = (blockX - 2 >> 2) + ((corner & 4) == 0 ? 0 : 1);
         int quartY = (blockY - 2 >> 2) + ((corner & 2) == 0 ? 0 : 1);
         int quartZ = (blockZ - 2 >> 2) + ((corner & 1) == 0 ? 0 : 1);

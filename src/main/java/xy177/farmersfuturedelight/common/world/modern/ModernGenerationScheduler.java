@@ -66,6 +66,11 @@ public final class ModernGenerationScheduler implements AutoCloseable {
     private int previousX;
     private int previousZ;
     private boolean hasPrevious;
+    private int directionX;
+    private int directionZ = 1;
+    private int straightSteps;
+    private int rowWidth;
+    private int rowStep;
     private int focusX;
     private int focusZ;
     private final LongLinkedOpenHashSet consumed = new LongLinkedOpenHashSet(CONSUMED_LIMIT);
@@ -344,23 +349,41 @@ public final class ModernGenerationScheduler implements AutoCloseable {
         if (executor == null || explicitGenerationDepth != 0) return;
         focusX = chunkX;
         focusZ = chunkZ;
-        int directionX = 0;
-        int directionZ = 1;
-        if (hasPrevious && Math.abs((long) chunkX - previousX) + Math.abs((long) chunkZ - previousZ) == 1L) {
-            directionX = chunkX - previousX;
-            directionZ = chunkZ - previousZ;
-        }
+        if (hasPrevious) updateDirection(chunkX - previousX, chunkZ - previousZ);
         previousX = chunkX;
         previousZ = chunkZ;
         hasPrevious = true;
-        int sideX = directionZ == 0 ? 0 : 1;
-        int sideZ = directionX == 0 ? 0 : 1;
-        int offered = 0;
-        for (int distance = 1; distance <= settings.lookahead && offered < settings.lookahead; distance++) {
-            if (offer(chunkX + directionX * distance, chunkZ + directionZ * distance)) offered++;
-            if (offered < settings.lookahead && distance == 1 && offer(chunkX + sideX, chunkZ + sideZ)) offered++;
-            if (offered < settings.lookahead
-                    && offer(chunkX + directionX * distance + sideX, chunkZ + directionZ * distance + sideZ)) offered++;
+        int side = rowWidth == 0 ? 1 : rowStep;
+        int sideX = directionZ == 0 ? 0 : side;
+        int sideZ = directionX == 0 ? 0 : side;
+        int available = settings.lookahead;
+        for (int distance = 1; distance <= settings.lookahead; distance++) {
+            int rows = rowWidth == 0 ? 0 : (straightSteps + distance) / rowWidth;
+            int forward = distance - rows * rowWidth;
+            if (offer(chunkX + directionX * forward + sideX * rows,
+                    chunkZ + directionZ * forward + sideZ * rows)) available--;
+        }
+        for (int distance = 0; distance < settings.lookahead && available > 0
+                && pending.size() < settings.capacity; distance++) {
+            if (offer(chunkX + directionX * distance + sideX, chunkZ + directionZ * distance + sideZ)) available--;
+        }
+    }
+
+    private void updateDirection(int dx, int dz) {
+        if (dx == directionX && dz == directionZ) {
+            straightSteps++;
+            if (straightSteps == rowWidth) rowWidth = 0;
+        } else if (Math.abs((long) dx) + Math.abs((long) dz) == 1L) {
+            directionX = dx;
+            directionZ = dz;
+            straightSteps = 1;
+            rowWidth = 0;
+        } else {
+            int forward = directionX * dx + directionZ * dz;
+            rowStep = directionX == 0 ? dx : dz;
+            rowWidth = straightSteps > 0 && forward == -straightSteps && Math.abs(rowStep) == 1
+                    ? straightSteps + 1 : 0;
+            straightSteps = 0;
         }
     }
 

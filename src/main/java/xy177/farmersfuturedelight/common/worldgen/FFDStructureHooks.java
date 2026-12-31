@@ -164,8 +164,15 @@ public final class FFDStructureHooks {
         Set<String> result = new LinkedHashSet<>(original);
         result.addAll(CommandBase.getListOfStringsMatchingLastWord(arguments,
                 "Pillager_Outpost", "Bastion_Remnant", "Ruined_Portal", "Ancient_City",
-                "Trail_Ruins", "Ocean_Ruin", "Ocean_Ruin_Cold", "Ocean_Ruin_Warm", "trial_chambers"));
-        result.addAll(CommandBase.getListOfStringsMatchingLastWord(arguments, MapGenFFDAbandonedCamp.locateNames()));
+                "Trail_Ruins"));
+        if (FFDConfig.isContentEnabled("ocean_ruin")) {
+            result.addAll(CommandBase.getListOfStringsMatchingLastWord(arguments,
+                    "Ocean_Ruin", "Ocean_Ruin_Cold", "Ocean_Ruin_Warm"));
+        }
+        result.addAll(CommandBase.getListOfStringsMatchingLastWord(arguments, "trial_chambers"));
+        if (FFDConfig.isContentEnabled("abandoned_camp")) {
+            result.addAll(CommandBase.getListOfStringsMatchingLastWord(arguments, MapGenFFDAbandonedCamp.locateNames()));
+        }
         return new ArrayList<>(result);
     }
 

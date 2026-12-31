@@ -150,6 +150,7 @@ public final class FFDHeightTransformer implements IClassTransformer {
     private static final Set<String> MOVEMENT_INPUT_CLASS = names("net.minecraft.util.MovementInputFromOptions");
     private static final Set<String> GUI_NEW_CHAT_CLASS = names("net.minecraft.client.gui.GuiNewChat");
     private static final Set<String> GUI_INGAME_CLASS = names("net.minecraft.client.gui.GuiIngame");
+    private static final Set<String> ACTIVE_RENDER_INFO_CLASS = names("net.minecraft.client.renderer.ActiveRenderInfo");
     private static final Set<String> ENTITY_RENDERER_CLASS = names(
             "net.minecraft.client.renderer.EntityRenderer");
     private static final Set<String> TILE_RENDERER_DISPATCHER_CLASS = names(
@@ -1159,6 +1160,9 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
         if (GUI_INGAME_CLASS.contains(transformedName)) {
             return transformHudTextBackground(basicClass);
+        }
+        if (ACTIVE_RENDER_INFO_CLASS.contains(transformedName)) {
+            return transformWaterloggedViewpoint(basicClass);
         }
         if (ENTITY_RENDERER_CLASS.contains(transformedName)) {
             return transformEntityRendererSwimmingCamera(basicClass);
@@ -3202,21 +3206,36 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
             AbstractInsnNode maximum = previousReal(instruction);
             AbstractInsnNode minimum = previousReal(maximum);
-            require(minimum != null && minimum.getOpcode() == Opcodes.ICONST_0,
+            if (maximum != null && maximum.getOpcode() == Opcodes.ISHR && isPushFour(minimum)) {
+                AbstractInsnNode height = previousReal(minimum);
+                AbstractInsnNode world = previousReal(height);
+                require(world instanceof VarInsnNode && world.getOpcode() == Opcodes.ALOAD
+                                && ((VarInsnNode) world).var == 1 && height instanceof MethodInsnNode,
+                        "Missing optimized renderer world height lookup");
+                MethodInsnNode getter = (MethodInsnNode) height;
+                require(getter.getOpcode() == Opcodes.INVOKEVIRTUAL && "()I".equals(getter.desc)
+                                && ("getHeight".equals(getter.name) || "func_72800_K".equals(getter.name))
+                                && ("net/minecraft/client/multiplayer/WorldClient".equals(getter.owner)
+                                || "net/minecraft/world/World".equals(getter.owner)),
+                        "Unexpected optimized renderer world height lookup");
+                minimum = previousReal(world);
+            } else {
+                require(isIntConstant(maximum, 16), "Missing optimized renderer maximum-section constant");
+            }
+            require(isIntConstant(minimum, 0),
                     "Missing optimized renderer minimum-section constant");
-            require(maximum instanceof IntInsnNode && maximum.getOpcode() == Opcodes.BIPUSH
-                            && ((IntInsnNode) maximum).operand == 16,
-                    "Missing optimized renderer maximum-section constant");
             create.instructions.insertBefore(minimum, list(
                     new VarInsnNode(Opcodes.ALOAD, 1),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "minSectionY",
-                            "(Lnet/minecraft/world/World;)I", false)));
-            create.instructions.remove(minimum);
-            create.instructions.insertBefore(maximum, list(
+                            "(Lnet/minecraft/world/World;)I", false),
                     new VarInsnNode(Opcodes.ALOAD, 1),
                     new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "maxSectionYExclusive",
                             "(Lnet/minecraft/world/World;)I", false)));
-            create.instructions.remove(maximum);
+            while (minimum != instruction) {
+                AbstractInsnNode next = nextReal(minimum);
+                create.instructions.remove(minimum);
+                minimum = next;
+            }
             rangesPatched++;
         }
         require(rangesPatched == 1,
@@ -3491,7 +3510,10 @@ public final class FFDHeightTransformer implements IClassTransformer {
             }
         }
 
-        int patched = definitions + annotations + instructions;
+        boolean fallbackPatched = "com.sumirelabs.pulsar.mixin.MixinChunk".equals(className)
+                && patchPulsarChunkLightFallback(node);
+
+        int patched = definitions + annotations + instructions + (fallbackPatched ? 1 : 0);
         if (patched == 0) {
             return basicClass;
         }
@@ -3499,6 +3521,96 @@ public final class FFDHeightTransformer implements IClassTransformer {
                         + "{} member accesses",
                 className, definitions, annotations, instructions);
         return write(node);
+    }
+
+    public static boolean patchPulsarChunkLightFallback(ClassNode node) {
+        MethodNode light = null;
+        for (MethodNode method : node.methods) {
+            if (method.name.endsWith("$getLightFor")
+                    && method.desc.startsWith("(Lnet/minecraft/world/EnumSkyBlock;"
+                            + "Lnet/minecraft/util/math/BlockPos;")) {
+                light = method;
+                break;
+            }
+        }
+        if (light == null) {
+            return false;
+        }
+        for (AbstractInsnNode instruction = light.instructions.getFirst(); instruction != null;
+                instruction = instruction.getNext()) {
+            if (instruction instanceof MethodInsnNode) {
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                if (HOOKS.equals(call.owner) && "usesExtendedHeight".equals(call.name)
+                        && "(Lnet/minecraft/world/World;)Z".equals(call.desc)) {
+                    return false;
+                }
+            }
+        }
+
+        FieldNode worldField = null;
+        for (FieldNode field : node.fields) {
+            if ("Lnet/minecraft/world/World;".equals(field.desc)) {
+                worldField = field;
+                break;
+            }
+        }
+        if (worldField == null) {
+            LOGGER.warn("Skipped Pulsar light fallback patch: MixinChunk has no world field");
+            return false;
+        }
+
+        for (AbstractInsnNode instruction = light.instructions.getFirst(); instruction != null;
+                instruction = instruction.getNext()) {
+            if (!(instruction instanceof MethodInsnNode)
+                    || !(((MethodInsnNode) instruction).name.endsWith("$isLightUsable")
+                            || "isLightUsable".equals(((MethodInsnNode) instruction).name))) {
+                continue;
+            }
+            AbstractInsnNode branch = instruction.getNext();
+            while (branch != null && branch.getType() != AbstractInsnNode.JUMP_INSN) {
+                branch = branch.getNext();
+            }
+            if (!(branch instanceof JumpInsnNode)
+                    || branch.getOpcode() != Opcodes.IFNE) {
+                continue;
+            }
+            AbstractInsnNode returnInstruction = branch.getNext();
+            while (returnInstruction != null && returnInstruction.getOpcode() != Opcodes.RETURN) {
+                returnInstruction = returnInstruction.getNext();
+            }
+            if (returnInstruction == null) {
+                continue;
+            }
+
+            LabelNode vanilla = new LabelNode();
+            InsnList fallback = new InsnList();
+            fallback.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            fallback.add(new FieldInsnNode(Opcodes.GETFIELD, node.name, worldField.name,
+                    worldField.desc));
+            fallback.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "usesExtendedHeight",
+                    "(Lnet/minecraft/world/World;)Z", false));
+            fallback.add(new JumpInsnNode(Opcodes.IFEQ, vanilla));
+            fallback.add(new VarInsnNode(Opcodes.ALOAD, 3));
+            fallback.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            fallback.add(new TypeInsnNode(Opcodes.CHECKCAST, "net/minecraft/world/chunk/Chunk"));
+            fallback.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            fallback.add(new VarInsnNode(Opcodes.ALOAD, 2));
+            fallback.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "getLightFor",
+                    "(Lnet/minecraft/world/chunk/Chunk;Lnet/minecraft/world/EnumSkyBlock;"
+                            + "Lnet/minecraft/util/math/BlockPos;)I", false));
+            fallback.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "java/lang/Integer", "valueOf",
+                    "(I)Ljava/lang/Integer;", false));
+            fallback.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                    "org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable",
+                    "setReturnValue", "(Ljava/lang/Object;)V", false));
+            fallback.add(new InsnNode(Opcodes.RETURN));
+            fallback.add(vanilla);
+            light.instructions.insertBefore(returnInstruction, fallback);
+            LOGGER.info("Patched Pulsar MixinChunk light fallback for extended-height worlds");
+            return true;
+        }
+        LOGGER.warn("Skipped Pulsar light fallback patch: no usable-light guard");
+        return false;
     }
 
     public static int remapPulsarMixinAnnotations(List<AnnotationNode> annotations,
@@ -7830,10 +7942,16 @@ public final class FFDHeightTransformer implements IClassTransformer {
                 AbstractInsnNode receiver = previousReal(trade ? previousReal(call) : call);
                 if (!(receiver instanceof FieldInsnNode) || receiver.getOpcode() != Opcodes.GETSTATIC
                         || !"net/minecraft/enchantment/Enchantment".equals(((FieldInsnNode) receiver).owner)) continue;
-                method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                MethodInsnNode selection = new MethodInsnNode(Opcodes.INVOKESTATIC,
                         "xy177/farmersfuturedelight/common/enchantment/EnchantmentSwiftSneak",
-                        trade ? "randomTrade" : "discoverable", "(L" + registry + ";" + original.substring(1), false));
-                return write(node);
+                        trade ? "randomTrade" : "discoverable", "(L" + registry + ";" + original.substring(1), false);
+                method.instructions.set(call, selection);
+                if (!trade) return write(node);
+                LabelNode selected = new LabelNode();
+                method.instructions.insert(selection, list(new InsnNode(Opcodes.DUP),
+                        new JumpInsnNode(Opcodes.IFNONNULL, selected), new InsnNode(Opcodes.POP),
+                        new InsnNode(Opcodes.RETURN), selected));
+                return writeWithFrames(node);
             }
         }
         return basicClass;
@@ -9807,9 +9925,11 @@ public final class FFDHeightTransformer implements IClassTransformer {
             if (instruction.getOpcode() != Opcodes.PUTFIELD) continue;
             FieldInsnNode field = (FieldInsnNode) instruction;
             if (!"prevVignetteBrightness".equals(field.name) && !"field_73843_a".equals(field.name)) continue;
-            vignette.instructions.set(field, new MethodInsnNode(Opcodes.INVOKESTATIC,
-                    "xy177/farmersfuturedelight/client/ModernFogRendering", "updateFrameVignette",
-                    "(Lnet/minecraft/client/gui/GuiIngame;F)V", false));
+            vignette.instructions.insertBefore(field, list(
+                    new VarInsnNode(Opcodes.ALOAD, 0),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "xy177/farmersfuturedelight/client/ModernFogRendering", "frameVignetteBrightness",
+                            "(FLnet/minecraft/client/gui/GuiIngame;)F", false)));
             break;
         }
         return write(node);
@@ -9835,6 +9955,23 @@ public final class FFDHeightTransformer implements IClassTransformer {
             return write(node);
         }
         return basicClass;
+    }
+
+    public static byte[] transformWaterloggedViewpoint(byte[] basicClass) {
+        ClassNode node = read(basicClass);
+        String viewpoint = "(Lnet/minecraft/world/World;Lnet/minecraft/entity/Entity;F)Lnet/minecraft/block/state/IBlockState;";
+        MethodNode method = findMethodOptional(node, "getBlockStateAtEntityViewpoint", "func_186703_a", viewpoint);
+        if (method == null) return basicClass;
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (instruction.getOpcode() != Opcodes.ARETURN) continue;
+            method.instructions.insertBefore(instruction, list(
+                    new VarInsnNode(Opcodes.ALOAD, 0),
+                    new VarInsnNode(Opcodes.ALOAD, 1),
+                    new VarInsnNode(Opcodes.FLOAD, 2),
+                    new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS, "waterloggedViewpointState",
+                            "(Lnet/minecraft/block/state/IBlockState;" + viewpoint.substring(1), false)));
+        }
+        return write(node);
     }
 
     public static byte[] transformEntityRendererSwimmingCamera(byte[] basicClass) {
@@ -9983,8 +10120,30 @@ public final class FFDHeightTransformer implements IClassTransformer {
         }
     }
 
+    public static void patchWaterloggedFogColor(ClassNode node) {
+        MethodNode method = findMethodOptional(node, "updateFogColor", "func_78466_h", "(F)V");
+        if (method == null) return;
+        for (AbstractInsnNode instruction : method.instructions.toArray()) {
+            if (!(instruction instanceof MethodInsnNode)) continue;
+            MethodInsnNode call = (MethodInsnNode) instruction;
+            if (!"getFogColor".equals(call.name) || !call.desc.startsWith("(Lnet/minecraft/world/World;")) continue;
+            for (AbstractInsnNode previous = previousReal(call); previous != null; previous = previousReal(previous)) {
+                if (!(previous instanceof MethodInsnNode)) continue;
+                MethodInsnNode lookup = (MethodInsnNode) previous;
+                if (!("getBlockState".equals(lookup.name) || "func_180495_p".equals(lookup.name))
+                        || !"(Lnet/minecraft/util/math/BlockPos;)Lnet/minecraft/block/state/IBlockState;".equals(lookup.desc)) continue;
+                method.instructions.insert(lookup, list(new VarInsnNode(Opcodes.FLOAD, 1),
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS, "waterloggedFogColorState",
+                                "(Lnet/minecraft/block/state/IBlockState;F)Lnet/minecraft/block/state/IBlockState;", false)));
+                return;
+            }
+            return;
+        }
+    }
+
     public static void patchModernFog(ClassNode node, MethodNode worldPass, boolean actiniumRenderEvents) {
         String fog = "xy177/farmersfuturedelight/client/ModernFogRendering";
+        patchWaterloggedFogColor(node);
         MethodNode setupFog = findMethodOptional(node, "setupFog", "func_78468_a", "(IF)V");
         FieldNode far = rendererField(node, "farPlaneDistance", "field_78530_s", "F");
         if (!actiniumRenderEvents && setupFog != null && far != null) {

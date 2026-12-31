@@ -440,6 +440,8 @@ public final class ChunkGeneratorExtended extends ChunkGeneratorOverworld implem
         int startX = chunkX << 4;
         int startZ = chunkZ << 4;
         modernOres.generateChunk(chunkX, chunkZ, new WorldGenModernOres.Access() {
+            private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
             @Override
             public WorldGenVerticalCaveBiomes.Access caveBiomes() {
                 return caveAccess;
@@ -452,7 +454,7 @@ public final class ChunkGeneratorExtended extends ChunkGeneratorOverworld implem
                     return Blocks.AIR.getDefaultState();
                 }
                 if (x >> 4 == chunkX && z >> 4 == chunkZ) {
-                    return chunk.getBlockState(new BlockPos(x, y, z));
+                    return chunk.getBlockState(cursor.setPos(x, y, z));
                 }
                 int sampleChunkX = x >> 4;
                 int sampleChunkZ = z >> 4;
@@ -509,6 +511,8 @@ public final class ChunkGeneratorExtended extends ChunkGeneratorOverworld implem
     private void generateUnderwaterMagma(Chunk chunk, int chunkX, int chunkZ, GenerationRegion generationRegion,
                                          WorldGenVerticalCaveBiomes.Access biomes, IBlockAccess blockAccess) {
         underwaterMagma.generateChunk(chunkX, chunkZ, new WorldGenUnderwaterMagma.Access() {
+            private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
             @Override
             public IBlockState getState(int x, int y, int z) {
                 if (y < FFDModernWorldgenData.MIN_Y
@@ -516,7 +520,7 @@ public final class ChunkGeneratorExtended extends ChunkGeneratorOverworld implem
                     return Blocks.AIR.getDefaultState();
                 }
                 if (x >> 4 == chunkX && z >> 4 == chunkZ) {
-                    return chunk.getBlockState(new BlockPos(x, y, z));
+                    return chunk.getBlockState(cursor.setPos(x, y, z));
                 }
                 int sampleChunkX = x >> 4;
                 int sampleChunkZ = z >> 4;

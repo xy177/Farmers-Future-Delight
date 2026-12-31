@@ -97,6 +97,8 @@ import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import xy177.farmersfuturedelight.api.IWaterloggableBlock;
+import xy177.farmersfuturedelight.api.JukeboxSongs;
+import xy177.farmersfuturedelight.api.PowderSnowBehaviors;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
@@ -577,7 +579,7 @@ public final class FFDGameplayHooks {
     }
 
     public static double consumeSweetBerrySlowdown(Entity entity, MoverType type) {
-        if (!SWEET_BERRY_SLOWDOWN.remove(entity)) {
+        if (SWEET_BERRY_SLOWDOWN.isEmpty() || !SWEET_BERRY_SLOWDOWN.remove(entity)) {
             return 1.0D;
         }
         entity.motionX = 0.0D;
@@ -702,6 +704,8 @@ public final class FFDGameplayHooks {
         }
         ItemStack record = ((BlockJukebox.TileEntityJukebox) tile).getRecord();
         if (record.isEmpty()) return original;
+        JukeboxSongs.Song song = JukeboxSongs.get(record.getItem());
+        if (song != null) return song.comparatorOutput;
         if (record.getItem() == FFDItems.MUSIC_DISC_OTHERSIDE || record.getItem() == FFDItems.MUSIC_DISC_RELIC) return 14;
         if (record.getItem() == FFDSulfurContent.MUSIC_DISC_BOUNCE) return 8;
         if (record.getItem() == FFDItems.MUSIC_DISC_FLURRY) return 7;
@@ -1668,7 +1672,7 @@ public final class FFDGameplayHooks {
             return 1.0D;
         }
         return entity.world.getBlockState(new BlockPos(entity.posX, entity.posY, entity.posZ))
-                .getBlock() == FFDBlocks.POWDER_SNOW ? 0.9D : 1.0D;
+                .getBlock() == FFDBlocks.POWDER_SNOW && !PowderSnowBehaviors.isMovementImmune(entity) ? 0.9D : 1.0D;
     }
 
     public static void finishPowderSnowMovement(Entity entity, double horizontalMultiplier) {

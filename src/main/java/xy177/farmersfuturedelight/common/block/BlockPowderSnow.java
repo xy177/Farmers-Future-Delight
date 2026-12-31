@@ -33,6 +33,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.PowderSnowBehaviors;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
@@ -102,10 +103,12 @@ public class BlockPowderSnow extends Block {
     public void onEntityCollidedWithBlock(World world, BlockPos pos, IBlockState state,
                                           Entity entity) {
         if (!(entity instanceof EntityLivingBase)) {
-            entity.fallDistance = 0.0F;
-            entity.motionX *= 0.9D;
-            entity.motionY *= 1.5D;
-            entity.motionZ *= 0.9D;
+            if (!PowderSnowBehaviors.isMovementImmune(entity)) {
+                entity.fallDistance = 0.0F;
+                entity.motionX *= 0.9D;
+                entity.motionY *= 1.5D;
+                entity.motionZ *= 0.9D;
+            }
             if (world.isRemote
                     && (entity.prevPosX != entity.posX || entity.prevPosZ != entity.posZ)
                     && world.rand.nextBoolean()) {

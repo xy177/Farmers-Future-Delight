@@ -406,8 +406,8 @@ public final class FFDRegistryEvents {
         Collections.addAll(blocks, FFDBlocks.CHISELED_NETHER_BRICKS, FFDBlocks.CRACKED_NETHER_BRICKS);
         Collections.addAll(blocks, FFDBlocks.TARGET, FFDBlocks.LODESTONE, FFDBlocks.RESPAWN_ANCHOR);
         Collections.addAll(blocks,FFDBlocks.BASALT,FFDBlocks.POLISHED_BASALT,FFDBlocks.NETHER_GOLD_ORE);
-        blocks.removeIf(block -> !FFDItems.shouldRegisterBlock(block));
         blocks.addAll(FFDCampingContent.blocks());
+        blocks.removeIf(block -> !FFDItems.shouldRegisterBlock(block));
         blocks.addAll(FFDCopperDecor.blocks());
         blocks.addAll(FFDSulfurContent.blocks());
         blocks.addAll(FFDDeepFreezeDecor.blocks());
@@ -1064,6 +1064,12 @@ public final class FFDRegistryEvents {
                 BiomeDictionary.Type.HOT, BiomeDictionary.Type.DRY, BiomeDictionary.Type.SPARSE);
         BiomeDictionary.addTypes(FFDBiomes.BASALT_DELTAS, BiomeDictionary.Type.NETHER,
                 BiomeDictionary.Type.HOT, BiomeDictionary.Type.DRY, BiomeDictionary.Type.SPARSE);
+        for (Biome biome : new Biome[]{FFDBiomes.END_HIGHLANDS, FFDBiomes.END_MIDLANDS,
+                FFDBiomes.SMALL_END_ISLANDS, FFDBiomes.END_BARRENS}) {
+            event.getRegistry().register(biome);
+            BiomeDictionary.addTypes(biome, BiomeDictionary.Type.END,
+                    BiomeDictionary.Type.COLD, BiomeDictionary.Type.DRY);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -2062,10 +2068,12 @@ public final class FFDRegistryEvents {
                 FFDItems.POPLAR_STAIRS, FFDItems.POPLAR_SLAB, FFDItems.POPLAR_FENCE,
                 FFDItems.POPLAR_FENCE_GATE, FFDItems.POPLAR_DOOR, FFDItems.POPLAR_TRAPDOOR,
                 FFDItems.POPLAR_BUTTON, FFDItems.POPLAR_PRESSURE_PLATE);
-        recipes.add(new ShapelessOreRecipe(new ResourceLocation("minecraft", "rabbit_stew"),
-                new ItemStack(Items.RABBIT_STEW), Items.BAKED_POTATO, Items.COOKED_RABBIT,
-                Items.BOWL, Items.CARROT, FFDItems.SHELF_MUSHROOM)
-                .setRegistryName(FarmerFutureDelight.MODID, "rabbit_stew_from_shelf_mushroom"));
+        if (FFDItems.isItemRegistered(FFDItems.SHELF_MUSHROOM)) {
+            recipes.add(new ShapelessOreRecipe(new ResourceLocation("minecraft", "rabbit_stew"),
+                    new ItemStack(Items.RABBIT_STEW), Items.BAKED_POTATO, Items.COOKED_RABBIT,
+                    Items.BOWL, Items.CARROT, FFDItems.SHELF_MUSHROOM)
+                    .setRegistryName(FarmerFutureDelight.MODID, "rabbit_stew_from_shelf_mushroom"));
+        }
         addMangroveRecipes(recipes);
         addBambooWoodRecipes(recipes);
         addBoatRecipes(recipes);
@@ -2518,16 +2526,23 @@ public final class FFDRegistryEvents {
         ResourceLocation boatGroup = new ResourceLocation(FarmerFutureDelight.MODID, "boat");
         ResourceLocation chestGroup = new ResourceLocation(FarmerFutureDelight.MODID, "chest_boat");
         for (Wood wood : Wood.values()) {
+            Item boat = wood.item(false);
+            if (boat == null) continue;
             if (wood.legacyBoat == null) {
                 Item planks = wood == Wood.MANGROVE ? FFDItems.MANGROVE_PLANKS
                         : wood == Wood.CHERRY ? FFDItems.CHERRY_PLANKS
                         : wood == Wood.PALE_OAK ? FFDItems.PALE_OAK_PLANKS
                         : wood == Wood.POPLAR ? FFDItems.POPLAR_PLANKS : FFDItems.BAMBOO_PLANKS;
-                recipes.add(new ShapedOreRecipe(boatGroup, new ItemStack(wood.item(false)), "P P", "PPP", 'P', planks)
-                        .setRegistryName(FarmerFutureDelight.MODID, wood.path(false)));
+                if (FFDItems.isItemRegistered(planks)) {
+                    recipes.add(new ShapedOreRecipe(boatGroup, new ItemStack(boat), "P P", "PPP", 'P', planks)
+                            .setRegistryName(FarmerFutureDelight.MODID, wood.path(false)));
+                }
             }
-            recipes.add(new ShapelessOreRecipe(chestGroup, new ItemStack(wood.item(true)), wood.item(false), Blocks.CHEST)
-                    .setRegistryName(FarmerFutureDelight.MODID, wood.path(true)));
+            Item chestBoat = wood.item(true);
+            if (chestBoat != null) {
+                recipes.add(new ShapelessOreRecipe(chestGroup, new ItemStack(chestBoat), boat, Blocks.CHEST)
+                        .setRegistryName(FarmerFutureDelight.MODID, wood.path(true)));
+            }
         }
     }
 
@@ -2566,18 +2581,22 @@ public final class FFDRegistryEvents {
                                                Item stairs, Item slab, Item fence, Item gate, Item door, Item trapdoor,
                                                Item button, Item pressurePlate) {
         ResourceLocation group = new ResourceLocation(FarmerFutureDelight.MODID, name + "_wood");
-        ItemStack planks = new ItemStack(plankItem);
-        addWoodShapeRecipes(recipes, group, name, planks, stairs, slab, fence, gate, door, trapdoor, button, pressurePlate);
-        recipes.add(new ShapedOreRecipe(group, new ItemStack(sign, 3), "PPP", "PPP", " S ", 'P', planks, 'S', Items.STICK)
-                .setRegistryName(FarmerFutureDelight.MODID, name + "_sign"));
-        addShapelessConversion(recipes, group, plankItem, 4, new ItemStack(log), name + "_planks_from_log");
-        addShapelessConversion(recipes, group, plankItem, 4, new ItemStack(wood), name + "_planks_from_wood");
+        if (FFDItems.isItemRegistered(plankItem)) {
+            ItemStack planks = new ItemStack(plankItem);
+            addWoodShapeRecipes(recipes, group, name, planks, stairs, slab, fence, gate, door, trapdoor, button, pressurePlate);
+            recipes.add(new ShapedOreRecipe(group, new ItemStack(sign, 3), "PPP", "PPP", " S ", 'P', planks, 'S', Items.STICK)
+                    .setRegistryName(FarmerFutureDelight.MODID, name + "_sign"));
+        }
+        addShapelessConversion(recipes, group, plankItem, 4, FFDItems.effectiveStack(log), name + "_planks_from_log");
+        addShapelessConversion(recipes, group, plankItem, 4, FFDItems.effectiveStack(wood), name + "_planks_from_wood");
         ItemStack strippedLogStack = FFDItems.effectiveStack(strippedLog);
         addShapelessConversion(recipes, group, plankItem, 4, strippedLogStack, name + "_planks_from_stripped_log");
         addShapelessConversion(recipes, group, plankItem, 4, FFDItems.effectiveStack(strippedWood),
                 name + "_planks_from_stripped_wood");
-        recipes.add(new ShapedOreRecipe(group, new ItemStack(wood, 3), "LL", "LL", 'L', log)
-                .setRegistryName(FarmerFutureDelight.MODID, name + "_wood"));
+        if (FFDItems.isItemRegistered(log)) {
+            recipes.add(new ShapedOreRecipe(group, new ItemStack(wood, 3), "LL", "LL", 'L', log)
+                    .setRegistryName(FarmerFutureDelight.MODID, name + "_wood"));
+        }
         if (FFDItems.isItemRegistered(strippedWood) && !strippedLogStack.isEmpty()) {
             recipes.add(new ShapedOreRecipe(group, new ItemStack(strippedWood, 3), "LL", "LL", 'L', strippedLogStack)
                     .setRegistryName(FarmerFutureDelight.MODID, "stripped_" + name + "_wood"));

@@ -164,6 +164,7 @@ public final class FFDSounds {
     public static final SoundEvent PILLAGER_AMBIENT = sound("entity.pillager.ambient");
     public static final SoundEvent PILLAGER_DEATH = sound("entity.pillager.death");
     public static final SoundEvent PILLAGER_HURT = sound("entity.pillager.hurt");
+    public static final SoundEvent WITCH_CELEBRATE = sound("entity.witch.celebrate");
     public static final SoundEvent RAVAGER_AMBIENT = sound("entity.ravager.ambient");
     public static final SoundEvent RAVAGER_ATTACK = sound("entity.ravager.attack");
     public static final SoundEvent RAVAGER_CELEBRATE = sound("entity.ravager.celebrate");

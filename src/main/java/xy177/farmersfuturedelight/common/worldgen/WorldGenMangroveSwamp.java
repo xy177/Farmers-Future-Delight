@@ -10,6 +10,7 @@ import net.minecraftforge.event.terraingen.TerrainGen;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.world.biome.FFDChunkBiomes;
+import xy177.farmersfuturedelight.common.world.modern.ModernLightAccess;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 public final class WorldGenMangroveSwamp {
@@ -48,7 +49,9 @@ public final class WorldGenMangroveSwamp {
                 }
             }
             if (depth <= 5) {
-                WorldGenMangroveTree.generate(world, random, base, random.nextFloat() < 0.85F);
+                try (ModernLightAccess ignored = ModernLightAccess.openTreeLighting(world, x, z)) {
+                    WorldGenMangroveTree.generate(world, random, base, random.nextFloat() < 0.85F);
+                }
             }
         }
     }

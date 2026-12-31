@@ -689,7 +689,7 @@ public final class FFDModernSurfaceRules {
         private final int[] preliminarySurfaceCache = new int[4];
         private final Long2ObjectOpenHashMap<FFDVerticalBiomeData> verticalBiomeChunks =
             new Long2ObjectOpenHashMap<>(9);
-        private final FFDVerticalBiomeZoomer.Source verticalBiomeSource;
+        private final FFDVerticalBiomeZoomer.Column verticalBiomeColumn;
         private final SurfaceBiomeWindow verticalWindow = new SurfaceBiomeWindow();
         private final int startX;
         private final int startZ;
@@ -726,7 +726,7 @@ public final class FFDModernSurfaceRules {
             this.startX = startX;
             this.startZ = startZ;
             verticalBiomeChunks.put(chunkKey(startX >> 4, startZ >> 4), verticalBiomes);
-            verticalBiomeSource = this::rawVerticalBiome;
+            verticalBiomeColumn = new FFDVerticalBiomeZoomer.Column(biomeZoomSeed, this::rawVerticalBiome);
         }
 
         public void updateXZ(int localX, int localZ) {
@@ -734,6 +734,7 @@ public final class FFDModernSurfaceRules {
             this.localZ = localZ;
             blockX = startX + localX;
             blockZ = startZ + localZ;
+            verticalBiomeColumn.setXZ(blockX, blockZ);
             verticalWindow.setXZ(blockX, blockZ, verticalBiomeChunks);
             biome = biomes[index(localX, localZ)];
             ResourceLocation registryName = biome.getRegistryName();
@@ -760,8 +761,8 @@ public final class FFDModernSurfaceRules {
 
         public FFDVerticalBiome sampledVerticalBiome() {
             if (verticalBiome == null) {
-                verticalBiome = verticalWindow.isUniformNone() ? FFDVerticalBiome.NONE : FFDVerticalBiomeZoomer.getBiome(
-                        biomeZoomSeed, blockX, blockY, blockZ, verticalBiomeSource);
+                verticalBiome = verticalWindow.isUniformNone() ? FFDVerticalBiome.NONE
+                        : verticalBiomeColumn.getBiome(blockY);
             }
             return verticalBiome;
         }

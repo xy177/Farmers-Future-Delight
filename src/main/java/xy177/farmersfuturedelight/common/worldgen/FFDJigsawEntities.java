@@ -29,6 +29,8 @@ import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.entity.EntityPiglin;
 import xy177.farmersfuturedelight.common.entity.EntityHoglin;
 import xy177.farmersfuturedelight.common.registry.FFDEntities;
+import xy177.farmersfuturedelight.common.registry.FFDCampingContent;
+import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDZombieVillagerState;
 import xy177.farmersfuturedelight.common.registry.FFDModernItemLookup;
 
@@ -62,6 +64,7 @@ final class FFDJigsawEntities {
                     break;
                 }
             }
+            if (!FFDItems.isItemRegistered(FFDCampingContent.cushion(EnumDyeColor.byMetadata(data.getInteger("Color"))))) return;
         }
         boolean allay = FFDEntities.ALLAY_ID.toString().equals(identifier);
         if (allay && FFDConfig.allayMode == FFDConfig.FeatureMode.DISABLED) return;

@@ -4,8 +4,6 @@ import java.util.Random;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
-import net.minecraft.init.MobEffects;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
@@ -90,10 +88,7 @@ public final class BlockEyeblossom extends BlockFutureFlower {
     public void onEntityCollidedWithBlock(World world, BlockPos pos, IBlockState state, Entity entity) {
         if (open && !world.isRemote && world.getDifficulty() != EnumDifficulty.PEACEFUL
                 && entity instanceof EntityBee) {
-            EntityBee bee = (EntityBee) entity;
-            if (!bee.isPotionActive(MobEffects.POISON)) {
-                bee.addPotionEffect(new PotionEffect(MobEffects.POISON, 25));
-            }
+            ((EntityBee) entity).applyEyeblossomPoison();
         }
     }
 }

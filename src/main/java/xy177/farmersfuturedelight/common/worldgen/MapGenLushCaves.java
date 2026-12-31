@@ -266,10 +266,11 @@ public final class MapGenLushCaves extends MapGenBase {
             int y = random.nextInt(256);
             int x = random.nextInt(16);
             int z = random.nextInt(16);
-            int oceanFloor = findOceanFloor(primer, x, z);
-            if (y == 0 || y == 255 || y > oceanFloor - FFDConfig.glowLichenSurfaceOffset) {
-                continue;
-            }
+            if (y == 0 || y == 255 || !canLichenOccupy(primer.getBlockState(x, y, z))) continue;
+            int minimumFloor = y + FFDConfig.glowLichenSurfaceOffset;
+            if (minimumFloor > 255 || minimumFloor > 0
+                    && !primer.getBlockState(x, minimumFloor, z).getMaterial().isSolid()
+                    && findOceanFloor(primer, x, z) < minimumFloor) continue;
             placeGlowLichenFeature(primer, null, chunkX, chunkZ, x, y, z, random);
         }
     }
@@ -478,11 +479,9 @@ public final class MapGenLushCaves extends MapGenBase {
             if (y <= 1) {
                 break;
             }
-            if (!containsCavern(caverns, worldX + 0.5D, y + 0.5D, worldZ + 0.5D)
-                    || !isAir(primer.getBlockState(localX, y, localZ))) {
-                continue;
-            }
-            if (isSolidGround(primer.getBlockState(localX, y - 1, localZ))) {
+            if (isAir(primer.getBlockState(localX, y, localZ))
+                    && isSolidGround(primer.getBlockState(localX, y - 1, localZ))
+                    && containsCavern(caverns, worldX + 0.5D, y + 0.5D, worldZ + 0.5D)) {
                 return y;
             }
         }
@@ -498,11 +497,9 @@ public final class MapGenLushCaves extends MapGenBase {
             if (y >= 254) {
                 break;
             }
-            if (!containsCavern(caverns, worldX + 0.5D, y + 0.5D, worldZ + 0.5D)
-                    || !isAir(primer.getBlockState(localX, y, localZ))) {
-                continue;
-            }
-            if (isSolidGround(primer.getBlockState(localX, y + 1, localZ))) {
+            if (isAir(primer.getBlockState(localX, y, localZ))
+                    && isSolidGround(primer.getBlockState(localX, y + 1, localZ))
+                    && containsCavern(caverns, worldX + 0.5D, y + 0.5D, worldZ + 0.5D)) {
                 return y;
             }
         }

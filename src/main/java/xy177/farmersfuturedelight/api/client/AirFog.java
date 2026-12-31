@@ -10,6 +10,10 @@ public final class AirFog {
     private AirFog() {
     }
 
+    public static void setDistances(RenderFogEvent event, float start, float end) {
+        ModernFogRendering.setDistances(event, start, end);
+    }
+
     public static void setRenderDistanceStartMultiplier(RenderFogEvent event, float multiplier) {
         ModernFogRendering.setRenderDistanceStartMultiplier(event, multiplier);
     }

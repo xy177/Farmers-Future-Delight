@@ -1,6 +1,7 @@
 {
   "parent": "block/carpet",
   "textures": {
+    "particle": "farmers_future_delight:blocks/pale_moss_carpet",
     "wool": "farmers_future_delight:blocks/pale_moss_carpet"
   }
 }

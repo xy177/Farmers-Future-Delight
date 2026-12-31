@@ -10,11 +10,12 @@ import net.minecraft.pathfinding.Path;
 import net.minecraft.pathfinding.PathFinder;
 import net.minecraft.pathfinding.PathHeap;
 import net.minecraft.pathfinding.PathPoint;
+import net.minecraft.pathfinding.WalkNodeProcessor;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.IBlockAccess;
 
-class ModernNodePathFinder extends PathFinder {
+public class ModernNodePathFinder extends PathFinder {
     private final NodeProcessor nodes;
     private final PathHeap open = new PathHeap();
     private final PathPoint[] neighbors;
@@ -24,11 +25,19 @@ class ModernNodePathFinder extends PathFinder {
         this(nodes, neighborCount, 0);
     }
 
-    ModernNodePathFinder(NodeProcessor nodes, int neighborCount, int reach) {
+    public ModernNodePathFinder(NodeProcessor nodes, int neighborCount, int reach) {
         super(nodes);
+        if (neighborCount < 1 || reach < 0) throw new IllegalArgumentException("Invalid neighbor capacity or reach");
+        if (nodes instanceof AmphibiousNodes && neighborCount < 10) {
+            throw new IllegalArgumentException("Amphibious nodes require space for 10 neighbors");
+        }
         this.nodes = nodes;
         this.neighbors = new PathPoint[neighborCount];
         this.reach = reach;
+    }
+
+    public static WalkNodeProcessor amphibiousNodes(boolean prefersShallowWater) {
+        return new AmphibiousNodes(prefersShallowWater);
     }
 
     @Override

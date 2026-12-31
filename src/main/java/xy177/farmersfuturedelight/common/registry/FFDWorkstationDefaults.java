@@ -127,6 +127,7 @@ public final class FFDWorkstationDefaults {
     public static synchronized void finishLoading() {
         if (defaultsApplied) return;
         register();
+        FFDFurnaceWorkstationCompat.register();
         FFDProfessionWorkstations.load();
         FFDTradeConfiguration.load();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(

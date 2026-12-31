@@ -10,6 +10,7 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.NibbleArray;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import net.minecraft.world.gen.ChunkProviderServer;
+import net.minecraft.world.gen.ChunkGeneratorOverworld;
 import net.minecraftforge.fml.common.Loader;
 import xy177.farmersfuturedelight.common.block.WaterloggedPlantFluid;
 import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
@@ -70,10 +71,28 @@ public final class ModernLightAccess implements AutoCloseable {
     }
 
     private static final class ExternalLighting {
+        private static final boolean PULSAR = Loader.isModLoaded("pulsar");
         private static final boolean PRESENT = Loader.isModLoaded("alfheim")
                 || Loader.isModLoaded("phosphor") || Loader.isModLoaded("starlight")
                 || Loader.isModLoaded("fluidlogged_api")
                 || FFDCoreCompat.detect("atomicstryker/dynamiclights/client/DynamicLights.class");
+    }
+
+    public static boolean supportsVanillaColumns(World world, ChunkProviderServer provider) {
+        return provider != null && provider.getClass() == ChunkProviderServer.class
+                && provider.chunkGenerator != null && provider.chunkGenerator.getClass() == ChunkGeneratorOverworld.class
+                && world.getClass() == WorldServer.class && world.provider.getClass() == WorldProviderSurface.class
+                && !ExternalLighting.PRESENT && !ExternalLighting.PULSAR && !WaterloggedPlantFluid.hasRegisteredAdapters();
+    }
+
+    public static ModernLightAccess openTreeLighting(World world, int x, int z) {
+        if (world.getClass() != WorldServer.class || world.provider.getClass() != WorldProviderSurface.class
+                || isOpenFor(world) || ExternalLighting.PRESENT || ExternalLighting.PULSAR
+                || WaterloggedPlantFluid.hasRegisteredAdapters()) return null;
+        ChunkProviderServer provider = ((WorldServer) world).getChunkProvider();
+        if (provider == null || provider.getClass() != ChunkProviderServer.class) return null;
+        Chunk chunk = provider.id2ChunkMap.get(ChunkPos.asLong(x >> 4, z >> 4));
+        return chunk != null && chunk.getClass() == Chunk.class ? open(chunk) : null;
     }
 
     boolean canCheckColumnLight(Chunk chunk) {

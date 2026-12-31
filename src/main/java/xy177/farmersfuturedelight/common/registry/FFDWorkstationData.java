@@ -22,6 +22,9 @@ public final class FFDWorkstationData extends WorldSavedData {
     private static final String DATA_NAME = "farmers_future_delight_workstations";
     private final Object2ObjectLinkedOpenHashMap<BlockPos, UUID> claims = new Object2ObjectLinkedOpenHashMap<>();
     private final Map<BlockPos, Set<BlockPos>> sections = new Object2ObjectOpenHashMap<>();
+    private BlockPos lastCenter;
+    private int lastRadius;
+    private List<BlockPos> lastPositions;
 
     public FFDWorkstationData(String name) {
         super(name);
@@ -59,8 +62,10 @@ public final class FFDWorkstationData extends WorldSavedData {
         if (sectionRadius < 0 || sectionRadius > 6) {
             throw new IllegalArgumentException("Section radius must be between zero and six");
         }
-        List<BlockPos> positions = new ObjectArrayList<>();
+        if (sections.isEmpty()) return new ObjectArrayList<>();
         BlockPos center = section(origin);
+        if (sectionRadius == lastRadius && center.equals(lastCenter)) return new ObjectArrayList<>(lastPositions);
+        List<BlockPos> positions = new ObjectArrayList<>();
         BlockPos.MutableBlockPos probe = sectionRadius > 0 ? new BlockPos.MutableBlockPos() : null;
         for (int offsetX = -sectionRadius; offsetX <= sectionRadius; offsetX++) {
             for (int offsetY = -sectionRadius; offsetY <= sectionRadius; offsetY++) {
@@ -72,7 +77,10 @@ public final class FFDWorkstationData extends WorldSavedData {
                 }
             }
         }
-        return positions;
+        lastCenter = center;
+        lastRadius = sectionRadius;
+        lastPositions = positions;
+        return new ObjectArrayList<>(positions);
     }
 
     public static BlockPos section(BlockPos position) {
@@ -80,10 +88,14 @@ public final class FFDWorkstationData extends WorldSavedData {
     }
 
     public void index(BlockPos position) {
+        lastCenter = null;
+        lastPositions = null;
         sections.computeIfAbsent(section(position), ignored -> new HashSet<>()).add(position);
     }
 
     public void unindex(BlockPos position) {
+        lastCenter = null;
+        lastPositions = null;
         BlockPos section = section(position);
         Set<BlockPos> entries = sections.get(section);
         if (entries == null) return;
@@ -123,6 +135,8 @@ public final class FFDWorkstationData extends WorldSavedData {
     public synchronized void readFromNBT(NBTTagCompound compound) {
         claims.clear();
         sections.clear();
+        lastCenter = null;
+        lastPositions = null;
         NBTTagList savedClaims = compound.getTagList("Claims", 10);
         for (int index = 0; index < savedClaims.tagCount(); index++) {
             NBTTagCompound entry = savedClaims.getCompoundTagAt(index);

@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -90,6 +91,7 @@ public final class MapGenFFDOceanRuin extends MapGenStructure {
 
     @Nullable
     BlockPos findNearest(World worldIn, BlockPos pos, boolean findUnexplored, int radius) {
+        if (!FFDConfig.isContentEnabled("ocean_ruin")) return null;
         world = worldIn;
         return findNearestStructurePosBySpacing(worldIn, this, pos, SPACING, SEPARATION,
                 SALT, false, radius, findUnexplored);

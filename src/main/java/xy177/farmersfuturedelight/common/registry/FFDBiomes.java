@@ -4,6 +4,7 @@ import javax.annotation.Nullable;
 import net.minecraft.init.Biomes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeEnd;
 import net.minecraft.world.biome.BiomeHell;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
@@ -33,6 +34,10 @@ public final class FFDBiomes {
     public static final Biome WARPED_FOREST = new BiomeWarpedForest();
     public static final Biome SOUL_SAND_VALLEY = netherBiome("soul_sand_valley", "Soul Sand Valley");
     public static final Biome BASALT_DELTAS = netherBiome("basalt_deltas", "Basalt Deltas");
+    public static final Biome END_HIGHLANDS = endBiome("end_highlands", "End Highlands");
+    public static final Biome END_MIDLANDS = endBiome("end_midlands", "End Midlands");
+    public static final Biome SMALL_END_ISLANDS = endBiome("small_end_islands", "Small End Islands");
+    public static final Biome END_BARRENS = endBiome("end_barrens", "End Barrens");
     public static final Biome MEADOW = new BiomeModernMountain(
             "meadow", "Meadow", 0.5F, 0.8F, 0x7BA4FF, 0x0E4ECF, false,
             BiomeModernMountain.SpawnProfile.MEADOW);
@@ -91,6 +96,11 @@ public final class FFDBiomes {
         return biome.setRegistryName(FarmerFutureDelight.MODID, path);
     }
 
+    private static Biome endBiome(String path, String name) {
+        return new BiomeEnd(new Biome.BiomeProperties(name).setRainDisabled())
+                .setRegistryName(FarmerFutureDelight.MODID, path);
+    }
+
     @Nullable
     public static Biome paleGardenForGeneration() {
         if (FFDConfig.paleGardenGenerationMode == FFDConfig.FeatureMode.DISABLED) return null;
@@ -116,7 +126,7 @@ public final class FFDBiomes {
                 return paleGarden == null ? Biomes.ROOFED_FOREST : paleGarden;
             }
             case DAPPLED_FOREST:
-                return FFDConfig.isCategoryEnabled("deep_freeze.generation") ? DAPPLED_FOREST : Biomes.FOREST;
+                return FFDConfig.isContentEnabled("dappled_forest") ? DAPPLED_FOREST : Biomes.FOREST;
             case MANGROVE_SWAMP:
                 return FFDConfig.isCategoryEnabled("wild_update.generation") ? MANGROVE_SWAMP : Biomes.SWAMPLAND;
             case WARM_OCEAN:

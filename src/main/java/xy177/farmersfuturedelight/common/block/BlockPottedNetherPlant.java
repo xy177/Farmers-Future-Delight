@@ -62,17 +62,20 @@ public class BlockPottedNetherPlant extends Block {
 
     @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
-        IBlockState below = world.getBlockState(pos.down());
-        return super.canPlaceBlockAt(world, pos)
-                && (below.isTopSolid()
-                || below.getBlockFaceShape(world, pos.down(), EnumFacing.UP)
-                == BlockFaceShape.SOLID);
+        return super.canPlaceBlockAt(world, pos) && hasSupport(world, pos);
+    }
+
+    private static boolean hasSupport(IBlockAccess world, BlockPos pos) {
+        BlockPos support = pos.down();
+        IBlockState below = world.getBlockState(support);
+        return below.isTopSolid()
+                || below.getBlockFaceShape(world, support, EnumFacing.UP) == BlockFaceShape.SOLID;
     }
 
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos,
                                 Block block, BlockPos fromPos) {
-        if (!canPlaceBlockAt(world, pos)) {
+        if (!hasSupport(world, pos)) {
             dropBlockAsItem(world, pos, state, 0);
             world.setBlockToAir(pos);
         }

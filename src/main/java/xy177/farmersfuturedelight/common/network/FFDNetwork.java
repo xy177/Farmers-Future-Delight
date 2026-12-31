@@ -13,6 +13,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
@@ -86,6 +87,7 @@ public final class FFDNetwork {
         CHANNEL.registerMessage(PacketLocatorBar.Handler.class, PacketLocatorBar.class, 29, Side.CLIENT);
         CHANNEL.registerMessage(PacketWindGust.Handler.class, PacketWindGust.class, 30, Side.CLIENT);
         CHANNEL.registerMessage(PacketSpearJab.Handler.class, PacketSpearJab.class, 31, Side.SERVER);
+        CHANNEL.registerMessage(PacketEndBiome.Handler.class, PacketEndBiome.class, 32, Side.CLIENT);
         MinecraftForge.EVENT_BUS.register(STORED_FLUIDS);
     }
 
@@ -182,6 +184,10 @@ public final class FFDNetwork {
 
     public static void sendSignText(PacketSignText packet) {
         CHANNEL.sendToServer(packet);
+    }
+
+    public static void sendEndBiome(EntityPlayerMP player, int dimension, int chunkX, int chunkZ, Biome biome) {
+        CHANNEL.sendTo(new PacketEndBiome(dimension, chunkX, chunkZ, biome), player);
     }
 
     public static void sendVerticalBiomes(EntityPlayerMP player, int dimension,

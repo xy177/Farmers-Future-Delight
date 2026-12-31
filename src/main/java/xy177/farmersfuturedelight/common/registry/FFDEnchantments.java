@@ -6,6 +6,7 @@ import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentDamage;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.enchantment.EnumEnchantmentType;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.Item;
@@ -14,6 +15,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.EnumHelper;
 import net.minecraftforge.registries.IForgeRegistry;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.ImpalingTargets;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.enchantment.EnchantmentSwiftSneak;
@@ -163,7 +165,8 @@ public final class FFDEnchantments {
     }
 
     public static boolean isImpalingDamageTarget(EntityLivingBase entity) {
-        return FFDConfig.isConfiguredEntity(FFDConfig.impalingDamageMobs, entity);
+        return entity != null && (ImpalingTargets.isRegistered(EntityList.getKey(entity))
+                || FFDConfig.isConfiguredEntity(FFDConfig.impalingDamageMobs, entity));
     }
 
     public static boolean isAquatic(EntityLivingBase entity) {

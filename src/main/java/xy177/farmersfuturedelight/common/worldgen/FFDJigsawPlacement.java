@@ -96,6 +96,14 @@ public final class FFDJigsawPlacement {
                      FFDVillageExtensions extensions, int maxDistance, boolean expandPieces,
                      Map<ResourceLocation, ResourceLocation> aliases, int minY, int maxY) {
         if (levels < 0 || levels > 20) throw new IllegalArgumentException("levels: 0..20");
+        return planPieces(world, pool, target, levels, position, random, heights, projectStart, extensions,
+                maxDistance, expandPieces, aliases, minY, maxY);
+    }
+
+    private static Plan planPieces(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
+                                   BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart,
+                                   FFDVillageExtensions extensions, int maxDistance, boolean expandPieces,
+                                   Map<ResourceLocation, ResourceLocation> aliases, int minY, int maxY) {
         Context context = new Context(world, position, heights);
         context.aliases = aliases;
         context.minY = minY;
@@ -263,6 +271,16 @@ public final class FFDJigsawPlacement {
     public static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,
                             BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart) {
         return plan(world, pool, target, levels, position, random, heights, projectStart, null);
+    }
+
+    public static Plan plan(WorldServer world, ResourceLocation pool, @Nullable ResourceLocation target, int levels,
+                            BlockPos position, Random random, IntBinaryOperator heights, boolean projectStart,
+                            int maxDistance) {
+        if (levels < 0 || levels > 30) throw new IllegalArgumentException("levels: 0..30");
+        if (maxDistance < 1 || maxDistance > 1024) throw new IllegalArgumentException("maxDistance: 1..1024");
+        return planPieces(world, pool, target, levels, position, random, heights, projectStart, null,
+                maxDistance, projectStart, Collections.emptyMap(), FFDHeightHooks.minY(world),
+                FFDHeightHooks.maxYExclusive(world));
     }
 
     static Plan plan(WorldServer world, ResourceLocation pool, ResourceLocation target, int levels,

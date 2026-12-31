@@ -16,6 +16,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
 import xy177.farmersfuturedelight.common.registry.FFDCampingContent;
+import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public final class EntityCushion extends Entity {
@@ -130,7 +131,8 @@ public final class EntityCushion extends Entity {
 
     @Override
     public ItemStack getPickedResult(RayTraceResult target) {
-        ItemStack stack = new ItemStack(FFDCampingContent.cushion(getColor()));
+        ItemStack stack = FFDItems.effectiveStack(FFDCampingContent.cushion(getColor()));
+        if (stack.isEmpty()) return ItemStack.EMPTY;
         if (hasCustomName()) stack.setStackDisplayName(getCustomNameTag());
         return stack;
     }

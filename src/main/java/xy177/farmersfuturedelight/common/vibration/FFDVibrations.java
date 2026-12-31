@@ -11,7 +11,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -23,6 +22,7 @@ import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.VibrationBlocks;
 import xy177.farmersfuturedelight.common.advancement.FFDAdvancements;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
@@ -169,12 +169,11 @@ public final class FFDVibrations {
     }
 
     public static boolean dampens(@Nullable IBlockState state) {
-        return state != null && (state.getBlock() == Blocks.CARPET || occludesVibration(state.getBlock()));
+        return state != null && VibrationBlocks.dampens(state.getBlock());
     }
 
     public static boolean occludesVibration(Block block) {
-        return block == Blocks.WOOL
-                || xy177.farmersfuturedelight.common.registry.FFDCampingContent.isWoolShape(block);
+        return VibrationBlocks.occludes(block);
     }
 
     public static boolean occluded(WorldServer world, BlockPos origin, BlockPos destination) {

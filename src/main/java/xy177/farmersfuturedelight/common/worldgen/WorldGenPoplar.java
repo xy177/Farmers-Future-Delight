@@ -22,6 +22,7 @@ import xy177.farmersfuturedelight.common.block.BlockLeafLitter;
 import xy177.farmersfuturedelight.common.block.BlockShelfMushroom;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
+import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDChunkBiomes;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
@@ -41,7 +42,8 @@ public final class WorldGenPoplar {
     }
 
     public static void decorate(World world, int chunkX, int chunkZ) {
-        if (!FFDChunkBiomes.containsNearby(world, chunkX, chunkZ, FFDBiomes.DAPPLED_FOREST)) {
+        if (!FFDConfig.isContentEnabled("dappled_forest")
+                || !FFDChunkBiomes.containsNearby(world, chunkX, chunkZ, FFDBiomes.DAPPLED_FOREST)) {
             return;
         }
         BlockPos origin = new BlockPos(chunkX << 4, 0, chunkZ << 4);
@@ -63,7 +65,8 @@ public final class WorldGenPoplar {
                 }
             }
         }
-        if (TerrainGen.decorate(world, random, origin, DecorateBiomeEvent.Decorate.EventType.FLOWERS)) {
+        if (FFDConfig.isContentEnabled("red_shrub")
+                && TerrainGen.decorate(world, random, origin, DecorateBiomeEvent.Decorate.EventType.FLOWERS)) {
             BlockPos center = surface(world, origin, random);
             for (int i = 0; i < 8; i++) {
                 BlockPos shrub = center.add(random.nextInt(8) - random.nextInt(8),
@@ -97,6 +100,7 @@ public final class WorldGenPoplar {
     }
 
     public static void generateTree(World world, BlockPos root, Random random, IBlockState leaves, boolean natural) {
+        if (!FFDConfig.isContentEnabled("poplar_log") || !FFDItems.isConfiguredContent(leaves.getBlock())) return;
         int height = 7 + random.nextInt(5);
         if (root.getY() + height + 2 >= FFDHeightHooks.maxYExclusive(world) || !validSoil(world, root)) {
             return;
@@ -188,6 +192,7 @@ public final class WorldGenPoplar {
     }
 
     public static void generateFallen(World world, BlockPos root, Random random) {
+        if (!FFDConfig.isContentEnabled("poplar_log")) return;
         IBlockState log = FFDBlocks.POPLAR_LOG.getDefaultState();
         if (!place(world, root, log)) return;
         EnumFacing along = EnumFacing.getHorizontal(random.nextInt(4));
@@ -223,6 +228,7 @@ public final class WorldGenPoplar {
     }
 
     public static boolean placeMushroom(World world, BlockPos anchor, EnumFacing face, Random random) {
+        if (!FFDConfig.isContentEnabled("shelf_mushroom")) return false;
         BlockPos pos = anchor.offset(face);
         return world.isBlockLoaded(pos) && world.isAirBlock(pos) && FFDBlocks.SHELF_MUSHROOM.hasSupport(world, pos, face)
                 && world.setBlockState(pos, FFDBlocks.SHELF_MUSHROOM.getDefaultState()

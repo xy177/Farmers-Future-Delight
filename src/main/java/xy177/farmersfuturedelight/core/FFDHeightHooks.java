@@ -1713,6 +1713,9 @@ public final class FFDHeightHooks {
                     || ModernGenerationLifecycle.schedulerFor(provider) != null) {
                 return ModernChunkLighting.checkColumn(chunk, x, z);
             }
+            if (ModernLightAccess.supportsVanillaColumns(world, provider)) {
+                return ModernChunkLighting.checkColumnLight(chunk, x, z);
+            }
         }
         int minY = minY(world);
         int topY = getTopFilledSegment(chunk) + 15;

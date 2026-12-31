@@ -3,13 +3,13 @@ package xy177.farmersfuturedelight.common.world.noise;
 import java.util.Random;
 
 public final class FFDImprovedNoise {
-    private static final int[] GRADIENT_X = {
+    private static final double[] GRADIENT_X = {
             1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0, 1, 0, -1, 0
     };
-    private static final int[] GRADIENT_Y = {
+    private static final double[] GRADIENT_Y = {
             1, 1, -1, -1, 0, 0, 0, 0, 1, -1, 1, -1, 1, -1, 1, -1
     };
-    private static final int[] GRADIENT_Z = {
+    private static final double[] GRADIENT_Z = {
             0, 0, 0, 0, 1, 1, -1, -1, 1, 1, -1, -1, 0, 1, 0, -1
     };
 
@@ -101,7 +101,7 @@ public final class FFDImprovedNoise {
 
     public static float gradientFloat(int hash, float x, float y, float z) {
         int index = hash & 15;
-        return GRADIENT_X[index] * x + GRADIENT_Y[index] * y + GRADIENT_Z[index] * z;
+        return (float) GRADIENT_X[index] * x + (float) GRADIENT_Y[index] * y + (float) GRADIENT_Z[index] * z;
     }
 
     public static float smoothstepFloat(float value) {

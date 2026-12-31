@@ -6,6 +6,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.LoadingScreenRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.BlockRendererDispatcher;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.RegionRenderCacheBuilder;
@@ -21,6 +22,7 @@ import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSettings;
@@ -71,6 +73,27 @@ public final class FFDClientHeightHooks {
             new Semaphore(defaultNothiriumBufferPermits(), true);
 
     private FFDClientHeightHooks() {
+    }
+
+    public static IBlockState waterloggedViewpointState(IBlockState viewpoint, World world, Entity entity,
+                                                      float partialTicks) {
+        if (viewpoint.getMaterial().isLiquid()) return viewpoint;
+        Vec3d camera = ActiveRenderInfo.projectViewFromEntity(entity, partialTicks);
+        BlockPos pos = new BlockPos(camera);
+        if (!WaterloggedBlockApi.containsWater(world, pos)) return viewpoint;
+
+        IBlockState fluid = WaterloggedBlockApi.getFluidState(world, pos);
+        if (!(fluid.getBlock() instanceof BlockLiquid) || fluid.getMaterial() != Material.WATER) return viewpoint;
+        int level = fluid.getValue(BlockLiquid.LEVEL);
+        float height = (level & 7) == 0
+                && WaterloggedBlockApi.containsWater(world, pos.up())
+                ? 1.0F : 1.0F - BlockLiquid.getLiquidHeightPercent(level);
+        return camera.y < pos.getY() + height ? fluid : viewpoint;
+    }
+
+    public static IBlockState waterloggedFogColorState(IBlockState state, float partialTicks) {
+        Entity view = Minecraft.getMinecraft().getRenderViewEntity();
+        return view == null ? state : waterloggedViewpointState(state, view.world, view, partialTicks);
     }
 
     public static boolean hideBlockOutlineInMaterial(Entity entity,

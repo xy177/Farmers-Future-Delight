@@ -1562,8 +1562,8 @@ public final class FFDGameplayEvents {
                     : FFDBlocks.STRIPPED_PALE_OAK_WOOD, state.getValue(BlockRotatedPillar.AXIS));
         }
         if (block == FFDBlocks.POPLAR_LOG || block == FFDBlocks.POPLAR_WOOD) {
-            return strippedState(block == FFDBlocks.POPLAR_LOG ? FFDBlocks.STRIPPED_POPLAR_LOG
-                    : FFDBlocks.STRIPPED_POPLAR_WOOD, state.getValue(BlockRotatedPillar.AXIS));
+            return strippedState(FFDItems.effectiveBlock(block == FFDBlocks.POPLAR_LOG ? FFDBlocks.STRIPPED_POPLAR_LOG
+                    : FFDBlocks.STRIPPED_POPLAR_WOOD), state.getValue(BlockRotatedPillar.AXIS));
         }
         if (block == FFDBlocks.MANGROVE_LOG || block == FFDBlocks.MANGROVE_WOOD) {
             return strippedState(block == FFDBlocks.MANGROVE_LOG ? FFDBlocks.STRIPPED_MANGROVE_LOG

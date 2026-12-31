@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.FloatBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -73,6 +74,7 @@ public final class ModernFogRendering {
     private static World rainWorld;
     private static float previousRainFog;
     private static float rainFog;
+    private static float tickStartVignette;
     private static boolean airFog;
     private static boolean cylindricalDistanceFog;
     private static boolean skyCaptured;
@@ -99,6 +101,9 @@ public final class ModernFogRendering {
     private static boolean distanceFogInFixedPipeline;
     private static EntityViewRenderEvent.RenderFogEvent multiplierEvent;
     private static float startMultiplier;
+    private static EntityViewRenderEvent.RenderFogEvent distanceOverrideEvent;
+    private static float overrideStart;
+    private static float overrideEnd;
 
     private ModernFogRendering() {
     }
@@ -109,13 +114,20 @@ public final class ModernFogRendering {
     }
 
     public static void updateFrameVignette(GuiIngame hud, float brightness) {
+        hud.prevVignetteBrightness = frameVignetteBrightness(brightness, hud);
+    }
+
+    public static float frameVignetteBrightness(float brightness, GuiIngame hud) {
         World world = Minecraft.getMinecraft().world;
-        if (!EndFlashClient.isEnabled(world) && !usesWeatherVignette(world)) {
-            hud.prevVignetteBrightness = brightness;
-        }
+        return EndFlashClient.isEnabled(world) || usesWeatherVignette(world)
+                ? hud.prevVignetteBrightness : brightness;
     }
 
     public static void updateVignette(Minecraft minecraft, Entity view) {
+        updateVignette(minecraft, view, minecraft.ingameGUI.prevVignetteBrightness);
+    }
+
+    private static void updateVignette(Minecraft minecraft, Entity view, float previousBrightness) {
         World world = view.world;
         boolean end = EndFlashClient.isEnabled(world);
         if (!end && !usesWeatherVignette(world)) return;
@@ -124,14 +136,16 @@ public final class ModernFogRendering {
         int sky = (packed >> 20 & 15) - (end ? 0 : world.calculateSkylightSubtracted(1.0F));
         float light = Math.max(sky, packed >> 4 & 15) / 15.0F;
         float darkness = (end ? 0.75F : 1.0F) * (1.0F - light / (4.0F - 3.0F * light));
-        GuiIngame hud = minecraft.ingameGUI;
-        hud.prevVignetteBrightness += (darkness - hud.prevVignetteBrightness) * 0.01F;
+        minecraft.ingameGUI.prevVignetteBrightness = previousBrightness + (darkness - previousBrightness) * 0.01F;
     }
 
     @SubscribeEvent
     public static void updateWeather(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getMinecraft();
+        if (event.phase == TickEvent.Phase.START) {
+            tickStartVignette = minecraft.ingameGUI.prevVignetteBrightness;
+            return;
+        }
         if (minecraft.world == null) sampledWorld = null;
         if (rainWorld != minecraft.world) {
             rainWorld = minecraft.world;
@@ -140,7 +154,7 @@ public final class ModernFogRendering {
         }
         Entity view = minecraft.getRenderViewEntity();
         if (view == null || minecraft.world == null || minecraft.isGamePaused()) return;
-        updateVignette(minecraft, view);
+        updateVignette(minecraft, view, tickStartVignette);
         if (!FFDConfig.modernAtmosphericFog) return;
         BlockPos position = new BlockPos(ActiveRenderInfo.projectViewFromEntity(view, 1.0F));
         float exposure = MathHelper.clamp((view.world.getLightFor(EnumSkyBlock.SKY, position) - 8.0F) / 7.0F, 0.0F, 1.0F);
@@ -261,9 +275,10 @@ public final class ModernFogRendering {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void setupAirFog(EntityViewRenderEvent.RenderFogEvent event) {
+        airFogSetupEvent = event;
+        distanceFogInFixedPipeline = false;
         if (event.getFogMode() < 0) return;
         airFog = false;
-        airFogSetupEvent = event;
         AirFogMode mode = getAirFogMode(event);
         distanceFogInFixedPipeline = mode == AirFogMode.DISTANCE;
         if (mode == AirFogMode.NONE) return;
@@ -301,6 +316,15 @@ public final class ModernFogRendering {
         }
     }
 
+    public static void setDistances(EntityViewRenderEvent.RenderFogEvent event, float start, float end) {
+        if (!Float.isFinite(start) || !Float.isFinite(end) || start >= end) {
+            throw new IllegalArgumentException("Fog distances must be finite with start below end");
+        }
+        distanceOverrideEvent = Objects.requireNonNull(event, "event");
+        overrideStart = start;
+        overrideEnd = end;
+    }
+
     public static void setRenderDistanceStartMultiplier(EntityViewRenderEvent.RenderFogEvent event, float multiplier) {
         trySetRenderDistanceStartMultiplier(event, multiplier);
     }
@@ -309,6 +333,7 @@ public final class ModernFogRendering {
         if (!Float.isFinite(multiplier) || multiplier > 1.0F) {
             throw new IllegalArgumentException("Air fog start multiplier must be finite and at most 1");
         }
+        if (distanceOverrideEvent == event) return false;
         boolean setupComplete = airFogSetupEvent == event;
         if (setupComplete ? !distanceFogInFixedPipeline : getAirFogMode(event) != AirFogMode.DISTANCE) return false;
         multiplierEvent = event;
@@ -352,6 +377,22 @@ public final class ModernFogRendering {
     }
 
     public static void setupDarknessFog(int mode, float partialTicks, float far) {
+        EntityViewRenderEvent.RenderFogEvent event = airFogSetupEvent;
+        airFogSetupEvent = null;
+        boolean override = event != null && event == distanceOverrideEvent && event.getFogMode() == mode;
+        distanceOverrideEvent = null;
+        if (override) {
+            GlStateManager.setFog(GlStateManager.FogMode.LINEAR);
+            GlStateManager.setFogStart(overrideStart);
+            GlStateManager.setFogEnd(overrideEnd);
+            if (mode < 0) return;
+            environmentalStart = distanceStart = overrideStart;
+            environmentalEnd = distanceEnd = overrideEnd;
+            cylindricalDistanceFog = FFDConfig.modernRenderDistanceFog;
+            airFog = true;
+            return;
+        }
+        if (mode >= 0 && event == null) airFog = false;
         Minecraft minecraft = Minecraft.getMinecraft();
         Entity view = minecraft.getRenderViewEntity();
         if (!DarknessClientEffects.isActive(view)
@@ -409,6 +450,7 @@ public final class ModernFogRendering {
         airFogSetupEvent = null;
         distanceFogInFixedPipeline = false;
         multiplierEvent = null;
+        distanceOverrideEvent = null;
         skyCaptured = false;
         ModernChunkFade.beginWorldPass();
         if (FFDConfig.improvedTransparency) ModernTransparencyRendering.beginWorldPass();

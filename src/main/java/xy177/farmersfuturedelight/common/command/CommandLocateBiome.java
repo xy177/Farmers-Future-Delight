@@ -19,6 +19,7 @@ import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Biomes;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
@@ -41,6 +42,7 @@ import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.apache.logging.log4j.LogManager;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.biome.EndBiomes;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
@@ -50,6 +52,7 @@ import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeZoomer;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.world.nether.NetherApiCompat;
 import xy177.farmersfuturedelight.common.world.nether.NetherGeneration;
+import xy177.farmersfuturedelight.common.world.terrain.FFDEndBiomeProvider;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
@@ -84,6 +87,7 @@ public final class CommandLocateBiome extends CommandBase {
             throw new WrongUsageException(getUsage(sender));
         }
 
+        ResourceLocation input = new ResourceLocation(args[0]);
         String requested = normalize(args[0]);
         boolean paleGarden = "minecraft:pale_garden".equals(requested);
         FFDVerticalBiome verticalTarget = verticalTarget(requested);
@@ -110,7 +114,9 @@ public final class CommandLocateBiome extends CommandBase {
 
         BlockPos origin = sender.getPosition().toImmutable();
         ColumnFinder finder;
-        if (verticalTarget == null) {
+        if (input.equals(Biomes.SKY.getRegistryName())) {
+            finder = surfaceColumns(world, origin, biome -> EndBiomes.asLegacyBiome(biome) == Biomes.SKY, false);
+        } else if (verticalTarget == null) {
             finder = surfaceColumns(world, origin,
                     paleGarden ? FFDBiomes::isPaleGarden : biome -> biome == surfaceTarget, apiNether);
         } else if (apiNether && netherTarget) {
@@ -118,7 +124,8 @@ public final class CommandLocateBiome extends CommandBase {
         } else {
             finder = verticalColumns(world, origin, verticalTarget);
         }
-        SEARCHES.addLast(new PendingSearch(server, sender, world, requested, new Search(origin, finder), this));
+        String label = EndBiomes.getBiome(input) == null ? requested : input.toString();
+        SEARCHES.addLast(new PendingSearch(server, sender, world, label, new Search(origin, finder), this));
     }
 
     @SubscribeEvent
@@ -260,6 +267,11 @@ public final class CommandLocateBiome extends CommandBase {
             return Collections.emptyList();
         }
         List<String> ids = new ArrayList<>();
+        ids.add(EndBiomes.THE_END.toString());
+        ids.add(EndBiomes.END_HIGHLANDS.toString());
+        ids.add(EndBiomes.END_MIDLANDS.toString());
+        ids.add(EndBiomes.SMALL_END_ISLANDS.toString());
+        ids.add(EndBiomes.END_BARRENS.toString());
         for (Biome biome : ForgeRegistries.BIOMES.getValuesCollection()) {
             if (biome.getRegistryName() != null) {
                 ids.add(biome.getRegistryName().toString());
@@ -287,14 +299,19 @@ public final class CommandLocateBiome extends CommandBase {
 
     private static ColumnFinder surfaceColumns(World world, BlockPos origin, Predicate<Biome> target, boolean apiNether) {
         int netherY = apiNether ? Math.max(0, Math.min(origin.getY(), world.provider.getActualHeight() - 1)) : 0;
+        int sampleY = FFDEndBiomeProvider.isVanillaEnd(world) ? world.getSeaLevel() : 0;
         return (x, z, bestDistance) -> {
-            if (!matchesSurfaceBiome(world, new BlockPos(x, 0, z), target, apiNether)) return null;
+            if (!matchesSurfaceBiome(world, new BlockPos(x, sampleY, z), target, apiNether)) return null;
             return new BlockPos(x, apiNether ? netherY : surfaceY(world, x, z), z);
         };
     }
 
     public static boolean matchesSurfaceBiome(World world, BlockPos pos, Predicate<Biome> target, boolean apiNether) {
         BiomeProvider biomes = world.getBiomeProvider();
+        if (FFDEndBiomeProvider.isVanillaEnd(world)) {
+            Predicate<Biome> requested = target;
+            target = surface -> requested.test(FFDEndBiomeProvider.resolve(world, pos, surface));
+        }
         if (!(world instanceof WorldServer)) {
             return target.test(biomes.getBiome(pos));
         }
@@ -431,6 +448,8 @@ public final class CommandLocateBiome extends CommandBase {
 
     public static String normalize(String id) {
         String qualified = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        Biome end = EndBiomes.getBiome(new ResourceLocation(qualified));
+        if (end != null) return end.getRegistryName().toString();
         switch (qualified) {
             case "minecraft:sulfur_caves":
                 return "farmers_future_delight:sulfur_caves";

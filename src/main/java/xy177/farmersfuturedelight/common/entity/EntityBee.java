@@ -58,6 +58,9 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.gen.ChunkProviderServer;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.EnumDifficulty;
@@ -440,6 +443,13 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
 
     @Override
     public boolean isBreedingItem(ItemStack stack) {
+        if (isEyeblossomStack(stack)) {
+            return false;
+        }
+        return isTemptationItem(stack);
+    }
+
+    public boolean isTemptationItem(ItemStack stack) {
         Block block = Block.getBlockFromItem(stack.getItem());
         if (block instanceof BlockDoublePlant) {
             BlockDoublePlant.EnumPlantType type = BlockDoublePlant.EnumPlantType.byMetadata(
@@ -453,9 +463,51 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
                 && isBeeAttractiveBlock(block.getStateFromMeta(stack.getMetadata()));
     }
 
+    private static boolean isEyeblossomStack(ItemStack stack) {
+        if (!(stack.getItem() instanceof ItemBlock)) {
+            return false;
+        }
+        Block block = ((ItemBlock) stack.getItem()).getBlock();
+        return matchesBlock(block, FFDBlocks.OPEN_EYEBLOSSOM)
+                || matchesBlock(block, FFDBlocks.CLOSED_EYEBLOSSOM);
+    }
+
+    private static boolean isOpenEyeblossomStack(ItemStack stack) {
+        return stack.getItem() instanceof ItemBlock
+                && matchesBlock(((ItemBlock) stack.getItem()).getBlock(), FFDBlocks.OPEN_EYEBLOSSOM);
+    }
+
+    private static boolean isOpenEyeblossom(IBlockState state) {
+        return matchesBlock(state.getBlock(), FFDBlocks.OPEN_EYEBLOSSOM);
+    }
+
+    private static boolean isClosedEyeblossom(IBlockState state) {
+        return matchesBlock(state.getBlock(), FFDBlocks.CLOSED_EYEBLOSSOM);
+    }
+
+    private static boolean matchesBlock(Block actual, Block local) {
+        return actual == local || actual == FFDItems.effectiveBlock(local);
+    }
+
+    public void applyEyeblossomPoison() {
+        if (world.getDifficulty() != net.minecraft.world.EnumDifficulty.PEACEFUL
+                && !isPotionActive(MobEffects.POISON)) {
+            addPotionEffect(new PotionEffect(MobEffects.POISON, 25));
+        }
+    }
+
     @Override
     public boolean processInteract(EntityPlayer player, EnumHand hand) {
         ItemStack held = player.getHeldItem(hand);
+        if (isOpenEyeblossomStack(held)) {
+            if (!player.capabilities.isCreativeMode) {
+                held.shrink(1);
+            }
+            if (!world.isRemote) {
+                applyEyeblossomPoison();
+            }
+            return true;
+        }
         if (held.getItem() instanceof ItemBlock
                 && ((ItemBlock) held.getItem()).getBlock() == FFDItems.effectiveBlock(FFDBlocks.WITHER_ROSE)
                 && isBreedingItem(held)) {
@@ -581,6 +633,12 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
 
     public static boolean isBeeAttractiveBlock(IBlockState state) {
         Block block = state.getBlock();
+        if (isClosedEyeblossom(state)) {
+            return false;
+        }
+        if (isOpenEyeblossom(state)) {
+            return true;
+        }
         return block instanceof BlockFlower
                 || BlockFutureFlower.isFlower(block)
                 || block == Blocks.CHORUS_FLOWER
@@ -634,13 +692,23 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
         double closestDistance = Double.MAX_VALUE;
         double maxDistanceSq = radius * radius;
         List<TileEntityBeehive> candidates = new ArrayList<>();
-        for (TileEntity tile : world.loadedTileEntityList) {
-            if (!(tile instanceof TileEntityBeehive) || tile.isInvalid()
-                    || tile.getPos().distanceSq(origin) > maxDistanceSq
-                    || excluded != null && excluded.contains(tile.getPos())) {
-                continue;
+        if (world.getClass() == WorldServer.class && radius >= 0 && radius <= 32
+                && world.loadedTileEntityList.size() > 256
+                && world.getChunkProvider().getClass() == ChunkProviderServer.class) {
+            ChunkProviderServer provider = ((WorldServer) world).getChunkProvider();
+            for (int x = (origin.getX() - radius) >> 4; x <= (origin.getX() + radius) >> 4; x++) {
+                for (int z = (origin.getZ() - radius) >> 4; z <= (origin.getZ() + radius) >> 4; z++) {
+                    Chunk chunk = provider.id2ChunkMap.get(ChunkPos.asLong(x, z));
+                    if (chunk != null) collectHives(chunk.getTileEntityMap().values(), origin, maxDistanceSq, excluded, candidates);
+                }
             }
-            candidates.add((TileEntityBeehive) tile);
+            if (candidates.size() == 1 && !world.loadedTileEntityList.contains(candidates.get(0))) return null;
+            if (candidates.size() > 1) {
+                candidates.clear();
+                collectHives(world.loadedTileEntityList, origin, maxDistanceSq, excluded, candidates);
+            }
+        } else {
+            collectHives(world.loadedTileEntityList, origin, maxDistanceSq, excluded, candidates);
         }
         for (TileEntityBeehive hive : candidates) {
             double distance = hive.getPos().distanceSq(origin);
@@ -651,6 +719,18 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
             }
         }
         return closest;
+    }
+
+    private static void collectHives(Iterable<TileEntity> tiles, BlockPos origin, double maxDistanceSq,
+                                     @Nullable List<BlockPos> excluded, List<TileEntityBeehive> candidates) {
+        for (TileEntity tile : tiles) {
+            if (!(tile instanceof TileEntityBeehive) || tile.isInvalid()
+                    || tile.getPos().distanceSq(origin) > maxDistanceSq
+                    || excluded != null && excluded.contains(tile.getPos())) {
+                continue;
+            }
+            candidates.add((TileEntityBeehive) tile);
+        }
     }
 
     public void moveTo(BlockPos target, double speed) {
@@ -939,8 +1019,8 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
                 return false;
             }
             player = bee.world.getClosestPlayerToEntity(bee, 10.0D);
-            return player != null && (bee.isBreedingItem(player.getHeldItemMainhand())
-                    || bee.isBreedingItem(player.getHeldItemOffhand()));
+            return player != null && (bee.isTemptationItem(player.getHeldItemMainhand())
+                    || bee.isTemptationItem(player.getHeldItemOffhand()));
         }
 
         @Override
@@ -1069,6 +1149,9 @@ public class EntityBee extends EntityAnimal implements EntityFlying {
             if (arrived) {
                 bee.getLookHelper().setLookPosition(x, y, z, 10.0F,
                         bee.getVerticalFaceSpeed());
+                if (isOpenEyeblossom(bee.world.getBlockState(bee.flowerPos))) {
+                    bee.applyEyeblossomPoison();
+                }
             }
             successfulPollinatingTicks++;
             if (bee.rand.nextFloat() < 0.05F

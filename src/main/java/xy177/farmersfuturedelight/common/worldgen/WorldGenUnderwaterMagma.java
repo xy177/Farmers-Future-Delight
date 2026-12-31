@@ -74,11 +74,8 @@ public final class WorldGenUnderwaterMagma {
     public void placeAt(int x, int y, int z, int targetChunkX, int targetChunkZ,
                          Access access, FFDXoroshiroRandom random,
                          List<BlockPos> magmaPositions) {
-        if (!isWater(access.getState(x, y, z))) {
-            return;
-        }
         int floorY = scanFloor(x, y, z, access);
-        if (floorY < MIN_Y || floorY > MAX_Y) {
+        if (floorY == y || floorY < MIN_Y || floorY > MAX_Y) {
             return;
         }
         for (int dx = -PLACEMENT_RADIUS; dx <= PLACEMENT_RADIUS; dx++) {
@@ -124,12 +121,11 @@ public final class WorldGenUnderwaterMagma {
     }
 
     public int scanFloor(int x, int y, int z, Access access) {
-        int currentY = y;
-        for (int i = 1; i < FLOOR_SEARCH_RANGE
-                && isWater(access.getState(x, currentY, z)); i++) {
-            currentY--;
+        for (int offset = 0; offset < FLOOR_SEARCH_RANGE; offset++) {
+            int currentY = y - offset;
+            if (!isWater(access.getState(x, currentY, z))) return currentY;
         }
-        return !isWater(access.getState(x, currentY, z)) ? currentY : Integer.MIN_VALUE;
+        return Integer.MIN_VALUE;
     }
 
     public boolean isValidPlacement(int x, int y, int z, Access access) {

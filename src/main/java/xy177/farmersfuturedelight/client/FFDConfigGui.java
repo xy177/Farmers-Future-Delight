@@ -81,7 +81,8 @@ public final class FFDConfigGui implements IModGuiFactory {
             for (Map.Entry<String, Property> property : child.entrySet()) {
                 String key = property.getKey();
                 if (!property.getValue().showInGui()) continue;
-                if ("general".equals(theme) || key.startsWith("enable_") || contentGroup && key.endsWith("Mode")) {
+                if ("general".equals(theme) || key.startsWith("enable_") || "shipwreckMode".equals(key)
+                        || contentGroup && key.endsWith("Mode")) {
                     small.add(option(key, property.getValue()));
                 } else {
                     settings.add(option(key, property.getValue()));

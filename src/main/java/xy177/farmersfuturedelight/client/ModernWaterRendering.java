@@ -43,6 +43,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.registries.IRegistryDelegate;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.biome.BiomeModernMangroveSwamp;
 import xy177.farmersfuturedelight.common.biome.ModernWaterBiome;
@@ -92,7 +93,9 @@ public final class ModernWaterRendering {
         Minecraft minecraft = Minecraft.getMinecraft();
         if (minecraft.gameSettings.thirdPersonView == 0
                 || minecraft.getRenderViewEntity() != entity) {
-            return entity.isInsideOfMaterial(material);
+            if (entity.isInsideOfMaterial(material)) {
+                return true;
+            }
         }
         IBlockState state = ActiveRenderInfo.getBlockStateAtEntityViewpoint(
                 entity.world, entity, minecraft.getRenderPartialTicks());

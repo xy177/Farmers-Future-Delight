@@ -45,7 +45,7 @@ final class WorldgenBlockLight {
         this.chunks = chunks;
         this.minY = FFDHeightHooks.minY(world);
         this.maxY = FFDHeightHooks.maxYExclusive(world);
-        this.externalLighting = Loader.isModLoaded("alfheim");
+        this.externalLighting = Loader.isModLoaded("alfheim") || Loader.isModLoaded("pulsar");
     }
 
     boolean check(BlockPos pos) {

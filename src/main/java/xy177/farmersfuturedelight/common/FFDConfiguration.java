@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import net.minecraft.item.EnumDyeColor;
 import net.minecraftforge.common.config.ConfigCategory;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
@@ -32,7 +33,8 @@ public final class FFDConfiguration extends Configuration {
     private static final Object2ObjectLinkedOpenHashMap<String, String> CONTENT_ALIASES = new Object2ObjectLinkedOpenHashMap<>();
 
     static {
-        theme("aquatic", "mobs plants blocks items mechanics");
+        theme("aquatic", "mobs plants blocks items mechanics generation");
+        group("aquatic.generation", "shipwreckMode");
         group("aquatic.mobs", "fish dolphin drowned turtle phantom");
         group("aquatic.plants", "kelp seagrass seaPickle coral");
         group("aquatic.blocks", "blueIce strippedWood pumpkin prismarineDecor conduit bubbleColumn");
@@ -77,7 +79,7 @@ public final class FFDConfiguration extends Configuration {
         theme("tricky_trials", "mobs blocks items generation");
         group("tricky_trials.generation", "extendedTrialChambers deepCavesTrialChambers legacyTrialChambers");
         theme("bundles_of_bravery", "items");
-        group("bundles_of_bravery.items", "bundleMode");
+        group("bundles_of_bravery.items", "bundleMode modernGoldenAppleRarity");
         theme("garden_awakens", "mobs plants blocks items generation");
         group("garden_awakens.generation", "paleGardenGenerationMode");
         theme("spring_to_life", "plants items mechanics");
@@ -89,6 +91,7 @@ public final class FFDConfiguration extends Configuration {
         theme("tiny_takeover", "plants");
         theme("chaos_cubed", "mobs blocks items generation");
         group("chaos_cubed.mobs", "sulfurCubeBlockArchetypes");
+        theme("wilderness_bound", "plants blocks items generation");
         theme("deep_freeze", "mobs blocks items generation");
         theme("general", "gameplay display client friends commands recipes diagnostics");
         group("general.display", "endFlashes smoothBiomeSkyColors modernSkyOcclusion modernRenderDistanceFog modernAtmosphericFog smoothBiomeFog improvedSkyFog improvedTransparency creativeInventoryMode modernWorldLoadingScreen modernMenuVisuals modernCreateWorldScreen mainMenuBackgroundBlur menuPanorama");
@@ -96,6 +99,7 @@ public final class FFDConfiguration extends Configuration {
         group("general.commands", "commandCompletion gameModeSwitcher scheduledFunctionPermissionLevel");
 
         content("aquatic.mobs", "cod salmon pufferfish tropical_fish");
+        content("aquatic.generation", "ocean_ruin buried_treasure");
         content("wild_update.plants", "mangrove_propagule");
         content("wild_update.blocks", "mud packed_mud mud_bricks sculk reinforced_deepslate mangrove_log mangrove_leaves mangrove_roots muddy_mangrove_roots mangrove_wood stripped_mangrove_log stripped_mangrove_wood mangrove_planks mangrove_stairs mangrove_slab mangrove_fence mangrove_fence_gate mangrove_door mangrove_trapdoor mangrove_button mangrove_pressure_plate mangrove_sign ochre_froglight verdant_froglight pearlescent_froglight frogspawn");
         content("wild_update.items", "chest_boat music_disc_5");
@@ -128,6 +132,22 @@ public final class FFDConfiguration extends Configuration {
         content("chaos_cubed.mobs", "sulfur_cube");
         content("chaos_cubed.blocks", "sulfur cinnabar potent_sulfur sulfur_spike");
         content("chaos_cubed.items", "sulfur_cube_bucket music_disc_bounce");
+        content("wilderness_bound.plants", "poplar_sapling red_shrub shelf_mushroom");
+        content("wilderness_bound.blocks", "poplar_log poplar_wood stripped_poplar_log stripped_poplar_wood "
+                + "poplar_planks poplar_stairs poplar_slab poplar_fence poplar_fence_gate poplar_door "
+                + "poplar_trapdoor poplar_button poplar_pressure_plate poplar_sign poplar_hanging_sign "
+                + "red_poplar_leaves orange_poplar_leaves yellow_poplar_leaves straw_bed");
+        content("wilderness_bound.items", "poplar_boat poplar_chest_boat");
+        for (EnumDyeColor dye : EnumDyeColor.values()) {
+            String color = dye == EnumDyeColor.SILVER ? "light_gray" : dye.getName();
+            content("wilderness_bound.items", color + "_cushion");
+            for (String material : new String[]{"wool", "concrete"}) {
+                String base = color + "_" + material;
+                content("wilderness_bound.blocks", base + "_stairs " + base + "_slab");
+                alias(base + "_slab", base + "_double_slab");
+            }
+        }
+        content("wilderness_bound.generation", "dappled_forest abandoned_camp");
         content("deep_freeze.mobs", "frostbite");
         content("deep_freeze.blocks", "ice_crystal icicle brittle_ice snow_bricks packed_ice_bricks calcite_pillar polished_calcite polished_calcite_bricks");
         content("deep_freeze.items", "ice_ball music_disc_flurry");
@@ -142,12 +162,14 @@ public final class FFDConfiguration extends Configuration {
         alias("eyeblossom", "open_eyeblossom closed_eyeblossom potted_open_eyeblossom potted_closed_eyeblossom");
         alias("torchflower", "torchflower_crop torchflower_seeds potted_torchflower");
         alias("pitcher_plant", "pitcher_crop pitcher_pod");
-        for (String wood : new String[]{"mangrove", "cherry", "pale_oak"}) {
+        for (String wood : new String[]{"mangrove", "cherry", "pale_oak", "poplar"}) {
             alias(wood + "_slab", wood + "_double_slab");
             alias(wood + "_trapdoor", wood + "_trapdoor_waterlogged");
             alias(wood + "_sign", wood + "_wall_sign");
         }
         alias("cherry_sapling", "potted_cherry_sapling");
+        alias("poplar_sapling", "potted_poplar_sapling");
+        alias("poplar_hanging_sign", "poplar_wall_hanging_sign");
         alias("pale_oak_sapling", "potted_pale_oak_sapling");
         alias("mangrove_propagule", "potted_mangrove_propagule");
         alias("golden_dandelion", "potted_golden_dandelion");
@@ -256,6 +278,8 @@ public final class FFDConfiguration extends Configuration {
             String category = entry.getValue();
             contentStates.put(entry.getKey(), readSwitch(category, key) && enabled(category));
         }
+        if (!contentEnabled("hanging_sign")) contentStates.put("poplar_hanging_sign", false);
+        if (!contentEnabled("chest_boat")) contentStates.put("poplar_chest_boat", false);
     }
 
     public boolean enabled(String category) {

@@ -60,6 +60,22 @@ public final class WorkstationRecipes {
     public static synchronized void register(Type type, ResourceLocation id,
                                               List<Ingredient> ingredients, Assembler assembler,
                                               int processingTime, float experience) {
+        register(type, id, ingredients, assembler, processingTime, experience, false);
+    }
+
+    public static synchronized void registerFallback(Type type, ResourceLocation id,
+                                                      Ingredient ingredient, ItemStack output,
+                                                      int processingTime, float experience) {
+        if (output == null || output.isEmpty()) {
+            throw new IllegalArgumentException("Workstation output must not be empty");
+        }
+        ItemStack template = output.copy();
+        register(type, id, Collections.singletonList(ingredient), inputs -> template.copy(),
+                processingTime, experience, true);
+    }
+
+    private static void register(Type type, ResourceLocation id, List<Ingredient> ingredients,
+                                 Assembler assembler, int processingTime, float experience, boolean fallback) {
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(assembler, "assembler");
@@ -71,8 +87,18 @@ public final class WorkstationRecipes {
             throw new IllegalArgumentException("Invalid workstation time or experience");
         }
         LinkedHashMap<ResourceLocation, Recipe> entries = RECIPES.get(type);
-        entries.remove(id);
-        entries.put(id, new Recipe(type, id, ingredients, assembler, processingTime, experience, ""));
+        Recipe recipe = new Recipe(type, id, ingredients, assembler, processingTime, experience, "");
+        if (fallback) {
+            if (entries.containsKey(id)) return;
+            LinkedHashMap<ResourceLocation, Recipe> withFallback = new LinkedHashMap<>();
+            withFallback.put(id, recipe);
+            withFallback.putAll(entries);
+            RECIPES.put(type, withFallback);
+            entries = withFallback;
+        } else {
+            entries.remove(id);
+            entries.put(id, recipe);
+        }
         SNAPSHOTS.put(type, Collections.unmodifiableList(new ArrayList<>(entries.values())));
     }
 

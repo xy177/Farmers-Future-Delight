@@ -94,8 +94,8 @@ public class FFDWorldGenerator implements IWorldGenerator {
                     || net.minecraftforge.fml.common.ObfuscationReflectionHelper.<Boolean, ChunkGeneratorFlat>getPrivateValue(
                             ChunkGeneratorFlat.class, (ChunkGeneratorFlat) chunkGenerator, "field_82697_g")) {
                 WorldGenModernFlowers.generate(flowerRandom, chunkX, chunkZ, world, centerBiome);
+                WorldGenSpringPlants.generate(world, chunkX, chunkZ, centerBiome);
             }
-            WorldGenSpringPlants.generate(world, chunkX, chunkZ, centerBiome);
             FFDOceanStructures.generate(world, chunkX, chunkZ);
             MapGenFFDRuinedPortal.generate(world, chunkX, chunkZ);
             xy177.farmersfuturedelight.common.worldgen.FFDModernStructures.generate(world, chunkX, chunkZ);

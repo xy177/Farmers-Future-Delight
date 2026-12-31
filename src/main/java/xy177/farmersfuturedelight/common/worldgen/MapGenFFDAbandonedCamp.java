@@ -14,6 +14,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureStart;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDConfig;
 
 final class MapGenFFDAbandonedCamp extends FFDSpacedStructure {
     private static final String NAME = "FFDAbandonedCamp";
@@ -97,7 +98,7 @@ final class MapGenFFDAbandonedCamp extends FFDSpacedStructure {
     }
 
     public static MapGenFFDAbandonedCamp generator(World world) {
-        return FFDModernStructures.supported(world) && !FFDStructureTerrain.isSampling()
+        return FFDConfig.isContentEnabled(ID) && FFDModernStructures.supported(world) && !FFDStructureTerrain.isSampling()
                 ? GENERATORS.computeIfAbsent(world, ignored -> new MapGenFFDAbandonedCamp()) : null;
     }
 

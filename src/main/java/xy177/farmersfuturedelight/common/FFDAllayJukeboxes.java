@@ -45,6 +45,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.JukeboxSongs;
 import xy177.farmersfuturedelight.common.block.BlockCopperChest;
 import xy177.farmersfuturedelight.common.entity.EntityAllay;
 import xy177.farmersfuturedelight.common.network.FFDGuiHandler;
@@ -98,7 +99,7 @@ public final class FFDAllayJukeboxes implements IWorldEventListener {
     }
 
     public static void addLength(Map<String, Integer> lengths, String name, int seconds) {
-        lengths.put(name, seconds * 20 + 20);
+        lengths.put(name, seconds * 20 + JukeboxSongs.END_PADDING_TICKS);
     }
 
     @SubscribeEvent
@@ -235,9 +236,16 @@ public final class FFDAllayJukeboxes implements IWorldEventListener {
             if (!(tile instanceof TileEntityJukebox)) continue;
             BlockPos position = tile.getPos().toImmutable();
             jukeboxes.add(position);
-            if (tile.getTileData().hasKey(REMAINING_TICKS) && !((TileEntityJukebox) tile).getRecord().isEmpty()) {
-                playing.put(position, (TileEntityJukebox) tile);
+            TileEntityJukebox jukebox = (TileEntityJukebox) tile;
+            if (!tile.getTileData().hasKey(REMAINING_TICKS) || jukebox.getRecord().isEmpty()) continue;
+            if (tile.getTileData().getInteger(REMAINING_TICKS) == -1) {
+                JukeboxSongs.Song song = JukeboxSongs.get(jukebox.getRecord().getItem());
+                if (song != null) {
+                    tile.getTileData().setInteger(REMAINING_TICKS, song.playbackTicks());
+                    chunk.markDirty();
+                }
             }
+            playing.put(position, jukebox);
         }
     }
 
@@ -328,6 +336,16 @@ public final class FFDAllayJukeboxes implements IWorldEventListener {
         if (record.isEmpty() || record.getItem() != item) {
             return;
         }
+        jukebox.getTileData().setInteger(REMAINING_TICKS, playbackTicks(item));
+        world.markChunkDirty(position, jukebox);
+        playing.put(position.toImmutable(), jukebox);
+        world.notifyNeighborsOfStateChange(position, Blocks.JUKEBOX, false);
+        world.updateComparatorOutputLevel(position, Blocks.JUKEBOX);
+    }
+
+    private static int playbackTicks(Item item) {
+        JukeboxSongs.Song song = JukeboxSongs.get(item);
+        if (song != null) return song.playbackTicks();
         ResourceLocation sound;
         try {
             sound = SoundEvent.REGISTRY.getNameForObject((SoundEvent) RECORD_SOUND.get(item));
@@ -336,11 +354,7 @@ public final class FFDAllayJukeboxes implements IWorldEventListener {
         }
         String path = sound == null ? "" : sound.getResourcePath();
         String name = path.substring(path.lastIndexOf('.') + 1);
-        jukebox.getTileData().setInteger(REMAINING_TICKS, SONG_LENGTHS.getOrDefault(name, -1));
-        world.markChunkDirty(position, jukebox);
-        playing.put(position.toImmutable(), jukebox);
-        world.notifyNeighborsOfStateChange(position, Blocks.JUKEBOX, false);
-        world.updateComparatorOutputLevel(position, Blocks.JUKEBOX);
+        return SONG_LENGTHS.getOrDefault(name, -1);
     }
 
     public void stop(BlockPos position) {

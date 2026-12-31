@@ -8,8 +8,10 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.biome.EndBiomes;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
+import xy177.farmersfuturedelight.common.world.terrain.FFDEndBiomeProvider;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 public final class FFDBiomeCompatibility {
@@ -54,6 +56,7 @@ public final class FFDBiomeCompatibility {
 
     public static boolean isKnown(ResourceLocation biomeId) {
         return ForgeRegistries.BIOMES.containsKey(biomeId)
+                || EndBiomes.getBiome(biomeId) != null
                 || FFDVerticalBiome.byRegistryName(biomeId) != FFDVerticalBiome.NONE
                 || "minecraft".equals(biomeId.getResourceDomain())
                 && (verticalBiome(biomeId.getResourcePath()) != FFDVerticalBiome.NONE
@@ -65,7 +68,13 @@ public final class FFDBiomeCompatibility {
 
     public static boolean matches(World world, BlockPos position, ResourceLocation biomeId) {
         ResourceLocation override = FFDVerticalBiomeManager.getOverride(world, position);
-        if (override != null) return biomeId.equals(override);
+        if (override != null) {
+            if (biomeId.equals(Biomes.SKY.getRegistryName())) {
+                return EndBiomes.asLegacyBiome(ForgeRegistries.BIOMES.getValue(override)) == Biomes.SKY;
+            }
+            Biome end = EndBiomes.getBiome(biomeId);
+            return biomeId.equals(override) || end != null && override.equals(end.getRegistryName());
+        }
         boolean hasVerticalCaves = FFDHeightHooks.isExtended(world) || DeepCaves.isDeepCaves(world);
         if (hasVerticalCaves
                 && FFDVerticalBiome.byRegistryName(biomeId) != FFDVerticalBiome.NONE) {
@@ -75,6 +84,9 @@ public final class FFDBiomeCompatibility {
             }
         }
         Biome actual = world.getBiome(position);
+        if (actual == Biomes.SKY && !biomeId.equals(Biomes.SKY.getRegistryName())) {
+            actual = FFDEndBiomeProvider.resolve(world, position, actual);
+        }
         ResourceLocation actualId = Biome.REGISTRY.getNameForObject(actual);
         if (biomeId.equals(actualId) || matchesLegacyBiome(biomeId, actual)) {
             return true;
@@ -97,6 +109,8 @@ public final class FFDBiomeCompatibility {
             return false;
         }
         switch (expected.getResourcePath()) {
+            case "sky":
+                return EndBiomes.asLegacyBiome(actual) == Biomes.SKY;
             case "jungle":
                 return actual == Biomes.JUNGLE || actual == Biomes.MUTATED_JUNGLE;
             case "sparse_jungle":
@@ -112,7 +126,7 @@ public final class FFDBiomeCompatibility {
             case "mangrove_swamp":
                 return actual == FFDBiomes.MANGROVE_SWAMP;
             default:
-                return false;
+                return actual == EndBiomes.getBiome(expected);
         }
     }
 

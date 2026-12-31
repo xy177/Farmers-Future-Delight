@@ -1533,6 +1533,9 @@ public final class FFDCompat {
     }
 
     public static boolean shouldGenerateShipwreck() {
+        if (FFDConfig.shipwreckMode != FFDConfig.FeatureMode.AUTO) {
+            return FFDConfig.shipwreckMode == FFDConfig.FeatureMode.ENABLED;
+        }
         if (!Loader.isModLoaded("oe")
                 || !FFDConfig.isAutoCompatibilityEnabled("shipwreck", "oe")) {
             return true;

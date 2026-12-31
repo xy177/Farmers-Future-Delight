@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -42,6 +43,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import xy177.farmersfuturedelight.api.EnchantmentAvailability;
 import xy177.farmersfuturedelight.common.item.ItemSuspiciousStew;
 import xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor;
 import xy177.farmersfuturedelight.common.worldgen.FFDExplorationMaps;
@@ -176,8 +178,9 @@ final class FFDTradeItemModifiers {
                     }
                     if (additionalPrice(rule)) additionalCost = level;
                 } else if ("minecraft:enchant_randomly".equals(type)) {
-                    if (TRADEABLE_ENCHANTMENTS.isEmpty()) return null;
-                    Enchantment enchantment = TRADEABLE_ENCHANTMENTS.get(random.nextInt(TRADEABLE_ENCHANTMENTS.size()));
+                    List<Enchantment> choices = tradeableEnchantments();
+                    if (choices.isEmpty()) return null;
+                    Enchantment enchantment = choices.get(random.nextInt(choices.size()));
                     int level = enchantment.getMinLevel() + random.nextInt(enchantment.getMaxLevel() - enchantment.getMinLevel() + 1);
                     if (output.getItem() == Items.BOOK || output.getItem() == Items.ENCHANTED_BOOK) {
                         output = new ItemStack(Items.ENCHANTED_BOOK);
@@ -355,6 +358,19 @@ final class FFDTradeItemModifiers {
         } catch (Exception exception) {
             LOGGER.error("Cannot load vanilla trade tags", exception);
         }
+    }
+
+    private static List<Enchantment> tradeableEnchantments() {
+        Map<ResourceLocation, Boolean> overrides = EnchantmentAvailability.tradeableOverrides();
+        if (overrides.isEmpty()) return TRADEABLE_ENCHANTMENTS;
+        List<Enchantment> choices = new ArrayList<>(TRADEABLE_ENCHANTMENTS);
+        overrides.forEach((id, enabled) -> {
+            Enchantment enchantment = ForgeRegistries.ENCHANTMENTS.getValue(id);
+            if (enchantment == null) return;
+            if (!enabled) choices.remove(enchantment);
+            else if (!choices.contains(enchantment)) choices.add(enchantment);
+        });
+        return choices;
     }
 
     @Nullable

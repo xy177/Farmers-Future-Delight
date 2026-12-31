@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import xy177.farmersfuturedelight.common.FFDConfig;
 import java.util.Random;
 
 import javax.annotation.Nullable;
@@ -48,6 +49,7 @@ public final class MapGenFFDBuriedTreasure extends MapGenStructure {
 
     @Nullable
     BlockPos findNearest(World worldIn, BlockPos pos, boolean findUnexplored, int radius) {
+        if (!FFDConfig.isContentEnabled("buried_treasure")) return null;
         world = worldIn;
         int originX = pos.getX() >> 4;
         int originZ = pos.getZ() >> 4;

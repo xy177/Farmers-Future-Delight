@@ -44,6 +44,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.api.PowderSnowBehaviors;
 import xy177.farmersfuturedelight.common.block.BlockPowderSnow;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
@@ -196,7 +197,9 @@ public final class FFDPowderSnowEvents {
 
     public static boolean isWalkableMob(Entity entity) {
         ResourceLocation id = EntityList.getKey(entity);
-        return entity instanceof EntityFrostbite || id != null && WALKABLE_MOBS.contains(id);
+        return entity instanceof EntityFrostbite
+                || id != null && (WALKABLE_MOBS.contains(id) || PowderSnowBehaviors.isWalkable(id))
+                || PowderSnowBehaviors.matchesWalkableCondition(entity);
     }
 
     @SubscribeEvent
@@ -205,7 +208,8 @@ public final class FFDPowderSnowEvents {
         boolean powderSnowEnabled = FFDItems.isPowderSnowEnabled();
         boolean freezing = entity.isPotionActive(FFDPotions.FREEZING);
         NBTTagCompound data = entity.getEntityData();
-        int frozenTicks = data.getInteger(FROZEN_TICKS_TAG);
+        int previousTicks = data.getInteger(FROZEN_TICKS_TAG);
+        int frozenTicks = previousTicks;
         if (!powderSnowEnabled && !freezing && frozenTicks == 0) {
             return;
         }
@@ -230,7 +234,9 @@ public final class FFDPowderSnowEvents {
         } else {
             frozenTicks = Math.max(0, frozenTicks - 2);
         }
-        data.setInteger(FROZEN_TICKS_TAG, frozenTicks);
+        if (frozenTicks != previousTicks || !data.hasKey(FROZEN_TICKS_TAG, 3)) {
+            data.setInteger(FROZEN_TICKS_TAG, frozenTicks);
+        }
 
         if (!entity.world.isRemote) {
             if (inside && entity.isBurning()) {
@@ -328,7 +334,8 @@ public final class FFDPowderSnowEvents {
             return false;
         }
         ResourceLocation entityId = EntityList.getKey(entity);
-        if (entityId != null && IMMUNITIES.contains(entityId)) {
+        if (entityId != null && (IMMUNITIES.contains(entityId) || PowderSnowBehaviors.isFreezeImmune(entityId))
+                || PowderSnowBehaviors.matchesFreezeImmuneCondition(entity)) {
             return false;
         }
         for (EntityEquipmentSlot slot : new EntityEquipmentSlot[] {
@@ -353,19 +360,18 @@ public final class FFDPowderSnowEvents {
             return;
         }
         AttributeModifier old = speed.getModifier(FROST_SLOW_UUID);
+        double amount = -0.05D * Math.min(1.0D, frozenTicks / (double) TICKS_TO_FREEZE);
+        if (old != null && frozenTicks > 0 && old.getOperation() == 0 && old.getAmount() == amount) return;
         if (old != null) {
             speed.removeModifier(old);
         }
         if (frozenTicks > 0) {
-            double amount = -0.05D * Math.min(1.0D, frozenTicks / (double) TICKS_TO_FREEZE);
             speed.applyModifier(new AttributeModifier(FROST_SLOW_UUID,
                     "Powder snow frost slowdown", amount, 0).setSaved(false));
         }
     }
 
     public static void updateTransformation(EntityLivingBase entity, boolean inside) {
-        ResourceLocation sourceId = EntityList.getKey(entity);
-        ResourceLocation targetId = sourceId == null ? null : TRANSFORMATIONS.get(sourceId);
         if (entity instanceof net.minecraft.entity.EntityLiving
                 && ((net.minecraft.entity.EntityLiving) entity).isAIDisabled()) return;
         String ticksTag = entity instanceof EntitySkeleton
@@ -373,17 +379,14 @@ public final class FFDPowderSnowEvents {
         String countdownTag = entity instanceof EntitySkeleton
                 ? SKELETON_CONVERSION_TAG : TRANSFORMATION_COUNTDOWN_TAG;
         NBTTagCompound data = entity.getEntityData();
+        ResourceLocation sourceId = inside ? EntityList.getKey(entity) : null;
+        ResourceLocation targetId = sourceId == null ? null : TRANSFORMATIONS.get(sourceId);
         if (targetId == null || !canFreeze(entity)) {
-            data.setInteger(ticksTag, -1);
-            data.setInteger(countdownTag, -1);
+            if (data.getInteger(ticksTag) != -1) data.setInteger(ticksTag, -1);
+            if (data.getInteger(countdownTag) != -1) data.setInteger(countdownTag, -1);
             return;
         }
         int conversion = data.hasKey(countdownTag) ? data.getInteger(countdownTag) : -1;
-        if (!inside) {
-            data.setInteger(ticksTag, -1);
-            data.setInteger(countdownTag, -1);
-            return;
-        }
         if (conversion >= 0) {
             conversion--;
             data.setInteger(countdownTag, conversion);

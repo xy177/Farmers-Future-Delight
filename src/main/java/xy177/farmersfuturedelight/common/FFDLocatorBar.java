@@ -2,6 +2,7 @@ package xy177.farmersfuturedelight.common;
 
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,8 +62,9 @@ public final class FFDLocatorBar {
                 players.add((EntityPlayerMP) player);
             }
         }
+        List<Source> sources = visibleSources(players, enabled && players.size() > 1);
         for (EntityPlayerMP receiver : players) {
-            if (enabled || TRACKED.containsKey(receiver)) sync(world, receiver, players, enabled);
+            if (enabled || TRACKED.containsKey(receiver)) syncMarkers(world, receiver, sources, enabled);
         }
     }
 
@@ -73,24 +75,37 @@ public final class FFDLocatorBar {
 
     public static void sync(WorldServer world, EntityPlayerMP receiver, List<EntityPlayerMP> sources,
                              boolean enabled) {
+        syncMarkers(world, receiver, visibleSources(sources, enabled), enabled);
+    }
+
+    private static List<Source> visibleSources(List<EntityPlayerMP> players, boolean enabled) {
+        if (!enabled) return Collections.emptyList();
+        List<Source> sources = new ArrayList<>(players.size());
+        for (EntityPlayerMP player : players) {
+            if (isVisible(player)) sources.add(new Source(player));
+        }
+        return sources;
+    }
+
+    private static void syncMarkers(WorldServer world, EntityPlayerMP receiver, List<Source> sources,
+                                    boolean enabled) {
         Tracking previous = TRACKED.get(receiver);
         boolean reset = previous == null || previous.dimension != receiver.dimension;
         Tracking tracking = reset ? new Tracking(receiver.dimension) : previous;
         if (reset) {
             TRACKED.put(receiver, tracking);
         }
-        if (enabled) {
-            for (EntityPlayerMP source : sources) {
-                if (canTrack(source, receiver)) tracking.active.put(source.getUniqueID(), source);
-            }
+        for (Source source : sources) {
+            if (canReceive(source.player, receiver)) tracking.active.put(source.player.getUniqueID(), source);
         }
         List<Marker> updates = new ArrayList<>();
         List<UUID> removals = new ArrayList<>();
-        for (EntityPlayerMP source : tracking.active.values()) {
-            BlockPos position = source.getPosition();
-            boolean watching = world.getPlayerChunkMap().isPlayerWatchingChunk(
+        for (Source source : tracking.active.values()) {
+            BlockPos position = source.position;
+            boolean distant = source.player.getDistance(receiver) > AZIMUTH_RANGE;
+            boolean watching = !distant && world.getPlayerChunkMap().isPlayerWatchingChunk(
                     receiver, position.getX() >> 4, position.getZ() >> 4);
-            Marker marker = markerFor(source, receiver, position, watching);
+            Marker marker = markerFor(source.player, receiver, position, watching, source.color, distant);
             if (!marker.matches(tracking.sent.get(marker.id))) {
                 tracking.sent.put(marker.id, marker);
                 updates.add(marker);
@@ -109,11 +124,18 @@ public final class FFDLocatorBar {
     }
 
     static boolean canTrack(EntityPlayerMP source, EntityPlayerMP receiver) {
-        if (source == receiver || source.world != receiver.world || !source.isEntityAlive()
-                || source.isSneaking() || source.isPotionActive(MobEffects.INVISIBILITY)) return false;
+        return isVisible(source) && canReceive(source, receiver);
+    }
+
+    private static boolean isVisible(EntityPlayerMP source) {
+        if (!source.isEntityAlive() || source.isSneaking() || source.isPotionActive(MobEffects.INVISIBILITY)) return false;
         Item head = source.getItemStackFromSlot(EntityEquipmentSlot.HEAD).getItem();
-        if (head instanceof ItemSkull || head == FFDItems.PIGLIN_HEAD
-                || head == Item.getItemFromBlock(Blocks.PUMPKIN)) return false;
+        return !(head instanceof ItemSkull) && head != FFDItems.PIGLIN_HEAD
+                && head != Item.getItemFromBlock(Blocks.PUMPKIN);
+    }
+
+    private static boolean canReceive(EntityPlayerMP source, EntityPlayerMP receiver) {
+        if (source == receiver || source.world != receiver.world) return false;
         if (receiver.isSpectator()) return true;
         if (source.isSpectator() || source.getDistanceSq(receiver) >= MAX_RANGE * MAX_RANGE) return false;
         for (Entity vehicle = receiver.getRidingEntity(); vehicle != null; vehicle = vehicle.getRidingEntity()) {
@@ -124,9 +146,14 @@ public final class FFDLocatorBar {
 
     static Marker markerFor(EntityPlayerMP source, EntityPlayerMP receiver, BlockPos position,
                             boolean watchingChunk) {
+        return markerFor(source, receiver, position, watchingChunk, color(source.getTeam(), source.getUniqueID()),
+                source.getDistance(receiver) > AZIMUTH_RANGE);
+    }
+
+    private static Marker markerFor(EntityPlayerMP source, EntityPlayerMP receiver, BlockPos position,
+                                    boolean watchingChunk, int color, boolean distant) {
         UUID id = source.getUniqueID();
-        int color = color(source.getTeam(), id);
-        if (source.getDistance(receiver) > AZIMUTH_RANGE) {
+        if (distant) {
             float bearing = (float) MathHelper.atan2(receiver.posX - source.posX, source.posZ - receiver.posZ);
             return new Marker(id, color, PacketLocatorBar.AZIMUTH, 0, 0, 0, bearing);
         }
@@ -147,10 +174,22 @@ public final class FFDLocatorBar {
         return Color.HSBtoRGB(hsb[0], hsb[1], 0.9F) & 0xFFFFFF;
     }
 
+    private static final class Source {
+        final EntityPlayerMP player;
+        final BlockPos position;
+        final int color;
+
+        Source(EntityPlayerMP player) {
+            this.player = player;
+            position = player.getPosition();
+            color = color(player.getTeam(), player.getUniqueID());
+        }
+    }
+
     private static final class Tracking {
         final int dimension;
         final Map<UUID, Marker> sent = new HashMap<>();
-        final Map<UUID, EntityPlayerMP> active = new HashMap<>();
+        final Map<UUID, Source> active = new HashMap<>();
 
         Tracking(int dimension) {
             this.dimension = dimension;

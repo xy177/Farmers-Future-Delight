@@ -9921,6 +9921,14 @@
     ],
     "subtitle": "subtitles.entity.pillager.hurt"
   },
+  "entity.witch.celebrate": {
+    "sounds": [
+      "minecraft:entity/witch/ambient1",
+      "minecraft:entity/witch/ambient4",
+      "farmers_future_delight:entity/witch/celebrate"
+    ],
+    "subtitle": "subtitles.entity.witch.celebrate"
+  },
   "entity.ravager.ambient": {
     "sounds": [
       "farmers_future_delight:mob/ravager/idle1",

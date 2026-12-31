@@ -36,8 +36,9 @@ public final class DarknessClientEffects {
         Minecraft minecraft = Minecraft.getMinecraft();
         if (minecraft.isGamePaused()) return;
         Entity view = minecraft.world == null ? null : minecraft.getRenderViewEntity();
-        PLAYER_BLEND.tick(minecraft.player);
-        CAMERA_BLEND.tick(view == minecraft.player ? null : view);
+        boolean local = minecraft.isSingleplayer();
+        PLAYER_BLEND.tick(minecraft.player, local);
+        CAMERA_BLEND.tick(view == minecraft.player ? null : view, local);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -149,23 +150,37 @@ public final class DarknessClientEffects {
 
     private static final class EffectBlend {
         private Entity entity;
+        private boolean fadingIn;
+        private int elapsed;
+        private float start;
         private float previous;
         private float current;
 
-        void tick(Entity view) {
-            if (view != entity) {
-                entity = view;
-                current = 0.0F;
-            }
-            previous = current;
+        void tick(Entity view, boolean local) {
             PotionEffect effect = view instanceof EntityLivingBase
                     ? ((EntityLivingBase) view).getActivePotionEffect(FFDPotions.DARKNESS) : null;
-            if (effect == null) {
-                current = 0.0F;
-                return;
+            if (view != entity || effect == null) {
+                entity = view;
+                fadingIn = false;
+                elapsed = 0;
+                start = previous = current = 0.0F;
             }
-            float step = 1.0F / FADE_TICKS;
-            current = MathHelper.clamp(current + (effect.getDuration() > FADE_TICKS ? step : -step), 0.0F, 1.0F);
+            if (effect == null) return;
+            boolean active = effect.getDuration() > FADE_TICKS;
+            if (local) advance(active);
+            advance(active);
+        }
+
+        private void advance(boolean active) {
+            previous = current;
+            if (active != fadingIn) {
+                fadingIn = active;
+                start = current;
+                elapsed = 0;
+            } else if (elapsed < FADE_TICKS) {
+                ++elapsed;
+            }
+            current = lerp((float) elapsed / FADE_TICKS, start, fadingIn ? 1.0F : 0.0F);
         }
 
         float get(Entity view, float partialTicks) {

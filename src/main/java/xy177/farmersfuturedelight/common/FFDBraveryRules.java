@@ -82,7 +82,9 @@ public final class FFDBraveryRules {
 
     public static EnumRarity rarity(EnumRarity original, ItemStack stack) {
         Item item = stack.getItem();
-        if (item == Items.GOLDEN_APPLE) return stack.getMetadata() == 1 ? EnumRarity.RARE : EnumRarity.COMMON;
+        if (FFDConfig.modernGoldenAppleRarity && item == Items.GOLDEN_APPLE) {
+            return stack.getMetadata() == 1 ? EnumRarity.RARE : EnumRarity.COMMON;
+        }
         if (item == Items.SKULL) {
             if (stack.getMetadata() == 1) return EnumRarity.RARE;
             if (stack.getMetadata() == 5) return EnumRarity.EPIC;

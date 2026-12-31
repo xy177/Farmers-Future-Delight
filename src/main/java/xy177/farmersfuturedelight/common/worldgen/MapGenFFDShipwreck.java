@@ -30,6 +30,7 @@ import net.minecraft.world.gen.structure.template.PlacementSettings;
 import net.minecraft.world.gen.structure.template.Template;
 import net.minecraft.world.gen.structure.template.TemplateManager;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 
 public final class MapGenFFDShipwreck extends MapGenStructure {
@@ -111,6 +112,7 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
     @Override
     @Nullable
     public BlockPos getNearestStructurePos(World worldIn, BlockPos pos, boolean findUnexplored) {
+        if (!FFDCompat.shouldGenerateShipwreck()) return null;
         return findNearest(worldIn, pos, findUnexplored, 100);
     }
 

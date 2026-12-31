@@ -12,6 +12,7 @@ import net.minecraft.item.crafting.Ingredient;
 import net.minecraftforge.fml.common.Loader;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import xy177.farmersfuturedelight.common.registry.FFDCampingContent;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 
 public final class FFDFutureMcRecipes {
@@ -49,10 +50,10 @@ public final class FFDFutureMcRecipes {
         int added = 0;
         for (net.minecraft.item.EnumDyeColor color : net.minecraft.item.EnumDyeColor.values()) {
             ItemStack input = new ItemStack(Blocks.CONCRETE, 1, color.getMetadata());
-            added += api.add(input, new ItemStack(
-                    xy177.farmersfuturedelight.common.registry.FFDCampingContent.concreteStairs(color)));
-            added += api.add(input, new ItemStack(
-                    xy177.farmersfuturedelight.common.registry.FFDCampingContent.concreteSlab(color), 2));
+            Item stairs = FFDCampingContent.concreteStairs(color);
+            Item slab = FFDCampingContent.concreteSlab(color);
+            if (FFDItems.isItemRegistered(stairs)) added += api.add(input, new ItemStack(stairs));
+            if (FFDItems.isItemRegistered(slab)) added += api.add(input, new ItemStack(slab, 2));
         }
         if (FFDItems.isPrismarineDecorEnabled()) {
             for (int index = 0; index < FFDItems.PRISMARINE_STAIR_ITEMS.length; index++) {

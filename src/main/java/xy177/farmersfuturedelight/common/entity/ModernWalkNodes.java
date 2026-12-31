@@ -12,7 +12,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
-final class ModernWalkNodes extends WalkNodeProcessor {
+class ModernWalkNodes extends WalkNodeProcessor {
     private static final EnumFacing[] HORIZONTAL = {
             EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST
     };
@@ -24,6 +24,10 @@ final class ModernWalkNodes extends WalkNodeProcessor {
         if (!(entity instanceof EntityCopperGolem) && !FFDZombieSpearGoal.isMountedSpearAttack(entity)) {
             return super.findPathOptions(options, current, target, range);
         }
+        return walkNeighbors(options, current);
+    }
+
+    final int walkNeighbors(PathPoint[] options, PathPoint current) {
         PathNodeType above = getPathNodeType(blockaccess, current.x, current.y + 1, current.z,
                 entity, entitySizeX, entitySizeY, entitySizeZ, getCanOpenDoors(), getCanEnterDoors());
         int step = entity.getPathPriority(above) >= 0.0F ? MathHelper.floor(Math.max(1.0F, entity.stepHeight)) : 0;

@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Reference2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
@@ -27,6 +28,7 @@ import net.minecraft.block.BlockWall;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
+import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
@@ -68,6 +70,8 @@ public final class WaterloggedBlockApi {
     private static final Set<ResourceLocation> RENDERED_MODELS =
         new ObjectLinkedOpenHashSet<>();
     private static final Map<Block, Block> STATE_CARRIERS = new Reference2ReferenceOpenHashMap<>();
+    private static final ThreadLocal<Reference2ByteOpenHashMap<IBlockState>> UNIVERSAL_PROPERTIES =
+            ThreadLocal.withInitial(Reference2ByteOpenHashMap::new);
     private static final Reference2IntOpenHashMap<IBlockState> STATE_ALIAS_IDS =
         new Reference2IntOpenHashMap<>();
     private static final Int2ObjectLinkedOpenHashMap<IBlockState> STATES_BY_ALIAS_ID =
@@ -182,9 +186,18 @@ public final class WaterloggedBlockApi {
     }
 
     public static boolean hasUniversalWaterloggedProperty(IBlockState state) {
-        if (state == null) {
-            return false;
-        }
+        if (state == null) return false;
+        if (state.getClass() != BlockStateContainer.StateImplementation.class) return containsUniversalProperty(state);
+        Reference2ByteOpenHashMap<IBlockState> properties = UNIVERSAL_PROPERTIES.get();
+        byte cached = properties.getByte(state);
+        if (cached != 0) return cached > 0;
+        boolean present = containsUniversalProperty(state);
+        if (properties.size() >= 4096) properties.clear();
+        properties.put(state, (byte) (present ? 1 : -1));
+        return present;
+    }
+
+    private static boolean containsUniversalProperty(IBlockState state) {
         if (!state.getProperties().containsKey(UNIVERSAL_WATERLOGGED)) {
             return false;
         }

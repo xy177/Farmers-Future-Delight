@@ -498,7 +498,9 @@ public final class EntityFrog extends EntityAnimal {
                     playSound(FFDSounds.FROG_TONGUE, 2.0F, 1.0F);
                     tongueTicks = 1;
                     Vec3d pull = new Vec3d(posX - prey.posX, posY - prey.posY, posZ - prey.posZ).normalize();
-                    prey.setVelocity(pull.x * 0.75D, pull.y * 0.75D, pull.z * 0.75D);
+                    prey.motionX = pull.x * 0.75D;
+                    prey.motionY = pull.y * 0.75D;
+                    prey.motionZ = pull.z * 0.75D;
                 } else if (time % 10 == 1) {
                     getNavigator().tryMoveToEntityLiving(prey, 1.25D);
                 }
@@ -568,7 +570,9 @@ public final class EntityFrog extends EntityAnimal {
             rotationYaw = (float) Math.toDegrees(MathHelper.atan2(-launch.x, launch.z));
             renderYawOffset = rotationYaw;
             rotationYawHead = rotationYaw;
-            setVelocity(launch.x, launch.y, launch.z);
+            motionX = launch.x;
+            motionY = launch.y;
+            motionZ = launch.z;
             isAirBorne = true;
             startAction(JUMP, 40);
             playSound(FFDSounds.FROG_LONG_JUMP, 1.0F, 1.0F);

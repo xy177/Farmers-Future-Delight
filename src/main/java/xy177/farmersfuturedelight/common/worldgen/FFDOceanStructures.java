@@ -31,6 +31,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDEntities;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
@@ -111,8 +112,15 @@ public final class FFDOceanStructures implements FFDOceanStructureLocator.Locato
     @Override
     @Nullable
     public BlockPos findDolphinTreasure(World world, BlockPos origin, int radius) {
+        boolean shipwreck = FFDCompat.shouldGenerateShipwreck();
+        boolean ruin = FFDConfig.isContentEnabled("ocean_ruin");
+        if (!shipwreck && !ruin) return null;
         Generators generators = generators(world);
-        if (!FFDCompat.shouldGenerateShipwreck()) {
+        if (!ruin) {
+            return withOceanFloor(world,
+                    generators.shipwreck.findNearest(world, origin, false, radius));
+        }
+        if (!shipwreck) {
             return withOceanFloor(world,
                     generators.ruin.findNearest(world, origin, false, radius));
         }
@@ -281,8 +289,8 @@ public final class FFDOceanStructures implements FFDOceanStructureLocator.Locato
             if (FFDCompat.shouldGenerateShipwreck()) {
                 shipwreck.generate(world, chunkX, chunkZ, null);
             }
-            ruin.generate(world, chunkX, chunkZ, null);
-            buriedTreasure.generate(world, chunkX, chunkZ, null);
+            if (FFDConfig.isContentEnabled("ocean_ruin")) ruin.generate(world, chunkX, chunkZ, null);
+            if (FFDConfig.isContentEnabled("buried_treasure")) buriedTreasure.generate(world, chunkX, chunkZ, null);
         }
 
         public void generate(World world, int chunkX, int chunkZ) {
@@ -291,9 +299,12 @@ public final class FFDOceanStructures implements FFDOceanStructureLocator.Locato
                 shipwreck.generateStructure(world,
                         random(world, chunkX, chunkZ, 165745295L), chunk);
             }
-            ruin.generateStructure(world, random(world, chunkX, chunkZ, 14357621L), chunk);
-            buriedTreasure.generateStructure(world,
-                    random(world, chunkX, chunkZ, 10387320L), chunk);
+            if (FFDConfig.isContentEnabled("ocean_ruin")) {
+                ruin.generateStructure(world, random(world, chunkX, chunkZ, 14357621L), chunk);
+            }
+            if (FFDConfig.isContentEnabled("buried_treasure")) {
+                buriedTreasure.generateStructure(world, random(world, chunkX, chunkZ, 10387320L), chunk);
+            }
         }
 
         public static Random random(World world, int chunkX, int chunkZ, long salt) {
