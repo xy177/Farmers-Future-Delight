@@ -164,6 +164,7 @@ public class FarmerFutureDelight {
 
     @Mod.EventHandler
     public void idMapping(FMLModIdMappingEvent event) {
+        FFDBlockLootTables.invalidateTemplateCandidates();
         FFDCompat.refreshRegistries();
         WaterloggedBlockApi.initializeUniversalStateMappings();
     }

@@ -34,6 +34,7 @@ public final class FFDConfiguration extends Configuration {
     private static final Object2ObjectLinkedOpenHashMap<String, String> MATCHES = new Object2ObjectLinkedOpenHashMap<>();
     private static final Object2ObjectLinkedOpenHashMap<String, String> CONTENT = new Object2ObjectLinkedOpenHashMap<>();
     private static final Object2ObjectLinkedOpenHashMap<String, String> CONTENT_ALIASES = new Object2ObjectLinkedOpenHashMap<>();
+    private static final Wildcard[] CONTENT_WILDCARDS;
 
     static {
         theme("aquatic", "mobs plants blocks items mechanics generation");
@@ -196,6 +197,7 @@ public final class FFDConfiguration extends Configuration {
                 + "copper_bulb copper_grate copper_door copper_trapdoor chiseled_copper").split(" ")) {
             alias(family, "*_" + family + " " + family + "_waterlogged *_" + family + "_waterlogged");
         }
+        CONTENT_WILDCARDS = compileWildcards(CONTENT_ALIASES);
     }
 
     private static void theme(String theme, String groups) {
@@ -214,17 +216,39 @@ public final class FFDConfiguration extends Configuration {
         for (String path : paths.split(" ")) CONTENT_ALIASES.put(path, id);
     }
 
+    private static Wildcard[] compileWildcards(Object2ObjectLinkedOpenHashMap<String, String> aliases) {
+        ObjectArrayList<Wildcard> rules = new ObjectArrayList<>();
+        for (ObjectIterator<Object2ObjectMap.Entry<String, String>> it =
+                aliases.object2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+            Object2ObjectMap.Entry<String, String> alias = it.next();
+            String pattern = alias.getKey();
+            int wildcard = pattern.indexOf('*');
+            if (wildcard >= 0) rules.add(new Wildcard(pattern, wildcard, alias.getValue()));
+        }
+        return rules.toArray(new Wildcard[rules.size()]);
+    }
+
+    private static final class Wildcard {
+        final String prefix, suffix, key;
+
+        Wildcard(String pattern, int star, String key) {
+            prefix = pattern.substring(0, star);
+            suffix = pattern.substring(star + 1);
+            this.key = key;
+        }
+
+        boolean matches(String path) {
+            // Only the first star is special. The two matched regions may overlap.
+            return path.startsWith(prefix) && path.endsWith(suffix);
+        }
+    }
+
     public static String contentKey(String path) {
         if (CONTENT.containsKey(path)) return path;
         String exact = CONTENT_ALIASES.get(path);
         if (exact != null) return exact;
-        for (ObjectIterator<Object2ObjectMap.Entry<String, String>> it =
-                CONTENT_ALIASES.object2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
-            Object2ObjectMap.Entry<String, String> alias = it.next();
-            String pattern = alias.getKey();
-            int wildcard = pattern.indexOf('*');
-            if (wildcard >= 0 && path.startsWith(pattern.substring(0, wildcard))
-                    && path.endsWith(pattern.substring(wildcard + 1))) return alias.getValue();
+        for (Wildcard rule : CONTENT_WILDCARDS) {
+            if (rule.matches(path)) return rule.key;
         }
         return path;
     }

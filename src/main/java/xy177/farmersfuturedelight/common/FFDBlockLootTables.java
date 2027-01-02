@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSyntaxException;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
@@ -34,6 +35,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.registries.IForgeRegistryModifiable;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.world.biome.FFDBiomeCompatibility;
 
@@ -57,6 +59,7 @@ public final class FFDBlockLootTables {
     private static final Set<ResourceLocation> REGISTERED_TABLES = new HashSet<>();
     private static final Map<ResourceLocation, Boolean> BUILTIN_RESOURCE_CACHE = new HashMap<>();
     private static final Map<String, Boolean> WORLD_RESOURCE_CACHE = new HashMap<>();
+    private static ResourceLocation[] templateCandidates;
 
     private FFDBlockLootTables() {
     }
@@ -79,6 +82,7 @@ public final class FFDBlockLootTables {
     public static void onCommand(CommandEvent event) {
         if (event.getCommand() instanceof CommandReload
                 && event.getParameters().length == 0) {
+            invalidateTemplateCandidates();
             WORLD_RESOURCE_CACHE.clear();
         }
     }
@@ -88,6 +92,7 @@ public final class FFDBlockLootTables {
         if (!(event.getWorld() instanceof WorldServer)) {
             return;
         }
+        invalidateTemplateCandidates();
         String prefix = event.getWorld().getSaveHandler()
                              .getWorldDirectory().getAbsolutePath() + '|';
         WORLD_RESOURCE_CACHE.keySet().removeIf(key -> key.startsWith(prefix));
@@ -197,6 +202,26 @@ public final class FFDBlockLootTables {
         return new ResourceLocation(blockId.getResourceDomain(), "blocks/" + blockId.getResourcePath());
     }
 
+    public static synchronized void invalidateTemplateCandidates() {
+        templateCandidates = null;
+    }
+
+    private static synchronized ResourceLocation[] templateTableIds() {
+        boolean locked = ForgeRegistries.BLOCKS instanceof IForgeRegistryModifiable
+                && ((IForgeRegistryModifiable<?>) ForgeRegistries.BLOCKS).isLocked();
+        if (locked && templateCandidates != null) return templateCandidates;
+
+        // Preserve registry iteration order, including duplicates. Only names survive a capture.
+        ObjectArrayList<ResourceLocation> ids = new ObjectArrayList<>();
+        for (Block block : ForgeRegistries.BLOCKS) {
+            ResourceLocation id = tableId(block);
+            if (id != null) ids.add(id);
+        }
+        ResourceLocation[] result = ids.toArray(new ResourceLocation[ids.size()]);
+        templateCandidates = locked ? result : null;
+        return result;
+    }
+
     /**
      * Capture on the server thread after registry loading. Recapture after reloading loot tables.
      */
@@ -204,9 +229,8 @@ public final class FFDBlockLootTables {
         if (!world.isCallingFromMinecraftThread())
             throw new IllegalStateException("Loot capture requires the world thread");
         Set<ResourceLocation> roots = new TreeSet<>();
-        for (Block block : ForgeRegistries.BLOCKS) {
-            ResourceLocation id = tableId(block);
-            if (id != null && hasResource(world, id)) roots.add(id);
+        for (ResourceLocation id : templateTableIds()) {
+            if (hasResource(world, id)) roots.add(id);
         }
         for (ResourceLocation id : roots) registerTable(id);
         LootTableManager manager = world.getLootTableManager();
@@ -298,10 +322,10 @@ public final class FFDBlockLootTables {
         if (path.contains("..") || path.indexOf('.') >= 0) {
             return false;
         }
-        String resourcePath = "/assets/" + tableId.getResourceDomain() + "/loot_tables/"
-                + path + ".json";
         Boolean builtIn = BUILTIN_RESOURCE_CACHE.get(tableId);
         if (builtIn == null) {
+            String resourcePath = "/assets/" + tableId.getResourceDomain() + "/loot_tables/"
+                    + path + ".json";
             builtIn = LootTable.class.getResource(resourcePath) != null;
             BUILTIN_RESOURCE_CACHE.put(tableId, builtIn);
         }

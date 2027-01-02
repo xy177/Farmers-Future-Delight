@@ -5,6 +5,9 @@ sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 // These are standalone Java 8 checks. Keep them out of JUnit discovery and run
 // each in a fresh VM because Minecraft bootstrap and block registries are global.
 def checks = [
+    'common.ContentAliasTest',
+    'common.TemplateCandidatesTest',
+    'common.world.biome.BiomeCandidatesTest',
     'common.world.modern.ModernNoiseChunkTest',
     'common.worldgen.WorldGenModernCarversTest',
     'common.worldgen.GlowLichenCandidatesTest',

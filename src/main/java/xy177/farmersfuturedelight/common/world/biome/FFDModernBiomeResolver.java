@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class FFDModernBiomeResolver {
     private static final int SAMPLE_STEP = FFDModernWorldgenData.CELL_WIDTH;
     private static final int MAX_CACHE_ENTRIES = 32768;
+    private static final double[] TEMPERATURE_BANDS = {-0.45D, -0.15D, 0.2D, 0.55D};
     private static final Map<Biome, Set<BiomeDictionary.Type>> BIOME_TYPES = new ConcurrentHashMap<>();
     private static final int[] COAST_CHECK_OFFSETS = {
             -32, 0, 32, 0, 0, -32, 0, 32,
@@ -257,49 +258,31 @@ public final class FFDModernBiomeResolver {
         return BIOME_TYPES.computeIfAbsent(biome, BiomeDictionary::getTypes);
     }
 
+    static boolean matchesRole(Sample sample, TerrainRole role, Biome candidate) {
+        return role == (sample.role == TerrainRole.DEEP_OCEAN ? TerrainRole.OCEAN : sample.role)
+                || sample.role == TerrainRole.COAST && sample.biome == ModernBiome.DESERT
+                && biomeTypes(candidate).contains(BiomeDictionary.Type.SANDY);
+    }
+
     static boolean isCompatible(Sample sample, Biome candidate) {
-        TerrainRole candidateRole = roleOf(candidate);
-        if (sample.role == TerrainRole.MUSHROOM) {
-            if (candidateRole != TerrainRole.MUSHROOM) {
-                return false;
-            }
-        } else if (sample.role == TerrainRole.DEEP_OCEAN || sample.role == TerrainRole.OCEAN) {
-            if (candidateRole != TerrainRole.OCEAN) {
-                return false;
-            }
-        } else if (sample.role == TerrainRole.RIVER) {
-            if (candidateRole != TerrainRole.RIVER) {
-                return false;
-            }
-        } else if (sample.role == TerrainRole.COAST) {
-            boolean sandy = biomeTypes(candidate).contains(BiomeDictionary.Type.SANDY);
-            if (candidateRole != TerrainRole.COAST
-                    && !(sample.biome == ModernBiome.DESERT && sandy)) {
-                return false;
-            }
-        } else if (sample.role == TerrainRole.SWAMP) {
-            if (candidateRole != TerrainRole.SWAMP) {
-                return false;
-            }
-        } else if (candidateRole != TerrainRole.LAND) {
-            return false;
-        }
+        if (!matchesRole(sample, roleOf(candidate), candidate)) return false;
 
         if (!isIceAndFireGlacier(candidate)
                 && !FFDBiomeCandidateSelector.hasCompatibleFamily(sample, candidate)) {
             return false;
         }
 
-        if ((sample.biome == ModernBiome.FROZEN_OCEAN
-                || sample.biome == ModernBiome.DEEP_FROZEN_OCEAN)
-                && !biomeTypes(candidate).contains(BiomeDictionary.Type.COLD)
-                && !biomeTypes(candidate).contains(BiomeDictionary.Type.SNOWY)) {
-            return false;
-        }
+        if (!matchesFrozenOcean(sample, candidate)) return false;
 
         int candidateTemperature = candidateTemperatureBand(candidate);
         int modernTemperature = temperatureBand(sample.temperature);
         return Math.abs(candidateTemperature - modernTemperature) <= 1;
+    }
+
+    static boolean matchesFrozenOcean(Sample sample, Biome candidate) {
+        if (sample.biome != ModernBiome.FROZEN_OCEAN && sample.biome != ModernBiome.DEEP_FROZEN_OCEAN) return true;
+        Set<BiomeDictionary.Type> types = biomeTypes(candidate);
+        return types.contains(BiomeDictionary.Type.COLD) || types.contains(BiomeDictionary.Type.SNOWY);
     }
 
     public boolean isValidCoast(int x, int z, ModernBiome biome) {
@@ -340,7 +323,7 @@ public final class FFDModernBiomeResolver {
     }
 
     static int temperatureBand(double value) {
-        return index(value, new double[] {-0.45D, -0.15D, 0.2D, 0.55D});
+        return index(value, TEMPERATURE_BANDS);
     }
 
     static int candidateTemperatureBand(Biome biome) {
