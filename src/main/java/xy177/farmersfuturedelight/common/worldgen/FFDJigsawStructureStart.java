@@ -15,11 +15,13 @@ import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureStart;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.Random;
 import java.util.function.IntBinaryOperator;
 
 public final class FFDJigsawStructureStart extends StructureStart {
+    static final int PROJECTED_MAX_DISTANCE = 80;
     private final LongLinkedOpenHashSet processed = new LongLinkedOpenHashSet();
     private String storage;
 
@@ -41,7 +43,7 @@ public final class FFDJigsawStructureStart extends StructureStart {
         FFDVillageExtensions extensions = village ? new FFDVillageExtensions(world, origin,
                 new Random(world.getSeed() ^ (long) chunkX * 341873128712L ^ (long) chunkZ * 132897987541L)) : null;
         FFDJigsawPlacement.Plan plan = FFDJigsawPlacement.plan(world, pool, null, depth, origin,
-                random, heights, true, extensions, 80, expandPieces);
+            random, heights, true, extensions, PROJECTED_MAX_DISTANCE, expandPieces);
         components.addAll(plan.components(random));
         updateBoundingBox();
     }
@@ -76,7 +78,7 @@ public final class FFDJigsawStructureStart extends StructureStart {
     }
 
     @Override
-    public void generateStructure(World world, Random random, StructureBoundingBox bounds) {
+    public void generateStructure(@Nonnull World world, @Nonnull Random random, StructureBoundingBox bounds) {
         try (FFDHeightHooks.WorldgenHeightScope ignored = FFDHeightHooks.enterExtendedWorldgenHeight()) {
             super.generateStructure(world, random, new StructureBoundingBox(bounds.minX, FFDHeightHooks.minY(world),
                     bounds.minZ, bounds.maxX, FFDHeightHooks.maxYExclusive(world) - 1, bounds.maxZ));
@@ -117,7 +119,7 @@ public final class FFDJigsawStructureStart extends StructureStart {
     }
 
     @Override
-    public void readStructureComponentsFromNBT(World world, NBTTagCompound tag) {
+    public void readStructureComponentsFromNBT(@Nonnull World world, @Nonnull NBTTagCompound tag) {
         super.readStructureComponentsFromNBT(world, tag);
         if (hasPending()) FFDModernStructures.defer(world, this);
     }

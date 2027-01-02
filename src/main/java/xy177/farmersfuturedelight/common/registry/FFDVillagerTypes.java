@@ -1,8 +1,6 @@
 package xy177.farmersfuturedelight.common.registry;
 
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.entity.passive.EntityVillager;
@@ -27,8 +25,8 @@ import xy177.farmersfuturedelight.common.world.biome.FFDBiomeCompatibility;
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDVillagerTypes {
     public static final ResourceLocation MASON = new ResourceLocation(FarmerFutureDelight.MODID, "mason");
-    private static final Set<String> TYPES = new HashSet<>(Arrays.asList(
-            "desert", "jungle", "plains", "savanna", "snow", "swamp", "taiga"));
+    private static final ObjectOpenHashSet<String> TYPES = new ObjectOpenHashSet<>(new String[]{
+            "desert", "jungle", "plains", "savanna", "snow", "swamp", "taiga"});
     private static final Map<EntityVillager, NBTTagCompound> LAST_STATE = new WeakHashMap<>();
     public static final String CLIENT_STATE = "farmers_future_delight:villager_client_state";
 
@@ -187,10 +185,8 @@ public final class FFDVillagerTypes {
         state.setBoolean("unassigned", FFDProfessionWorkstations.isProfessionUnassigned(villager));
         state.setString("profession_name", professionNameKey(villager));
         state.setString("forge_profession", String.valueOf(villager.getProfessionForge().getRegistryName()));
-        state.setInteger("career", net.minecraftforge.fml.common.ObfuscationReflectionHelper
-                .<Integer, EntityVillager>getPrivateValue(EntityVillager.class, villager, "field_175563_bv"));
-        state.setInteger("career_level", net.minecraftforge.fml.common.ObfuscationReflectionHelper
-                .<Integer, EntityVillager>getPrivateValue(EntityVillager.class, villager, "field_175562_bw"));
+        state.setInteger("career", villager.careerId);
+        state.setInteger("career_level", villager.careerLevel);
         state.setBoolean("sleeping", FFDVillagerHomes.isSleeping(villager));
         net.minecraft.item.ItemStack display = xy177.farmersfuturedelight.common.entity.ai.EntityAIVillagerShowTrades
                 .getDisplayedItem(villager);
@@ -241,10 +237,8 @@ public final class FFDVillagerTypes {
         VillagerProfession profession = net.minecraftforge.fml.common.registry.ForgeRegistries.VILLAGER_PROFESSIONS
                 .getValue(new ResourceLocation(state.getString("forge_profession")));
         if (profession != null && profession != villager.getProfessionForge()) villager.setProfession(profession);
-        net.minecraftforge.fml.common.ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class,
-                villager, state.getInteger("career"), "field_175563_bv");
-        net.minecraftforge.fml.common.ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class,
-                villager, state.getInteger("career_level"), "field_175562_bw");
+        villager.careerId = state.getInteger("career");
+        villager.careerLevel = state.getInteger("career_level");
         villager.getEntityData().setBoolean("farmers_future_delight:workstation_unassigned", state.getBoolean("unassigned"));
         villager.getEntityData().setTag(CLIENT_STATE, state.copy());
         villager.getEntityData().setLong("farmers_future_delight:unhappy_until", state.getLong("unhappy_until"));

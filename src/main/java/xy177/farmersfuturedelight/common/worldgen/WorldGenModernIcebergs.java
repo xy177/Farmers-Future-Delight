@@ -1,5 +1,8 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -14,9 +17,8 @@ import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Random;
+import java.util.function.IntBinaryOperator;
 
 public final class WorldGenModernIcebergs {
     private static final int WORLDGEN_FLAGS = 2 | 16;
@@ -58,6 +60,63 @@ public final class WorldGenModernIcebergs {
         }
     }
 
+    boolean candidate(int sourceX, int sourceZ, int targetX, int targetZ, IBlockState blue) {
+        return candidate(sourceX, sourceZ, targetX, targetZ, blue, null);
+    }
+
+    boolean candidate(int sourceX, int sourceZ, int targetX, int targetZ, IBlockState blue,
+                      IntBinaryOperator surfaceBiomes) {
+        int minX = targetX << 4, minZ = targetZ << 4;
+        return candidate(chunkRandom(sourceX, sourceZ, PACKED_SALT), sourceX, sourceZ, 16, minX, minZ, surfaceBiomes) != null
+                || blue != null
+                && candidate(chunkRandom(sourceX, sourceZ, BLUE_SALT), sourceX, sourceZ, 200, minX, minZ, surfaceBiomes) != null;
+    }
+
+    boolean candidate(int sourceX, int sourceZ, IBlockState blue) {
+        return candidate(sourceX, sourceZ, sourceX, sourceZ, blue);
+    }
+
+    boolean plan(FFDFeature.View source, FFDFeature.Plan plan, int ordinal, IBlockState blue) {
+        int x = source.chunkX(), z = source.chunkZ();
+        IntBinaryOperator biomes = resolver == null ? source::surfaceBiomeId : null;
+        Random packedRandom = chunkRandom(x, z, PACKED_SALT);
+        BlockPos packedOrigin = candidate(packedRandom, x, z, 16, x << 4, z << 4, biomes);
+        Random blueRandom = blue == null ? null : chunkRandom(x, z, BLUE_SALT);
+        BlockPos blueOrigin = blueRandom == null ? null : candidate(blueRandom, x, z, 200, x << 4, z << 4, biomes);
+        if (packedOrigin == null && blueOrigin == null) return false;
+        FFDDirectPlacement area = new FFDDirectPlacement(source, plan, ordinal);
+        if (packedOrigin != null) {
+            IcebergPlan packed = new IcebergPlan(packedRandom, packedOrigin, PACKED_ICE);
+            packed.generate();
+            packed.apply(area);
+        }
+        if (blueOrigin != null) {
+            IcebergPlan variant = new IcebergPlan(blueRandom, blueOrigin, blue);
+            variant.generate();
+            variant.apply(area);
+        }
+        return area.changed();
+    }
+
+    private BlockPos candidate(Random random, int chunkX, int chunkZ, int chance,
+                               int minX, int minZ, IntBinaryOperator surfaceBiomes) {
+        if (random.nextInt(chance) != 0) return null;
+        int x = (chunkX << 4) + random.nextInt(16);
+        int z = (chunkZ << 4) + random.nextInt(16);
+        if (x + MAX_RADIUS < minX || x - MAX_RADIUS > minX + 15
+                || z + MAX_RADIUS < minZ || z - MAX_RADIUS > minZ + 15) return null;
+        boolean frozen = true;
+        if (resolver != null) {
+            frozen = isModernFrozenOcean(x, z);
+        } else if (surfaceBiomes != null) {
+            int id = surfaceBiomes.applyAsInt(x, z);
+            Biome biome = Biome.getBiome(id);
+            if (biome == null) throw new IllegalStateException("Unknown surface biome " + id);
+            frozen = isFrozenOceanBiome(biome);
+        }
+        return frozen ? new BlockPos(x, FFDModernWorldgenData.SEA_LEVEL, z) : null;
+    }
+
     public void generateCandidate(World world, int sourceChunkX, int sourceChunkZ,
                                    int minX, int minZ, int maxX, int maxZ,
                                    int chance, long salt, IBlockState icebergState) {
@@ -79,12 +138,17 @@ public final class WorldGenModernIcebergs {
     }
 
     public boolean isFrozenOcean(World world, int x, int z) {
-        if (resolver != null) {
-            FFDModernBiomeResolver.Sample sample = resolver.sampleFuzzy(x, z);
-            return resolver.matches(sample, "minecraft:frozen_ocean")
-                    || resolver.matches(sample, "minecraft:deep_frozen_ocean");
-        }
-        Biome biome = world.getBiome(new BlockPos(x, 0, z));
+        return resolver == null ? isFrozenOceanBiome(world.getBiome(new BlockPos(x, 0, z)))
+                : isModernFrozenOcean(x, z);
+    }
+
+    private boolean isModernFrozenOcean(int x, int z) {
+        FFDModernBiomeResolver.ModernBiome biome = resolver.sampleFuzzy(x, z).biome;
+        return biome == FFDModernBiomeResolver.ModernBiome.FROZEN_OCEAN
+                || biome == FFDModernBiomeResolver.ModernBiome.DEEP_FROZEN_OCEAN;
+    }
+
+    private static boolean isFrozenOceanBiome(Biome biome) {
         if (biome instanceof BiomeModernOcean) {
             BiomeModernOcean.Type type = ((BiomeModernOcean) biome).getType();
             return type == BiomeModernOcean.Type.FROZEN
@@ -102,7 +166,7 @@ public final class WorldGenModernIcebergs {
         private final Random random;
         private final BlockPos origin;
         private final IBlockState icebergState;
-        private final Map<BlockPos, IBlockState> states = new HashMap<>();
+        private final Long2ObjectOpenHashMap<IBlockState> states = new Long2ObjectOpenHashMap<>();
 
         private IcebergPlan(Random random, BlockPos origin, IBlockState icebergState) {
             this.random = random;
@@ -204,7 +268,7 @@ public final class WorldGenModernIcebergs {
                     if (!isIcebergState(stateAt(pos))) {
                         continue;
                     }
-                    states.put(pos, underwater ? WATER : AIR);
+                    states.put(pos.toLong(), underwater ? WATER : AIR);
                 }
             }
         }
@@ -228,7 +292,7 @@ public final class WorldGenModernIcebergs {
             IBlockState state = snowOnTop
                     && height - y <= random.nextInt(Math.max(1, height / divisor)) + height * 0.6D
                     && randomness ? SNOW_BLOCK : icebergState;
-            states.put(origin.add(x, y, z), state);
+            states.put(origin.add(x, y, z).toLong(), state);
         }
 
         public void smooth(int width, int height, boolean ellipse, int shapeEllipseA) {
@@ -241,8 +305,8 @@ public final class WorldGenModernIcebergs {
                             continue;
                         }
                         if (stateAt(pos.down()).getBlock() == Blocks.AIR) {
-                            states.put(pos, AIR);
-                            states.put(pos.up(), AIR);
+                            states.put(pos.toLong(), AIR);
+                            states.put(pos.up().toLong(), AIR);
                             continue;
                         }
                         int openSides = 0;
@@ -259,7 +323,7 @@ public final class WorldGenModernIcebergs {
                             openSides++;
                         }
                         if (openSides >= 3) {
-                            states.put(pos, AIR);
+                            states.put(pos.toLong(), AIR);
                         }
                     }
                 }
@@ -267,7 +331,7 @@ public final class WorldGenModernIcebergs {
         }
 
         public IBlockState stateAt(BlockPos pos) {
-            IBlockState state = states.get(pos);
+            IBlockState state = states.get(pos.toLong());
             if (state != null) {
                 return state;
             }
@@ -319,24 +383,37 @@ public final class WorldGenModernIcebergs {
         }
 
         public void apply(World world, int minX, int minZ, int maxX, int maxZ) {
-            for (Map.Entry<BlockPos, IBlockState> entry : states.entrySet()) {
-                BlockPos pos = entry.getKey();
+            for (ObjectIterator<Long2ObjectMap.Entry<IBlockState>> it = states.long2ObjectEntrySet().fastIterator();
+                 it.hasNext(); ) {
+                Long2ObjectMap.Entry<IBlockState> entry = it.next();
+                BlockPos pos = BlockPos.fromLong(entry.getLongKey());
                 if (pos.getX() < minX || pos.getX() > maxX
                         || pos.getZ() < minZ || pos.getZ() > maxZ) {
                     continue;
                 }
                 IBlockState current = world.getBlockState(pos);
-                if (!isReplaceable(current)) {
-                    continue;
-                }
-                IBlockState desired = entry.getValue();
-                if (desired.getBlock() == Blocks.SNOW && isWater(current)) {
-                    desired = PACKED_ICE;
-                }
+                IBlockState desired = desired(current, entry.getValue());
                 if (current != desired) {
                     world.setBlockState(pos, desired, WORLDGEN_FLAGS);
                 }
             }
+        }
+
+        void apply(FFDFeature.Editor area) {
+            for (ObjectIterator<Long2ObjectMap.Entry<IBlockState>> it = states.long2ObjectEntrySet().fastIterator();
+                 it.hasNext(); ) {
+                Long2ObjectMap.Entry<IBlockState> entry = it.next();
+                BlockPos pos = BlockPos.fromLong(entry.getLongKey());
+                if (pos.getY() < area.minY() || pos.getY() >= area.maxYExclusive()) continue;
+                IBlockState current = area.getBlockState(pos);
+                IBlockState desired = desired(current, entry.getValue());
+                if (current != desired) area.set(pos, desired);
+            }
+        }
+
+        private IBlockState desired(IBlockState current, IBlockState desired) {
+            if (!isReplaceable(current)) return current;
+            return desired.getBlock() == Blocks.SNOW && isWater(current) ? PACKED_ICE : desired;
         }
 
         public boolean isReplaceable(IBlockState state) {

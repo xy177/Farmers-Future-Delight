@@ -8,11 +8,15 @@ import xy177.farmersfuturedelight.common.world.terrain.FFDDensityFunction;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 
 import javax.annotation.Nullable;
+import java.util.function.Consumer;
 
 public final class WorldGenModernOreVeins {
+    private static final int MIN_VEIN_Y = -60;
+    private static final int MAX_VEIN_Y = 50;
     private static final float VEININESS_THRESHOLD = 0.4F;
     private static final int EDGE_ROUNDOFF_BEGIN = 20;
     private static final double MAX_EDGE_ROUNDOFF = 0.2D;
+    private static final double[] EDGE_ROUNDOFF = edgeRoundoff();
     private static final float VEIN_SOLIDNESS = 0.7F;
     private static final float MIN_RICHNESS = 0.1F;
     private static final float MAX_RICHNESS = 0.3F;
@@ -38,12 +42,22 @@ public final class WorldGenModernOreVeins {
         iron = new VeinType(stones.ironOre(), stones.rawIronBlock(), stones.tuff(), -60, -8);
     }
 
+    public void visitMaterials(Consumer<IBlockState> output) {
+        for (VeinType vein : new VeinType[]{copper, iron}) {
+            if (vein.ore == null) continue;
+            output.accept(vein.ore);
+            output.accept(vein.rawOreBlock);
+            output.accept(vein.filler);
+        }
+    }
+
     @Nullable
     public IBlockState stateAt(int x, int y, int z) {
-        if (y < -60 || y > 50) return null;
-        double ridged = density.ridgedFunction().sample(x, y, z);
-        if (ridged >= 0.0D) return null;
-        return stateAt(x, y, z, density.toggleFunction().sample(x, y, z), ridged);
+        if (!inVeinRange(y)) return null;
+        double toggle = density.toggleFunction().sample(x, y, z);
+        VeinType type = candidate(y, toggle);
+        if (type == null || density.ridgedFunction().sample(x, y, z) >= 0.0D) return null;
+        return material(x, y, z, toggle, type);
     }
 
     public Sampler sampler(int startX, int startZ) {
@@ -52,31 +66,46 @@ public final class WorldGenModernOreVeins {
 
     @Nullable
     public IBlockState stateAt(int x, int y, int z, double toggle, double ridged) {
-        if (y < -60 || y > 50 || ridged >= 0.0D) {
-            return null;
-        }
+        if (!inVeinRange(y) || ridged >= 0.0D) return null;
+        VeinType type = candidate(y, toggle);
+        return type == null ? null : material(x, y, z, toggle, type);
+    }
 
+    private boolean inVeinRange(int y) {
+        return y >= MIN_VEIN_Y && y <= MAX_VEIN_Y && (y <= iron.maxY || y >= copper.minY);
+    }
+
+    private static double[] edgeRoundoff() {
+        double[] offsets = new double[EDGE_ROUNDOFF_BEGIN + 1];
+        for (int i = 0; i < offsets.length; i++) {
+            offsets[i] = clampedMap(i, 0.0D, EDGE_ROUNDOFF_BEGIN, -MAX_EDGE_ROUNDOFF, 0.0D);
+        }
+        return offsets;
+    }
+
+    @Nullable
+    private VeinType candidate(int y, double toggle) {
+        // Roundoff is non-positive. Reject weak toggles before touching either ridge lattice.
+        if (Math.abs(toggle) < VEININESS_THRESHOLD) return null;
         VeinType type = toggle > 0.0D ? copper : iron;
-        int distanceFromTop = type.maxY - y;
-        int distanceFromBottom = y - type.minY;
-        if (distanceFromBottom < 0 || distanceFromTop < 0 || type.ore == null) {
-            return null;
-        }
+        int distance = Math.min(type.maxY - y, y - type.minY);
+        if (type.ore == null || !passesEdge(toggle, distance)) return null;
+        return type;
+    }
 
-        double veininess = Math.abs(toggle);
-        int distanceFromEdge = Math.min(distanceFromTop, distanceFromBottom);
-        double edgeRoundoff = clampedMap(distanceFromEdge, 0.0D, EDGE_ROUNDOFF_BEGIN,
-                -MAX_EDGE_ROUNDOFF, 0.0D);
-        if (veininess + edgeRoundoff < VEININESS_THRESHOLD) {
-            return null;
-        }
+    static boolean passesEdge(double toggle, int distance) {
+        return distance >= 0 && !(Math.abs(toggle) + EDGE_ROUNDOFF[Math.min(distance, EDGE_ROUNDOFF_BEGIN)]
+                < VEININESS_THRESHOLD);
+    }
 
+    @Nullable
+    private IBlockState material(int x, int y, int z, double toggle, VeinType type) {
         FFDXoroshiroRandom random = oreRandom.at(x, y, z);
         if (random.nextFloat() > VEIN_SOLIDNESS) {
             return null;
         }
 
-        double richness = clampedMap(veininess, VEININESS_THRESHOLD,
+        double richness = clampedMap(Math.abs(toggle), VEININESS_THRESHOLD,
                 MAX_RICHNESS_THRESHOLD, MIN_RICHNESS, MAX_RICHNESS);
         if (random.nextFloat() < richness && density.gap().sample(x, y, z) > MIN_GAP_NOISE) {
             return random.nextFloat() < RAW_ORE_BLOCK_CHANCE && type.rawOreBlock != null
@@ -97,9 +126,10 @@ public final class WorldGenModernOreVeins {
     }
 
     public final class Sampler {
-        private static final int GRID_X = 16 / FFDModernWorldgenData.CELL_WIDTH + 1;
-        private static final int GRID_Y = FFDModernWorldgenData.HEIGHT
-                / FFDModernWorldgenData.CELL_HEIGHT + 1;
+        private static final int WIDTH = FFDModernWorldgenData.CELL_WIDTH;
+        private static final int HEIGHT = FFDModernWorldgenData.CELL_HEIGHT;
+        private static final int GRID_X = 16 / WIDTH + 1;
+        private static final int GRID_Y = (MAX_VEIN_Y - FFDModernWorldgenData.MIN_Y) / HEIGHT + 2;
         private static final int GRID_Z = GRID_X;
 
         private final int startX;
@@ -107,50 +137,50 @@ public final class WorldGenModernOreVeins {
         private final Grid toggle;
         private final Grid ridgeA;
         private final Grid ridgeB;
+        private int columnX;
+        private int columnZ;
+        private int cellX;
+        private int cellZ;
+        private double fractionX;
+        private double fractionZ;
 
         private Sampler(int startX, int startZ) {
             this.startX = startX;
             this.startZ = startZ;
-            toggle = new Grid(density.toggle(), startX, startZ);
-            ridgeA = new Grid(density.ridgeA(), startX, startZ);
-            ridgeB = new Grid(density.ridgeB(), startX, startZ);
+            toggle = new Grid(density.toggle());
+            ridgeA = new Grid(density.ridgeA());
+            ridgeB = new Grid(density.ridgeB());
+            moveTo(startX, startZ);
         }
 
         @Nullable
         public IBlockState stateAt(int x, int y, int z) {
-            if (y < -60 || y > 50) {
-                return null;
-            }
-            int localX = x - startX;
-            int localZ = z - startZ;
-            double ridgedValue = density.combineRidged(
-                    interpolate(ridgeA, localX, y, localZ),
-                    interpolate(ridgeB, localX, y, localZ));
+            if (!inVeinRange(y)) return null;
+            if (x != columnX || z != columnZ) moveTo(x, z);
+            int height = y - FFDModernWorldgenData.MIN_Y;
+            int cellY = height / HEIGHT;
+            double fractionY = (height - cellY * HEIGHT) / (double) HEIGHT;
+            double toggleValue = toggle.interpolate(cellY, fractionY);
+            VeinType type = candidate(y, toggleValue);
+            if (type == null) return null;
+            double ridgedValue = density.combineRidged(ridgeA.interpolate(cellY, fractionY),
+                ridgeB.interpolate(cellY, fractionY));
             if (ridgedValue >= 0.0D) return null;
-            double toggleValue = interpolate(toggle, localX, y, localZ);
-            return WorldGenModernOreVeins.this.stateAt(x, y, z, toggleValue, ridgedValue);
+            return material(x, y, z, toggleValue, type);
         }
 
-        public double interpolate(Grid grid, int localX, int y, int localZ) {
-            int cellX = Math.min(localX / FFDModernWorldgenData.CELL_WIDTH, GRID_X - 2);
-            int cellY = Math.min(Math.max((y - FFDModernWorldgenData.MIN_Y)
-                    / FFDModernWorldgenData.CELL_HEIGHT, 0), GRID_Y - 2);
-            int cellZ = Math.min(localZ / FFDModernWorldgenData.CELL_WIDTH, GRID_Z - 2);
-            int x0 = cellX * FFDModernWorldgenData.CELL_WIDTH;
-            int y0 = FFDModernWorldgenData.MIN_Y + cellY * FFDModernWorldgenData.CELL_HEIGHT;
-            int z0 = cellZ * FFDModernWorldgenData.CELL_WIDTH;
-            double fx = (localX - x0) / (double) FFDModernWorldgenData.CELL_WIDTH;
-            double fy = (y - y0) / (double) FFDModernWorldgenData.CELL_HEIGHT;
-            double fz = (localZ - z0) / (double) FFDModernWorldgenData.CELL_WIDTH;
-            double x00 = lerp(fx, grid.value(cellX, cellY, cellZ),
-                    grid.value(cellX + 1, cellY, cellZ));
-            double x10 = lerp(fx, grid.value(cellX, cellY + 1, cellZ),
-                    grid.value(cellX + 1, cellY + 1, cellZ));
-            double x01 = lerp(fx, grid.value(cellX, cellY, cellZ + 1),
-                    grid.value(cellX + 1, cellY, cellZ + 1));
-            double x11 = lerp(fx, grid.value(cellX, cellY + 1, cellZ + 1),
-                    grid.value(cellX + 1, cellY + 1, cellZ + 1));
-            return lerp(fz, lerp(fy, x00, x10), lerp(fy, x01, x11));
+        private void moveTo(int x, int z) {
+            columnX = x;
+            columnZ = z;
+            int localX = x - startX;
+            int localZ = z - startZ;
+            cellX = Math.min(localX / WIDTH, GRID_X - 2);
+            cellZ = Math.min(localZ / WIDTH, GRID_Z - 2);
+            fractionX = (localX - cellX * WIDTH) / (double) WIDTH;
+            fractionZ = (localZ - cellZ * WIDTH) / (double) WIDTH;
+            toggle.edgeCellY = Integer.MIN_VALUE;
+            ridgeA.edgeCellY = Integer.MIN_VALUE;
+            ridgeB.edgeCellY = Integer.MIN_VALUE;
         }
 
         public double lerp(double amount, double first, double second) {
@@ -161,24 +191,56 @@ public final class WorldGenModernOreVeins {
             private final double[] values = new double[GRID_X * GRID_Y * GRID_Z];
             private final boolean[] sampled = new boolean[values.length];
             private final FFDDensityFunction function;
-            private final int gridStartX;
-            private final int gridStartZ;
+            private int edgeCellY = Integer.MIN_VALUE;
+            private double northLow;
+            private double northHigh;
+            private double southLow;
+            private double southHigh;
+            private double northDelta;
+            private double southDelta;
 
-            private Grid(FFDDensityFunction function, int gridStartX, int gridStartZ) {
+            private Grid(FFDDensityFunction function) {
                 this.function = function;
-                this.gridStartX = gridStartX;
-                this.gridStartZ = gridStartZ;
             }
 
-            public double value(int cellX, int cellY, int cellZ) {
+            private double interpolate(int cellY, double fractionY) {
+                if (cellY != edgeCellY) {
+                    // Adjacent cells in this column share two X-interpolated edges.
+                    if (cellY == edgeCellY + 1) {
+                        northLow = northHigh;
+                        southLow = southHigh;
+                    } else {
+                        if (cellY == edgeCellY - 1) {
+                            northHigh = northLow;
+                            southHigh = southLow;
+                        }
+                        northLow = horizontal(cellY, cellZ);
+                        southLow = horizontal(cellY, cellZ + 1);
+                    }
+                    if (cellY != edgeCellY - 1) {
+                        northHigh = horizontal(cellY + 1, cellZ);
+                        southHigh = horizontal(cellY + 1, cellZ + 1);
+                    }
+                    northDelta = northHigh - northLow;
+                    southDelta = southHigh - southLow;
+                    edgeCellY = cellY;
+                }
+                return lerp(fractionZ, northLow + fractionY * northDelta,
+                    southLow + fractionY * southDelta);
+            }
+
+            private double horizontal(int y, int z) {
+                return lerp(fractionX, value(cellX, y, z), value(cellX + 1, y, z));
+            }
+
+            private double value(int cellX, int cellY, int cellZ) {
                 int index = (cellY * GRID_Z + cellZ) * GRID_X + cellX;
                 if (!sampled[index]) {
                     sampled[index] = true;
                     values[index] = function.sample(
-                            gridStartX + cellX * FFDModernWorldgenData.CELL_WIDTH,
-                            FFDModernWorldgenData.MIN_Y
-                                    + cellY * FFDModernWorldgenData.CELL_HEIGHT,
-                            gridStartZ + cellZ * FFDModernWorldgenData.CELL_WIDTH);
+                        startX + cellX * WIDTH,
+                        FFDModernWorldgenData.MIN_Y + cellY * HEIGHT,
+                        startZ + cellZ * WIDTH);
                 }
                 return values[index];
             }

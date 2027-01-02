@@ -11,6 +11,7 @@ import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.oredict.DyeUtils;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.item.ItemBundle;
 
 public final class RecipeBundleDyeing extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
@@ -56,7 +57,7 @@ public final class RecipeBundleDyeing extends IForgeRegistryEntry.Impl<IRecipe> 
     @Override public ItemStack getRecipeOutput() { return new ItemStack(FFDItems.BUNDLE, 1, color.getMetadata() + 1); }
     @Override public NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> ingredients = NonNullList.create();
-        ItemStack[] bundles = new ItemStack[EnumDyeColor.values().length];
+        ItemStack[] bundles = new ItemStack[FFDEnumValues.DYE_COUNT];
         int index = 0;
         for (int metadata = 0; metadata <= bundles.length; metadata++) {
             if (metadata == color.getMetadata() + 1) continue;

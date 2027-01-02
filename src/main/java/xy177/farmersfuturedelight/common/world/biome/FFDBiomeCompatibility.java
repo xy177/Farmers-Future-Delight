@@ -19,7 +19,8 @@ public final class FFDBiomeCompatibility {
     }
 
     public static FFDVerticalBiome getEffectiveVerticalBiome(World world, BlockPos pos, Biome surface) {
-        return FFDVerticalBiome.adaptSurface(FFDVerticalBiomeManager.getBiome(world, pos), surface, pos);
+        FFDVerticalBiome biome = FFDVerticalBiomeManager.getBiome(world, pos);
+        return FFDVerticalBiome.adaptSurface(biome, surface, pos);
     }
 
     public static Biome getBiomeForSurfaceVariant(World world, BlockPos pos, Biome surface) {

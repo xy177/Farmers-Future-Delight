@@ -106,6 +106,12 @@ public class BlockFutureOre extends BlockFutureStone {
     }
 
     @Override
+    public ItemStack getItem(World world, BlockPos pos, IBlockState state) {
+        // The blue dye metadata belongs only to the mined drop.
+        return new ItemStack(this);
+    }
+
+    @Override
     public int getExpDrop(IBlockState state, IBlockAccess world, BlockPos pos, int fortune) {
         Random random = world instanceof World ? ((World) world).rand : new Random();
         if (getItemDropped(state, random, fortune) == Item.getItemFromBlock(this)) {

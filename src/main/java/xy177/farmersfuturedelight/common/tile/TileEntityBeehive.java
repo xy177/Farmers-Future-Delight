@@ -124,15 +124,33 @@ public class TileEntityBeehive extends TileEntity implements ITickable {
             return;
         }
         for (int i = 0; i < count && !isFullOfBees(); i++) {
-            EntityBee bee = new EntityBee(world);
-            bee.setHivePos(pos);
-            NBTTagCompound entityData = new NBTTagCompound();
-            if (bee.writeToNBTAtomically(entityData)) {
-                cleanStoredBeeData(entityData);
-                occupants.add(new BeeOccupant(entityData, random.nextInt(599), 600));
-            }
+            NBTTagCompound entityData = newBeeData();
+            if (entityData != null) occupants.add(new BeeOccupant(entityData, random.nextInt(599), 600));
         }
         markDirty();
+    }
+
+    public void addNewBeesFromWorldgen(int[] ticks) {
+        if (world == null || world.isRemote || !FFDEntities.isLocalBeeEnabled()) return;
+        if (ticks.length > MAX_BEES) throw new IllegalArgumentException("Invalid bee count");
+        for (int tick : ticks) {
+            if (tick < 0 || tick >= 599) throw new IllegalArgumentException("Invalid bee timer " + tick);
+        }
+        for (int i = 0; i < ticks.length && !isFullOfBees(); i++) {
+            NBTTagCompound entityData = newBeeData();
+            if (entityData != null) occupants.add(new BeeOccupant(entityData, ticks[i], 600));
+        }
+        markDirty();
+    }
+
+    @javax.annotation.Nullable
+    private NBTTagCompound newBeeData() {
+        EntityBee bee = new EntityBee(world);
+        bee.setHivePos(pos);
+        NBTTagCompound data = new NBTTagCompound();
+        if (!bee.writeToNBTAtomically(data)) return null;
+        cleanStoredBeeData(data);
+        return data;
     }
 
     public boolean isFullOfBees() {

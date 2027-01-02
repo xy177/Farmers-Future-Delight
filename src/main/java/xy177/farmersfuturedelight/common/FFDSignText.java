@@ -103,7 +103,8 @@ public final class FFDSignText {
             if (color != null) legacy = color;
         }
         if (legacy != null) {
-            for (EnumDyeColor dye : EnumDyeColor.values()) {
+            for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+                EnumDyeColor dye = FFDEnumValues.dyeColor(dyeIndex);
                 if (textFormatting(dye) == legacy) return dye;
             }
         }

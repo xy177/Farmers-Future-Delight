@@ -14,7 +14,6 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemHoe;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.common.ForgeHooks;
@@ -27,13 +26,9 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
-import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDNetherUpdateGameplay {
-    private static final java.lang.reflect.Field HOE_MATERIAL =
-            net.minecraftforge.fml.relauncher.ReflectionHelper.findField(
-                    ItemHoe.class, "toolMaterial", "field_77843_a");
     private FFDNetherUpdateGameplay() {
     }
 
@@ -52,11 +47,7 @@ public final class FFDNetherUpdateGameplay {
     }
 
     public static Item.ToolMaterial hoeMaterial(Item item) {
-        try {
-            return (Item.ToolMaterial) HOE_MATERIAL.get(item);
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException(exception);
-        }
+        return ((ItemHoe) item).toolMaterial;
     }
 
     public static float destroySpeed(float original, ItemStack stack, IBlockState state) {

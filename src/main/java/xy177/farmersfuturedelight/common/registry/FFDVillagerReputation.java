@@ -23,6 +23,7 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDVillagerReputation {
+    private static final Type[] TYPES = Type.values();
     private static final String GOSSIP_TAG = "farmers_future_delight:gossips";
     private static final String DECAY_TAG = "farmers_future_delight:gossip_decay";
     private static final String SHARED_TAG = "farmers_future_delight:gossip_shared";
@@ -70,7 +71,7 @@ public final class FFDVillagerReputation {
     public static int getReputation(EntityVillager villager, UUID player) {
         NBTTagCompound entries = gossip(villager).getCompoundTag(player.toString());
         int result = 0;
-        for (Type type : Type.values()) result += entries.getInteger(type.name()) * type.weight;
+        for (Type type : TYPES) result += entries.getInteger(type.name()) * type.weight;
         return result;
     }
 
@@ -99,7 +100,7 @@ public final class FFDVillagerReputation {
             NBTTagCompound all = gossip(villager);
             for (String key : new ArrayList<>(all.getKeySet())) {
                 NBTTagCompound entries = all.getCompoundTag(key);
-                for (Type type : Type.values()) {
+                for (Type type : TYPES) {
                     int value = entries.getInteger(type.name()) - type.dailyDecay;
                     if (value < 2) entries.removeTag(type.name());
                     else entries.setInteger(type.name(), value);
@@ -151,7 +152,7 @@ public final class FFDVillagerReputation {
         int total = 0;
         for (String player : original.getKeySet()) {
             NBTTagCompound values = original.getCompoundTag(player);
-            for (Type type : Type.values()) {
+            for (Type type : TYPES) {
                 int value = MathHelper.clamp(values.getInteger(type.name()), 0, type.maximum);
                 if (value < 2) continue;
                 total += Math.abs(value * type.weight);

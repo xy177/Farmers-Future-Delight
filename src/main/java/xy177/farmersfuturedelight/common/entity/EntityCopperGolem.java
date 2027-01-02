@@ -138,7 +138,7 @@ public final class EntityCopperGolem extends EntityGolem {
     }
 
     public WeatherState getWeatherState() {
-        return WeatherState.values()[dataManager.get(WEATHER)];
+        return WeatherState.byOrdinal(dataManager.get(WEATHER));
     }
 
     public void setWeatherState(WeatherState state) {
@@ -197,7 +197,7 @@ public final class EntityCopperGolem extends EntityGolem {
         if (age == WeatherState.OXIDIZED) {
             if (world.isAirBlock(getPosition()) && rand.nextFloat() < 0.0058F) becomeStatue();
         } else if (tick >= nextWeatheringTick) {
-            setWeatherState(WeatherState.values()[age.ordinal() + 1]);
+            setWeatherState(WeatherState.byOrdinal(age.ordinal() + 1));
             nextWeatheringTick = getWeatherState() == WeatherState.OXIDIZED ? 0L : nextWeatheringTick + weatheringDelay();
         }
     }
@@ -295,7 +295,7 @@ public final class EntityCopperGolem extends EntityGolem {
                 if (waxed) {
                     dataManager.set(WAXED, false);
                 } else {
-                    setWeatherState(WeatherState.values()[getWeatherState().ordinal() - 1]);
+                    setWeatherState(WeatherState.byOrdinal(getWeatherState().ordinal() - 1));
                 }
                 nextWeatheringTick = -1L;
                 playSound(FFDSounds.AXE_SCRAPE, 1.0F, 1.0F);
@@ -313,7 +313,7 @@ public final class EntityCopperGolem extends EntityGolem {
         lastLightning = lightning.getUniqueID();
         WeatherState age = getWeatherState();
         if (!isWaxed() && age != WeatherState.UNAFFECTED) {
-            setWeatherState(WeatherState.values()[age.ordinal() - 1]);
+            setWeatherState(WeatherState.byOrdinal(age.ordinal() - 1));
             nextWeatheringTick = -1L;
         }
     }
@@ -355,7 +355,7 @@ public final class EntityCopperGolem extends EntityGolem {
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        setWeatherState(WeatherState.values()[MathHelper.clamp(tag.getByte("WeatherState"), 0, 3)]);
+        setWeatherState(WeatherState.byOrdinal(MathHelper.clamp(tag.getByte("WeatherState"), 0, 3)));
         dataManager.set(WAXED, tag.getBoolean("Waxed"));
         nextWeatheringTick = tag.hasKey("NextWeatheringTick", 99) ? tag.getLong("NextWeatheringTick") : -1L;
     }

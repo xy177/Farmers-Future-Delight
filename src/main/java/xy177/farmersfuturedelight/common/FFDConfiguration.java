@@ -3,6 +3,7 @@ package xy177.farmersfuturedelight.common;
 import it.unimi.dsi.fastutil.objects.Object2BooleanLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMaps;
+import it.unimi.dsi.fastutil.objects.Object2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -24,6 +25,8 @@ public final class FFDConfiguration extends Configuration {
     public static final String DEEP_CAVES = "caves_and_cliffs.generation";
     private static final String ENABLED = "enabled";
     private static final String GROUP_ENABLED = "enable_";
+    private static final byte GROUP_ON = 1;
+    private static final byte GROUP_OFF = -1;
     private static final String[] LEGACY_CATEGORIES = {
             "features", "gameplay", "worldgen", "growth", "particles", "compatibility", "commands", "debug"
     };
@@ -31,6 +34,7 @@ public final class FFDConfiguration extends Configuration {
     private static final Object2ObjectLinkedOpenHashMap<String, String> MATCHES = new Object2ObjectLinkedOpenHashMap<>();
     private static final Object2ObjectLinkedOpenHashMap<String, String> CONTENT = new Object2ObjectLinkedOpenHashMap<>();
     private static final Object2ObjectLinkedOpenHashMap<String, String> CONTENT_ALIASES = new Object2ObjectLinkedOpenHashMap<>();
+    private static final Wildcard[] CONTENT_WILDCARDS;
 
     static {
         theme("aquatic", "mobs plants blocks items mechanics generation");
@@ -193,6 +197,7 @@ public final class FFDConfiguration extends Configuration {
                 + "copper_bulb copper_grate copper_door copper_trapdoor chiseled_copper").split(" ")) {
             alias(family, "*_" + family + " " + family + "_waterlogged *_" + family + "_waterlogged");
         }
+        CONTENT_WILDCARDS = compileWildcards(CONTENT_ALIASES);
     }
 
     private static void theme(String theme, String groups) {
@@ -211,32 +216,54 @@ public final class FFDConfiguration extends Configuration {
         for (String path : paths.split(" ")) CONTENT_ALIASES.put(path, id);
     }
 
+    private static Wildcard[] compileWildcards(Object2ObjectLinkedOpenHashMap<String, String> aliases) {
+        ObjectArrayList<Wildcard> rules = new ObjectArrayList<>();
+        for (ObjectIterator<Object2ObjectMap.Entry<String, String>> it =
+                aliases.object2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+            Object2ObjectMap.Entry<String, String> alias = it.next();
+            String pattern = alias.getKey();
+            int wildcard = pattern.indexOf('*');
+            if (wildcard >= 0) rules.add(new Wildcard(pattern, wildcard, alias.getValue()));
+        }
+        return rules.toArray(new Wildcard[rules.size()]);
+    }
+
+    private static final class Wildcard {
+        final String prefix, suffix, key;
+
+        Wildcard(String pattern, int star, String key) {
+            prefix = pattern.substring(0, star);
+            suffix = pattern.substring(star + 1);
+            this.key = key;
+        }
+
+        boolean matches(String path) {
+            // Only the first star is special. The two matched regions may overlap.
+            return path.startsWith(prefix) && path.endsWith(suffix);
+        }
+    }
+
     public static String contentKey(String path) {
         if (CONTENT.containsKey(path)) return path;
         String exact = CONTENT_ALIASES.get(path);
         if (exact != null) return exact;
-        for (ObjectIterator<Object2ObjectMap.Entry<String, String>> it =
-                CONTENT_ALIASES.object2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
-            Object2ObjectMap.Entry<String, String> alias = it.next();
-            String pattern = alias.getKey();
-            int wildcard = pattern.indexOf('*');
-            if (wildcard >= 0 && path.startsWith(pattern.substring(0, wildcard))
-                    && path.endsWith(pattern.substring(wildcard + 1))) return alias.getValue();
+        for (Wildcard rule : CONTENT_WILDCARDS) {
+            if (rule.matches(path)) return rule.key;
         }
         return path;
     }
 
-    private final Object2BooleanLinkedOpenHashMap<String> groupStates = new Object2BooleanLinkedOpenHashMap<>();
+    private static final String[] THEMES = GROUPS.keySet().toArray(new String[0]);
+    private final Object2ByteOpenHashMap<String> groupStates = new Object2ByteOpenHashMap<>();
     private final Object2BooleanLinkedOpenHashMap<String> contentStates = new Object2BooleanLinkedOpenHashMap<>();
 
     public FFDConfiguration(File file) {
         super(file);
-        groupStates.defaultReturnValue(true);
         contentStates.defaultReturnValue(true);
     }
 
     public static List<String> themes() {
-        return new ObjectArrayList<>(GROUPS.keySet());
+        return new ObjectArrayList<>(THEMES);
     }
 
     private boolean readSwitch(String category, String key) {
@@ -261,12 +288,15 @@ public final class FFDConfiguration extends Configuration {
             String theme = entry.getKey();
             ConfigCategory category = getCategory(theme);
             List<String> order = new ObjectArrayList<>();
-            if (!"general".equals(theme)) groupStates.put(theme, readSwitch(theme, ENABLED));
+            boolean configurable = !"general".equals(theme);
+            boolean themeEnabled = !configurable || readSwitch(theme, ENABLED);
+            groupStates.put(theme, themeEnabled ? GROUP_ON : GROUP_OFF);
             order.add(ENABLED);
             for (String group : entry.getValue()) {
                 String categoryName = theme + "." + group;
                 getCategory(categoryName);
-                if (!"general".equals(theme)) groupStates.put(categoryName, readSwitch(theme, GROUP_ENABLED + group));
+                boolean groupEnabled = !configurable || readSwitch(theme, GROUP_ENABLED + group);
+                groupStates.put(categoryName, themeEnabled && groupEnabled ? GROUP_ON : GROUP_OFF);
                 order.add(GROUP_ENABLED + group);
             }
             category.setPropertyOrder(order);
@@ -283,9 +313,17 @@ public final class FFDConfiguration extends Configuration {
     }
 
     public boolean enabled(String category) {
+        byte state = groupStates.getByte(category);
+        if (state != 0) return state == GROUP_ON;
         int split = category.indexOf('.');
-        return groupStates.getBoolean(category)
-            && (split < 0 || groupStates.getBoolean(category.substring(0, split)));
+        if (split > 0) {
+            for (String theme : THEMES) {
+                if (theme.length() == split && category.startsWith(theme)) {
+                    return groupStates.getByte(theme) != GROUP_OFF;
+                }
+            }
+        }
+        return true;
     }
 
     public Object2BooleanMap<String> contentStates() {

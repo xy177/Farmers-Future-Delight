@@ -25,6 +25,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.ArmorTrims;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.inventory.ContainerSmithingTable;
 import xy177.farmersfuturedelight.common.item.ItemArmorTrimTemplate;
 import xy177.farmersfuturedelight.common.registry.FFDArmorTrims;
@@ -154,7 +155,8 @@ public final class GuiSmithingTable extends GuiContainer {
     }
 
     public void drawPreview() {
-        for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
+        for (int slotIndex = 0; slotIndex < FFDEnumValues.SLOT_COUNT; slotIndex++) {
+            EntityEquipmentSlot slot = FFDEnumValues.equipmentSlot(slotIndex);
             preview.setItemStackToSlot(slot, ItemStack.EMPTY);
         }
         ItemStack result = inventorySlots.getSlot(3).getStack();

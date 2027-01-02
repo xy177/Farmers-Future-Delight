@@ -18,7 +18,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.BannerPattern;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.client.renderer.BannerTextures;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession;
 import xy177.farmersfuturedelight.api.WorkstationRecipes;
 
@@ -82,8 +81,7 @@ public final class FFDJeiRecipe implements IRecipeWrapper {
             if (displayedVillager == null || displayedVillager.world != minecraft.world) {
                 displayedVillager = new EntityVillager(minecraft.world);
                 displayedVillager.setProfession(profession);
-                ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, displayedVillager,
-                        career + 1, "field_175563_bv");
+                displayedVillager.careerId = career + 1;
                 String id = String.valueOf(profession.getRegistryName());
                 if (id.startsWith("minecraft:") || "farmers_future_delight:mason".equals(id)) {
                     NBTTagCompound state = new NBTTagCompound();

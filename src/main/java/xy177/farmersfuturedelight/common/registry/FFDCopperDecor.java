@@ -118,16 +118,18 @@ public final class FFDCopperDecor {
 
     public static BlockCopperChest[] chests(boolean waxed) {
         BlockCopperChest[] blocks = new BlockCopperChest[PREFIXES.length];
-        for (WeatherState age : WeatherState.values()) {
-            blocks[age.ordinal()] = new BlockCopperChest(name(age, waxed, "chest"), age, waxed);
+        for (int index = 0; index < WeatherState.COUNT; index++) {
+            WeatherState age = WeatherState.byOrdinal(index);
+            blocks[index] = new BlockCopperChest(name(age, waxed, "chest"), age, waxed);
         }
         return blocks;
     }
 
     public static BlockCopperLantern[] lanterns(boolean waxed) {
         BlockCopperLantern[] blocks = new BlockCopperLantern[PREFIXES.length];
-        for (WeatherState age : WeatherState.values()) {
-            blocks[age.ordinal()] = new BlockCopperLantern(name(age, waxed, "lantern"), age, waxed);
+        for (int index = 0; index < WeatherState.COUNT; index++) {
+            WeatherState age = WeatherState.byOrdinal(index);
+            blocks[index] = new BlockCopperLantern(name(age, waxed, "lantern"), age, waxed);
         }
         return blocks;
     }
@@ -138,8 +140,8 @@ public final class FFDCopperDecor {
 
     public static Block[] family(String path, boolean waxed, CopperFactory make) {
         Block[] blocks = new Block[PREFIXES.length];
-        for (WeatherState age : WeatherState.values()) {
-            int index = age.ordinal();
+        for (int index = 0; index < WeatherState.COUNT; index++) {
+            WeatherState age = WeatherState.byOrdinal(index);
             blocks[index] = make.create((waxed ? "waxed_" : "") + PREFIXES[index] + path, age, waxed);
         }
         return blocks;
@@ -152,8 +154,9 @@ public final class FFDCopperDecor {
     public static BlockCopperTrapDoor[][] trapdoors(boolean waxed) {
         BlockCopperTrapDoor[][] blocks = new BlockCopperTrapDoor[4][PREFIXES.length];
         for (int state = 0; state < blocks.length; state++) {
-            for (WeatherState age : WeatherState.values()) {
-                blocks[state][age.ordinal()] = new BlockCopperTrapDoor(name(age, waxed, "trapdoor"), age, waxed,
+            for (int index = 0; index < WeatherState.COUNT; index++) {
+                WeatherState age = WeatherState.byOrdinal(index);
+                blocks[state][index] = new BlockCopperTrapDoor(name(age, waxed, "trapdoor"), age, waxed,
                         (state & 1) != 0, (state & 2) != 0);
             }
         }

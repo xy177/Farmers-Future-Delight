@@ -108,7 +108,7 @@ public final class CustomRawOreModelLoader implements ICustomModelLoader {
                 output, null, null);
         Map<Integer, Bucket> colors = new HashMap<>();
         collect(colors, model.getQuads(null, null, 0L), output, minecraft);
-        for (EnumFacing face : EnumFacing.values()) {
+        for (EnumFacing face : EnumFacing.VALUES) {
             collect(colors, model.getQuads(null, face, 0L), output, minecraft);
         }
         if (colors.isEmpty()) {

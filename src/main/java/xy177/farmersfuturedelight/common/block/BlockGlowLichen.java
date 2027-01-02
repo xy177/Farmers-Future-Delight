@@ -52,6 +52,7 @@ import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 import xy177.farmersfuturedelight.core.FFDProjectileFire;
 
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.Random;
@@ -63,7 +64,6 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     public static final PropertyBool SOUTH = PropertyBool.create("south");
 
     private static final int FACE_MASK = 0x3F;
-    private static final EnumFacing[] FACES = EnumFacing.values();
     private static final int WATER_BIT = 0x40;
     private static final AxisAlignedBB DOWN_AABB =
             new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.0625D, 1.0D);
@@ -105,9 +105,58 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
                 .withProperty(SOUTH, false));
     }
 
-    @Override
-    public MapColor getMapColor(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return isWaterlogged(state) ? MapColor.WATER : super.getMapColor(state, world, pos);
+    private static void refreshSupport(World world, BlockPos pos, int facesToCheck, boolean generating,
+                                       @Nullable Chunk chunk) {
+        boolean inChunk = local(chunk, pos);
+        if (world.isRemote || !inChunk && !world.isBlockLoaded(pos)) return;
+        IBlockState state = inChunk && !FFDHeightHooks.isOutsideBuildHeight(world, pos)
+                ? chunk.getBlockState(pos) : world.getBlockState(pos);
+        if (!(state.getBlock() instanceof BlockGlowLichen)) {
+            return;
+        }
+        int oldMask = getFaceMask(state);
+        int validMask = oldMask;
+        for (EnumFacing face : EnumFacing.VALUES) {
+            if ((validMask & facesToCheck & faceBit(face)) == 0) {
+                continue;
+            }
+            BlockPos supportPos = pos.offset(face);
+            boolean sameChunk = local(chunk, supportPos);
+            if (FFDHeightHooks.isOutsideBuildHeight(world, supportPos)
+                || (sameChunk || world.isBlockLoaded(supportPos)) && !isSupport(world, supportPos, face.getOpposite(),
+                        sameChunk ? chunk.getBlockState(supportPos) : world.getBlockState(supportPos))) {
+                validMask &= ~faceBit(face);
+            }
+        }
+        int flags = generating ? 2 | 16 : 2;
+        if (validMask == 0) {
+            if (generating && WaterloggedBlockApi.isWaterlogged(world, pos)
+                    && WaterloggedBlockApi.getContainedFluid(world, pos) != FluidRegistry.WATER
+                    && !world.isAreaLoaded(pos.add(-1, 0, -1), pos.add(1, 0, 1))) {
+                scheduleGeneratedUpdate(world, pos, state.getBlock(), 1);
+                return;
+            }
+            WaterloggedBlockApi.restoreFluid(world, pos, state, flags);
+        } else if (validMask != oldMask) {
+            IBlockState fluid = FFDStoredFluidStates.get(world, pos);
+            IBlockState updated = multifaceState(validMask, isWaterlogged(state), isResin(state));
+            boolean changed;
+            if (generating) {
+                try (WaterloggedPlantFluid.WorldgenScope ignored = WaterloggedPlantFluid.enterWorldgen()) {
+                    changed = world.setBlockState(pos, updated, flags);
+                }
+            } else {
+                changed = world.setBlockState(pos, updated, flags);
+            }
+            if (changed && fluid != null) {
+                FFDStoredFluidStates.set(world, pos, fluid);
+            }
+            if (generating && changed && updated.getBlock() != state.getBlock()
+                    && WaterloggedBlockApi.isWaterlogged(world, pos)) {
+                scheduleGeneratedUpdate(world, pos, updated.getBlock(), WaterloggedBlockApi.fluidTickRate(world,
+                    WaterloggedBlockApi.getContainedFluid(world, pos)));
+            }
+        }
     }
 
     @Override
@@ -118,14 +167,14 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
                 WaterloggedBlockApi.extendedProperties());
     }
 
-    @Override
-    public IBlockState getExtendedState(IBlockState state, IBlockAccess world, BlockPos pos) {
-        return WaterloggedBlockApi.getExtendedState(state, world, pos);
+    private static void scheduleGeneratedUpdate(World world, BlockPos pos, Block block, int delay) {
+        if (world instanceof FFDStoredFluidStates.Page) FFDStoredFluidStates.schedule(world, pos, block, delay);
+        else world.scheduleBlockUpdate(pos, block, delay, 0);
     }
 
     @Override
-    public Material getMaterial(IBlockState state) {
-        return isWaterlogged(state) ? Material.WATER : Material.VINE;
+    public MapColor getMapColor(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos) {
+        return isWaterlogged(state) ? MapColor.WATER : super.getMapColor(state, world, pos);
     }
 
     @Override
@@ -231,31 +280,21 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     @Override
-    public boolean canPlaceBlockAt(World world, BlockPos pos) {
+    public IBlockState getExtendedState(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos) {
+        return WaterloggedBlockApi.getExtendedState(state, world, pos);
+    }
+
+    @Override
+    public Material getMaterial(@Nonnull IBlockState state) {
+        return isWaterlogged(state) ? Material.WATER : Material.VINE;
+    }
+
+    @Override
+    public boolean canPlaceBlockAt(@Nonnull World world, @Nonnull BlockPos pos) {
         if ((!resin && !FFDItems.isGlowLichenEnabled()) || !canOccupy(world, pos, resin)) {
             return false;
         }
         return findPlacementFace(world, pos, null) != null;
-    }
-
-    @Override
-    public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
-        return (resin || FFDItems.isGlowLichenEnabled()) && canOccupy(world, pos, resin)
-                && findPlacementFace(world, pos, side.getOpposite()) != null;
-    }
-
-    @Override
-    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-                                            float hitX, float hitY, float hitZ, int meta,
-                                            EntityLivingBase placer, EnumHand hand) {
-        IBlockState oldState = world.getBlockState(pos);
-        EnumFacing face = findPlacementFace(world, pos, facing.getOpposite());
-        if (face == null) {
-            return oldState;
-        }
-        int mask = getFaceMask(oldState) | faceBit(face);
-        boolean waterlogged = WaterloggedBlockApi.containsWater(oldState);
-        return multifaceState(mask, waterlogged, resin);
     }
 
     public static boolean canOccupy(IBlockAccess world, BlockPos pos, boolean resin) {
@@ -281,7 +320,7 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
                 && canAttachTo(world, pos, preferred)) {
             return preferred;
         }
-        for (EnumFacing face : EnumFacing.values()) {
+        for (EnumFacing face : EnumFacing.VALUES) {
             if (face != preferred && (mask & faceBit(face)) == 0 && canAttachTo(world, pos, face)) {
                 return face;
             }
@@ -294,26 +333,33 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     private static boolean isSupport(IBlockAccess world, BlockPos supportPos, EnumFacing supportFace) {
-        IBlockState support = world.getBlockState(supportPos);
+        return isSupport(world, supportPos, supportFace, world.getBlockState(supportPos));
+    }
+
+    private static boolean isSupport(IBlockAccess world, BlockPos supportPos, EnumFacing supportFace,
+                                     IBlockState support) {
         return support.isSideSolid(world, supportPos, supportFace)
                 || support.getBlockFaceShape(world, supportPos, supportFace) == BlockFaceShape.SOLID;
     }
 
     @Override
-    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
-        super.onBlockAdded(world, pos, state);
-        WaterloggedBlockApi.onBlockAdded(world, pos, this);
+    public boolean canPlaceBlockOnSide(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull EnumFacing side) {
+        return (resin || FFDItems.isGlowLichenEnabled()) && canOccupy(world, pos, resin)
+                && findPlacementFace(world, pos, side.getOpposite()) != null;
     }
 
     @Override
-    public void neighborChanged(IBlockState state, World world, BlockPos pos,
-                                Block blockIn, BlockPos fromPos) {
-        if (world.isRemote) {
-            return;
+    public IBlockState getStateForPlacement(World world, @Nonnull BlockPos pos, EnumFacing facing,
+                                            float hitX, float hitY, float hitZ, int meta,
+                                            @Nonnull EntityLivingBase placer, @Nonnull EnumHand hand) {
+        IBlockState oldState = world.getBlockState(pos);
+        EnumFacing face = findPlacementFace(world, pos, facing.getOpposite());
+        if (face == null) {
+            return oldState;
         }
-        refreshSupport(world, pos);
-        IBlockState current = world.getBlockState(pos);
-        WaterloggedBlockApi.onNeighborChanged(world, pos, current.getBlock());
+        int mask = getFaceMask(oldState) | faceBit(face);
+        boolean waterlogged = WaterloggedBlockApi.containsWater(oldState);
+        return multifaceState(mask, waterlogged, resin);
     }
 
     public static void refreshSupport(World world, BlockPos pos) {
@@ -335,72 +381,36 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
         refreshSupport(world, pos, facesToCheck, true, standard ? chunk : null);
     }
 
-    private static boolean loaded(World world, BlockPos pos, @Nullable Chunk chunk) {
-        return chunk != null && chunk.x == pos.getX() >> 4 && chunk.z == pos.getZ() >> 4 && chunk.isLoaded()
-            || world.isBlockLoaded(pos);
-    }
-
-    private static void refreshSupport(World world, BlockPos pos, int facesToCheck, boolean generating,
-                                       @Nullable Chunk chunk) {
-        if (world.isRemote || !loaded(world, pos, chunk)) {
-            return;
-        }
-        IBlockState state = world.getBlockState(pos);
-        if (!(state.getBlock() instanceof BlockGlowLichen)) {
-            return;
-        }
-        int oldMask = getFaceMask(state);
-        int validMask = oldMask;
-        for (EnumFacing face : FACES) {
-            if ((validMask & facesToCheck & faceBit(face)) == 0) {
-                continue;
-            }
-            BlockPos supportPos = pos.offset(face);
-            if (FFDHeightHooks.isOutsideBuildHeight(world, supportPos)
-                || loaded(world, supportPos, chunk) && !isSupport(world, supportPos, face.getOpposite())) {
-                validMask &= ~faceBit(face);
-            }
-        }
-        int flags = generating ? 2 | 16 : 2;
-        if (validMask == 0) {
-            if (generating && WaterloggedBlockApi.isWaterlogged(world, pos)
-                    && WaterloggedBlockApi.getContainedFluid(world, pos) != FluidRegistry.WATER
-                    && !world.isAreaLoaded(pos.add(-1, 0, -1), pos.add(1, 0, 1))) {
-                world.scheduleBlockUpdate(pos, state.getBlock(), 1, 0);
-                return;
-            }
-            WaterloggedBlockApi.restoreFluid(world, pos, state, flags);
-        } else if (validMask != oldMask) {
-            IBlockState fluid = FFDStoredFluidStates.get(world, pos);
-            IBlockState updated = multifaceState(validMask, isWaterlogged(state), isResin(state));
-            boolean changed;
-            if (generating) {
-                try (WaterloggedPlantFluid.WorldgenScope ignored = WaterloggedPlantFluid.enterWorldgen()) {
-                    changed = world.setBlockState(pos, updated, flags);
-                }
-            } else {
-                changed = world.setBlockState(pos, updated, flags);
-            }
-            if (changed && fluid != null) {
-                FFDStoredFluidStates.set(world, pos, fluid);
-            }
-            if (generating && changed && updated.getBlock() != state.getBlock()
-                    && WaterloggedBlockApi.isWaterlogged(world, pos)) {
-                world.scheduleBlockUpdate(pos, updated.getBlock(), WaterloggedBlockApi.fluidTickRate(world,
-                        WaterloggedBlockApi.getContainedFluid(world, pos)), 0);
-            }
-        }
+    private static boolean local(@Nullable Chunk chunk, BlockPos pos) {
+        return chunk != null && chunk.x == pos.getX() >> 4 && chunk.z == pos.getZ() >> 4 && chunk.isLoaded();
     }
 
     @Override
-    public void randomTick(World world, BlockPos pos, IBlockState state, Random random) {
+    public void onBlockAdded(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
+        super.onBlockAdded(world, pos, state);
+        WaterloggedBlockApi.onBlockAdded(world, pos, this);
+    }
+
+    @Override
+    public void neighborChanged(@Nonnull IBlockState state, World world, @Nonnull BlockPos pos,
+                                @Nonnull Block blockIn, @Nonnull BlockPos fromPos) {
+        if (world.isRemote) {
+            return;
+        }
+        refreshSupport(world, pos);
+        IBlockState current = world.getBlockState(pos);
+        WaterloggedBlockApi.onNeighborChanged(world, pos, current.getBlock());
+    }
+
+    @Override
+    public void randomTick(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull Random random) {
         refreshSupport(world, pos);
     }
 
     public static ObjectArrayList<EnumFacing> presentFaces(IBlockState state) {
-        ObjectArrayList<EnumFacing> faces = new ObjectArrayList<>(FACES.length);
+        ObjectArrayList<EnumFacing> faces = new ObjectArrayList<>(EnumFacing.VALUES.length);
         int mask = getFaceMask(state);
-        for (EnumFacing face : FACES) {
+        for (EnumFacing face : EnumFacing.VALUES) {
             if ((mask & faceBit(face)) != 0) {
                 faces.add(face);
             }
@@ -409,35 +419,35 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     @Override
-    public boolean removedByPlayer(IBlockState state, World world, BlockPos pos,
-                                   EntityPlayer player, boolean willHarvest) {
+    public boolean removedByPlayer(@Nonnull IBlockState state, @Nonnull World world, @Nonnull BlockPos pos,
+                                   @Nonnull EntityPlayer player, boolean willHarvest) {
         onBlockHarvested(world, pos, state, player);
         return WaterloggedBlockApi.restoreFluid(world, pos, state, world.isRemote ? 11 : 3);
     }
 
     @Override
-    public void onBlockExploded(World world, BlockPos pos, Explosion explosion) {
+    public void onBlockExploded(World world, @Nonnull BlockPos pos, @Nonnull Explosion explosion) {
         IBlockState state = world.getBlockState(pos);
         WaterloggedBlockApi.restoreFluid(world, pos, state, 3);
         onBlockDestroyedByExplosion(world, pos, explosion);
     }
 
     @Override
-    public Item getItemDropped(IBlockState state, Random random, int fortune) {
+    public Item getItemDropped(@Nonnull IBlockState state, @Nonnull Random random, int fortune) {
         return resin ? FFDItems.RESIN_CLUMP : Item.getItemFromBlock(Blocks.AIR);
     }
 
     @Override
-    public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos,
-                         IBlockState state, int fortune) {
+    public void getDrops(@Nonnull NonNullList<ItemStack> drops, @Nonnull IBlockAccess world, @Nonnull BlockPos pos,
+                         @Nonnull IBlockState state, int fortune) {
         if (resin) {
             drops.add(new ItemStack(FFDItems.RESIN_CLUMP, Math.max(1, Integer.bitCount(getFaceMask(state)))));
         }
     }
 
     @Override
-    public void harvestBlock(World world, EntityPlayer player, BlockPos pos, IBlockState state,
-                             @Nullable TileEntity tile, ItemStack tool) {
+    public void harvestBlock(@Nonnull World world, @Nonnull EntityPlayer player, @Nonnull BlockPos pos, @Nonnull IBlockState state,
+                             @Nullable TileEntity tile, @Nonnull ItemStack tool) {
         if (resin) {
             super.harvestBlock(world, player, pos, state, tile, tool);
             return;
@@ -451,22 +461,22 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     @Override
-    public ItemStack getItem(World world, BlockPos pos, IBlockState state) {
+    public ItemStack getItem(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
         return new ItemStack(resin ? FFDItems.RESIN_CLUMP : FFDItems.GLOW_LICHEN);
     }
 
     @Override
-    public boolean canGrow(World world, BlockPos pos, IBlockState state, boolean isClient) {
+    public boolean canGrow(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, boolean isClient) {
         return !resin && canSpreadFromAnyFace(world, pos, state);
     }
 
     @Override
-    public boolean canUseBonemeal(World world, Random random, BlockPos pos, IBlockState state) {
+    public boolean canUseBonemeal(@Nonnull World world, @Nonnull Random random, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
         return !resin;
     }
 
     @Override
-    public void grow(World world, Random random, BlockPos pos, IBlockState state) {
+    public void grow(@Nonnull World world, @Nonnull Random random, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
         if (!resin) {
             spreadFromRandomFace(world, pos, state, random);
         }
@@ -502,7 +512,7 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
         int sourceFaceCount = sourceFaces.size();
         for (int sourceFaceIndex = 0; sourceFaceIndex < sourceFaceCount; sourceFaceIndex++) {
             EnumFacing sourceFace = (EnumFacing) sourceFaceArray[sourceFaceIndex];
-            for (EnumFacing direction : EnumFacing.values()) {
+            for (EnumFacing direction : EnumFacing.VALUES) {
                 if (direction.getAxis() != sourceFace.getAxis()
                         && trySpread(world, pos, sourceFace, direction, false)) {
                     return true;
@@ -544,13 +554,13 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     public static ObjectArrayList<EnumFacing> allFaces() {
-        ObjectArrayList<EnumFacing> faces = new ObjectArrayList<>(FACES.length);
-        Collections.addAll(faces, FACES);
+        ObjectArrayList<EnumFacing> faces = new ObjectArrayList<>(EnumFacing.VALUES.length);
+        Collections.addAll(faces, EnumFacing.VALUES);
         return faces;
     }
 
     @Override
-    public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
+    public void updateTick(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state, @Nonnull Random random) {
         refreshSupport(world, pos);
         if (!world.isRemote) {
             IBlockState current = world.getBlockState(pos);
@@ -559,9 +569,9 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     @Override
-    public IBlockState withRotation(IBlockState state, Rotation rotation) {
+    public IBlockState withRotation(@Nonnull IBlockState state, @Nonnull Rotation rotation) {
         int rotatedMask = 0;
-        for (EnumFacing face : EnumFacing.values()) {
+        for (EnumFacing face : EnumFacing.VALUES) {
             if (hasFace(state, face)) {
                 rotatedMask |= faceBit(rotate(face, rotation));
             }
@@ -570,9 +580,9 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     @Override
-    public IBlockState withMirror(IBlockState state, Mirror mirror) {
+    public IBlockState withMirror(@Nonnull IBlockState state, @Nonnull Mirror mirror) {
         int mirroredMask = 0;
-        for (EnumFacing face : EnumFacing.values()) {
+        for (EnumFacing face : EnumFacing.VALUES) {
             if (hasFace(state, face)) {
                 mirroredMask |= faceBit(mirror(face, mirror));
             }
@@ -605,14 +615,14 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     @Override
-    public Vec3d modifyAcceleration(World world, BlockPos pos, Entity entity, Vec3d motion) {
+    public Vec3d modifyAcceleration(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull Entity entity, @Nonnull Vec3d motion) {
         return WaterloggedBlockApi.modifyAcceleration(world, pos, entity, motion);
     }
 
     @Override
-    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
+    public AxisAlignedBB getBoundingBox(@Nonnull IBlockState state, @Nonnull IBlockAccess source, @Nonnull BlockPos pos) {
         AxisAlignedBB result = null;
-        for (EnumFacing face : EnumFacing.values()) {
+        for (EnumFacing face : EnumFacing.VALUES) {
             if (hasFace(state, face)) {
                 AxisAlignedBB faceBox = boxFor(face);
                 result = result == null ? faceBox : result.union(faceBox);
@@ -640,29 +650,29 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     @Override
-    public boolean canCollideCheck(IBlockState state, boolean hitIfLiquid) {
+    public boolean canCollideCheck(@Nonnull IBlockState state, boolean hitIfLiquid) {
         return (resin || !FFDProjectileFire.isTracingThrowable())
                 && super.canCollideCheck(state, hitIfLiquid);
     }
 
     @Override
     @Nullable
-    public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+    public AxisAlignedBB getCollisionBoundingBox(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos) {
         return NULL_AABB;
     }
 
     @Override
-    public boolean isReplaceable(IBlockAccess world, BlockPos pos) {
+    public boolean isReplaceable(@Nonnull IBlockAccess world, @Nonnull BlockPos pos) {
         return true;
     }
 
     @Override
-    public boolean isOpaqueCube(IBlockState state) {
+    public boolean isOpaqueCube(@Nonnull IBlockState state) {
         return false;
     }
 
     @Override
-    public boolean isFullCube(IBlockState state) {
+    public boolean isFullCube(@Nonnull IBlockState state) {
         return false;
     }
 
@@ -672,14 +682,14 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     @Override
-    public boolean canRenderInLayer(IBlockState state, BlockRenderLayer layer) {
+    public boolean canRenderInLayer(@Nonnull IBlockState state, @Nonnull BlockRenderLayer layer) {
         return layer == BlockRenderLayer.CUTOUT
                 || isWaterlogged(state) && layer == BlockRenderLayer.TRANSLUCENT;
     }
 
     @Override
-    public boolean shouldSideBeRendered(IBlockState state, IBlockAccess world, BlockPos pos,
-                                        EnumFacing side) {
+    public boolean shouldSideBeRendered(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos,
+                                        @Nonnull EnumFacing side) {
         if (isWaterlogged(state)
                 && world.getBlockState(pos.offset(side)).getMaterial() == Material.WATER) {
             return false;
@@ -688,29 +698,29 @@ public class BlockGlowLichen extends Block implements IGrowable, IWaterloggableB
     }
 
     @Override
-    public int getFlammability(IBlockAccess world, BlockPos pos, EnumFacing face) {
+    public int getFlammability(@Nonnull IBlockAccess world, @Nonnull BlockPos pos, @Nonnull EnumFacing face) {
         return resin ? 0 : 100;
     }
 
     @Override
-    public int getFireSpreadSpeed(IBlockAccess world, BlockPos pos, EnumFacing face) {
+    public int getFireSpreadSpeed(@Nonnull IBlockAccess world, @Nonnull BlockPos pos, @Nonnull EnumFacing face) {
         return resin ? 0 : 15;
     }
 
     @Override
-    public boolean canCreatureSpawn(IBlockState state, IBlockAccess world, BlockPos pos,
-                                    EntityLiving.SpawnPlacementType type) {
+    public boolean canCreatureSpawn(@Nonnull IBlockState state, @Nonnull IBlockAccess world, @Nonnull BlockPos pos,
+                                    @Nonnull EntityLiving.SpawnPlacementType type) {
         return false;
     }
 
     @Override
-    public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state,
-                                            BlockPos pos, EnumFacing face) {
+    public BlockFaceShape getBlockFaceShape(@Nonnull IBlockAccess world, @Nonnull IBlockState state,
+                                            @Nonnull BlockPos pos, @Nonnull EnumFacing face) {
         return BlockFaceShape.UNDEFINED;
     }
 
     @Override
-    public EnumPushReaction getMobilityFlag(IBlockState state) {
+    public EnumPushReaction getMobilityFlag(@Nonnull IBlockState state) {
         return EnumPushReaction.DESTROY;
     }
 }

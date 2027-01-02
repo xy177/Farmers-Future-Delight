@@ -455,7 +455,8 @@ public final class FFDPowderSnowEvents {
         if (skeleton.isNoDespawnRequired()) {
             stray.enablePersistence();
         }
-        for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
+        for (int slotIndex = 0; slotIndex < FFDEnumValues.SLOT_COUNT; slotIndex++) {
+            EntityEquipmentSlot slot = FFDEnumValues.equipmentSlot(slotIndex);
             stray.setItemStackToSlot(slot, skeleton.getItemStackFromSlot(slot).copy());
         }
         for (PotionEffect effect : skeleton.getActivePotionEffects()) {

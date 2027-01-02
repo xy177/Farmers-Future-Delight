@@ -4,9 +4,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -14,6 +15,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
@@ -24,9 +26,11 @@ import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSulfurContent;
+import xy177.farmersfuturedelight.common.world.biome.FFDChunkBiomes;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomePages;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeSampler;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeZoomer;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
@@ -34,12 +38,13 @@ import xy177.farmersfuturedelight.common.worldgen.FFDModernStoneProvider;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 import javax.annotation.Nullable;
+import java.io.DataInput;
+import java.io.DataOutput;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -89,6 +94,96 @@ public final class FFDModernSurfaceRules {
         IBlockState deepslate = blockStates.get("minecraft:deepslate");
         return deepslate != null && isDeepslateAt(x, y, z)
                 ? deepslate : Blocks.STONE.getDefaultState();
+    }
+
+
+    public static final class SurfaceInput {
+        private final FFDModernBiomeResolver.Sample[] climate = new FFDModernBiomeResolver.Sample[256];
+        private double[] ice;
+
+        private SurfaceInput() {}
+
+        public FFDModernBiomeResolver.Sample sample(int x, int z) { return climate[index(x, z)]; }
+        public double iceHeight(int x, int z) { return ice == null ? 0.0D : ice[index(x, z)]; }
+
+        public void writeFrozen(DataOutput out) throws IOException {
+            Reference2IntOpenHashMap<FFDModernBiomeResolver.Sample> indices = new Reference2IntOpenHashMap<>();
+            indices.defaultReturnValue(-1);
+            for (FFDModernBiomeResolver.Sample sample : climate) {
+                int id = indices.getInt(sample);
+                if (id < 0) {
+                    id = indices.size();
+                    indices.put(sample, id);
+                    out.writeByte(id);
+                    sample.writeFrozen(out);
+                } else out.writeByte(id);
+            }
+            out.writeBoolean(ice != null);
+            if (ice != null) for (double height : ice) out.writeDouble(height);
+        }
+
+        public static SurfaceInput readFrozen(DataInput in, int chunkX, int chunkZ) throws IOException {
+            SurfaceInput result = new SurfaceInput();
+            FFDModernBiomeResolver.Sample[] palette = new FFDModernBiomeResolver.Sample[256];
+            int count = 0;
+            for (int i = 0; i < result.climate.length; i++) {
+                int id = in.readUnsignedByte();
+                if (id > count) throw new IOException("Unknown surface climate entry");
+                if (id == count) palette[count++] = FFDModernBiomeResolver.Sample.readFrozen(in);
+                FFDModernBiomeResolver.Sample sample = palette[id];
+                int parentX = ((chunkX << 4) + (i & 15) - 2) >> 2;
+                int parentZ = ((chunkZ << 4) + (i >> 4) - 2) >> 2;
+                int dx = sample.sampleX - (parentX << 2), dz = sample.sampleZ - (parentZ << 2);
+                if ((dx != 0 && dx != 4) || (dz != 0 && dz != 4)) throw new IOException("Foreign surface sample");
+                result.climate[i] = sample;
+            }
+            int hasIce = in.readUnsignedByte();
+            if (hasIce > 1) throw new IOException("Invalid frozen ocean marker");
+            if (hasIce == 1) {
+                result.ice = new double[256];
+                for (int i = 0; i < result.ice.length; i++) {
+                    double height = in.readDouble();
+                    FFDModernBiomeResolver.ModernBiome biome = result.climate[i].biome;
+                    if (!Double.isFinite(height) || height != 0 && (height <= 2.0D
+                            || biome != FFDModernBiomeResolver.ModernBiome.FROZEN_OCEAN
+                            && biome != FFDModernBiomeResolver.ModernBiome.DEEP_FROZEN_OCEAN)) {
+                        throw new IOException("Invalid frozen ocean height");
+                    }
+                    result.ice[i] = height;
+                }
+            }
+            return result;
+        }
+    }
+
+    public SurfaceInput captureSurface(FFDBiomeTerrainBridge bridge, int chunkX, int chunkZ) {
+        SurfaceInput input = new SurfaceInput();
+        int startX = chunkX << 4, startZ = chunkZ << 4;
+        double[] noise = null;
+        for (int localX = 0; localX < 16; localX++) for (int localZ = 0; localZ < 16; localZ++) {
+            int x = startX + localX, z = startZ + localZ;
+            int column = index(localX, localZ);
+            FFDModernBiomeResolver.Sample sample = bridge.sample(x, z);
+            input.climate[column] = sample;
+            if (sample.biome != FFDModernBiomeResolver.ModernBiome.FROZEN_OCEAN
+                    && sample.biome != FFDModernBiomeResolver.ModernBiome.DEEP_FROZEN_OCEAN) continue;
+            if (noise == null) noise = legacySurfaceNoise.getRegion(null, startX, startZ, 16, 16, 0.0625D, 0.0625D, 1.0D);
+            double height = iceHeight(x, z, noise[column], true);
+            if (height <= 2.0D) continue;
+            if (input.ice == null) input.ice = new double[256];
+            input.ice[column] = height;
+        }
+        return input;
+    }
+
+    private double iceHeight(int x, int z, double noise, boolean capture) {
+        double iceNoise = Math.min(Math.abs(noise), frozenIceNoise.getValue(x * 0.1D, z * 0.1D));
+        if (iceNoise <= 1.8D) return 0.0D;
+        double height = Math.min(iceNoise * iceNoise * 1.2D, Math.ceil(Math.abs(frozenPillarNoise.getValue(
+                x * 0.09765625D, z * 0.09765625D)) * 40.0D) + 14.0D);
+        BlockPos pos = new BlockPos(x, 63, z);
+        Biome biome = capture && world instanceof WorldServer ? FFDChunkBiomes.read((WorldServer) world, pos) : world.getBiome(pos);
+        return biome.getTemperature(pos) > 0.1F ? height - 2.0D : height;
     }
 
     public void apply(Chunk chunk, Biome[] biomes, FFDVerticalBiomeData verticalBiomes,
@@ -160,20 +255,7 @@ public final class FFDModernSurfaceRules {
                 if (!terrainBridge.isFrozenOcean(x, z)) {
                     continue;
                 }
-                double noiseValue = surfaceNoise[localZ * 16 + localX];
-                double iceNoise = Math.min(Math.abs(noiseValue),
-                        frozenIceNoise.getValue(x * 0.1D, z * 0.1D));
-                if (iceNoise <= 1.8D) {
-                    continue;
-                }
-                double upperIce = iceNoise * iceNoise * 1.2D;
-                upperIce = Math.min(upperIce, Math.ceil(Math.abs(frozenPillarNoise.getValue(
-                        x * 0.09765625D, z * 0.09765625D)) * 40.0D) + 14.0D);
-                BlockPos pos = new BlockPos(x, 63, z);
-                Biome biome = world.getBiome(pos);
-                if (biome.getTemperature(pos) > 0.1F) {
-                    upperIce -= 2.0D;
-                }
+                double upperIce = iceHeight(x, z, surfaceNoise[localZ * 16 + localX], false);
                 if (upperIce <= 2.0D) {
                     continue;
                 }
@@ -251,7 +333,7 @@ public final class FFDModernSurfaceRules {
         String type = pathOf(json.get("type").getAsString());
         switch (type) {
             case "biome":
-                Set<String> targets = new HashSet<>();
+                Set<String> targets = new ObjectOpenHashSet<>();
                 JsonElement target = json.get("biome_is");
                 if (target.isJsonArray()) {
                     for (JsonElement entry : target.getAsJsonArray()) {
@@ -683,12 +765,10 @@ public final class FFDModernSurfaceRules {
 
     private final class Context {
         private final Biome[] biomes;
-        private final FFDVerticalBiomeData verticalBiomes;
         private final FFDBiomeTerrainBridge terrainBridge;
         private final int[] heights;
         private final int[] preliminarySurfaceCache = new int[4];
-        private final Long2ObjectOpenHashMap<FFDVerticalBiomeData> verticalBiomeChunks =
-            new Long2ObjectOpenHashMap<>(9);
+        private final FFDVerticalBiomePages verticalBiomeChunks;
         private final FFDVerticalBiomeZoomer.Column verticalBiomeColumn;
         private final SurfaceBiomeWindow verticalWindow = new SurfaceBiomeWindow();
         private final int startX;
@@ -720,12 +800,12 @@ public final class FFDModernSurfaceRules {
                         FFDBiomeTerrainBridge terrainBridge, int[] heights,
                         int startX, int startZ) {
             this.biomes = biomes;
-            this.verticalBiomes = verticalBiomes;
             this.terrainBridge = terrainBridge;
             this.heights = heights;
             this.startX = startX;
             this.startZ = startZ;
-            verticalBiomeChunks.put(chunkKey(startX >> 4, startZ >> 4), verticalBiomes);
+            verticalBiomeChunks = new FFDVerticalBiomePages(startX >> 4, startZ >> 4, verticalBiomes,
+                verticalBiomeSampler, null);
             verticalBiomeColumn = new FFDVerticalBiomeZoomer.Column(biomeZoomSeed, this::rawVerticalBiome);
         }
 
@@ -770,13 +850,7 @@ public final class FFDModernSurfaceRules {
         public FFDVerticalBiome rawVerticalBiome(int quartX, int quartY, int quartZ) {
             int chunkX = Math.floorDiv(quartX, FFDVerticalBiomeData.CELLS_X);
             int chunkZ = Math.floorDiv(quartZ, FFDVerticalBiomeData.CELLS_Z);
-            long key = chunkKey(chunkX, chunkZ);
-            FFDVerticalBiomeData data = verticalBiomes != null && chunkX == (startX >> 4)
-                && chunkZ == (startZ >> 4) ? verticalBiomes : verticalBiomeChunks.get(key);
-            if (data == null) {
-                data = verticalBiomeSampler.sampleChunk(chunkX, chunkZ);
-                verticalBiomeChunks.put(key, data);
-            }
+            FFDVerticalBiomeData data = verticalBiomeChunks.get(chunkX, chunkZ);
             return data.get(quartX * FFDVerticalBiomeData.CELL_SIZE,
                     quartY * FFDVerticalBiomeData.CELL_SIZE,
                     quartZ * FFDVerticalBiomeData.CELL_SIZE);
@@ -881,9 +955,5 @@ public final class FFDModernSurfaceRules {
 
     public static double lerp(double amount, double first, double second) {
         return first + amount * (second - first);
-    }
-
-    public static long chunkKey(int chunkX, int chunkZ) {
-        return chunkX & 0xFFFFFFFFL | (long) chunkZ << 32;
     }
 }

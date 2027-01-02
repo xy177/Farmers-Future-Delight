@@ -28,8 +28,12 @@ public final class BlockLeafLitter extends BlockSegmentedPlant {
 
     @Override
     public boolean canBlockStay(World world, BlockPos pos, IBlockState state) {
+        return canPlaceForGeneration(world, pos);
+    }
+
+    public boolean canPlaceForGeneration(IBlockAccess area, BlockPos pos) {
         BlockPos ground = pos.down();
-        return world.getBlockState(ground).isSideSolid(world, ground, EnumFacing.UP);
+        return area.getBlockState(ground).isSideSolid(area, ground, EnumFacing.UP);
     }
 
     @Override

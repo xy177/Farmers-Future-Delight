@@ -66,7 +66,7 @@ public final class WaterloggedPlantBakedModel implements IBakedModel {
             }
             if (state.getBlock().getBlockLayer() == BlockRenderLayer.TRANSLUCENT) {
                 quads.addAll(plantModel.getQuads(state, null, rand));
-                for (EnumFacing face : EnumFacing.values()) {
+                for (EnumFacing face : EnumFacing.VALUES) {
                     quads.addAll(plantModel.getQuads(state, face, rand));
                 }
             }

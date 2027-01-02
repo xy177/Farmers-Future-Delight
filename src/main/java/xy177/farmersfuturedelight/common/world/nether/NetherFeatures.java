@@ -3,10 +3,6 @@ package xy177.farmersfuturedelight.common.world.nether;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
-import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -18,7 +14,12 @@ import xy177.farmersfuturedelight.common.world.nether.NetherFeaturePlacement.Fea
 import xy177.farmersfuturedelight.common.world.nether.NetherFeaturePlacement.IntProvider;
 import xy177.farmersfuturedelight.common.world.nether.NetherFeaturePlacement.Predicate;
 import xy177.farmersfuturedelight.common.world.nether.NetherFeaturePlacement.StateProvider;
+import xy177.farmersfuturedelight.common.worldgen.FFDNetherBlockProvider;
 import xy177.farmersfuturedelight.common.worldgen.WorldGenHugeFungus;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
 final class NetherFeatures {
     private NetherFeatures() { }
@@ -26,19 +27,18 @@ final class NetherFeatures {
     static Feature compile(JsonObject definition, NetherFeaturePlacement compiler) {
         String type = NetherFeaturePlacement.path(definition.get("type").getAsString());
         switch (type) {
-            case "simple_block": {
+            case "simple_block":
                 StateProvider provider = compiler.provider(definition.get("to_place"));
                 return (context, random, pos) -> {
                     IBlockState state = provider.get(context, random, pos);
                     if (state != null && state.getBlock().canPlaceBlockAt(context.world, pos)) context.set(pos, state);
                 };
-            }
             case "overlay": {
                 List<Feature> features = new ArrayList<>();
                 for (JsonElement feature : definition.getAsJsonArray("features")) features.add(compiler.placed(feature.getAsJsonObject()));
                 return (context, random, pos) -> { for (Feature feature : features) feature.place(context, random, pos); };
             }
-            case "weighted_random_selector": {
+            case "weighted_random_selector":
                 List<Feature> features = new ArrayList<>();
                 List<Integer> weights = new ArrayList<>();
                 for (JsonElement element : definition.getAsJsonArray("features")) {
@@ -47,23 +47,39 @@ final class NetherFeatures {
                     weights.add(entry.get("weight").getAsInt());
                 }
                 return (context, random, pos) -> features.get(NetherFeaturePlacement.weighted(random, weights)).place(context, random, pos);
-            }
-            case "huge_fungus": {
+            case "huge_fungus":
                 boolean warped = definition.get("valid_base_block").getAsString().endsWith("warped_nylium");
+                FFDNetherBlockProvider blocks = WorldGenHugeFungus.blocks();
+                if (blocks.nylium(warped) != null && blocks.stem(warped) != null
+                    && blocks.wart(warped) != null && blocks.shroomlight() != null) {
+                    compiler.output(blocks.stem(warped));
+                    compiler.output(blocks.wart(warped));
+                    compiler.output(blocks.shroomlight());
+                    if (!warped && blocks.vine(false, true) != null && blocks.vine(false, false) != null) {
+                        compiler.output(blocks.vine(false, true));
+                        compiler.output(blocks.vine(false, false));
+                    }
+                }
                 return (context, random, pos) -> {
                     new WorldGenHugeFungus(warped).generate(context.world, random, pos);
                 };
-            }
             case "single_block_pillar": return pillar(definition, compiler);
             case "projected_random_patchy_square": return projectedSquare(definition, compiler);
             case "random_neighbor_spread": return neighborSpread(definition, compiler);
             case "block_column": return blockColumn(definition, compiler);
             case "stepped_column_cluster": return columns(definition, compiler);
-            case "delta_feature": return delta(definition);
-            case "netherrack_replace_blobs": return blobs(definition);
-            case "spring_feature": return spring(definition);
-            case "ore": return new NetherOreFeature(definition, false);
-            case "scattered_ore": return new NetherOreFeature(definition, true);
+            case "delta_feature":
+                return delta(definition, compiler);
+            case "netherrack_replace_blobs":
+                return blobs(definition, compiler);
+            case "spring_feature":
+                compiler.output(Blocks.FLOWING_LAVA.getDefaultState());
+                return spring(definition);
+            case "ore":
+            case "scattered_ore":
+                NetherOreFeature ore = new NetherOreFeature(definition, "scattered_ore".equals(type));
+                ore.visitMaterials(compiler::output);
+                return ore;
             default: throw new IllegalArgumentException("Unknown Nether feature: " + type);
         }
     }
@@ -118,7 +134,7 @@ final class NetherFeatures {
                 BlockPos candidate = pos.add(horizontal.sample(random), vertical.sample(random), horizontal.sample(random));
                 if (!replace.test(context, candidate)) continue;
                 int neighbors = 0;
-                for (EnumFacing facing : EnumFacing.values()) {
+                for (EnumFacing facing : EnumFacing.VALUES) {
                     if (accepted.contains(context.get(candidate.offset(facing)).getBlock())) neighbors++;
                     if (neighbors > 1) break;
                 }
@@ -221,9 +237,13 @@ final class NetherFeatures {
         return null;
     }
 
-    public static Feature delta(JsonObject definition) {
+    public static Feature delta(JsonObject definition, NetherFeaturePlacement compiler) {
         IBlockState contents = NetherFeaturePlacement.state(definition.get("contents"));
         IBlockState rim = NetherFeaturePlacement.state(definition.get("rim"));
+        if (contents != null) {
+            compiler.output(contents);
+            compiler.output(rim);
+        }
         IntProvider size = NetherFeaturePlacement.integer(definition.get("size"));
         IntProvider rimSize = NetherFeaturePlacement.integer(definition.get("rim_size"));
         return (context, random, pos) -> {
@@ -252,13 +272,14 @@ final class NetherFeatures {
         if (contents == null || block == contents.getBlock() || block == Blocks.BEDROCK || block == Blocks.NETHER_BRICK
                 || block == Blocks.NETHER_BRICK_FENCE || block == Blocks.NETHER_BRICK_STAIRS || block == Blocks.NETHER_WART
                 || block == Blocks.CHEST || block == Blocks.MOB_SPAWNER) return false;
-        for (EnumFacing facing : EnumFacing.values()) if ((context.get(pos.offset(facing)).getMaterial() == Material.AIR) != (facing == EnumFacing.UP)) return false;
+        for (EnumFacing facing : EnumFacing.VALUES) if ((context.get(pos.offset(facing)).getMaterial() == Material.AIR) != (facing == EnumFacing.UP)) return false;
         return true;
     }
 
-    public static Feature blobs(JsonObject definition) {
+    public static Feature blobs(JsonObject definition, NetherFeaturePlacement compiler) {
         IBlockState target = NetherFeaturePlacement.state(definition.get("target"));
         IBlockState replacement = NetherFeaturePlacement.state(definition.get("state"));
+        if (target != null) compiler.output(replacement);
         IntProvider radius = NetherFeaturePlacement.integer(definition.get("radius"));
         return (context, random, pos) -> {
             if (target == null || replacement == null) return;
@@ -288,7 +309,7 @@ final class NetherFeatures {
             if (current.getMaterial() != Material.AIR && !valid.contains(current.getBlock())) return;
             int rockCount = 0;
             int holeCount = 0;
-            for (EnumFacing facing : EnumFacing.values()) {
+            for (EnumFacing facing : EnumFacing.VALUES) {
                 if (facing == EnumFacing.UP) continue;
                 IBlockState state = context.get(pos.offset(facing));
                 if (valid.contains(state.getBlock())) rockCount++;

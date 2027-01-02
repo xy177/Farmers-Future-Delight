@@ -655,8 +655,7 @@ public final class FFDDispenserBehaviors {
                             ? net.minecraft.init.SoundEvents.ENTITY_MULE_CHEST
                             : net.minecraft.init.SoundEvents.ENTITY_DONKEY_CHEST, 1.0F, 1.0F);
                 } else {
-                    net.minecraft.inventory.IInventory inventory = net.minecraftforge.fml.common.ObfuscationReflectionHelper
-                            .getPrivateValue(net.minecraft.entity.passive.AbstractHorse.class, horse, "field_110296_bG");
+                    net.minecraft.inventory.IInventory inventory = horse.horseChest;
                     if (inventory.getSizeInventory() < 2 || !inventory.getStackInSlot(1).isEmpty()
                             || !horse.isArmor(stack) || !horse.replaceItemInInventory(401, copyOne(stack))) continue;
                 }

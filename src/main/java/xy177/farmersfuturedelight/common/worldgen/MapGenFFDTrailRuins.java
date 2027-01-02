@@ -1,11 +1,5 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.Map;
-import java.util.Optional;
-import java.util.Random;
-import java.util.WeakHashMap;
-import java.util.function.IntBinaryOperator;
-import javax.annotation.Nullable;
 import net.minecraft.init.Biomes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -24,10 +18,17 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.Map;
+import java.util.Optional;
+import java.util.WeakHashMap;
+import java.util.function.IntBinaryOperator;
+
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class MapGenFFDTrailRuins extends FFDSpacedStructure {
     private static final Logger LOGGER = LogManager.getLogger("FFD Trail Ruins");
-    private static final String NAME = "FFDTrailRuins";
+    private static final String NAME = FFDStructureQueries.TRAIL_RUINS;
     private static final ResourceLocation START_POOL = new ResourceLocation("minecraft:trail_ruins/tower");
     private static final int SPACING = 34;
     private static final int SEPARATION = 8;
@@ -37,8 +38,13 @@ public final class MapGenFFDTrailRuins extends FFDSpacedStructure {
     private static final Map<World, Optional<MapGenFFDTrailRuins>> GENERATORS = new WeakHashMap<>();
     private boolean valid = true;
 
-    private MapGenFFDTrailRuins() {
+    static int referenceRadius(WorldServer world) {
+        return FFDJigsawPlacement.referenceRadius(world, START_POOL, null, FFDJigsawStructureStart.PROJECTED_MAX_DISTANCE);
+    }
+
+    MapGenFFDTrailRuins() {
         super(SPACING, SEPARATION, SALT);
+        structureMap = FFDStructureStarts.index(structureMap, false);
         range = 7;
     }
 
@@ -62,35 +68,34 @@ public final class MapGenFFDTrailRuins extends FFDSpacedStructure {
     }
 
     static void populate(World world, int chunkX, int chunkZ) {
+        if (FFDStructureQueries.binding(world, NAME) != null) return;
         MapGenFFDTrailRuins generator = generator(world);
         if (generator == null || !generator.valid) return;
         generator.generate(world, chunkX, chunkZ, null);
-        generator.generateStructure(world, new Random(world.getSeed() ^ (long) chunkX * 341873128712L
-                ^ (long) chunkZ * 132897987541L ^ SALT), new ChunkPos(chunkX, chunkZ));
+        generator.populateStarts(world, chunkX, chunkZ);
     }
 
     static int addTerrain(World world, int chunkX, int chunkZ, FFDStructureBeard.Builder builder) {
+        if (FFDStructureQueries.binding(world, NAME) != null) return -1;
         MapGenFFDTrailRuins generator = generator(world);
         if (generator == null || !generator.valid) return -1;
         generator.generate(world, chunkX, chunkZ, null);
-        for (int nearbyX = chunkX - generator.range; nearbyX <= chunkX + generator.range; nearbyX++) {
-            for (int nearbyZ = chunkZ - generator.range; nearbyZ <= chunkZ + generator.range; nearbyZ++) {
-                StructureStart start = generator.structureMap.get(ChunkPos.asLong(nearbyX, nearbyZ));
-                if (start instanceof FFDJigsawStructureStart) {
-                    ((FFDJigsawStructureStart) start).addTerrain(builder, FFDStructureBeard.Adjustment.BURY);
-                }
-            }
-        }
+        FFDStructureStarts.addTerrain(generator.structureMap, chunkX, chunkZ, generator.range, false,
+                builder, FFDStructureBeard.Adjustment.BURY);
         return generator.range;
     }
 
     @Nullable
     static BlockPos locate(World world, BlockPos position, boolean unexplored) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(world, NAME);
+        if (index != null) return index.locate(NAME, "", position, unexplored, 100);
         MapGenFFDTrailRuins generator = generator(world);
         return generator == null ? null : generator.getNearestStructurePos(world, position, unexplored);
     }
 
     static boolean inside(World world, BlockPos position) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(world, NAME);
+        if (index != null) return index.inside(NAME, "", position, false);
         MapGenFFDTrailRuins generator = generator(world);
         if (generator == null) return false;
         generator.generate(world, position.getX() >> 4, position.getZ() >> 4, null);
@@ -109,7 +114,9 @@ public final class MapGenFFDTrailRuins extends FFDSpacedStructure {
 
     @Override
     @Nullable
-    public BlockPos getNearestStructurePos(World world, BlockPos position, boolean unexplored) {
+    public BlockPos getNearestStructurePos(@Nonnull World world, @Nonnull BlockPos position, boolean unexplored) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(world, NAME);
+        if (index != null) return index.locate(NAME, "", position, unexplored, 100);
         if (!valid) return null;
         this.world = world;
         BlockPos found = findNearestStructurePosBySpacing(world, this, position, SPACING, SEPARATION, SALT,
@@ -126,7 +133,7 @@ public final class MapGenFFDTrailRuins extends FFDSpacedStructure {
     }
 
     @Override
-    protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
+    public boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
         if (!valid || !isRegionCandidate(chunkX, chunkZ)) return false;
         Biome biome = world.getBiomeProvider().getBiome(new BlockPos((chunkX << 4) + 8, 0, (chunkZ << 4) + 8));
         return biome == Biomes.TAIGA || biome == Biomes.TAIGA_HILLS || biome == Biomes.MUTATED_TAIGA
@@ -146,6 +153,7 @@ public final class MapGenFFDTrailRuins extends FFDSpacedStructure {
             return new FFDJigsawStructureStart(server, rand, chunkX, chunkZ, START_POOL, DEPTH, NAME,
                     (blockX, blockZ) -> heights.applyAsInt(blockX, blockZ) + START_Y_OFFSET + 1, false, false);
         } catch (IllegalArgumentException invalidTemplate) {
+            if (planning) throw invalidTemplate;
             valid = false;
             LOGGER.error("Cannot generate {} with template pool {}", NAME, START_POOL, invalidTemplate);
             return new FFDJigsawStructureStart();

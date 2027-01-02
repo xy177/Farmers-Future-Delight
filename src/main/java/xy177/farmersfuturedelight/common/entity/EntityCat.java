@@ -23,6 +23,8 @@ import net.minecraft.world.DifficultyInstance;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.entity.ai.EntityAICatRelaxOnOwner;
+import xy177.farmersfuturedelight.common.worldgen.FFDStructureActors;
+import xy177.farmersfuturedelight.common.worldgen.FFDStructureQueries;
 
 public class EntityCat extends EntityOcelot {
     private static final DataParameter<Integer> COLLAR_COLOR = EntityDataManager.createKey(
@@ -363,10 +365,15 @@ public class EntityCat extends EntityOcelot {
     }
 
     public boolean isWitchHutPosition() {
+        if (world instanceof FFDStructureActors.Habitat) {
+            return world.getBiome(getPosition()) == Biomes.SWAMPLAND
+                    && ((FFDStructureActors.Habitat) world).insideTemple(getPosition());
+        }
         if (!(world instanceof net.minecraft.world.WorldServer)
                 || world.getBiome(getPosition()) != Biomes.SWAMPLAND) {
             return false;
         }
+        if (FFDStructureQueries.manages(world, "Temple")) return FFDStructureQueries.inside(world, "Temple", getPosition());
         return ((net.minecraft.world.WorldServer) world).getChunkProvider()
                 .isInsideStructure(world, "Temple", getPosition());
     }

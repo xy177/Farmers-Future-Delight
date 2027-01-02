@@ -35,6 +35,8 @@ import net.minecraft.entity.monster.EntityWitch;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.monster.EntityZombieVillager;
 import net.minecraft.entity.passive.EntityBat;
+import net.minecraft.entity.passive.EntityChicken;
+import net.minecraft.entity.passive.EntityParrot;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.monster.EntityIronGolem;
@@ -92,7 +94,6 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -111,19 +112,14 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.raid.FFDRaidCaptains;
 import xy177.farmersfuturedelight.common.block.BlockBigDripleaf;
-import xy177.farmersfuturedelight.common.block.BlockBigDripleafStem;
 import xy177.farmersfuturedelight.common.block.BlockAmethyst;
 import xy177.farmersfuturedelight.common.block.BlockCaveVines;
 import xy177.farmersfuturedelight.common.block.BlockCoralPlant;
 import xy177.farmersfuturedelight.common.block.BlockCoralWallFan;
 import xy177.farmersfuturedelight.common.block.CopperWeathering;
-import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.block.BlockKelpHead;
 import xy177.farmersfuturedelight.common.block.BlockNetherVine;
-import xy177.farmersfuturedelight.common.block.BlockSeaPickle;
-import xy177.farmersfuturedelight.common.block.BlockSmallDripleaf;
-import xy177.farmersfuturedelight.common.block.BlockHangingRoots;
 import xy177.farmersfuturedelight.common.block.BlockUnderwaterPlant;
 import xy177.farmersfuturedelight.common.block.BlockWoodStandingSign;
 import xy177.farmersfuturedelight.common.block.BlockWoodWallSign;
@@ -173,8 +169,7 @@ public final class FFDGameplayEvents {
         }
         ItemStack stack = ((EntityItem) event.getEntity()).getItem();
         if (!stack.isEmpty() && stack.getItem() instanceof INetheriteItem) {
-            ObfuscationReflectionHelper.setPrivateValue(net.minecraft.entity.Entity.class,
-                    event.getEntity(), true, "field_70178_ae", "isImmuneToFire");
+            event.getEntity().isImmuneToFire = true;
         }
     }
 
@@ -182,12 +177,8 @@ public final class FFDGameplayEvents {
             new ResourceLocation("deeperdepths", "copper_ore");
 
     public static void registerSeedFoods() {
-        java.util.Set<net.minecraft.item.Item> chickenFoods = ObfuscationReflectionHelper.getPrivateValue(
-                net.minecraft.entity.passive.EntityChicken.class, null, "field_184761_bD", "TEMPTATION_ITEMS");
-        java.util.Set<net.minecraft.item.Item> parrotFoods = ObfuscationReflectionHelper.getPrivateValue(
-                net.minecraft.entity.passive.EntityParrot.class, null, "field_192016_bJ", "TAME_ITEMS");
-        java.util.Collections.addAll(chickenFoods, FFDItems.TORCHFLOWER_SEEDS, FFDItems.PITCHER_POD);
-        java.util.Collections.addAll(parrotFoods, FFDItems.TORCHFLOWER_SEEDS, FFDItems.PITCHER_POD);
+        java.util.Collections.addAll(EntityChicken.TEMPTATION_ITEMS, FFDItems.TORCHFLOWER_SEEDS, FFDItems.PITCHER_POD);
+        java.util.Collections.addAll(EntityParrot.TAME_ITEMS, FFDItems.TORCHFLOWER_SEEDS, FFDItems.PITCHER_POD);
     }
 
     private static final String AXOLOTL_GUARDIAN_AI_TAG =
@@ -757,7 +748,7 @@ public final class FFDGameplayEvents {
         if (stack.getItem() == FFDItems.BROWN_DYE) return EnumDyeColor.BROWN;
         if (stack.getItem() == Items.DYE
                 && stack.getMetadata() >= 0
-                && stack.getMetadata() < EnumDyeColor.values().length) {
+                && stack.getMetadata() < FFDEnumValues.DYE_COUNT) {
             EnumDyeColor color = EnumDyeColor.byDyeDamage(stack.getMetadata());
             if (FFDConfig.legacyDyeCompatibility
                     || color != EnumDyeColor.WHITE && color != EnumDyeColor.BLACK
@@ -1817,9 +1808,7 @@ public final class FFDGameplayEvents {
                 || !xy177.farmersfuturedelight.common.registry.FFDTradeConfiguration.hasProfile(villager)) {
             return;
         }
-        Object currentTrades = ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class, villager,
-                "field_70963_i");
-        boolean newTrades = currentTrades == null;
+        boolean newTrades = villager.buyingList == null;
         if (!newTrades && villager.getEntityData().getBoolean(
                 "farmers_future_delight:legacy_trade_history_unknown")) return;
         if (!newTrades

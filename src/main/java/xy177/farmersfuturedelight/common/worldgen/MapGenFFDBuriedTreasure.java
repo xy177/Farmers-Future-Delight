@@ -19,7 +19,7 @@ import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraft.world.gen.structure.template.TemplateManager;
 
 public final class MapGenFFDBuriedTreasure extends MapGenStructure {
-    private static final int SALT = 10387320;
+    static final int SALT = 10387320;
     private static final float CHANCE = 0.01F;
 
     public MapGenFFDBuriedTreasure() {
@@ -32,7 +32,7 @@ public final class MapGenFFDBuriedTreasure extends MapGenStructure {
     }
 
     @Override
-    protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
+    public boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
         return canSpawnAt(world, chunkX, chunkZ);
     }
 
@@ -50,6 +50,8 @@ public final class MapGenFFDBuriedTreasure extends MapGenStructure {
     @Nullable
     BlockPos findNearest(World worldIn, BlockPos pos, boolean findUnexplored, int radius) {
         if (!FFDConfig.isContentEnabled("buried_treasure")) return null;
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(worldIn, FFDStructureQueries.TREASURE);
+        if (index != null) return index.locate(FFDStructureQueries.TREASURE, "", pos, findUnexplored, radius);
         world = worldIn;
         int originX = pos.getX() >> 4;
         int originZ = pos.getZ() >> 4;
@@ -72,12 +74,13 @@ public final class MapGenFFDBuriedTreasure extends MapGenStructure {
         return null;
     }
 
+    public static boolean candidate(long seed, int chunkX, int chunkZ, Random random) {
+        random.setSeed((long) chunkX * 341873128712L + (long) chunkZ * 132897987541L + seed + SALT);
+        return random.nextFloat() < CHANCE;
+    }
+
     public static boolean canSpawnAt(World world, int chunkX, int chunkZ) {
-        Random random = new Random((long) chunkX * 341873128712L
-                + (long) chunkZ * 132897987541L + world.getSeed() + SALT);
-        if (random.nextFloat() >= CHANCE) {
-            return false;
-        }
+        if (!candidate(world.getSeed(), chunkX, chunkZ, new Random(0))) return false;
         Biome biome = world.getBiome(new BlockPos((chunkX << 4) + 9, 0, (chunkZ << 4) + 9));
         return FFDOceanStructures.isBeach(biome);
     }
@@ -123,7 +126,7 @@ public final class MapGenFFDBuriedTreasure extends MapGenStructure {
                 if (isFoundation(below)) {
                     IBlockState filler = isAirOrWater(current)
                             ? Blocks.SAND.getDefaultState() : current;
-                    for (EnumFacing facing : EnumFacing.values()) {
+                    for (EnumFacing facing : EnumFacing.VALUES) {
                         BlockPos neighbor = cursor.offset(facing);
                         IBlockState neighborState = world.getBlockState(neighbor);
                         if (!isAirOrWater(neighborState)) {

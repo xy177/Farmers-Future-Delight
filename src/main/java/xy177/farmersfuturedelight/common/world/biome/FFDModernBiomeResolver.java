@@ -10,6 +10,9 @@ import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.common.world.terrain.FFDNoiseRouter;
 
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class FFDModernBiomeResolver {
     private static final int SAMPLE_STEP = FFDModernWorldgenData.CELL_WIDTH;
     private static final int MAX_CACHE_ENTRIES = 32768;
+    private static final double[] TEMPERATURE_BANDS = {-0.45D, -0.15D, 0.2D, 0.55D};
     private static final Map<Biome, Set<BiomeDictionary.Type>> BIOME_TYPES = new ConcurrentHashMap<>();
     private static final int[] COAST_CHECK_OFFSETS = {
             -32, 0, 32, 0, 0, -32, 0, 32,
@@ -28,8 +32,9 @@ public final class FFDModernBiomeResolver {
     private final long zoomSeed;
     private final boolean stableTies;
     private volatile Sample lastSample;
-    private final Long2ObjectLinkedOpenHashMap<Sample> cache =
-        new Long2ObjectLinkedOpenHashMap<>(MAX_CACHE_ENTRIES);
+    private final Long2ObjectLinkedOpenHashMap<Sample> cache;
+    private final FFDVerticalBiomeSampler.Cache terrain;
+    private final FuzzySampler workerZoom;
 
     public FFDModernBiomeResolver(FFDModernWorldgenData data) {
         this(data, 0L);
@@ -44,6 +49,21 @@ public final class FFDModernBiomeResolver {
         this.stableTies = stableTies;
         router = data.router();
         zoomSeed = FFDVerticalBiomeZoomer.obfuscateSeed(worldSeed);
+        cache = new Long2ObjectLinkedOpenHashMap<>();
+        terrain = null;
+        workerZoom = null;
+    }
+
+    // Only a worker with exclusive use of the noise graph may reuse the zoom cursor.
+    // Legacy providers retain their own LRU since equal-distance choices depend on visit order.
+    FFDModernBiomeResolver(FFDModernWorldgenData data, FFDVerticalBiomeSampler.Cache terrain) {
+        this.data = data;
+        stableTies = true;
+        router = data.router();
+        zoomSeed = FFDVerticalBiomeZoomer.obfuscateSeed(data.worldSeed());
+        cache = null;
+        this.terrain = terrain;
+        workerZoom = new FuzzySampler();
     }
 
     public static long key(int x, int z) {
@@ -55,6 +75,7 @@ public final class FFDModernBiomeResolver {
     }
 
     public Sample sampleFuzzy(int blockX, int blockZ) {
+        if (workerZoom != null) return workerZoom.sampleFuzzy(blockX, blockZ);
         long quart = FFDVerticalBiomeZoomer.nearestQuartXZ(
             zoomSeed, blockX, FFDModernWorldgenData.SEA_LEVEL, blockZ);
         int quartX = (int) (quart >> 32);
@@ -69,6 +90,15 @@ public final class FFDModernBiomeResolver {
     public Sample sample(int blockX, int blockZ) {
         int x = Math.floorDiv(blockX, SAMPLE_STEP) * SAMPLE_STEP;
         int z = Math.floorDiv(blockZ, SAMPLE_STEP) * SAMPLE_STEP;
+        if (terrain != null) {
+            FFDVerticalBiomeSampler.ClimatePoint point = terrain.climate(router, x, z);
+            Sample result = point.surface;
+            if (result == null) {
+                result = resolve(x, z, point.temperature, point.humidity, point.continents, point.erosion, point.ridges);
+                point.surface = result;
+            }
+            return result;
+        }
         Sample recent = lastSample;
         if (recent != null && recent.sampleX == x && recent.sampleZ == z) return recent;
         long key = packed(x, z);
@@ -80,16 +110,29 @@ public final class FFDModernBiomeResolver {
             }
         }
 
-        long temperatureValue = FFDModernSurfaceBiomeMap.quantize(
-                router.temperature.sample(x, 0, z));
-        long humidityValue = FFDModernSurfaceBiomeMap.quantize(
-                router.vegetation.sample(x, 0, z));
-        long continentalnessValue = FFDModernSurfaceBiomeMap.quantize(
-                router.continents.sample(x, 0, z));
-        long erosionValue = FFDModernSurfaceBiomeMap.quantize(
-                router.erosion.sample(x, 0, z));
-        long weirdnessValue = FFDModernSurfaceBiomeMap.quantizeWeirdness(
-                router.ridges.sample(x, 0, z));
+        Sample created = resolve(x, z, router.temperature.sample(x, 0, z),
+            router.vegetation.sample(x, 0, z), router.continents.sample(x, 0, z),
+            router.erosion.sample(x, 0, z), router.ridges.sample(x, 0, z));
+        synchronized (cache) {
+            Sample cached = cache.getAndMoveToLast(key);
+            if (cached != null) {
+                lastSample = cached;
+                return cached;
+            }
+            cache.put(key, created);
+            if (cache.size() > MAX_CACHE_ENTRIES) cache.removeFirst();
+            lastSample = created;
+        }
+        return created;
+    }
+
+    private Sample resolve(int x, int z, double rawTemperature, double rawHumidity, double rawContinents,
+                           double rawErosion, double rawRidges) {
+        long temperatureValue = FFDModernSurfaceBiomeMap.quantize(rawTemperature);
+        long humidityValue = FFDModernSurfaceBiomeMap.quantize(rawHumidity);
+        long continentalnessValue = FFDModernSurfaceBiomeMap.quantize(rawContinents);
+        long erosionValue = FFDModernSurfaceBiomeMap.quantize(rawErosion);
+        long weirdnessValue = FFDModernSurfaceBiomeMap.quantizeWeirdness(rawRidges);
         double temperature = FFDModernSurfaceBiomeMap.unquantize(temperatureValue);
         double humidity = FFDModernSurfaceBiomeMap.unquantize(humidityValue);
         double continentalness = FFDModernSurfaceBiomeMap.unquantize(continentalnessValue);
@@ -104,19 +147,8 @@ public final class FFDModernBiomeResolver {
                     inlandContinentalness, erosionValue, weirdnessValue, stableTies);
         }
         TerrainRole role = roleFor(biome);
-        Sample created = new Sample(temperature, humidity, continentalness, erosion, weirdness,
+        return new Sample(temperature, humidity, continentalness, erosion, weirdness,
                 biome, role, x, z);
-        synchronized (cache) {
-            Sample cached = cache.getAndMoveToLast(key);
-            if (cached != null) {
-                lastSample = cached;
-                return cached;
-            }
-            cache.put(key, created);
-            if (cache.size() > MAX_CACHE_ENTRIES) cache.removeFirst();
-            lastSample = created;
-        }
-        return created;
     }
 
     public Biome resolveLegacy(Sample sample, Biome candidate) {
@@ -183,17 +215,15 @@ public final class FFDModernBiomeResolver {
         if (normalized.equals(sample.biome.id)) {
             return true;
         }
-        if ("minecraft:ocean".equals(normalized)) {
-            return sample.role == TerrainRole.OCEAN || sample.role == TerrainRole.DEEP_OCEAN;
-        }
-        if ("minecraft:river".equals(normalized)) {
-            return sample.role == TerrainRole.RIVER && !sample.biome.id.endsWith("frozen_river");
-        }
-        if ("minecraft:frozen_river".equals(normalized)) {
-            return sample.biome == ModernBiome.FROZEN_RIVER;
-        }
-        if ("minecraft:beach".equals(normalized)) {
-            return sample.biome == ModernBiome.BEACH;
+        switch (normalized) {
+            case "minecraft:ocean":
+                return sample.role == TerrainRole.OCEAN || sample.role == TerrainRole.DEEP_OCEAN;
+            case "minecraft:river":
+                return sample.role == TerrainRole.RIVER && !sample.biome.id.endsWith("frozen_river");
+            case "minecraft:frozen_river":
+                return sample.biome == ModernBiome.FROZEN_RIVER;
+            case "minecraft:beach":
+                return sample.biome == ModernBiome.BEACH;
         }
         return false;
     }
@@ -228,49 +258,31 @@ public final class FFDModernBiomeResolver {
         return BIOME_TYPES.computeIfAbsent(biome, BiomeDictionary::getTypes);
     }
 
+    static boolean matchesRole(Sample sample, TerrainRole role, Biome candidate) {
+        return role == (sample.role == TerrainRole.DEEP_OCEAN ? TerrainRole.OCEAN : sample.role)
+                || sample.role == TerrainRole.COAST && sample.biome == ModernBiome.DESERT
+                && biomeTypes(candidate).contains(BiomeDictionary.Type.SANDY);
+    }
+
     static boolean isCompatible(Sample sample, Biome candidate) {
-        TerrainRole candidateRole = roleOf(candidate);
-        if (sample.role == TerrainRole.MUSHROOM) {
-            if (candidateRole != TerrainRole.MUSHROOM) {
-                return false;
-            }
-        } else if (sample.role == TerrainRole.DEEP_OCEAN || sample.role == TerrainRole.OCEAN) {
-            if (candidateRole != TerrainRole.OCEAN) {
-                return false;
-            }
-        } else if (sample.role == TerrainRole.RIVER) {
-            if (candidateRole != TerrainRole.RIVER) {
-                return false;
-            }
-        } else if (sample.role == TerrainRole.COAST) {
-            boolean sandy = biomeTypes(candidate).contains(BiomeDictionary.Type.SANDY);
-            if (candidateRole != TerrainRole.COAST
-                    && !(sample.biome == ModernBiome.DESERT && sandy)) {
-                return false;
-            }
-        } else if (sample.role == TerrainRole.SWAMP) {
-            if (candidateRole != TerrainRole.SWAMP) {
-                return false;
-            }
-        } else if (candidateRole != TerrainRole.LAND) {
-            return false;
-        }
+        if (!matchesRole(sample, roleOf(candidate), candidate)) return false;
 
         if (!isIceAndFireGlacier(candidate)
                 && !FFDBiomeCandidateSelector.hasCompatibleFamily(sample, candidate)) {
             return false;
         }
 
-        if ((sample.biome == ModernBiome.FROZEN_OCEAN
-                || sample.biome == ModernBiome.DEEP_FROZEN_OCEAN)
-                && !biomeTypes(candidate).contains(BiomeDictionary.Type.COLD)
-                && !biomeTypes(candidate).contains(BiomeDictionary.Type.SNOWY)) {
-            return false;
-        }
+        if (!matchesFrozenOcean(sample, candidate)) return false;
 
         int candidateTemperature = candidateTemperatureBand(candidate);
         int modernTemperature = temperatureBand(sample.temperature);
         return Math.abs(candidateTemperature - modernTemperature) <= 1;
+    }
+
+    static boolean matchesFrozenOcean(Sample sample, Biome candidate) {
+        if (sample.biome != ModernBiome.FROZEN_OCEAN && sample.biome != ModernBiome.DEEP_FROZEN_OCEAN) return true;
+        Set<BiomeDictionary.Type> types = biomeTypes(candidate);
+        return types.contains(BiomeDictionary.Type.COLD) || types.contains(BiomeDictionary.Type.SNOWY);
     }
 
     public boolean isValidCoast(int x, int z, ModernBiome biome) {
@@ -311,7 +323,7 @@ public final class FFDModernBiomeResolver {
     }
 
     static int temperatureBand(double value) {
-        return index(value, new double[] {-0.45D, -0.15D, 0.2D, 0.55D});
+        return index(value, TEMPERATURE_BANDS);
     }
 
     static int candidateTemperatureBand(Biome biome) {
@@ -357,57 +369,114 @@ public final class FFDModernBiomeResolver {
         return new FuzzySampler();
     }
 
-    public final class FuzzySampler {
-        private final long[] columns = new long[64];
-        private final double[] fiddleX = new double[128];
-        private final double[] fiddleZ = new double[128];
-        private final double[] distanceY = new double[128];
+    public static final class Sample {
+        public final double temperature;
+        public final double humidity;
+        public final double continentalness;
+        public final double erosion;
+        public final double weirdness;
+        public final ModernBiome biome;
+        public final TerrainRole role;
+        public final int sampleX;
+        public final int sampleZ;
 
-        private FuzzySampler() {
+        private Sample(double temperature, double humidity, double continentalness,
+                       double erosion, double weirdness, ModernBiome biome, TerrainRole role,
+                       int sampleX, int sampleZ) {
+            this.temperature = temperature;
+            this.humidity = humidity;
+            this.continentalness = continentalness;
+            this.erosion = erosion;
+            this.weirdness = weirdness;
+            this.biome = biome;
+            this.role = role;
+            this.sampleX = sampleX;
+            this.sampleZ = sampleZ;
         }
 
-        public Sample sampleFuzzy(int blockX, int blockZ) {
-            int offsetX = blockX - 2;
-            int offsetZ = blockZ - 2;
-            int parentX = offsetX >> 2;
-            int parentZ = offsetZ >> 2;
-            double fractionX = (offsetX & 3) * 0.25D;
-            double fractionZ = (offsetZ & 3) * 0.25D;
-            int nearest = 0;
-            double min = Double.POSITIVE_INFINITY;
-            for (int corner = 0; corner < 8; corner++) {
-                int dx = corner >> 2;
-                int dz = corner & 1;
-                int x = parentX + dx;
-                int z = parentZ + dz;
-                int slot = (x & 7) | ((z & 7) << 3);
-                long tag = packed(x, z) ^ Long.MIN_VALUE;
-                if (columns[slot] != tag) {
-                    prepare(slot, x, z);
-                    columns[slot] = tag;
-                }
-                int i = (slot << 1) | ((corner >> 1) & 1);
-                double distance = FFDVerticalBiomeZoomer.square(fractionZ - dz + fiddleZ[i])
-                    + distanceY[i] + FFDVerticalBiomeZoomer.square(fractionX - dx + fiddleX[i]);
-                if (distance < min) {
-                    nearest = corner;
-                    min = distance;
-                }
+        public String modernId() {
+            return biome.id;
+        }
+
+        public static Sample readFrozen(DataInput in) throws IOException {
+            ModernBiome biome = ModernBiome.valueOf(in.readUTF());
+            int x = in.readInt(), z = in.readInt();
+            double temperature = in.readDouble(), humidity = in.readDouble(), continentalness = in.readDouble();
+            double erosion = in.readDouble(), weirdness = in.readDouble();
+            if (!Double.isFinite(temperature) || !Double.isFinite(humidity) || !Double.isFinite(continentalness)
+                    || !Double.isFinite(erosion) || !Double.isFinite(weirdness)) {
+                throw new IOException("Non-finite surface climate");
             }
-            return sample((parentX + (nearest >> 2)) * SAMPLE_STEP, (parentZ + (nearest & 1)) * SAMPLE_STEP);
+            return new Sample(temperature, humidity, continentalness, erosion, weirdness, biome, roleFor(biome), x, z);
         }
 
-        private void prepare(int slot, int x, int z) {
-            final int offsetY = FFDModernWorldgenData.SEA_LEVEL - 2;
-            for (int dy = 0; dy < 2; dy++) {
-                int i = (slot << 1) | dy;
-                long random = FFDVerticalBiomeZoomer.cornerRandom(zoomSeed, x, (offsetY >> 2) + dy, z);
-                fiddleX[i] = FFDVerticalBiomeZoomer.fiddle(random);
-                random = FFDVerticalBiomeZoomer.next(random, zoomSeed);
-                distanceY[i] = FFDVerticalBiomeZoomer.square((offsetY & 3) * 0.25D - dy
-                    + FFDVerticalBiomeZoomer.fiddle(random));
-                random = FFDVerticalBiomeZoomer.next(random, zoomSeed);
-                fiddleZ[i] = FFDVerticalBiomeZoomer.fiddle(random);
+        public void writeFrozen(DataOutput out) throws IOException {
+            out.writeUTF(biome.name());
+            out.writeInt(sampleX);
+            out.writeInt(sampleZ);
+            out.writeDouble(temperature);
+            out.writeDouble(humidity);
+            out.writeDouble(continentalness);
+            out.writeDouble(erosion);
+            out.writeDouble(weirdness);
+        }
+
+        public Biome fallbackBiome() {
+            switch (biome) {
+                case MUSHROOM_FIELDS: return Biomes.MUSHROOM_ISLAND;
+                case DEEP_FROZEN_OCEAN:
+                case FROZEN_OCEAN:
+                case COLD_OCEAN:
+                    return Biomes.FROZEN_OCEAN;
+                case DEEP_COLD_OCEAN:
+                case DEEP_OCEAN:
+                case DEEP_LUKEWARM_OCEAN:
+                case WARM_OCEAN: return Biomes.DEEP_OCEAN;
+                case OCEAN:
+                case LUKEWARM_OCEAN: return Biomes.OCEAN;
+                case SNOWY_PLAINS:
+                case ICE_SPIKES: return Biomes.ICE_PLAINS;
+                case SNOWY_TAIGA: return Biomes.COLD_TAIGA;
+                case TAIGA: return Biomes.TAIGA;
+                case OLD_GROWTH_SPRUCE_TAIGA: return Biomes.MUTATED_REDWOOD_TAIGA;
+                case OLD_GROWTH_PINE_TAIGA: return Biomes.REDWOOD_TAIGA;
+                case FOREST:
+                case FLOWER_FOREST:
+                case DAPPLED_FOREST:
+                case BIRCH_FOREST:
+                case OLD_GROWTH_BIRCH_FOREST:
+                case CHERRY_GROVE: return Biomes.FOREST;
+                case DARK_FOREST:
+                case PALE_GARDEN: return Biomes.ROOFED_FOREST;
+                case SAVANNA:
+                case WINDSWEPT_SAVANNA: return Biomes.SAVANNA;
+                case SAVANNA_PLATEAU: return Biomes.SAVANNA_PLATEAU;
+                case JUNGLE:
+                case SPARSE_JUNGLE:
+                case BAMBOO_JUNGLE: return Biomes.JUNGLE;
+                case DESERT: return Biomes.DESERT;
+                case BADLANDS:
+                case ERODED_BADLANDS: return Biomes.MESA;
+                case WOODED_BADLANDS: return Biomes.MESA_ROCK;
+                case STONY_SHORE: return Biomes.STONE_BEACH;
+                case SWAMP:
+                case MANGROVE_SWAMP: return Biomes.SWAMPLAND;
+                case BEACH: return Biomes.BEACH;
+                case SNOWY_BEACH: return Biomes.COLD_BEACH;
+                case FROZEN_RIVER: return Biomes.FROZEN_RIVER;
+                case RIVER: return Biomes.RIVER;
+                case JAGGED_PEAKS:
+                case STONY_PEAKS:
+                case WINDSWEPT_GRAVELLY_HILLS:
+                case WINDSWEPT_HILLS:
+                case WINDSWEPT_FOREST: return Biomes.EXTREME_HILLS;
+                case FROZEN_PEAKS:
+                case GROVE:
+                case SNOWY_SLOPES:
+                case MEADOW: return Biomes.ICE_MOUNTAINS;
+                case PLAINS:
+                case SUNFLOWER_PLAINS:
+                default: return Biomes.PLAINS;
             }
         }
     }
@@ -501,91 +570,65 @@ public final class FFDModernBiomeResolver {
         }
     }
 
-    public final class Sample {
-        public final double temperature;
-        public final double humidity;
-        public final double continentalness;
-        public final double erosion;
-        public final double weirdness;
-        public final ModernBiome biome;
-        public final TerrainRole role;
-        public final int sampleX;
-        public final int sampleZ;
+    public final class FuzzySampler {
+        private final long[] columns = new long[64];
+        private final Sample[] resolved = terrain == null ? null : new Sample[64];
+        private final double[] fiddleX = new double[128];
+        private final double[] fiddleZ = new double[128];
+        private final double[] distanceY = new double[128];
 
-        private Sample(double temperature, double humidity, double continentalness,
-                       double erosion, double weirdness, ModernBiome biome, TerrainRole role,
-                       int sampleX, int sampleZ) {
-            this.temperature = temperature;
-            this.humidity = humidity;
-            this.continentalness = continentalness;
-            this.erosion = erosion;
-            this.weirdness = weirdness;
-            this.biome = biome;
-            this.role = role;
-            this.sampleX = sampleX;
-            this.sampleZ = sampleZ;
+        private FuzzySampler() {
         }
 
-        public String modernId() {
-            return biome.id;
+        public Sample sampleFuzzy(int blockX, int blockZ) {
+            int offsetX = blockX - 2;
+            int offsetZ = blockZ - 2;
+            int parentX = offsetX >> 2;
+            int parentZ = offsetZ >> 2;
+            double fractionX = (offsetX & 3) * 0.25D;
+            double fractionZ = (offsetZ & 3) * 0.25D;
+            int nearest = 0;
+            double min = Double.POSITIVE_INFINITY;
+            for (int corner = 0; corner < 8; corner++) {
+                int dx = corner >> 2;
+                int dz = corner & 1;
+                int x = parentX + dx;
+                int z = parentZ + dz;
+                int slot = (x & 7) | ((z & 7) << 3);
+                long tag = packed(x, z) ^ Long.MIN_VALUE;
+                if (columns[slot] != tag) {
+                    prepare(slot, x, z);
+                    columns[slot] = tag;
+                    if (resolved != null) resolved[slot] = null;
+                }
+                int i = (slot << 1) | ((corner >> 1) & 1);
+                double distance = FFDVerticalBiomeZoomer.square(fractionZ - dz + fiddleZ[i])
+                    + distanceY[i] + FFDVerticalBiomeZoomer.square(fractionX - dx + fiddleX[i]);
+                if (distance < min) {
+                    nearest = corner;
+                    min = distance;
+                }
+            }
+            int x = parentX + (nearest >> 2);
+            int z = parentZ + (nearest & 1);
+            if (resolved == null) return sample(x * SAMPLE_STEP, z * SAMPLE_STEP);
+            int slot = (x & 7) | ((z & 7) << 3);
+            Sample result = resolved[slot];
+            if (result == null) resolved[slot] = result = sample(x * SAMPLE_STEP, z * SAMPLE_STEP);
+            return result;
         }
 
-        public Biome fallbackBiome() {
-            switch (biome) {
-                case MUSHROOM_FIELDS: return Biomes.MUSHROOM_ISLAND;
-                case DEEP_FROZEN_OCEAN:
-                case FROZEN_OCEAN:
-                case COLD_OCEAN:
-                    return Biomes.FROZEN_OCEAN;
-                case DEEP_COLD_OCEAN:
-                case DEEP_OCEAN:
-                case DEEP_LUKEWARM_OCEAN:
-                case WARM_OCEAN: return Biomes.DEEP_OCEAN;
-                case OCEAN:
-                case LUKEWARM_OCEAN: return Biomes.OCEAN;
-                case SNOWY_PLAINS:
-                case ICE_SPIKES: return Biomes.ICE_PLAINS;
-                case SNOWY_TAIGA: return Biomes.COLD_TAIGA;
-                case TAIGA: return Biomes.TAIGA;
-                case OLD_GROWTH_SPRUCE_TAIGA: return Biomes.MUTATED_REDWOOD_TAIGA;
-                case OLD_GROWTH_PINE_TAIGA: return Biomes.REDWOOD_TAIGA;
-                case FOREST:
-                case FLOWER_FOREST:
-                case DAPPLED_FOREST:
-                case BIRCH_FOREST:
-                case OLD_GROWTH_BIRCH_FOREST:
-                case CHERRY_GROVE: return Biomes.FOREST;
-                case DARK_FOREST:
-                case PALE_GARDEN: return Biomes.ROOFED_FOREST;
-                case SAVANNA:
-                case WINDSWEPT_SAVANNA: return Biomes.SAVANNA;
-                case SAVANNA_PLATEAU: return Biomes.SAVANNA_PLATEAU;
-                case JUNGLE:
-                case SPARSE_JUNGLE:
-                case BAMBOO_JUNGLE: return Biomes.JUNGLE;
-                case DESERT: return Biomes.DESERT;
-                case BADLANDS:
-                case ERODED_BADLANDS: return Biomes.MESA;
-                case WOODED_BADLANDS: return Biomes.MESA_ROCK;
-                case STONY_SHORE: return Biomes.STONE_BEACH;
-                case SWAMP:
-                case MANGROVE_SWAMP: return Biomes.SWAMPLAND;
-                case BEACH: return Biomes.BEACH;
-                case SNOWY_BEACH: return Biomes.COLD_BEACH;
-                case FROZEN_RIVER: return Biomes.FROZEN_RIVER;
-                case RIVER: return Biomes.RIVER;
-                case JAGGED_PEAKS:
-                case STONY_PEAKS:
-                case WINDSWEPT_GRAVELLY_HILLS:
-                case WINDSWEPT_HILLS:
-                case WINDSWEPT_FOREST: return Biomes.EXTREME_HILLS;
-                case FROZEN_PEAKS:
-                case GROVE:
-                case SNOWY_SLOPES:
-                case MEADOW: return Biomes.ICE_MOUNTAINS;
-                case PLAINS:
-                case SUNFLOWER_PLAINS:
-                default: return Biomes.PLAINS;
+        private void prepare(int slot, int x, int z) {
+            final int offsetY = FFDModernWorldgenData.SEA_LEVEL - 2;
+            for (int dy = 0; dy < 2; dy++) {
+                int i = (slot << 1) | dy;
+                long random = FFDVerticalBiomeZoomer.cornerRandom(zoomSeed, x, (offsetY >> 2) + dy, z);
+                fiddleX[i] = FFDVerticalBiomeZoomer.fiddle(random);
+                random = FFDVerticalBiomeZoomer.next(random, zoomSeed);
+                distanceY[i] = FFDVerticalBiomeZoomer.square((offsetY & 3) * 0.25D - dy
+                    + FFDVerticalBiomeZoomer.fiddle(random));
+                random = FFDVerticalBiomeZoomer.next(random, zoomSeed);
+                fiddleZ[i] = FFDVerticalBiomeZoomer.fiddle(random);
             }
         }
     }

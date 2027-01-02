@@ -7,7 +7,11 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.gen.layer.IntCache;
+import net.minecraft.world.storage.MapData;
 import net.minecraft.world.storage.WorldInfo;
+import xy177.farmersfuturedelight.api.IntIntFunction;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationScheduler;
+import xy177.farmersfuturedelight.common.world.modern.ModernMapPreview;
 import xy177.farmersfuturedelight.common.world.modern.ModernGenerationSettings;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 
@@ -23,22 +27,29 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
     private final FFDModernWorldgenData worldgenData;
     private final FFDModernBiomeResolver resolver;
     private final TileCache chunkCache = new TileCache();
+    private final ModernMapPreview mapPreview = new ModernMapPreview();
 
     public FFDModernBiomeProvider(World world) {
         this(new WorldInfo(world.getWorldInfo()), world.getSeed());
     }
 
     private FFDModernBiomeProvider(WorldInfo info, long seed) {
-        super();
-        legacyProvider = new BiomeProvider(info);
+        this(new BiomeProvider(info), seed, info.getGeneratorOptions());
+    }
+
+    private FFDModernBiomeProvider(BiomeProvider columns, long seed, String options) {
+        legacyProvider = columns;
         worldgenData = new FFDModernWorldgenData(seed);
-        resolver = new FFDModernBiomeResolver(worldgenData, seed,
-                ModernGenerationSettings.read(info.getGeneratorOptions()) != null);
+        resolver = new FFDModernBiomeResolver(worldgenData, seed, ModernGenerationSettings.read(options) != null);
         candidateSelector = new FFDBiomeCandidateSelector(seed);
     }
 
     public static FFDModernBiomeProvider snapshot(World world) {
         return new FFDModernBiomeProvider(new WorldInfo(world.getWorldInfo()), world.getSeed());
+    }
+
+    public static FFDModernBiomeProvider snapshot(long seed, String options, BiomeProvider columns) {
+        return new FFDModernBiomeProvider(columns, seed, options);
     }
 
     public FFDModernWorldgenData worldgenData() {
@@ -47,6 +58,18 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
 
     public FFDModernBiomeResolver resolver() {
         return resolver;
+    }
+
+    public IntIntFunction<Biome> frozenSurface() {
+        long seed = worldgenData.worldSeed();
+        FFDModernBiomeResolver climate = new FFDModernBiomeResolver(
+                new FFDModernWorldgenData(seed), seed, resolver.hasStableTies());
+        Biome fixed = legacyProvider.isFixedBiome() ? legacyProvider.getFixedBiome() : null;
+        FFDBiomeCandidateSelector candidates = candidateSelector;
+        return (x, z) -> {
+            FFDModernBiomeResolver.Sample sample = climate.sampleFuzzy(x, z);
+            return climate.resolveLegacy(sample, candidate(sample, fixed, candidates));
+        };
     }
 
     public BiomeProvider legacyProvider() {
@@ -240,6 +263,7 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
         legacyProvider.cleanupCache();
         candidateSelector.clearCache();
         chunkCache.clear();
+        mapPreview.clear();
     }
 
     @Override
@@ -252,19 +276,24 @@ public final class FFDModernBiomeProvider extends BiomeProvider {
         return legacyProvider.getFixedBiome();
     }
 
+    public void drawMapPreview(MapData map, @Nullable ModernGenerationScheduler scheduler) {
+        mapPreview.draw(map, this, resolver, scheduler);
+    }
+
     public Biome resolve(int x, int z) {
-        FFDModernBiomeResolver.Sample sample = resolver.sampleFuzzy(x, z);
+        FFDModernBiomeResolver.Sample sample = mapPreview.preparedSample(x, z);
+        if (sample == null) sample = resolver.sampleFuzzy(x, z);
         return resolver.resolveLegacy(sample, fixedCandidate(sample, x, z));
     }
 
     public Biome fixedCandidate(FFDModernBiomeResolver.Sample sample, int x, int z) {
-        if (legacyProvider.isFixedBiome()) {
-            Biome fixed = legacyProvider.getFixedBiome();
-            if (fixed != null && FFDModernBiomeResolver.isCompatible(sample, fixed)) {
-                return fixed;
-            }
-        }
-        return candidateSelector.select(sample, sample.sampleX, sample.sampleZ);
+        return candidate(sample, legacyProvider.isFixedBiome() ? legacyProvider.getFixedBiome() : null, candidateSelector);
+    }
+
+    private static Biome candidate(FFDModernBiomeResolver.Sample sample, @Nullable Biome fixed,
+                                   FFDBiomeCandidateSelector candidates) {
+        return fixed != null && FFDModernBiomeResolver.isCompatible(sample, fixed)
+                ? fixed : candidates.select(sample, sample.sampleX, sample.sampleZ);
     }
 
     public static long chunkKey(int chunkX, int chunkZ) {

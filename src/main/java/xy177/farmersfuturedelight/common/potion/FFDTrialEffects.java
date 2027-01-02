@@ -1,6 +1,5 @@
 package xy177.farmersfuturedelight.common.potion;
 
-import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
@@ -20,7 +19,6 @@ import net.minecraft.world.World;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.living.PotionEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
@@ -127,7 +125,7 @@ public final class FFDTrialEffects {
         }
         for (int i = 0; i < count; i++) {
             EntitySlime slime = new EntitySlime(world);
-            SlimeSize.set(slime, 2);
+            slime.setSlimeSize(2, true);
             slime.setLocationAndAngles(entity.posX, entity.posY + 0.5D, entity.posZ,
                     world.rand.nextFloat() * 360.0F, 0.0F);
             world.spawnEntity(slime);
@@ -157,16 +155,4 @@ public final class FFDTrialEffects {
         return original == 0.25D ? 0.5D : 0.25D;
     }
 
-    private static final class SlimeSize {
-        private static final Method SET = ObfuscationReflectionHelper.findMethod(EntitySlime.class,
-                "func_70799_a", void.class, int.class, boolean.class);
-
-        static void set(EntitySlime slime, int size) {
-            try {
-                SET.invoke(slime, size, true);
-            } catch (ReflectiveOperationException exception) {
-                throw new IllegalStateException("Cannot set slime size", exception);
-            }
-        }
-    }
 }

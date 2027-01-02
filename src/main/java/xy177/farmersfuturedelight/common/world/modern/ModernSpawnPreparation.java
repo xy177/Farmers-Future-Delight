@@ -32,6 +32,7 @@ public final class ModernSpawnPreparation {
 
     public static boolean prepare(MinecraftServer server) {
         WorldServer world = server.getWorld(0);
+        if (ModernGenerationBridge.managed(world)) return false;
         ModernGenerationScheduler scheduler = world == null ? null : ModernGenerationLifecycle.schedulerFor(world);
         if (scheduler == null) return false;
         BlockPos spawn = world.getSpawnPoint();

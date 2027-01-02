@@ -26,7 +26,6 @@ import xy177.farmersfuturedelight.common.registry.FFDRawOreOreDictionaryCompat;
 import xy177.farmersfuturedelight.common.registry.FFDRawOres;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Set;
 
@@ -166,11 +165,8 @@ public final class FFDCompat {
 
     public static void addAlias(IForgeRegistry<?> registry, ResourceLocation local, ResourceLocation external) {
         try {
-            Method method = ForgeRegistry.class.getDeclaredMethod("addAlias",
-                    ResourceLocation.class, ResourceLocation.class);
-            method.setAccessible(true);
-            method.invoke(registry, local, external);
-        } catch (ReflectiveOperationException e) {
+            ((ForgeRegistry<?>) registry).addAlias(local, external);
+        } catch (RuntimeException e) {
             throw new IllegalStateException("Cannot register " + local + " -> " + external, e);
         }
     }
@@ -341,7 +337,7 @@ public final class FFDCompat {
 
     public static String[] defaultAutoCompatibilityToggles() {
         ObjectLinkedOpenHashSet<String> entries = new ObjectLinkedOpenHashSet<>();
-        for (Feature feature : Feature.values()) {
+        for (Feature feature : Feature.VALUES) {
             for (ProviderSet provider : feature.providers) {
                 provider.addDefaultEntries(entries);
             }
@@ -691,6 +687,8 @@ public final class FFDCompat {
                 blocks("Future MC", "futuremc", "warped_wart_block"),
                 netherBackportWood(false),
                 netherizedWood(false));
+
+        private static final Feature[] VALUES = values();
 
         private final ProviderSet[] providers;
 
@@ -1522,7 +1520,7 @@ public final class FFDCompat {
 
         RegistrySnapshot() {
             Set<String> paths = new ObjectLinkedOpenHashSet<>();
-            for (Feature feature : Feature.values()) {
+            for (Feature feature : Feature.VALUES) {
                 paths.clear();
                 for (ProviderSet provider : feature.providers) addLocalPaths(paths, provider.entities);
                 for (String path : paths) {

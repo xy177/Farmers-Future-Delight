@@ -211,6 +211,13 @@ public final class FFDNetwork {
         }
     }
 
+    /**
+     * Establish the remote world's policy before sending columns through an external transport.
+     */
+    public static void ensureFluidPolicy(EntityPlayerMP player) {
+        STORED_FLUIDS.ensurePolicy(player);
+    }
+
     public static void syncFluidPolicy(MinecraftServer server) {
         STORED_FLUIDS.sync(server.getPlayerList().getPlayers());
     }
@@ -236,10 +243,18 @@ public final class FFDNetwork {
                 new NetworkRegistry.TargetPoint(dimension, origin.x, origin.y, origin.z, 32.0D));
     }
 
+    public static void sendVibration(EntityPlayerMP player, Vec3d origin, BlockPos target, int ticks) {
+        CHANNEL.sendTo(new PacketVibration(player.world.provider.getDimension(), origin, target, ticks), player);
+    }
+
     public static void sendSculkParticles(World world, BlockPos pos, int effect) {
         int dimension = world.provider.getDimension();
         CHANNEL.sendToAllAround(new PacketSculkParticles(dimension, pos, effect),
                 new NetworkRegistry.TargetPoint(dimension, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 64.0D));
+    }
+
+    public static void sendSculkParticles(EntityPlayerMP player, BlockPos pos, int effect) {
+        CHANNEL.sendTo(new PacketSculkParticles(player.world.provider.getDimension(), pos, effect), player);
     }
 
     public static void sendSonicBoom(World world, Vec3d start, Vec3d direction) {

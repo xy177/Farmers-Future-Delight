@@ -6,9 +6,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLiving;
-import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.entity.passive.AbstractHorse;
@@ -19,11 +17,9 @@ import net.minecraft.entity.passive.EntitySkeletonHorse;
 import net.minecraft.entity.passive.EntityZombieHorse;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -37,8 +33,6 @@ import xy177.farmersfuturedelight.common.registry.FFDItems;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
-    private static final DataParameter<ItemStack> ARMOR_STACK = ObfuscationReflectionHelper.getPrivateValue(
-            EntityHorse.class, null, "HORSE_ARMOR_STACK");
     private static final Map<String, RenderModernHorse> RENDERERS = new HashMap<>();
     private final FFDRenderLayerBridge<AbstractHorse> externalLayers = new FFDRenderLayerBridge<>();
     private final ResourceLocation bodyTexture;
@@ -65,8 +59,7 @@ public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
         } else return;
         AbstractHorse horse = (AbstractHorse) event.getEntity();
         if (horse instanceof EntityHorse && armorName(armor((EntityHorse) horse)) == null) return;
-        List<LayerRenderer<?>> layers = ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class,
-                event.getRenderer(), "field_177097_h");
+        List<? extends LayerRenderer<?>> layers = event.getRenderer().layerRenderers;
         for (LayerRenderer<?> layer : layers) {
             if (!layer.getClass().getName().startsWith("net.minecraft.client.renderer.entity.")
                     && layer.getClass() != LayerLeatherHorseArmor.class
@@ -76,8 +69,7 @@ public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
                 key -> new RenderModernHorse(Minecraft.getMinecraft().getRenderManager(), key));
         if (!renderer.externalLayers.synchronize(renderer, layers, renderer.layerRenderers)) return;
         if (!FFDRenderLayerBridge.cancelOriginalRender(event)) return;
-        boolean outlines = ObfuscationReflectionHelper.getPrivateValue(Render.class, event.getRenderer(), "field_188301_f");
-        renderer.setRenderOutlines(outlines);
+        renderer.setRenderOutlines(event.getRenderer().renderOutlines);
         try {
             renderer.doRender(horse, event.getX(), event.getY(), event.getZ(), horse.rotationYaw, event.getPartialRenderTick());
         } finally {
@@ -86,7 +78,7 @@ public final class RenderModernHorse extends RenderLiving<AbstractHorse> {
     }
 
     public static ItemStack armor(EntityHorse horse) {
-        return horse.getDataManager().get(ARMOR_STACK);
+        return horse.getDataManager().get(EntityHorse.HORSE_ARMOR_STACK);
     }
 
     public static String armorName(ItemStack stack) {

@@ -12,9 +12,12 @@ import net.minecraft.init.Blocks;
 import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.gen.structure.template.PlacementSettings;
@@ -39,7 +42,7 @@ final class FFDStructureProcessors {
     }
 
     interface Processor {
-        Template.BlockInfo apply(World world, BlockPos position, Template.BlockInfo block);
+        Template.BlockInfo apply(IBlockAccess world, BlockPos position, Template.BlockInfo block);
 
         default boolean readsTerrain() {
             return false;
@@ -121,9 +124,9 @@ final class FFDStructureProcessors {
         return false;
     }
 
-    static void finalizeBlocks(Processor[] processors, World world, BlockPos origin,
+    static void finalizeBlocks(Processor[] processors, IBlockAccess world, long worldSeed, BlockPos origin,
                                PlacementSettings settings, Template.BlockInfo[] blocks) {
-        long seed = new Random(world.getSeed()).nextLong() ^ positionSeed(origin);
+        long seed = new Random(worldSeed).nextLong() ^ positionSeed(origin);
         for (Processor processor : processors) {
             if (processor instanceof CappedProcessor) {
                 ((CappedProcessor) processor).finalizeBlocks(world, origin, settings, blocks, seed);
@@ -184,7 +187,7 @@ final class FFDStructureProcessors {
         }
 
         @Override
-        public Template.BlockInfo apply(World world, BlockPos position, Template.BlockInfo block) {
+        public Template.BlockInfo apply(IBlockAccess world, BlockPos position, Template.BlockInfo block) {
             return block;
         }
 
@@ -193,7 +196,7 @@ final class FFDStructureProcessors {
             return delegate.readsTerrain();
         }
 
-        public void finalizeBlocks(World world, BlockPos origin, PlacementSettings settings,
+        public void finalizeBlocks(IBlockAccess world, BlockPos origin, PlacementSettings settings,
                                     Template.BlockInfo[] blocks, long seed) {
             if (limit == 0 || blocks.length == 0) return;
             Random random = new Random(seed);
@@ -273,7 +276,7 @@ final class FFDStructureProcessors {
         }
 
         @Override
-        public Template.BlockInfo apply(World world, BlockPos position, Template.BlockInfo block) {
+        public Template.BlockInfo apply(IBlockAccess world, BlockPos position, Template.BlockInfo block) {
             IBlockState location = readsTerrain ? world.getBlockState(position) : null;
             if (commonInput != null && !matchesBlock(block.blockState.getBlock(), commonInput)) return block;
             Random random = random(position);
@@ -281,21 +284,87 @@ final class FFDStructureProcessors {
                 if (!rule.input.test(block.blockState, random) || !rule.location.test(location, random)
                     || !rule.position.test(block.pos, random)) continue;
                 NBTTagCompound data = block.tileentityData;
+                boolean convert = rule.appendLoot != null || rule.output.getBlock() != block.blockState.getBlock();
                 if (rule.appendLoot != null) {
                     data = data == null ? new NBTTagCompound() : data.copy();
                     data.setString("LootTable", rule.appendLoot.toString());
                     data.setLong("LootTableSeed", random.nextLong());
-                    data = FFDStructureBlockStates.tileData(world, rule.output, data);
+                    data = tileData(world, rule.output, data);
                     if (data == null) throw new IllegalArgumentException(
                         "Loot processor output has no tile entity " + rule.output.getBlock());
                 } else if (rule.output.getBlock() != block.blockState.getBlock()) {
-                    data = FFDStructureBlockStates.tileData(world, rule.output, data);
+                    data = tileData(world, rule.output, data);
                 }
                 if (rule.output.equals(block.blockState) && Objects.equals(data, block.tileentityData)) return block;
+                if (!(world instanceof World) && data != null && (convert || block instanceof PlannedTile)) {
+                    PlannedTile tile = new PlannedTile(block.pos, rule.output, data, block);
+                    if (convert) tile.append(rule);
+                    return tile;
+                }
                 return new Template.BlockInfo(block.pos, rule.output, data);
             }
             return block;
         }
+    }
+
+    private static NBTTagCompound tileData(IBlockAccess level, IBlockState state, NBTTagCompound data) {
+        if (level instanceof World) return FFDStructureBlockStates.tileData((World) level, state, data);
+        return state.getBlock().hasTileEntity(state) ? data : null;
+    }
+
+    private static final class PlannedTile extends Template.BlockInfo {
+        private final NBTTagCompound input;
+        private final NBTTagList steps;
+
+        private PlannedTile(BlockPos pos, IBlockState state, NBTTagCompound data, Template.BlockInfo previous) {
+            super(pos, state, data);
+            if (previous instanceof PlannedTile) {
+                PlannedTile prior = (PlannedTile) previous;
+                input = prior.input;
+                steps = prior.steps;
+            } else {
+                input = previous.tileentityData;
+                steps = new NBTTagList();
+            }
+        }
+
+        private void append(Rule rule) {
+            NBTTagCompound step = new NBTTagCompound();
+            step.setTag("State", rule.tileState);
+            if (rule.appendLoot != null) {
+                step.setString("LootTable", rule.appendLoot.toString());
+                step.setLong("LootTableSeed", tileentityData.getLong("LootTableSeed"));
+            }
+            steps.appendTag(step);
+        }
+    }
+
+    static Template.BlockInfo at(Template.BlockInfo block, BlockPos pos, IBlockState state) {
+        return block instanceof PlannedTile ? new PlannedTile(pos, state, block.tileentityData, block)
+                : new Template.BlockInfo(pos, state, block.tileentityData);
+    }
+
+    static void writeTile(Template.BlockInfo block, NBTTagCompound payload) {
+        if (block instanceof PlannedTile) {
+            PlannedTile tile = (PlannedTile) block;
+            payload.setTag("Data", tile.input == null ? new NBTTagCompound() : tile.input.copy());
+            payload.setTag("TileSteps", tile.steps);
+        } else payload.setTag("Data", block.tileentityData.copy());
+    }
+
+    static NBTTagCompound applyTileSteps(World world, NBTTagCompound tag, NBTTagList steps) {
+        for (int i = 0, count = steps.tagCount(); i < count; i++) {
+            NBTTagCompound step = steps.getCompoundTagAt(i);
+            IBlockState state = NBTUtil.readBlockState(step.getCompoundTag("State"));
+            if (step.hasKey("LootTable", 8)) {
+                tag.setString("LootTable", step.getString("LootTable"));
+                if (step.hasKey("LootTableSeed", 99)) tag.setLong("LootTableSeed", step.getLong("LootTableSeed"));
+                else tag.removeTag("LootTableSeed");
+            }
+            tag = FFDStructureBlockStates.tileData(world, state, tag);
+            if (tag == null) throw new IllegalStateException("Unsupported processor tile " + state);
+        }
+        return tag;
     }
 
     public static Predicate<IBlockState> anyBlock(List<Predicate<IBlockState>> matches) {
@@ -315,7 +384,7 @@ final class FFDStructureProcessors {
     }
 
     public static long positionSeed(BlockPos position) {
-        long seed = (long) (position.getX() * 3129871) ^ (long) position.getZ() * 116129781L ^ position.getY();
+        long seed = (position.getX() * 3129871L) ^ (long) position.getZ() * 116129781L ^ position.getY();
         seed = seed * seed * 42317861L + seed * 11L;
         return seed >> 16;
     }
@@ -385,6 +454,7 @@ final class FFDStructureProcessors {
         private final BiPredicate<IBlockState, Random> location;
         private final BiPredicate<BlockPos, Random> position;
         private final IBlockState output;
+        private final NBTTagCompound tileState;
         private final ResourceLocation appendLoot;
 
         private Rule(JsonObject definition) {
@@ -392,6 +462,7 @@ final class FFDStructureProcessors {
             location = predicate(definition.getAsJsonObject("location_predicate"));
             position = positionPredicate(definition.getAsJsonObject("position_predicate"));
             output = FFDJigsawPlacement.parseFinalState(stateString(definition.get("output_state")));
+            tileState = output.getBlock().hasTileEntity(output) ? NBTUtil.writeBlockState(new NBTTagCompound(), output) : null;
             if (definition.has("block_entity_modifier")) {
                 JsonObject modifier = definition.getAsJsonObject("block_entity_modifier");
                 if (!"minecraft:append_loot".equals(modifier.get("type").getAsString())) {

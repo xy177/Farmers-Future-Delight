@@ -1,8 +1,5 @@
 package xy177.farmersfuturedelight.common.tile;
 
-import java.util.List;
-import java.util.Random;
-import javax.annotation.Nullable;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -23,6 +20,11 @@ import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Random;
+
 public final class TileEntityDecoratedPot extends TileEntity {
     public static final int BACK = 0;
     public static final int LEFT = 1;
@@ -40,7 +42,7 @@ public final class TileEntityDecoratedPot extends TileEntity {
         }
 
         @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+        public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) {
             unpackLoot();
             return super.insertItem(slot, stack, simulate);
         }
@@ -61,8 +63,10 @@ public final class TileEntityDecoratedPot extends TileEntity {
     private boolean filled;
 
     public void unpackLoot() {
-        if (lootTable == null || !(world instanceof WorldServer)) return;
-        WorldServer server = (WorldServer) world;
+        if (lootTable == null) return;
+        WorldServer server = world instanceof LootAccess ? ((LootAccess) world).potLootWorld(this)
+            : world instanceof WorldServer ? (WorldServer) world : null;
+        if (server == null) return;
         ResourceLocation table = lootTable;
         lootTable = null;
         Random random = lootSeed == 0 ? new Random() : new Random(lootSeed);
@@ -70,6 +74,11 @@ public final class TileEntityDecoratedPot extends TileEntity {
                 .generateLootForPools(random, new LootContext.Builder(server).build());
         if (!items.isEmpty()) inventory.setStackInSlot(0, items.get(0));
         markDirty();
+    }
+
+    @Override
+    public boolean hasCapability(@Nonnull Capability<?> capability, @Nullable EnumFacing side) {
+        return capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(capability, side);
     }
 
     public static boolean isDecoration(Item item) {
@@ -163,12 +172,7 @@ public final class TileEntityDecoratedPot extends TileEntity {
     }
 
     @Override
-    public boolean hasCapability(Capability<?> capability, @Nullable EnumFacing side) {
-        return capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(capability, side);
-    }
-
-    @Override
-    public <T> T getCapability(Capability<T> capability, @Nullable EnumFacing side) {
+    public <T> T getCapability(@Nonnull Capability<T> capability, @Nullable EnumFacing side) {
         if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
             return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(inventory);
         }
@@ -176,7 +180,7 @@ public final class TileEntityDecoratedPot extends TileEntity {
     }
 
     @Override
-    public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+    public NBTTagCompound writeToNBT(@Nonnull NBTTagCompound tag) {
         super.writeToNBT(tag);
         if (lootTable != null) {
             tag.setString("LootTable", lootTable.toString());
@@ -188,11 +192,16 @@ public final class TileEntityDecoratedPot extends TileEntity {
     }
 
     @Override
-    public void readFromNBT(NBTTagCompound tag) {
+    public void readFromNBT(@Nonnull NBTTagCompound tag) {
         super.readFromNBT(tag);
         lootTable = tag.hasKey("LootTable", 8) ? new ResourceLocation(tag.getString("LootTable")) : null;
         lootSeed = tag.getLong("LootTableSeed");
         inventory.setStackInSlot(0, new ItemStack(tag.getCompoundTag("Item")));
+        decorations = readDecorations(tag);
+    }
+
+    @Override
+    public void handleUpdateTag(@Nonnull NBTTagCompound tag) {
         decorations = readDecorations(tag);
     }
 
@@ -207,12 +216,15 @@ public final class TileEntityDecoratedPot extends TileEntity {
     }
 
     @Override
-    public void handleUpdateTag(NBTTagCompound tag) {
-        decorations = readDecorations(tag);
+    public void onDataPacket(@Nonnull NetworkManager network, SPacketUpdateTileEntity packet) {
+        handleUpdateTag(packet.getNbtCompound());
     }
 
-    @Override
-    public void onDataPacket(NetworkManager network, SPacketUpdateTileEntity packet) {
-        handleUpdateTag(packet.getNbtCompound());
+    public interface LootAccess {
+        /**
+         * The server whose loot tables and context this private pot uses. Null leaves its loot unopened.
+         */
+        @Nullable
+        WorldServer potLootWorld(TileEntityDecoratedPot pot);
     }
 }

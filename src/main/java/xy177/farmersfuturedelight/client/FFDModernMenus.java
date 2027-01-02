@@ -3,11 +3,14 @@ package xy177.farmersfuturedelight.client;
 import java.lang.reflect.Field;
 import java.nio.IntBuffer;
 import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceSet;
+import it.unimi.dsi.fastutil.objects.ReferenceSets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.*;
 import net.minecraft.client.gui.advancements.GuiScreenAdvancements;
+import net.minecraft.client.gui.inventory.GuiEditCommandBlockMinecart;
+import net.minecraft.client.gui.inventory.GuiEditSign;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
@@ -18,26 +21,23 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.config.GuiSlider;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.client.gui.FFDGuiAccessibility;
+import xy177.farmersfuturedelight.client.gui.FFDGuiFriendsSettings;
+import xy177.farmersfuturedelight.client.gui.FFDGuiGameRules;
 import xy177.farmersfuturedelight.common.FFDConfig;
 
 public final class FFDModernMenus {
     private static final FFDLoadingPanoramaRenderer RENDERER = new FFDLoadingPanoramaRenderer();
-    private static final Set<String> EXCLUDED = new HashSet<>(Arrays.asList("GuiChat", "GuiSleepMP",
-            "GuiScreenBook", "GuiEditSign", "GuiCommandBlock", "GuiCommandBlockMinecart", "GuiWinGame",
-            "GuiDownloadTerrain", "GuiScreenWorking", "GuiMemoryError", "GuiGameOver", "GuiScreenDemo"));
-    private static final Field LEFT = field("field_148152_e");
-    private static final Field RIGHT = field("field_148151_d");
-    private static final Field TOP = field("field_148153_b");
-    private static final Field BOTTOM = field("field_148154_c");
-    private static final Field VIDEO_OPTIONS = optionalField(GuiVideoSettings.class, "field_146501_h");
-    private static final Field OPTION_ROWS = optionalField(GuiOptionsRowList.class, "field_148184_k");
+    private static final ReferenceSet<Class<? extends GuiScreen>> EXCLUDED =
+            ReferenceSets.unmodifiable(new ReferenceOpenHashSet<>(Arrays.asList(
+                    GuiChat.class, GuiSleepMP.class, GuiScreenBook.class, GuiEditSign.class, GuiCommandBlock.class,
+                    GuiEditCommandBlockMinecart.class, GuiWinGame.class, GuiDownloadTerrain.class,
+                    GuiScreenWorking.class, GuiMemoryErrorScreen.class, GuiGameOver.class, GuiScreenDemo.class)));
     private static final IntBuffer SCISSOR = BufferUtils.createIntBuffer(16);
     private static boolean scissoring;
     private static boolean previousScissor;
@@ -63,11 +63,9 @@ public final class FFDModernMenus {
     public static boolean supported(GuiScreen screen) {
         if (screen == null || screen instanceof net.minecraft.client.gui.inventory.GuiContainer
                 || screen instanceof GuiScreenAdvancements) return false;
-        String name = screen.getClass().getName();
-        return name.startsWith("net.minecraft.client.gui.") && !EXCLUDED.contains(screen.getClass().getSimpleName())
-                || name.equals("xy177.farmersfuturedelight.client.gui.FFDGuiAccessibility")
-                || name.equals("xy177.farmersfuturedelight.client.gui.FFDGuiGameRules")
-                || name.equals("xy177.farmersfuturedelight.client.gui.FFDGuiFriendsSettings");
+        Class<? extends GuiScreen> type = screen.getClass();
+        return type == FFDGuiAccessibility.class || type == FFDGuiGameRules.class || type == FFDGuiFriendsSettings.class
+                || type.getName().startsWith("net.minecraft.client.gui.") && !EXCLUDED.contains(type);
     }
 
     public static boolean background(GuiScreen screen) {
@@ -107,8 +105,8 @@ public final class FFDModernMenus {
     public static boolean listBackground(GuiSlot list) {
         if (!modernList()) return false;
         background(Minecraft.getMinecraft().currentScreen);
-        int left = value(LEFT, list), right = value(RIGHT, list);
-        int top = value(TOP, list), bottom = value(BOTTOM, list);
+        int left = list.left, right = list.right;
+        int top = list.top, bottom = list.bottom;
         tile("menu_list_background", left, top, right, bottom, 32, 32);
         if (!scissoring) {
             previousScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
@@ -136,7 +134,7 @@ public final class FFDModernMenus {
     public static boolean listOverlay(GuiSlot list, int start, int end, int startAlpha, int endAlpha) {
         if (!modernList()) return false;
         restoreScissor();
-        int left = value(LEFT, list), right = value(RIGHT, list);
+        int left = list.left, right = list.right;
         int border = start == 0 ? end - 2 : start;
         tile(start == 0 ? "header_separator" : "footer_separator", left, border, right, border + 2, 32, 2);
         return true;
@@ -175,20 +173,6 @@ public final class FFDModernMenus {
         scissoring = false;
     }
 
-    public static Field field(String name) {
-        return ObfuscationReflectionHelper.findField(GuiSlot.class, name);
-    }
-
-    public static Field optionalField(Class<?> type, String name) {
-        try { return ObfuscationReflectionHelper.findField(type, name); }
-        catch (ReflectionHelper.UnableToFindFieldException ex) { return null; }
-    }
-
-    public static int value(Field field, GuiSlot list) {
-        try { return field.getInt(list); }
-        catch (IllegalAccessException ex) { throw new IllegalStateException(ex); }
-    }
-
     public static GuiSlider blurSlider(int id, int x, int y, int width) {
         return new GuiSlider(id, x, y, width, 20, I18n.format("ffd.options.menu_blur") + ": ", "",
                 0, 10, FFDClientOptions.menuBackgroundBlur(), false, true,
@@ -215,9 +199,9 @@ public final class FFDModernMenus {
                 try {
                     field.setAccessible(true);
                     GuiSlot slot = (GuiSlot) field.get(screen);
-                    if (slot != null && value(TOP, slot) == 32 && value(BOTTOM, slot) == screen.height - 32) {
-                        TOP.setInt(slot, 33);
-                        BOTTOM.setInt(slot, screen.height - 33);
+                    if (slot != null && slot.top == 32 && slot.bottom == screen.height - 32) {
+                        slot.top = 33;
+                        slot.bottom = screen.height - 33;
                     }
                 } catch (IllegalAccessException ex) { throw new IllegalStateException(ex); }
             }
@@ -237,18 +221,16 @@ public final class FFDModernMenus {
     }
 
     @SubscribeEvent
-    @SuppressWarnings("unchecked")
     public void videoOptions(GuiScreenEvent.InitGuiEvent.Post event) {
-        if (!FFDConfig.modernMenuVisuals || !(event.getGui() instanceof GuiVideoSettings)
-                || VIDEO_OPTIONS == null || OPTION_ROWS == null) return;
-        GuiScreen screen = event.getGui();
+        if (!FFDConfig.modernMenuVisuals || !(event.getGui() instanceof GuiVideoSettings)) return;
+        GuiVideoSettings screen = (GuiVideoSettings) event.getGui();
         try {
-            Object list = VIDEO_OPTIONS.get(screen);
-            if (!(list instanceof GuiOptionsRowList)) return;
-            Object options = OPTION_ROWS.get(list);
-            if (!(options instanceof java.util.List)) return;
-            java.util.List<GuiOptionsRowList.Row> rows = (java.util.List<GuiOptionsRowList.Row>) options;
-            rows.add(new GuiOptionsRowList.Row(blurSlider(19731, screen.width / 2 - 155, 0, 310), null));
-        } catch (IllegalAccessException ex) { return; }
+            // Some video-settings replacements remove the vanilla list entirely.
+            if (!(screen.optionsRowList instanceof GuiOptionsRowList)) return;
+            GuiOptionsRowList list = (GuiOptionsRowList) screen.optionsRowList;
+            list.options.add(new GuiOptionsRowList.Row(blurSlider(19731, screen.width / 2 - 155, 0, 310), null));
+        } catch (NoSuchFieldError | IllegalAccessError unavailable) {
+            // The replacement owns its option layout.
+        }
     }
 }

@@ -1,0 +1,72 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+// Edit template_pools/**/*.json, then run `gradlew updateJigsawElementIds`.
+// Keep old definitions so worlds can finish placing pieces selected by earlier versions.
+def updateIds = tasks.register('updateJigsawElementIds') {
+    group = 'worldgen'
+    description = 'Append stable save IDs for new or changed bundled jigsaw elements.'
+    def assets = layout.projectDirectory.dir('src/main/resources/assets')
+    def pools = assets.asFileTree.matching { include '*/template_pools/**/*.json' }
+    def index = assets.file('farmers_future_delight/jigsaw_element_ids.json').asFile
+    doLast {
+        def json = new JsonSlurper()
+        def catalog = json.parse(index, 'UTF-8')
+        def used = new BitSet()
+        catalog.each { pool, group ->
+            group.elements.each { key, value ->
+                int id = key.toInteger()
+                if (id < 1 || id > 65535 || used.get(id)) {
+                    throw new GradleException("Invalid or duplicate jigsaw ID $id in $pool")
+                }
+                used.set(id)
+            }
+        }
+        int nextId = used.length()
+        if (!nextId) throw new GradleException('Restore the original jigsaw catalog before updating it')
+        int firstNewId = nextId
+        pools.files.sort { a, b -> a.path <=> b.path }.each { file ->
+            def relative = assets.asFile.toPath().relativize(file.toPath()).toString().replace('\\', '/')
+            def pool = relative.replaceFirst('/template_pools/', ':').replaceFirst(/\.json$/, '')
+            def entries = json.parse(file, 'UTF-8').elements
+            if (!(entries instanceof List) || entries.size() > 1024) throw new GradleException("Invalid pool $pool")
+            def group = catalog.computeIfAbsent(pool) { [elements: [:]] }
+            def remaining = group.elements.values().collect { value ->
+                value instanceof String ? group.locationDefaults + [location: value] : value
+            }
+            entries.each { entry ->
+                def element = entry.element
+                if (!(element instanceof Map) || !element.element_type) throw new GradleException("Invalid element in $pool")
+                // Consume duplicate definitions individually, including repeated empty elements.
+                if (remaining.remove(element)) return
+                if (nextId > 65535) throw new GradleException('Jigsaw save IDs exhausted')
+                if (!group.locationDefaults && element.location) {
+                    group.locationDefaults = element.findAll { key, value -> key != 'location' }
+                }
+                def shorthand = element.location && element == group.locationDefaults + [location: element.location]
+                group.elements[(nextId++).toString()] = shorthand ? element.location : element
+            }
+        }
+        if (nextId == firstNewId) {
+            logger.lifecycle("Jigsaw IDs up to date (${used.cardinality()} saved elements)")
+            return
+        }
+
+        // Keep one ID per line for review. Explicit definitions never inherit locationDefaults.
+        def groups = catalog.collect { pool, group ->
+            def defaults = group.locationDefaults ? "    \"locationDefaults\": ${JsonOutput.toJson(group.locationDefaults)},\n" : ''
+            def elements = group.elements.collect { id, value ->
+                "      ${JsonOutput.toJson(id)}: ${JsonOutput.toJson(value)}"
+            }.join(',\n')
+            "  ${JsonOutput.toJson(pool)}: {\n${defaults}    \"elements\": {\n${elements}\n    }\n  }"
+        }
+        def temp = Files.createTempFile(index.parentFile.toPath(), 'jigsaw-', '.tmp')
+        Files.writeString(temp, '{\n' + groups.join(',\n') + '\n}\n')
+        Files.move(temp, index.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        logger.lifecycle("Added jigsaw IDs $firstNewId through ${nextId - 1}")
+    }
+}
+
+tasks.matching { it.name == 'processResources' }.configureEach { mustRunAfter(updateIds) }

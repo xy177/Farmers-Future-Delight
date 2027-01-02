@@ -24,25 +24,26 @@ import xy177.farmersfuturedelight.common.block.BlockPotentSulfur.SulfurState;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
 
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.function.Consumer;
+
 public final class TileEntityPotentSulfur extends TileEntity implements ITickable {
     private static final long GEYSER_SALT = -904011478L;
     private static final int MAX_WATER_DEPTH = 4;
     private int countdown = -1;
     private long eruptionTick = -1L;
 
-    @Override
-    public void onLoad() {
-        startEffects();
-        if (!world.isRemote) {
-            IBlockState state = world.getBlockState(pos);
-            if (state.getBlock() instanceof BlockPotentSulfur) {
-                ((BlockPotentSulfur) state.getBlock()).refreshState(world, pos, state);
-            }
-        }
+    private static SulfurState nextGeyserState(SulfurState state) {
+        return state == SulfurState.DORMANT ? SulfurState.ERUPTING : SulfurState.DORMANT;
     }
 
-    public void startEffects() {
-        eruptionTick = world.getTotalWorldTime();
+    private static PotionEffect gasEffect() {
+        return new PotionEffect(MobEffects.NAUSEA, 80, 0, true, true);
+    }
+
+    public static boolean isGasReachable(World world, BlockPos source, Vec3d position) {
+        return isGasReachable(world, source, position, null);
     }
 
     public void resetCountdown() {
@@ -50,26 +51,98 @@ public final class TileEntityPotentSulfur extends TileEntity implements ITickabl
         markDirty();
     }
 
+    private static boolean isGasReachable(World world, BlockPos source, Vec3d position,
+                                          @Nullable FFDActiveBlockTicks.ActivitySink sink) {
+        Vec3d center = new Vec3d(source).addVector(0.5D, 0.5D, 0.5D);
+        Vec3d target = position.addVector(0.0D, -1.0D, 0.0D);
+        if (position.squareDistanceTo(center) > 9.0D) return false;
+        BlockPos eye = new BlockPos(position);
+        if (sink != null) sink.read(eye);
+        if (!isPassable(world, eye)) return false;
+        BlockPos submerged = new BlockPos(target);
+        if (sink != null) sink.read(submerged);
+        if (!WaterloggedBlockApi.isWaterSource(world, submerged)) return false;
+        Vec3d start = center.addVector(0.0D, -1.0D, 0.0D);
+        if (sink != null) sink.ray(start, target);
+        RayTraceResult hit = world.rayTraceBlocks(start, target, false, true, false);
+        return hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK;
+    }
+
     @Override
-    public boolean shouldRefresh(World world, BlockPos pos, IBlockState before, IBlockState after) {
+    public void onLoad() {
+        if (!world.isRemote) {
+            IBlockState state = world.getBlockState(pos);
+            if (state.getBlock() instanceof BlockPotentSulfur) {
+                if (!FFDActiveBlockTicks.allowSulfurSource(world, pos, state, FFDActiveBlockTicks.SulfurSource.LOAD, null)) {
+                    return;
+                }
+                startEffects();
+                ((BlockPotentSulfur) state.getBlock()).refreshState(world, pos, state);
+                return;
+            }
+        }
+        startEffects();
+    }
+
+    public void startEffects() {
+        startEffects(world.getTotalWorldTime());
+    }
+
+    public void startEffects(long tick) {
+        eruptionTick = tick;
+    }
+
+    @Override
+    public boolean shouldRefresh(@Nonnull World world, @Nonnull BlockPos pos, IBlockState before, IBlockState after) {
         return before.getBlock() != after.getBlock();
     }
 
     @Override
     public void update() {
         IBlockState block = world.getBlockState(pos);
-        if (!(block.getBlock() instanceof BlockPotentSulfur)) {
-            return;
-        }
-        SulfurState state = block.getValue(BlockPotentSulfur.STATE);
-        if (state == SulfurState.DRY) {
-            return;
-        }
         long tick = world.getTotalWorldTime();
-        long effectTick = state.launches() ? tick - eruptionTick : tick;
-        if (!state.launches() && tick % (world.isRemote ? 20 : 10) != 0L) {
-            return;
+        if (!tickPending(block, tick)) return;
+        FFDActiveBlockTicks.Gate gate = FFDActiveBlockTicks.gate(world);
+        if (gate != null && !gate.beforeTick(this)) return;
+        tickSulfur(block, block.getValue(BlockPotentSulfur.STATE), tick);
+        if (gate != null) gate.afterTick(this);
+    }
+
+    boolean tickPending() {
+        return tickPending(world.getBlockState(pos), world.getTotalWorldTime());
+    }
+
+    private boolean tickPending(IBlockState block, long tick) {
+        if (!(block.getBlock() instanceof BlockPotentSulfur)) return false;
+        SulfurState state = block.getValue(BlockPotentSulfur.STATE);
+        return state != SulfurState.DRY && (state.launches() || tick % (world.isRemote ? 20 : 10) == 0L);
+    }
+
+    public void planActivityTick(FFDActiveBlockTicks.ActivitySink sink) {
+        FFDActiveBlockTicks.requireOwner(world);
+        sink.read(pos);
+        IBlockState block = world.getBlockState(pos);
+        long tick = world.getTotalWorldTime();
+        if (!tickPending(block, tick)) return;
+        BlockPos source = findGasSource(sink);
+        if (source == null) return;
+        SulfurState state = block.getValue(BlockPotentSulfur.STATE);
+        int depth = source.getY() - pos.getY() - 1;
+        if (state.launches()) {
+            visitLaunchTargets(depth, sink, entity -> sink.velocity(entity, entity.motionY + 0.2F, 0.0F));
+        } else {
+            visitGasTargets(source, sink, entity -> sink.potion(entity, gasEffect()));
         }
+        if (tick % 20L == 0L && (state == SulfurState.DORMANT || state == SulfurState.ERUPTING)) {
+            sink.dirty(this);
+            if (nextCountdown(state, depth) == 0) {
+                ((BlockPotentSulfur) block.getBlock()).planSulfurState(pos, block, nextGeyserState(state), sink);
+            }
+        }
+    }
+
+    private void tickSulfur(IBlockState block, SulfurState state, long tick) {
+        long effectTick = state.launches() ? tick - eruptionTick : tick;
         BlockPos source = findGasSource();
         if (source == null) {
             return;
@@ -96,27 +169,36 @@ public final class TileEntityPotentSulfur extends TileEntity implements ITickabl
     }
 
     public void tickGeyser(IBlockState block, SulfurState state, int depth) {
-        if (countdown <= 0) {
-            FFDXoroshiroRandom random = new FFDXoroshiroRandom(world.getSeed() ^ GEYSER_SALT)
-                    .forkPositional().at(pos.getX(), pos.getY(), pos.getZ());
-            if (state == SulfurState.DORMANT) {
-                countdown = 10 * (depth - 1) + 15 + random.nextInt(16);
-            } else {
-                random.nextInt();
-                countdown = depth + random.nextInt(2);
-            }
-        }
-        countdown--;
+        countdown = nextCountdown(state, depth);
         markDirty();
         if (countdown == 0) {
-            ((BlockPotentSulfur) block.getBlock()).setSulfurState(world, pos, block,
-                    state == SulfurState.DORMANT ? SulfurState.ERUPTING : SulfurState.DORMANT);
+            ((BlockPotentSulfur) block.getBlock()).setSulfurState(world, pos, block, nextGeyserState(state));
         }
     }
 
+    public static boolean isPassable(World world, BlockPos location) {
+        return world.getBlockState(location).getCollisionBoundingBox(world, location) == null;
+    }
+
+    private int nextCountdown(SulfurState state, int depth) {
+        if (countdown > 0) return countdown - 1;
+        FFDXoroshiroRandom random = new FFDXoroshiroRandom(world.getSeed() ^ GEYSER_SALT)
+            .forkPositional().at(pos.getX(), pos.getY(), pos.getZ());
+        if (state == SulfurState.DORMANT) return 10 * (depth - 1) + 15 + random.nextInt(16) - 1;
+        random.nextInt();
+        return depth + random.nextInt(2) - 1;
+    }
+
+    @Nullable
     public BlockPos findGasSource() {
+        return findGasSource(null);
+    }
+
+    @Nullable
+    private BlockPos findGasSource(@Nullable FFDActiveBlockTicks.ActivitySink sink) {
         for (int offset = 1; offset <= MAX_WATER_DEPTH + 1; offset++) {
             BlockPos above = pos.up(offset);
+            if (sink != null) sink.read(above);
             if (!isPassable(world, above)) {
                 return null;
             }
@@ -127,42 +209,46 @@ public final class TileEntityPotentSulfur extends TileEntity implements ITickabl
         return null;
     }
 
-    public static boolean isPassable(World world, BlockPos location) {
-        return world.getBlockState(location).getCollisionBoundingBox(world, location) == null;
+    public void applyGas(BlockPos source) {
+        visitGasTargets(source, null, entity -> entity.addPotionEffect(gasEffect()));
     }
 
-    public void applyGas(BlockPos source) {
-        for (EntityLivingBase entity : world.getEntitiesWithinAABB(EntityLivingBase.class,
-                new AxisAlignedBB(source).grow(2.5D, 0.0D, 2.5D))) {
+    private void visitGasTargets(BlockPos source, @Nullable FFDActiveBlockTicks.ActivitySink sink,
+                                 Consumer<EntityLivingBase> visitor) {
+        AxisAlignedBB bounds = new AxisAlignedBB(source).grow(2.5D, 0.0D, 2.5D);
+        if (sink != null) sink.entities(bounds);
+        for (EntityLivingBase entity : world.getEntitiesWithinAABB(EntityLivingBase.class, bounds)) {
             if (entity.isEntityAlive() && EntitySelectors.NOT_SPECTATING.apply(entity)
-                    && isGasReachable(world, source, entity.getPositionEyes(1.0F))) {
-                entity.addPotionEffect(new PotionEffect(MobEffects.NAUSEA, 80, 0, true, true));
+                && isGasReachable(world, source, entity.getPositionEyes(1.0F), sink)) {
+                visitor.accept(entity);
             }
         }
     }
 
-    public static boolean isGasReachable(World world, BlockPos source, Vec3d position) {
-        Vec3d center = new Vec3d(source).addVector(0.5D, 0.5D, 0.5D);
-        Vec3d target = position.addVector(0.0D, -1.0D, 0.0D);
-        if (position.squareDistanceTo(center) > 9.0D || !isPassable(world, new BlockPos(position))
-                || !WaterloggedBlockApi.isWaterSource(world, new BlockPos(target))) {
-            return false;
-        }
-        RayTraceResult hit = world.rayTraceBlocks(center.addVector(0.0D, -1.0D, 0.0D), target, false, true, false);
-        return hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK;
+    public void launchEntities(int waterDepth) {
+        visitLaunchTargets(waterDepth, null, entity -> {
+            entity.motionY += 0.2F;
+            entity.fallDistance = 0.0F;
+            entity.velocityChanged = true;
+        });
     }
 
-    public void launchEntities(int waterDepth) {
+    private void visitLaunchTargets(int waterDepth, @Nullable FFDActiveBlockTicks.ActivitySink sink,
+                                    Consumer<Entity> visitor) {
         BlockPos origin = pos.up();
         int height = 0;
-        while (height < 6 * waterDepth && isPassable(world, origin.up(height))) {
+        while (height < 6 * waterDepth) {
+            BlockPos at = origin.up(height);
+            if (sink != null) sink.read(at);
+            if (!isPassable(world, at)) break;
             height++;
         }
         if (height == 0) {
             return;
         }
-        for (Entity entity : world.getEntitiesWithinAABB(Entity.class,
-                new AxisAlignedBB(origin).expand(0.0D, height - 1, 0.0D))) {
+        AxisAlignedBB bounds = new AxisAlignedBB(origin).expand(0.0D, height - 1, 0.0D);
+        if (sink != null) sink.entities(bounds);
+        for (Entity entity : world.getEntitiesWithinAABB(Entity.class, bounds)) {
             if (!entity.isEntityAlive() || !EntitySelectors.NOT_SPECTATING.apply(entity)
                     || entity.isRiding() || entity instanceof EntityDragon
                     || world.isRemote && !entity.canPassengerSteer()
@@ -170,20 +256,18 @@ public final class TileEntityPotentSulfur extends TileEntity implements ITickabl
                     || entity.motionY >= 0.3F + waterDepth * 0.1D) {
                 continue;
             }
-            entity.motionY += 0.2F;
-            entity.fallDistance = 0.0F;
-            entity.velocityChanged = true;
+            visitor.accept(entity);
         }
     }
 
     @Override
-    public void readFromNBT(NBTTagCompound tag) {
+    public void readFromNBT(@Nonnull NBTTagCompound tag) {
         super.readFromNBT(tag);
         countdown = tag.hasKey("countdown") ? tag.getInteger("countdown") : -1;
     }
 
     @Override
-    public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+    public NBTTagCompound writeToNBT(@Nonnull NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setInteger("countdown", countdown);
         return tag;

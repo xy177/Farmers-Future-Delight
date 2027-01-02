@@ -7,6 +7,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 public final class FFDXoroshiroRandom {
+    private static final long ZERO_SEED_LOW = -7046029254386353131L;
+    private static final long ZERO_SEED_HIGH = 7640891576956012809L;
     private long seedLow;
     private long seedHigh;
 
@@ -22,19 +24,17 @@ public final class FFDXoroshiroRandom {
         this.seedLow = seedLow;
         this.seedHigh = seedHigh;
         if ((seedLow | seedHigh) == 0L) {
-            this.seedLow = -7046029254386353131L;
-            this.seedHigh = 7640891576956012809L;
+            this.seedLow = ZERO_SEED_LOW;
+            this.seedHigh = ZERO_SEED_HIGH;
         }
     }
 
-    public long nextLong() {
-        long low = seedLow;
-        long high = seedHigh;
-        long result = Long.rotateLeft(low + high, 17) + low;
-        high ^= low;
-        seedLow = Long.rotateLeft(low, 49) ^ high ^ high << 21;
-        seedHigh = Long.rotateLeft(high, 28);
-        return result;
+    private static long output(long low, long high) {
+        return Long.rotateLeft(low + high, 17) + low;
+    }
+
+    private static float floatValue(long bits) {
+        return (bits >>> 40) * 0x1.0p-24F;
     }
 
     public int nextInt() {
@@ -63,8 +63,18 @@ public final class FFDXoroshiroRandom {
         return (nextLong() >>> 11) * 0x1.0p-53;
     }
 
+    public long nextLong() {
+        long low = seedLow;
+        long high = seedHigh;
+        long result = output(low, high);
+        high ^= low;
+        seedLow = Long.rotateLeft(low, 49) ^ high ^ high << 21;
+        seedHigh = Long.rotateLeft(high, 28);
+        return result;
+    }
+
     public float nextFloat() {
-        return (nextLong() >>> 40) * 0x1.0p-24F;
+        return floatValue(nextLong());
     }
 
     public boolean nextBoolean() {
@@ -104,9 +114,22 @@ public final class FFDXoroshiroRandom {
         }
 
         public FFDXoroshiroRandom at(int x, int y, int z) {
-            long positionalSeed = (long) (x * 3129871) ^ (long) z * 116129781L ^ y;
+            return new FFDXoroshiroRandom(lowAt(x, y, z), seedHigh);
+        }
+
+        /**
+         * Exactly at(x, y, z).nextFloat() when the caller never needs the second draw.
+         */
+        public float firstFloatAt(int x, int y, int z) {
+            long low = lowAt(x, y, z);
+            return floatValue((low | seedHigh) == 0L
+                ? output(ZERO_SEED_LOW, ZERO_SEED_HIGH) : output(low, seedHigh));
+        }
+
+        private long lowAt(int x, int y, int z) {
+            long positionalSeed = (x * 3129871L) ^ (long) z * 116129781L ^ y;
             positionalSeed = positionalSeed * positionalSeed * 42317861L + positionalSeed * 11L;
-            return new FFDXoroshiroRandom((positionalSeed >> 16) ^ seedLow, seedHigh);
+            return (positionalSeed >> 16) ^ seedLow;
         }
 
         public static FFDSeed128 hash(String name) {

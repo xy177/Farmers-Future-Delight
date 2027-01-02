@@ -39,9 +39,11 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 final class FFDBiomeCandidateSelector {
+    private static final Family[] FAMILIES = Family.values();
     private static final Logger LOGGER = LogManager.getLogger("FFD Biome Candidates");
     private static final int MAX_CELL_CACHE = 32768;
     private static final int DEFAULT_MODDED_WEIGHT = 3;
@@ -102,17 +104,15 @@ final class FFDBiomeCandidateSelector {
 
     private static EnumMap<Family, ObjectArrayList<Entry>> indexFamilies(List<Entry> entries) {
         EnumMap<Family, ObjectArrayList<Entry>> index = new EnumMap<>(Family.class);
-        Family[] families = Family.values();
-        for (Family family : families) {
+        for (Family family : FAMILIES) {
             index.put(family, new ObjectArrayList<>());
         }
         Object[] entryArray = entries instanceof ObjectArrayList ? ((ObjectArrayList<?>) entries).elements() : null;
         int entryCount = entries.size();
         for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
             Entry entry = entryArray == null ? entries.get(entryIndex) : (Entry) entryArray[entryIndex];
-            boolean glacier = FFDModernBiomeResolver.isIceAndFireGlacier(entry.biome);
-            for (Family target : families) {
-                if (glacier || target.accepts(entry.profile.family)) {
+            for (Family target : FAMILIES) {
+                if (entry.profile.glacier || target.accepts(entry.profile.family)) {
                     index.get(target).add(entry);
                 }
             }
@@ -483,23 +483,22 @@ final class FFDBiomeCandidateSelector {
         if (!target.accepts(actual)) {
             return false;
         }
-        if (target == Family.COAST) {
-            boolean stone = candidate.topBlock.getBlock() == Blocks.STONE
+        if (target == Family.COAST && !matchesCoast(sample, candidate)) return false;
+        return !checksSnow(sample) || snowy(candidate) == snowy(sample.fallbackBiome());
+    }
+
+    private static boolean matchesCoast(Sample sample, Biome candidate) {
+        boolean stone = candidate.topBlock.getBlock() == Blocks.STONE
                 || candidate.topBlock.getBlock() == Blocks.GRAVEL;
-            if (stone != (sample.biome == ModernBiome.STONY_SHORE)) {
-                return false;
-            }
-        }
-        if (sample.role == TerrainRole.LAND || sample.role == TerrainRole.COAST
-            || sample.role == TerrainRole.RIVER) {
-            Biome fallback = sample.fallbackBiome();
-            boolean snowy = candidate.isSnowyBiome()
-                || FFDModernBiomeResolver.biomeTypes(candidate).contains(BiomeDictionary.Type.SNOWY);
-            boolean targetSnowy = fallback.isSnowyBiome()
-                || FFDModernBiomeResolver.biomeTypes(fallback).contains(BiomeDictionary.Type.SNOWY);
-            return snowy == targetSnowy;
-        }
-        return true;
+        return stone == (sample.biome == ModernBiome.STONY_SHORE);
+    }
+
+    private static boolean checksSnow(Sample sample) {
+        return sample.role == TerrainRole.LAND || sample.role == TerrainRole.COAST || sample.role == TerrainRole.RIVER;
+    }
+
+    private static boolean snowy(Biome biome) {
+        return biome.isSnowyBiome() || FFDModernBiomeResolver.biomeTypes(biome).contains(BiomeDictionary.Type.SNOWY);
     }
 
     Biome select(Sample sample, int blockX, int blockZ) {
@@ -608,9 +607,12 @@ final class FFDBiomeCandidateSelector {
         ObjectArrayList<Entry> familyEntries = entriesByFamily.get(targetFamily);
         Object[] entryArray = familyEntries.elements();
         int entryCount = familyEntries.size();
+        if (entryCount == 0) return applyVanillaSubBiomeVariant(sample, fallback, blockX, blockZ);
+        int temperature = FFDModernBiomeResolver.temperatureBand(sample.temperature);
+        boolean targetSnowy = checksSnow(sample) && snowy(fallback);
         for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
             Entry entry = (Entry) entryArray[entryIndex];
-            if (!FFDModernBiomeResolver.isCompatible(sample, entry.biome)) {
+            if (!entry.matchesIndexed(sample, targetFamily, temperature, targetSnowy)) {
                 continue;
             }
             double score = climateScore(entry, sample, targetFamily, fallback);
@@ -636,8 +638,7 @@ final class FFDBiomeCandidateSelector {
             return applyVanillaSubBiomeVariant(sample, fallback, blockX, blockZ);
         }
 
-        long region = regionSeed(blockX, blockZ, targetFamily,
-            FFDModernBiomeResolver.temperatureBand(sample.temperature),
+        long region = regionSeed(blockX, blockZ, targetFamily, temperature,
             climateBand(sample.humidity, HUMIDITY_MAX));
         double totalWeight = 0.0D;
         for (int i = 0; i < candidateCount; i++) {
@@ -744,9 +745,12 @@ final class FFDBiomeCandidateSelector {
         ObjectArrayList<Entry> familyEntries = entriesByFamily.get(targetFamily);
         Object[] entryArray = familyEntries.elements();
         int entryCount = familyEntries.size();
+        if (entryCount == 0) return fallback;
+        int temperature = FFDModernBiomeResolver.temperatureBand(sample.temperature);
+        boolean targetSnowy = checksSnow(sample) && snowy(fallback);
         for (int entryIndex = 0; entryIndex < entryCount; entryIndex++) {
             Entry entry = (Entry) entryArray[entryIndex];
-            if (!FFDModernBiomeResolver.isCompatible(sample, entry.biome)) {
+            if (!entry.matchesIndexed(sample, targetFamily, temperature, targetSnowy)) {
                 continue;
             }
             double score = climateScore(entry, sample, targetFamily, fallback);
@@ -955,6 +959,11 @@ final class FFDBiomeCandidateSelector {
 
     private static final class Profile {
         private final Family family;
+        private final Set<BiomeDictionary.Type> types;
+        private final int typeCount;
+        private final boolean glacier;
+        private final TerrainRole role;
+        private final int temperature;
         private final double temperatureMin;
         private final double temperatureMax;
         private final double humidityMin;
@@ -966,7 +975,11 @@ final class FFDBiomeCandidateSelector {
 
         private Profile(Biome biome) {
             family = familyOf(biome);
-            int temperature = FFDModernBiomeResolver.candidateTemperatureBand(biome);
+            types = FFDModernBiomeResolver.biomeTypes(biome);
+            typeCount = types.size();
+            glacier = FFDModernBiomeResolver.isIceAndFireGlacier(biome);
+            role = FFDModernBiomeResolver.roleOf(biome);
+            temperature = FFDModernBiomeResolver.candidateTemperatureBand(biome);
             int humidity = humidityBand(biome);
             temperatureMin = TEMPERATURE_MIN[temperature];
             temperatureMax = TEMPERATURE_MAX[temperature];
@@ -1045,6 +1058,20 @@ final class FFDBiomeCandidateSelector {
             weightInfluence = Math.log1p(weight) * WEIGHT_INFLUENCE;
             profile = new Profile(biome);
             salt = stableSalt(biome.getRegistryName());
+        }
+
+        private boolean matchesIndexed(Sample sample, Family target, int temperature, boolean targetSnowy) {
+            // Forge exposes a live, append-only type set. Late tags can change role and temperature.
+            if (profile.types.size() != profile.typeCount) return FFDModernBiomeResolver.isCompatible(sample, biome);
+            if (!FFDModernBiomeResolver.matchesRole(sample, profile.role, biome)) return false;
+            // indexFamilies already checked family membership. Glaciers bypass both family restrictions.
+            if (!profile.glacier) {
+                if (target == Family.COAST && !matchesCoast(sample, biome)) return false;
+                if (checksSnow(sample) && (biome.isSnowyBiome()
+                        || profile.types.contains(BiomeDictionary.Type.SNOWY)) != targetSnowy) return false;
+            }
+            return FFDModernBiomeResolver.matchesFrozenOcean(sample, biome)
+                    && Math.abs(profile.temperature - temperature) <= 1;
         }
 
         public String registryName() {

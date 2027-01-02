@@ -1,11 +1,11 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
-import java.lang.reflect.Field;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.inventory.IInventory;
@@ -16,21 +16,15 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.storage.loot.LootContext;
 import net.minecraft.world.storage.loot.LootPool;
 import net.minecraft.world.storage.loot.LootTable;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 public final class FFDModernLootTable extends LootTable {
-    private static final Field POOLS = ObfuscationReflectionHelper.findField(LootTable.class, "field_186466_c");
     private static final ThreadLocal<BlockPos> ORIGIN = new ThreadLocal<>();
     private final LootTable delegate;
 
     public FFDModernLootTable(LootTable delegate) {
         super(new LootPool[0]);
         this.delegate = delegate;
-        try {
-            POOLS.set(this, POOLS.get(delegate));
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException(exception);
-        }
+        this.pools = delegate.pools;
     }
 
     @Override
@@ -59,13 +53,13 @@ public final class FFDModernLootTable extends LootTable {
                 : inventory instanceof Entity ? ((Entity) inventory).getPosition() : null;
         List<ItemStack> loot = origin == null ? generateLootForPools(random, context)
                 : generateLootForPools(random, context, origin);
-        List<Integer> slots = emptySlots(inventory, random);
-        shuffleItems(loot, slots.size(), random);
+        IntArrayList slots = emptySlots(inventory, random);
+        int remaining = slots.size();
+        int[] slotIndices = slots.elements();
+        shuffleItems(loot, remaining, random);
         for (ItemStack stack : loot) {
-            if (slots.isEmpty()) {
-                return;
-            }
-            inventory.setInventorySlotContents(slots.remove(slots.size() - 1), stack);
+            if (remaining == 0) return;
+            inventory.setInventorySlotContents(slotIndices[--remaining], stack);
         }
     }
 
@@ -94,14 +88,20 @@ public final class FFDModernLootTable extends LootTable {
         delegate.addPool(pool);
     }
 
-    public static List<Integer> emptySlots(IInventory inventory, Random random) {
-        List<Integer> slots = new ArrayList<>();
-        for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
+    public static IntArrayList emptySlots(IInventory inventory, Random random) {
+        IntArrayList slots = new IntArrayList();
+        for (int slot = 0, size = inventory.getSizeInventory(); slot < size; slot++) {
             if (inventory.getStackInSlot(slot).isEmpty()) {
                 slots.add(slot);
             }
         }
-        Collections.shuffle(slots, random);
+        int[] indices = slots.elements();
+        for (int i = slots.size(); i > 1; i--) {
+            int j = random.nextInt(i);
+            int last = indices[i - 1];
+            indices[i - 1] = indices[j];
+            indices[j] = last;
+        }
         return slots;
     }
 

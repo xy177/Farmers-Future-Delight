@@ -48,7 +48,8 @@ public final class FFDFutureMcRecipes {
     public static int registerStonecutterRecipes(RecipeApi api)
             throws ReflectiveOperationException {
         int added = 0;
-        for (net.minecraft.item.EnumDyeColor color : net.minecraft.item.EnumDyeColor.values()) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            net.minecraft.item.EnumDyeColor color = FFDEnumValues.dyeColor(dyeIndex);
             ItemStack input = new ItemStack(Blocks.CONCRETE, 1, color.getMetadata());
             Item stairs = FFDCampingContent.concreteStairs(color);
             Item slab = FFDCampingContent.concreteSlab(color);

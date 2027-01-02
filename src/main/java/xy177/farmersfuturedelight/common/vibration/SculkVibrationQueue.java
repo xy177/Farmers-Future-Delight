@@ -1,15 +1,16 @@
 package xy177.farmersfuturedelight.common.vibration;
 
-import java.util.UUID;
-import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
-import xy177.farmersfuturedelight.common.network.FFDNetwork;
+import xy177.farmersfuturedelight.common.tile.FFDActiveBlockTicks;
 import xy177.farmersfuturedelight.common.vibration.FFDVibrations.Event;
+
+import javax.annotation.Nullable;
+import java.util.UUID;
 
 public final class SculkVibrationQueue {
     private Signal candidate;
@@ -26,14 +27,29 @@ public final class SculkVibrationQueue {
     }
 
     public void offer(Event event, int frequency, Vec3d origin, @Nullable Entity source, float distance, long tick) {
+        offerSource(event, frequency, origin, source == null ? null : source.getUniqueID(), distance, tick);
+    }
+
+    public void offerSource(Event event, int frequency, Vec3d origin, @Nullable UUID source, float distance, long tick) {
         if (!canReceive() || candidate != null && (candidate.tick != tick || candidate.distance < distance
                 || candidate.distance == distance && candidate.frequency >= frequency)) return;
-        candidate = new Signal(event, frequency, origin, source == null ? null : source.getUniqueID(), distance, tick);
+        candidate = new Signal(event, frequency, origin, source, distance, tick);
+    }
+
+    @Nullable
+    public Signal previewArrival(WorldServer world, BlockPos destination) {
+        if (travelling != null) return remaining <= 1 ? travelling : null;
+        return startsTravelling(world, destination) && MathHelper.floor(candidate.distance) <= 1 ? candidate : null;
+    }
+
+    private boolean startsTravelling(WorldServer world, BlockPos destination) {
+        return travelling == null && candidate != null && candidate.tick < world.getTotalWorldTime()
+            && FFDActiveBlockTicks.allowVibrationPromotion(world, destination, candidate.tick);
     }
 
     @Nullable
     public Signal tick(WorldServer world, BlockPos destination) {
-        if (travelling == null && candidate != null && candidate.tick < world.getTotalWorldTime()) {
+        if (startsTravelling(world, destination)) {
             travelling = candidate;
             candidate = null;
             remaining = MathHelper.floor(travelling.distance);
@@ -41,7 +57,7 @@ public final class SculkVibrationQueue {
         }
         if (travelling == null) return null;
         if (showParticle) {
-            if (remaining > 0) FFDNetwork.sendVibration(world, travelling.origin, destination, remaining);
+            if (remaining > 0) FFDActiveBlockTicks.sendVibration(world, travelling.origin, destination, remaining);
             showParticle = false;
         }
         if (remaining > 0 && --remaining > 0) return null;
@@ -61,10 +77,18 @@ public final class SculkVibrationQueue {
     }
 
     public void read(NBTTagCompound tag) {
+        read(tag, true);
+    }
+
+    public void restore(NBTTagCompound tag) {
+        read(tag, false);
+    }
+
+    private void read(NBTTagCompound tag, boolean resend) {
         candidate = Signal.read(tag.getCompoundTag("Candidate"));
         travelling = Signal.read(tag.getCompoundTag("Travelling"));
         remaining = MathHelper.clamp(tag.getInteger("Remaining"), 0, 16);
-        showParticle = travelling != null;
+        showParticle = resend && travelling != null;
     }
 
     public static final class Signal {

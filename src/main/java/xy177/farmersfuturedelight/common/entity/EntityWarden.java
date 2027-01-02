@@ -1,12 +1,5 @@
 package xy177.farmersfuturedelight.common.entity;
 
-import xy177.farmersfuturedelight.common.FFDConfig;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
@@ -14,6 +7,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAISwimming;
+import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.item.EntityArmorStand;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
@@ -24,6 +18,7 @@ import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.pathfinding.PathNavigateGround;
+import net.minecraft.scoreboard.Team;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.EnumBlockRenderType;
@@ -37,16 +32,27 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.FFDEntityLootTables;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.common.potion.PotionDarkness;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.vibration.FFDVibrations;
+import xy177.farmersfuturedelight.common.vibration.FFDVibrations.Emission;
 import xy177.farmersfuturedelight.common.vibration.FFDVibrations.Event;
 import xy177.farmersfuturedelight.common.vibration.SculkVibrationQueue;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
-public final class EntityWarden extends EntityMob implements FFDVibrations.Receiver {
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+public final class EntityWarden extends EntityMob implements FFDVibrations.PersistentReceiver {
     private static final DataParameter<Byte> ACTION = EntityDataManager.createKey(EntityWarden.class, DataSerializers.BYTE);
     private static final DataParameter<Integer> ACTION_START = EntityDataManager.createKey(EntityWarden.class, DataSerializers.VARINT);
     private static final DataParameter<Integer> ANGER = EntityDataManager.createKey(EntityWarden.class, DataSerializers.VARINT);
@@ -58,6 +64,8 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     private static final double SONIC_VERTICAL_RANGE = 20.0D;
     private static final float BODY_WIDTH = 0.9F;
     private static final float BODY_HEIGHT = 2.9F;
+    private static final int EMERGENCE_HORIZONTAL = 5;
+    private static final int EMERGENCE_VERTICAL = 6;
     private final Map<UUID, Integer> anger = new HashMap<>();
     private final SculkVibrationQueue vibrations = new SculkVibrationQueue();
     private BlockPos receiverPosition;
@@ -118,9 +126,9 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         if (hasNearbyWarden(world, origin)) return false;
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int attempt = 0; attempt < 20; attempt++) {
-            int blockX = origin.getX() + world.rand.nextInt(11) - 5;
-            int blockZ = origin.getZ() + world.rand.nextInt(11) - 5;
-            for (int blockY = origin.getY() + 6; blockY >= origin.getY() - 6; blockY--) {
+            int blockX = origin.getX() + world.rand.nextInt(2 * EMERGENCE_HORIZONTAL + 1) - EMERGENCE_HORIZONTAL;
+            int blockZ = origin.getZ() + world.rand.nextInt(2 * EMERGENCE_HORIZONTAL + 1) - EMERGENCE_HORIZONTAL;
+            for (int blockY = origin.getY() + EMERGENCE_VERTICAL; blockY >= origin.getY() - EMERGENCE_VERTICAL; blockY--) {
                 cursor.setPos(blockX, blockY, blockZ);
                 BlockPos below = cursor.down();
                 if (!world.isBlockLoaded(cursor, false) || !world.getWorldBorder().contains(cursor)
@@ -146,8 +154,23 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     public static boolean hasNearbyWarden(WorldServer world, BlockPos origin) {
-        return !world.getEntitiesWithinAABB(EntityWarden.class, new AxisAlignedBB(origin).grow(23.5D),
-                Entity::isEntityAlive).isEmpty();
+        return hasNearbyWarden(world, origin, bounds -> {
+        });
+    }
+
+    public static boolean hasNearbyWarden(WorldServer world, BlockPos origin, Consumer<AxisAlignedBB> scan) {
+        AxisAlignedBB bounds = new AxisAlignedBB(origin).grow(23.5D);
+        scan.accept(bounds);
+        return !world.getEntitiesWithinAABB(EntityWarden.class, bounds, Entity::isEntityAlive).isEmpty();
+    }
+
+    public static void planEmergence(WorldServer world, BlockPos origin, Consumer<AxisAlignedBB> scan,
+                                     Consumer<AxisAlignedBB> collision) {
+        if (FFDConfig.wardenMode == FFDConfig.FeatureMode.DISABLED || hasNearbyWarden(world, origin, scan)) return;
+        // Vanilla collision scanning samples a one-block border around each candidate body.
+        int horizontal = EMERGENCE_HORIZONTAL + 1;
+        collision.accept(new AxisAlignedBB(origin.add(-horizontal, -EMERGENCE_VERTICAL - 1, -horizontal),
+            origin.add(horizontal + 1, EMERGENCE_VERTICAL + (int) Math.ceil(BODY_HEIGHT) + 1, horizontal + 1)));
     }
 
     @Override
@@ -160,13 +183,17 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         return false;
     }
 
-    public boolean canTarget(@Nullable Entity entity) {
+    public static boolean isTargetableSource(World world, @Nullable Entity entity) {
         if (!(entity instanceof EntityLivingBase) || entity.world != world || !entity.isEntityAlive()
                 || entity instanceof EntityWarden || entity instanceof EntityArmorStand
-                || entity.isEntityInvulnerable(DamageSource.GENERIC) || isOnSameTeam(entity)
+            || entity.isEntityInvulnerable(DamageSource.GENERIC)
                 || !world.getWorldBorder().contains(entity.getEntityBoundingBox())) return false;
         return !(entity instanceof EntityPlayer) || !((EntityPlayer) entity).isSpectator()
                 && !((EntityPlayer) entity).capabilities.disableDamage;
+    }
+
+    public boolean canTarget(@Nullable Entity entity) {
+        return isTargetableSource(world, entity) && !isOnSameTeam(entity);
     }
 
     @Override
@@ -291,7 +318,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
         }
         if (getNavigator().noPath() && now >= nextWalk) {
             nextWalk = now + 30 + rand.nextInt(41);
-            Vec3d destination = net.minecraft.entity.ai.RandomPositionGenerator.findRandomTarget(this, 8, 5);
+            Vec3d destination = RandomPositionGenerator.findRandomTarget(this, 8, 5);
             if (destination != null) getNavigator().tryMoveToXYZ(destination.x, destination.y, destination.z, 0.5D);
         }
     }
@@ -326,7 +353,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     @Override
-    public boolean attackEntityAsMob(Entity target) {
+    public boolean attackEntityAsMob(@Nonnull Entity target) {
         EntityPlayer player = target instanceof EntityPlayer ? (EntityPlayer) target : null;
         boolean shielded = player != null && player.isActiveItemStackBlocking()
                 && player.getActiveItemStack().getItem() == Items.SHIELD
@@ -366,7 +393,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     @Override
-    public boolean attackEntityFrom(DamageSource source, float amount) {
+    public boolean attackEntityFrom(@Nonnull DamageSource source, float amount) {
         if (isBurrowing() && !source.canHarmInCreative()) return false;
         boolean attacked = super.attackEntityFrom(source, amount);
         Entity attacker = source.getTrueSource();
@@ -380,7 +407,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     @Override
-    public void applyEntityCollision(Entity other) {
+    public void applyEntityCollision(@Nonnull Entity other) {
         if (isBurrowing()) return;
         super.applyEntityCollision(other);
         long now = world.getTotalWorldTime();
@@ -484,14 +511,64 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
 
     @Override
     public boolean accepts(Event event, int frequency, BlockPos origin, @Nullable Entity source) {
+        return couldAccept(event, frequency, origin, source);
+    }
+
+    @Override
+    public boolean couldAccept(Event event, int frequency, BlockPos origin, @Nullable Entity source) {
+        return listeningFor(event, origin, source, world.getTotalWorldTime());
+    }
+
+    @Override
+    public boolean acceptsAt(Event event, int frequency, BlockPos origin, @Nullable Entity source, long tick) {
+        return listeningFor(event, origin, source, tick);
+    }
+
+    @Override
+    public boolean couldAcceptAt(Event event, int frequency, BlockPos origin, @Nullable Entity source, long tick) {
+        return listeningFor(event, origin, source, tick);
+    }
+
+    private boolean listeningFor(Event event, BlockPos origin, @Nullable Entity source, long tick) {
+        return isListening(event, origin, tick) && (!(source instanceof EntityLivingBase) || canTarget(source));
+    }
+
+    public boolean acceptsPrepared(Emission emission, BlockPos origin) {
+        if (!isListening(emission.event, origin, emission.tick)) return false;
+        if (!emission.wardenChecksLivingSource) return true;
+        if (!emission.wardenSourceEligible) return false;
+        Team team = getTeam();
+        return team == null || !team.getName().equals(emission.wardenSourceTeam);
+    }
+
+    private boolean isListening(Event event, BlockPos origin, long tick) {
         return event != Event.FLAP && isEntityAlive() && !isAIDisabled() && !isBurrowing()
-                && world.getTotalWorldTime() >= vibrationReady && vibrations.canReceive()
-                && world.getWorldBorder().contains(origin) && (!(source instanceof EntityLivingBase) || canTarget(source));
+            && tick >= vibrationReady && vibrations.canReceive()
+            && world.getWorldBorder().contains(origin);
     }
 
     @Override
     public void offer(Event event, int frequency, Vec3d origin, @Nullable Entity source, float distance, long tick) {
         vibrations.offer(event, frequency, origin, source, distance, tick);
+    }
+
+    @Override
+    public void offerPrepared(Emission emission, @Nullable Entity source, float distance) {
+        vibrations.offerSource(emission.event, emission.frequency, emission.origin, emission.sourceId, distance, emission.tick);
+    }
+
+    @Override
+    public NBTTagCompound vibrationState() {
+        NBTTagCompound state = new NBTTagCompound();
+        state.setLong("VibrationReady", vibrationReady);
+        state.setTag("Vibrations", vibrations.write());
+        return state;
+    }
+
+    @Override
+    public void restoreVibrationState(NBTTagCompound state) {
+        vibrationReady = state.getLong("VibrationReady");
+        vibrations.restore(state.getCompoundTag("Vibrations"));
     }
 
     public void trackReceiver() {
@@ -600,7 +677,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     @Override
-    public void notifyDataManagerChange(DataParameter<?> parameter) {
+    public void notifyDataManagerChange(@Nonnull DataParameter<?> parameter) {
         super.notifyDataManagerChange(parameter);
         if (ACTION.equals(parameter)) updateBodySize();
     }
@@ -615,7 +692,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     @Override
-    public boolean startRiding(Entity vehicle, boolean force) {
+    public boolean startRiding(@Nonnull Entity vehicle, boolean force) {
         return false;
     }
 
@@ -637,7 +714,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     @Override
-    protected SoundEvent getHurtSound(DamageSource source) {
+    protected SoundEvent getHurtSound(@Nonnull DamageSource source) {
         return FFDSounds.WARDEN_HURT;
     }
 
@@ -647,12 +724,12 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     @Override
-    protected void playStepSound(BlockPos pos, Block block) {
+    protected void playStepSound(@Nonnull BlockPos pos, @Nonnull Block block) {
         if (!isBurrowing()) playSound(FFDSounds.WARDEN_STEP, 1.0F, 1.0F);
     }
 
     @Override
-    public void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(@Nonnull NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setLong("DigReady", digReady);
         tag.setLong("SniffReady", sniffReady);
@@ -680,7 +757,7 @@ public final class EntityWarden extends EntityMob implements FFDVibrations.Recei
     }
 
     @Override
-    public void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(@Nonnull NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (tag.hasKey("DigReady")) digReady = tag.getLong("DigReady");
         if (tag.hasKey("SniffReady")) sniffReady = tag.getLong("SniffReady");

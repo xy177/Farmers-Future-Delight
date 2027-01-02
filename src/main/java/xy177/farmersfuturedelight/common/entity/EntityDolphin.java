@@ -10,7 +10,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.IEntityLivingData;
-import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.MoverType;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -52,7 +51,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.common.registry.FFDEntities;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDPotions;
@@ -75,8 +73,7 @@ public class EntityDolphin extends EntityAgeable implements IAnimals {
         setSize(0.9F, 0.6F);
         setPathPriority(PathNodeType.WATER, 0.0F);
         moveHelper = new DolphinMoveHelper(this);
-        ObfuscationReflectionHelper.setPrivateValue(EntityLiving.class, this,
-                new FFDSwimmingLookHelper(this, 1), "field_70749_g");
+        lookHelper = new FFDSwimmingLookHelper(this, 1);
         setCanPickUpLoot(true);
     }
 

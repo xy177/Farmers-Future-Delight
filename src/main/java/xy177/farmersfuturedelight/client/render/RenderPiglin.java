@@ -5,7 +5,6 @@ import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
-import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderPigZombie;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -21,11 +20,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.RenderLivingEvent;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.client.FFDMoBendsCompat;
 import xy177.farmersfuturedelight.client.model.ModelPiglin;
 import xy177.farmersfuturedelight.client.model.ModelPiglinBabyArmor;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.entity.EntityPiglin;
 
 public final class RenderPiglin<T extends EntityLiving> extends RenderLiving<T> {
@@ -38,8 +37,7 @@ public final class RenderPiglin<T extends EntityLiving> extends RenderLiving<T> 
         if (compatibleZombifiedRenderer == null) {
             compatibleZombifiedRenderer = new RenderPiglin<>(Minecraft.getMinecraft().getRenderManager());
         }
-        boolean outlines = ObfuscationReflectionHelper.getPrivateValue(Render.class, event.getRenderer(), "field_188301_f");
-        compatibleZombifiedRenderer.setRenderOutlines(outlines);
+        compatibleZombifiedRenderer.setRenderOutlines(event.getRenderer().renderOutlines);
         EntityPigZombie entity = (EntityPigZombie) event.getEntity();
         try {
             FFDMoBendsCompat.renderModernModel(entity, () -> compatibleZombifiedRenderer.doRender(
@@ -111,8 +109,12 @@ public final class RenderPiglin<T extends EntityLiving> extends RenderLiving<T> 
         private final java.util.Map<EntityEquipmentSlot,ModelBiped> babyArmor=new java.util.EnumMap<>(EntityEquipmentSlot.class);
         private PiglinArmor() {
             super(RenderPiglin.this);
-            for(EntityEquipmentSlot slot:EntityEquipmentSlot.values())if(slot.getSlotType()==EntityEquipmentSlot.Type.ARMOR)
-                babyArmor.put(slot,new ModelPiglinBabyArmor((ModelPiglin)babyModel,slot));
+            for (int slotIndex = 0; slotIndex < FFDEnumValues.SLOT_COUNT; slotIndex++) {
+                EntityEquipmentSlot slot = FFDEnumValues.equipmentSlot(slotIndex);
+                if (slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR) {
+                    babyArmor.put(slot, new ModelPiglinBabyArmor((ModelPiglin) babyModel, slot));
+                }
+            }
         }
         @Override protected void initArmor() {
             modelLeggings=new PiglinAdultArmor(0.5F);

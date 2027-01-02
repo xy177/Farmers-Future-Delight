@@ -26,7 +26,8 @@ public final class FFDFrogVariants {
                                              BiPredicate<World, BlockPos> matches,
                                              BiPredicate<World, BlockPos> spawnAllowed) {
         Objects.requireNonNull(id, "id");
-        for (EntityFrog.Variant builtin : EntityFrog.Variant.values()) {
+        for (int i = 0; i < EntityFrog.Variant.COUNT; i++) {
+            EntityFrog.Variant builtin = EntityFrog.Variant.byOrdinal(i);
             if (builtin.getRegistryName().equals(id)) {
                 throw new IllegalArgumentException("Reserved frog variant ID: " + id);
             }

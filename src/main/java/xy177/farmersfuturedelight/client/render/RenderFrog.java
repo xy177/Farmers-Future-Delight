@@ -10,10 +10,11 @@ import xy177.farmersfuturedelight.common.entity.EntityFrog;
 import xy177.farmersfuturedelight.common.entity.FFDFrogVariants;
 
 public final class RenderFrog extends RenderLiving<EntityFrog> {
-    private static final ResourceLocation[] TEXTURES = new ResourceLocation[EntityFrog.Variant.values().length];
+    private static final ResourceLocation[] TEXTURES = new ResourceLocation[EntityFrog.Variant.COUNT];
 
     static {
-        for (EntityFrog.Variant variant : EntityFrog.Variant.values()) {
+        for (int i = 0; i < EntityFrog.Variant.COUNT; i++) {
+            EntityFrog.Variant variant = EntityFrog.Variant.byOrdinal(i);
             TEXTURES[variant.ordinal()] = new ResourceLocation(FarmerFutureDelight.MODID,
                     "textures/entity/frog/frog_" + variant.id + ".png");
         }

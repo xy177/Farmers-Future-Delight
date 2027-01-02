@@ -23,8 +23,6 @@ final class FFDLoadingPanoramaRenderer {
     private static final ResourceLocation PANORAMA_OVERLAY = id(
             "textures/gui/title/background/panorama_overlay.png");
     private static final ResourceLocation BLUR_SHADER = id("shaders/post/loading_blur.json");
-    private static final java.lang.reflect.Field SHADER_PASSES = net.minecraftforge.fml.common.ObfuscationReflectionHelper
-            .findField(ShaderGroup.class, "field_148031_d");
 
     private ShaderGroup blurShader;
     private Framebuffer blurTarget;
@@ -230,15 +228,12 @@ final class FFDLoadingPanoramaRenderer {
                 configureBlurFramebuffer(blurShader.getFramebufferRaw("swap"));
             }
             configureBlurFramebuffer(target);
-            @SuppressWarnings("unchecked")
-            java.util.List<net.minecraft.client.shader.Shader> passes = (java.util.List<net.minecraft.client.shader.Shader>)
-                    SHADER_PASSES.get(blurShader);
-            for (net.minecraft.client.shader.Shader shader : passes) {
+            for (net.minecraft.client.shader.Shader shader : blurShader.listShaders) {
                 net.minecraft.client.shader.ShaderUniform uniform = shader.getShaderManager().getShaderUniform("Radius");
                 if (uniform != null) uniform.set((float) radius);
             }
             blurShader.render(0.0F);
-        } catch (IOException | IllegalAccessException | RuntimeException exception) {
+        } catch (IOException | RuntimeException exception) {
             LOGGER.warn("Unable to initialize the modern loading-screen blur", exception);
             close();
             blurUnavailable = true;

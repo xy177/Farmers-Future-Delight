@@ -18,7 +18,6 @@ import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
 import xy177.farmersfuturedelight.common.tile.TileEntityBrushable;
@@ -107,7 +106,7 @@ public final class BlockSuspiciousSediment extends BlockFalling {
         EntityFallingBlock falling = new EntityFallingBlock(world, pos.getX() + 0.5D, pos.getY(),
                 pos.getZ() + 0.5D, world.getBlockState(pos));
         falling.shouldDropItem = false;
-        ObfuscationReflectionHelper.setPrivateValue(EntityFallingBlock.class, falling, true, "field_145808_f");
+        falling.dontSetBlock = true;
         world.setBlockToAir(pos);
         falling.fallTime = 1;
         world.spawnEntity(falling);

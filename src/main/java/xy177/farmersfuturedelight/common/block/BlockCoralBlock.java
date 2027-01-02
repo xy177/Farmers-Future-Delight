@@ -86,7 +86,7 @@ public class BlockCoralBlock extends Block {
     }
 
     public static boolean hasWater(World world, BlockPos pos) {
-        for (EnumFacing facing : EnumFacing.values()) {
+        for (EnumFacing facing : EnumFacing.VALUES) {
             if (WaterloggedBlockApi.containsWater(world, pos.offset(facing))) {
                 return true;
             }

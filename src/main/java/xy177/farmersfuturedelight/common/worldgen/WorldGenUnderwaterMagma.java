@@ -1,10 +1,7 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
@@ -13,10 +10,13 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeRegistry;
 import xy177.farmersfuturedelight.common.block.BlockBubbleColumn;
-import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
+import xy177.farmersfuturedelight.common.world.noise.FFDXoroshiroRandom;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
+
+import java.util.List;
+import java.util.Set;
 
 public final class WorldGenUnderwaterMagma {
     private static final int MIN_Y = FFDModernWorldgenData.MIN_Y;
@@ -36,19 +36,47 @@ public final class WorldGenUnderwaterMagma {
         generateChunk(chunkX, chunkZ, access, null);
     }
 
+    private static int belowWater(int x, int y, int z, Access access) {
+        for (int i = 1; i < FLOOR_SEARCH_RANGE; i++) {
+            if (!isWater(access.getState(x, y - i, z))) return y - i;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    public static void createBubbleColumn(BlockPos magmaPos, Access access) {
+        int x = magmaPos.getX();
+        int z = magmaPos.getZ();
+        IBlockState columnState = FFDBlocks.BUBBLE_COLUMN.getDefaultState()
+                                                         .withProperty(BlockBubbleColumn.DRAG, true);
+        for (int y = magmaPos.getY() + 1; y <= MAX_Y; y++) {
+            IBlockState state = access.getState(x, y, z);
+            if (!isWaterSource(state)) {
+                break;
+            }
+            access.setState(x, y, z, columnState);
+        }
+    }
+
+    public static boolean isWaterSource(IBlockState state) {
+        return (state.getBlock() == Blocks.WATER || state.getBlock() == Blocks.FLOWING_WATER)
+            && state.getPropertyKeys().contains(BlockLiquid.LEVEL)
+            && state.getValue(BlockLiquid.LEVEL) == 0;
+    }
+
     public void generateChunk(int chunkX, int chunkZ, Access access, WorldGenVerticalCaveBiomes.Access biomes) {
         Access placement = biomes != null && VerticalBiomeRegistry.hasUnderwaterMagmaFilters()
                 ? new FilteredPlacement(access, biomes) : access;
-        List<BlockPos> magmaPositions = FFDItems.isBlockRegistered(FFDBlocks.BUBBLE_COLUMN)
-                ? new ArrayList<>() : null;
+        ObjectArrayList<BlockPos> magmaPositions = FFDItems.isBlockRegistered(FFDBlocks.BUBBLE_COLUMN)
+            ? new ObjectArrayList<>() : null;
         for (int originChunkX = chunkX - 1; originChunkX <= chunkX + 1; originChunkX++) {
             for (int originChunkZ = chunkZ - 1; originChunkZ <= chunkZ + 1; originChunkZ++) {
                 generateFromOrigin(originChunkX, originChunkZ, chunkX, chunkZ, placement, magmaPositions);
             }
         }
         if (magmaPositions != null) {
-            for (BlockPos pos : magmaPositions) {
-                createBubbleColumn(pos, access);
+            Object[] positions = magmaPositions.elements();
+            for (int i = 0, size = magmaPositions.size(); i < size; i++) {
+                createBubbleColumn((BlockPos) positions[i], access);
             }
         }
     }
@@ -64,18 +92,38 @@ public final class WorldGenUnderwaterMagma {
             int x = startX + random.nextInt(16);
             int z = startZ + random.nextInt(16);
             int y = MIN_Y + random.nextInt(MAX_Y - MIN_Y + 1);
-            if (!access.isBelowSurface(x, y, z)) {
-                continue;
+            int floorY = candidateFloor(x, y, z, access);
+            if (floorY != Integer.MIN_VALUE) {
+                placeOnFloor(x, floorY, z, targetChunkX, targetChunkZ, access, random, magmaPositions);
             }
-            placeAt(x, y, z, targetChunkX, targetChunkZ, access, random, magmaPositions);
         }
+    }
+
+    private int candidateFloor(int x, int y, int z, Access access) {
+        return access.isBelowSurface(x, y, z) ? waterFloor(x, y, z, access) : Integer.MIN_VALUE;
+    }
+
+    public int waterFloor(int x, int y, int z, Access access) {
+        if (!isWater(access.getState(x, y, z))) return Integer.MIN_VALUE;
+        int floor = belowWater(x, y, z, access);
+        return floor < MIN_Y || floor > MAX_Y ? Integer.MIN_VALUE : floor;
     }
 
     public void placeAt(int x, int y, int z, int targetChunkX, int targetChunkZ,
                          Access access, FFDXoroshiroRandom random,
                          List<BlockPos> magmaPositions) {
-        int floorY = scanFloor(x, y, z, access);
-        if (floorY == y || floorY < MIN_Y || floorY > MAX_Y) {
+        int floorY = waterFloor(x, y, z, access);
+        if (floorY != Integer.MIN_VALUE) {
+            placeOnFloor(x, floorY, z, targetChunkX, targetChunkZ, access, random, magmaPositions);
+        }
+    }
+
+    private void placeOnFloor(int x, int floorY, int z, int targetChunkX, int targetChunkZ,
+                              Access access, FFDXoroshiroRandom random, List<BlockPos> magmaPositions) {
+        if (((x + PLACEMENT_RADIUS) >> 4) < targetChunkX || ((x - PLACEMENT_RADIUS) >> 4) > targetChunkX
+            || ((z + PLACEMENT_RADIUS) >> 4) < targetChunkZ || ((z - PLACEMENT_RADIUS) >> 4) > targetChunkZ) {
+            int side = PLACEMENT_RADIUS * 2 + 1;
+            random.consume(side * side * side);
             return;
         }
         for (int dx = -PLACEMENT_RADIUS; dx <= PLACEMENT_RADIUS; dx++) {
@@ -100,32 +148,8 @@ public final class WorldGenUnderwaterMagma {
         }
     }
 
-    public static void createBubbleColumn(BlockPos magmaPos, Access access) {
-        int x = magmaPos.getX();
-        int z = magmaPos.getZ();
-        IBlockState columnState = FFDBlocks.BUBBLE_COLUMN.getDefaultState()
-                .withProperty(BlockBubbleColumn.DRAG, true);
-        for (int y = magmaPos.getY() + 1; y <= MAX_Y; y++) {
-            IBlockState state = access.getState(x, y, z);
-            if (!isWaterSource(state)) {
-                break;
-            }
-            access.setState(x, y, z, columnState);
-        }
-    }
-
-    public static boolean isWaterSource(IBlockState state) {
-        return (state.getBlock() == Blocks.WATER || state.getBlock() == Blocks.FLOWING_WATER)
-                && state.getPropertyKeys().contains(BlockLiquid.LEVEL)
-                && state.getValue(BlockLiquid.LEVEL) == 0;
-    }
-
     public int scanFloor(int x, int y, int z, Access access) {
-        for (int offset = 0; offset < FLOOR_SEARCH_RANGE; offset++) {
-            int currentY = y - offset;
-            if (!isWater(access.getState(x, currentY, z))) return currentY;
-        }
-        return Integer.MIN_VALUE;
+        return isWater(access.getState(x, y, z)) ? belowWater(x, y, z, access) : y;
     }
 
     public boolean isValidPlacement(int x, int y, int z, Access access) {
@@ -146,7 +170,6 @@ public final class WorldGenUnderwaterMagma {
 
     public boolean isVisibleFromOutside(int x, int y, int z,
                                          EnumFacing coveredDirection, Access access) {
-        IBlockState state = access.getState(x, y, z);
         return access.getFaceShape(x, y, z, coveredDirection) != BlockFaceShape.SOLID;
     }
 
@@ -193,7 +216,7 @@ public final class WorldGenUnderwaterMagma {
     private static final class FilteredPlacement implements Access {
         private final Access terrain;
         private final WorldGenVerticalCaveBiomes.Access biomes;
-        private final Set<BlockPos> rejectedMagma = new HashSet<>();
+        private final Set<BlockPos> rejectedMagma = new ObjectOpenHashSet<>();
 
         FilteredPlacement(Access terrain, WorldGenVerticalCaveBiomes.Access biomes) {
             this.terrain = terrain;

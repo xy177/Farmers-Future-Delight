@@ -37,7 +37,8 @@ public final class ItemFutureBoat extends Item {
 
     public static ItemFutureBoat[] createItems() {
         List<ItemFutureBoat> items = new ArrayList<>();
-        for (Wood wood : Wood.values()) {
+        for (int i = 0; i < Wood.COUNT; i++) {
+            Wood wood = Wood.byOrdinal(i);
             if (wood.legacyBoat == null) items.add(new ItemFutureBoat(wood, false));
             items.add(new ItemFutureBoat(wood, true));
         }

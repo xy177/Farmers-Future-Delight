@@ -1,6 +1,7 @@
 package xy177.farmersfuturedelight.common.world.nether;
 
-import java.util.Random;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.chunk.ChunkPrimer;
@@ -8,6 +9,9 @@ import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.worldgen.FFDNetherBlockProvider;
+
+import java.util.Random;
+import java.util.function.Consumer;
 
 public final class NetherSurface {
     private final NetherBiomeSource biomes;
@@ -36,61 +40,9 @@ public final class NetherSurface {
         selector = new NetherMaterialNoise(seed, "nether_state_selector");
     }
 
-    public void apply(ChunkPrimer primer, int chunkX, int chunkZ) {
-        for (int localX = 0; localX < 16; localX++) {
-            for (int localZ = 0; localZ < 16; localZ++) {
-                int blockX = chunkX * 16 + localX;
-                int blockZ = chunkZ * 16 + localZ;
-                int surfaceDepth = (int) (depth.sample(blockX, blockZ) * 2.75D + 3.0D
-                        + new Random(NetherMaterialNoise.positionSeed(blockX, 0, blockZ) ^ positionalSeed).nextDouble() * .25D);
-                boolean patchLayer = patch.sample(blockX, blockZ) >= -.012D;
-                boolean soulLayer = soul.sample(blockX, blockZ) >= -.012D;
-                boolean gravelLayer = gravel.sample(blockX, blockZ) >= -.012D;
-                boolean plain = netherrack.sample(blockX, blockZ) >= .54D;
-                boolean wartLayer = wart.sample(blockX, blockZ) >= 1.17D;
-                boolean first = selector.sample(blockX, blockZ) >= 0;
-                int above = 0;
-                int nextCeiling = Integer.MAX_VALUE;
-                for (int blockY = 127; blockY >= 0; blockY--) {
-                    IBlockState state = primer.getBlockState(localX, blockY, localZ);
-                    if (state.getMaterial() == net.minecraft.block.material.Material.AIR) {
-                        above = 0;
-                        continue;
-                    }
-                    if (state.getMaterial() == net.minecraft.block.material.Material.LAVA) continue;
-                    if (nextCeiling >= blockY) {
-                        nextCeiling = -2032;
-                        for (int below = blockY - 1; below >= -1; below--) {
-                            if (below >= 0) {
-                                net.minecraft.block.material.Material material = primer.getBlockState(localX, below, localZ).getMaterial();
-                                if (material != net.minecraft.block.material.Material.AIR
-                                        && material != net.minecraft.block.material.Material.LAVA) continue;
-                            }
-                            nextCeiling = below + 1;
-                            break;
-                        }
-                    }
-                    above++;
-                    IBlockState replacement;
-                    if (blockY <= 0 || blockY < 5 && random(blockX, blockY, blockZ, bedrockFloorSeed) < (5 - blockY) / 5.0D
-                            || blockY >= 127 || blockY > 122 && random(blockX, blockY, blockZ, bedrockRoofSeed) >= (127 - blockY) / 5.0D) {
-                        replacement = Blocks.BEDROCK.getDefaultState();
-                    } else if (blockY >= 122) {
-                        replacement = Blocks.NETHERRACK.getDefaultState();
-                    } else {
-                        int below = blockY - nextCeiling + 1;
-                        if (above > 1 && above > 1 + surfaceDepth && below > 1 + surfaceDepth) {
-                            replacement = Blocks.NETHERRACK.getDefaultState();
-                        } else {
-                            FFDVerticalBiome biome = biomes.get(blockX, blockY, blockZ);
-                            replacement = material(biome, blockY, above, below, surfaceDepth,
-                                    patchLayer, soulLayer, gravelLayer, plain, wartLayer, first);
-                        }
-                    }
-                    primer.setBlockState(localX, blockY, localZ, replacement);
-                }
-            }
-        }
+    public static IBlockState block(Block requested) {
+        Block effective = FFDItems.effectiveBlock(requested);
+        return effective == null || effective == Blocks.AIR ? Blocks.NETHERRACK.getDefaultState() : effective.getDefaultState();
     }
 
     public static float random(int blockX, int blockY, int blockZ, long seed) {
@@ -127,8 +79,71 @@ public final class NetherSurface {
         return Blocks.NETHERRACK.getDefaultState();
     }
 
-    public static IBlockState block(net.minecraft.block.Block requested) {
-        net.minecraft.block.Block effective = FFDItems.effectiveBlock(requested);
-        return effective == null || effective == Blocks.AIR ? Blocks.NETHERRACK.getDefaultState() : effective.getDefaultState();
+    public void apply(ChunkPrimer primer, int chunkX, int chunkZ) {
+        for (int localX = 0; localX < 16; localX++) {
+            for (int localZ = 0; localZ < 16; localZ++) {
+                int blockX = chunkX * 16 + localX;
+                int blockZ = chunkZ * 16 + localZ;
+                int surfaceDepth = (int) (depth.sample(blockX, blockZ) * 2.75D + 3.0D
+                        + new Random(NetherMaterialNoise.positionSeed(blockX, 0, blockZ) ^ positionalSeed).nextDouble() * .25D);
+                boolean patchLayer = patch.sample(blockX, blockZ) >= -.012D;
+                boolean soulLayer = soul.sample(blockX, blockZ) >= -.012D;
+                boolean gravelLayer = gravel.sample(blockX, blockZ) >= -.012D;
+                boolean plain = netherrack.sample(blockX, blockZ) >= .54D;
+                boolean wartLayer = wart.sample(blockX, blockZ) >= 1.17D;
+                boolean first = selector.sample(blockX, blockZ) >= 0;
+                int above = 0;
+                int nextCeiling = Integer.MAX_VALUE;
+                for (int blockY = 127; blockY >= 0; blockY--) {
+                    IBlockState state = primer.getBlockState(localX, blockY, localZ);
+                    if (state.getMaterial() == Material.AIR) {
+                        above = 0;
+                        continue;
+                    }
+                    if (state.getMaterial() == Material.LAVA) continue;
+                    if (nextCeiling >= blockY) {
+                        nextCeiling = -2032;
+                        for (int below = blockY - 1; below >= -1; below--) {
+                            if (below >= 0) {
+                                Material material = primer.getBlockState(localX, below, localZ).getMaterial();
+                                if (material != Material.AIR
+                                    && material != Material.LAVA) continue;
+                            }
+                            nextCeiling = below + 1;
+                            break;
+                        }
+                    }
+                    above++;
+                    IBlockState replacement;
+                    if (blockY == 0 || blockY < 5 && random(blockX, blockY, blockZ, bedrockFloorSeed) < (5 - blockY) / 5.0D
+                            || blockY >= 127 || blockY > 122 && random(blockX, blockY, blockZ, bedrockRoofSeed) >= (127 - blockY) / 5.0D) {
+                        replacement = Blocks.BEDROCK.getDefaultState();
+                    } else if (blockY >= 122) {
+                        replacement = Blocks.NETHERRACK.getDefaultState();
+                    } else {
+                        int below = blockY - nextCeiling + 1;
+                        if (above > 1 && above > 1 + surfaceDepth && below > 1 + surfaceDepth) {
+                            replacement = Blocks.NETHERRACK.getDefaultState();
+                        } else {
+                            FFDVerticalBiome biome = biomes.get(blockX, blockY, blockZ);
+                            replacement = material(biome, blockY, above, below, surfaceDepth,
+                                    patchLayer, soulLayer, gravelLayer, plain, wartLayer, first);
+                        }
+                    }
+                    primer.setBlockState(localX, blockY, localZ, replacement);
+                }
+            }
+        }
+    }
+
+    void visitMaterials(Consumer<IBlockState> output) {
+        output.accept(block(FFDBlocks.BASALT));
+        output.accept(block(FFDBlocks.BLACKSTONE));
+        output.accept(block(FFDBlocks.SOUL_SOIL));
+        FFDNetherBlockProvider blocks = FFDNetherBlockProvider.get();
+        for (boolean warped : new boolean[]{false, true}) {
+            output.accept(blocks.nylium(warped));
+            output.accept(blocks.wart(warped));
+        }
     }
 }

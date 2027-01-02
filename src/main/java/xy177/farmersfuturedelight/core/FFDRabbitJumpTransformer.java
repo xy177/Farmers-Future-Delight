@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.core;
 
+import net.minecraft.entity.passive.EntityRabbit;
 import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper;
 import org.apache.logging.log4j.LogManager;
@@ -77,7 +78,7 @@ public final class FFDRabbitJumpTransformer implements IClassTransformer {
     }
 
     public static int jumpDuration(Object rabbit, int original) {
-        return TARGET_CLASS.equals(rabbit.getClass().getName()) ? 15 : original;
+        return rabbit.getClass() == EntityRabbit.class ? 15 : original;
     }
 
     public static int patchVariantBiome(MethodNode method) {

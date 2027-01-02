@@ -20,6 +20,7 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
@@ -189,7 +190,8 @@ public final class SulfurCubeArchetype {
             case "magma_block": return new ItemStack(Blocks.MAGMA);
             default: break;
         }
-        for (EnumDyeColor color : EnumDyeColor.values()) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            EnumDyeColor color = FFDEnumValues.dyeColor(dyeIndex);
             String prefix = color == EnumDyeColor.SILVER ? "light_gray_" : color.getName() + "_";
             if (name.equals(prefix + "concrete")) return new ItemStack(Blocks.CONCRETE, 1, color.getMetadata());
             if (name.equals(prefix + "concrete_powder")) return new ItemStack(Blocks.CONCRETE_POWDER, 1, color.getMetadata());

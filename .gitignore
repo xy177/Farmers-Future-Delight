@@ -1,13 +1,16 @@
 /*
 !/.gitignore
+!/.gitattributes
 !/LICENSE
 !/THIRD_PARTY_NOTICES.md
 !/build.gradle
+!/settings.gradle
 !/gradle.properties
 !/gradlew
 !/gradlew.bat
 !/gradle/
 /gradle/*
+!/gradle/scripts/
 !/gradle/wrapper/
 /gradle/wrapper/*
 !/gradle/wrapper/gradle-wrapper.jar
@@ -30,3 +33,6 @@ Thumbs.db
 !/src/actiniumApi/
 /src/actiniumApi/*
 !/src/actiniumApi/java/
+!/src/test/
+/src/test/*
+!/src/test/java/

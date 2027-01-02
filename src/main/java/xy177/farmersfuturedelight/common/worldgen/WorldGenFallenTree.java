@@ -20,29 +20,30 @@ import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 
 final class WorldGenFallenTree {
     private static final int FLAGS = 2 | 16;
+    private static final EnumFacing[] HORIZONTAL = EnumFacing.Plane.HORIZONTAL.facings();
 
     private WorldGenFallenTree() {
     }
 
     static boolean generate(World world, BlockPos stump, Biome biome) {
-        ResourceLocation id = biome.getRegistryName();
-        if (id == null) {
-            return false;
-        }
-        Random random = new Random(world.getSeed() ^ stump.toLong() ^ 0x64EF412E5L);
-        Tree tree = choose(id.getResourcePath(), random.nextFloat());
-        if (tree == null || !world.isBlockLoaded(stump)
-                || !canReplace(world, stump) || !stableGround(world, stump)) {
+        return generate(new SurfacePlantAccess(world), world.getSeed(), stump, biome);
+    }
+
+    static boolean generate(SurfacePlantAccess area, long seed, BlockPos stump, Biome biome) {
+        Random random = random(seed, stump);
+        Tree tree = candidate(biome, random);
+        if (tree == null || !area.loaded(stump)
+                || !canReplace(area, stump) || !stableGround(area, stump)) {
             return false;
         }
 
         IBlockState log = Blocks.LOG.getDefaultState().withProperty(BlockOldLog.VARIANT, tree.wood);
-        world.setBlockState(stump, log, FLAGS);
+        area.set(stump, log, FLAGS);
         if (tree == Tree.OAK || tree == Tree.JUNGLE) {
-            for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+            for (EnumFacing side : HORIZONTAL) {
                 BlockPos vine = stump.offset(side);
-                if (random.nextInt(3) != 0 && world.isBlockLoaded(vine) && world.isAirBlock(vine)) {
-                    world.setBlockState(vine, Blocks.VINE.getDefaultState()
+                if (random.nextInt(3) != 0 && area.loaded(vine) && area.air(vine)) {
+                    area.set(vine, Blocks.VINE.getDefaultState()
                             .withProperty(BlockVine.getPropertyFor(side.getOpposite()), true), FLAGS);
                 }
             }
@@ -50,17 +51,17 @@ final class WorldGenFallenTree {
 
         EnumFacing direction = EnumFacing.getHorizontal(random.nextInt(4));
         int length = tree.minLength - 2 + random.nextInt(tree.maxLength - tree.minLength + 1);
-        BlockPos start = findTrunkStart(world, stump.offset(direction, 2 + random.nextInt(2)).up());
+        BlockPos start = findTrunkStart(area, stump.offset(direction, 2 + random.nextInt(2)).up());
         if (start == null) {
             return true;
         }
         int gap = 0;
         for (int segment = 0; segment < length; segment++) {
             BlockPos pos = start.offset(direction, segment);
-            if (!world.isBlockLoaded(pos) || !canReplace(world, pos)) {
+            if (!area.loaded(pos) || !canReplace(area, pos)) {
                 return true;
             }
-            gap = stableGround(world, pos) ? 0 : gap + 1;
+            gap = stableGround(area, pos) ? 0 : gap + 1;
             if (gap > 2) {
                 return true;
             }
@@ -70,42 +71,55 @@ final class WorldGenFallenTree {
         IBlockState fallen = log.withProperty(BlockLog.LOG_AXIS, axis);
         for (int segment = 0; segment < length; segment++) {
             BlockPos pos = start.offset(direction, segment);
-            world.setBlockState(pos, fallen, FLAGS);
-            if (random.nextFloat() < 0.1F && world.isAirBlock(pos.up())) {
-                world.setBlockState(pos.up(), (random.nextInt(3) < 2 ? Blocks.RED_MUSHROOM
+            area.set(pos, fallen, FLAGS);
+            if (random.nextFloat() < 0.1F && area.air(pos.up())) {
+                area.set(pos.up(), (random.nextInt(3) < 2 ? Blocks.RED_MUSHROOM
                         : Blocks.BROWN_MUSHROOM).getDefaultState(), FLAGS);
             }
         }
         return true;
     }
 
-    public static BlockPos findTrunkStart(World world, BlockPos pos) {
+    static boolean possible(long seed, BlockPos stump, Biome biome) {
+        return candidate(biome, random(seed, stump)) != null;
+    }
+
+    private static Random random(long seed, BlockPos stump) {
+        return new Random(seed ^ stump.toLong() ^ 0x64EF412E5L);
+    }
+
+    private static Tree candidate(Biome biome, Random random) {
+        ResourceLocation id = biome.getRegistryName();
+        return id == null ? null : choose(id.getResourcePath(), random.nextFloat());
+    }
+
+    private static BlockPos findTrunkStart(SurfacePlantAccess area, BlockPos pos) {
         for (int drop = 0; drop <= 5; drop++, pos = pos.down()) {
-            if (!world.isBlockLoaded(pos)) {
+            if (!area.loaded(pos)) {
                 return null;
             }
-            if (canReplace(world, pos) && stableGround(world, pos)) {
+            if (canReplace(area, pos) && stableGround(area, pos)) {
                 return pos;
             }
         }
         return null;
     }
 
-    public static boolean canReplace(World world, BlockPos pos) {
-        IBlockState state = world.getBlockState(pos);
+    private static boolean canReplace(SurfacePlantAccess area, BlockPos pos) {
+        IBlockState state = area.state(pos);
         Block block = state.getBlock();
-        return world.isAirBlock(pos) || state.getMaterial() == Material.WATER
-                || block.isLeaves(state, world, pos) || block == Blocks.VINE
+        return area.air(pos) || state.getMaterial() == Material.WATER
+                || block.isLeaves(state, area.blocks, pos) || block == Blocks.VINE
                 || block == FFDBlocks.GLOW_LICHEN || block == FFDBlocks.LEAF_LITTER
                 || block == FFDBlocks.WILDFLOWERS || block instanceof BlockBush && state.getMaterial().isReplaceable();
     }
 
-    public static boolean stableGround(World world, BlockPos pos) {
+    private static boolean stableGround(SurfacePlantAccess area, BlockPos pos) {
         BlockPos ground = pos.down();
-        return world.getBlockState(ground).isSideSolid(world, ground, EnumFacing.UP);
+        return area.state(ground).isSideSolid(area.blocks, ground, EnumFacing.UP);
     }
 
-    public static Tree choose(String biome, float roll) {
+    private static Tree choose(String biome, float roll) {
         if (biome.contains("birch_forest")) {
             if (biome.startsWith("mutated_") || biome.startsWith("old_growth_")) {
                 if (roll < 0.00625F) {

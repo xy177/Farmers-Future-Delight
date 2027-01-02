@@ -1,26 +1,5 @@
 package xy177.farmersfuturedelight.common.registry;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Pattern;
-
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -43,6 +22,27 @@ import org.apache.logging.log4j.Logger;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
 import xy177.farmersfuturedelight.common.block.BlockCompatDeepslateOre;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 public final class FFDCustomDeepslateOres {
     private static final Logger LOGGER = LogManager.getLogger("FFD Custom Deepslate Ores");
@@ -316,8 +316,8 @@ public final class FFDCustomDeepslateOres {
                 "深层矿石继承普通矿石的硬度、挖掘工具与等级、亮度、掉落、经验和烧制结果，并加入普通矿石已有的矿物词典及兼容机器配方。存在对应粗矿时仍沿用现有粗矿掉落规则。",
                 "The deepslate ore inherits the normal ore's hardness, harvest tool and level, light, drops, experience, and smelting output, and joins the normal ore's ore-dictionary and compatible machine recipes. Existing raw-ore drop rules still apply when a matching raw ore exists."));
         guide.add("resourcePackTexture", bilingualGuide(
-                "资源包可提供 assets/farmers_future_delight/textures/block/custom_deepslate_ores/<material>.png。存在专用贴图时直接使用完整贴图；未提供时使用深板岩底图，并从普通矿石贴图自动提取颜色。",
-                "A resource pack may provide assets/farmers_future_delight/textures/block/custom_deepslate_ores/<material>.png. A supplied texture is used directly as the full texture. Without one, the shared deepslate base is used and a color is derived automatically from the normal ore texture."));
+            "优先使用资源包的 assets/farmers_future_delight/textures/block/custom_deepslate_ores/<material>.png。缺少专用贴图时，尝试从普通矿石中提取矿斑并叠到深板岩上，无法可靠识别时回退到自动染色。两种结果均会缓存。将游戏目录下的 cache/farmers_future_delight/custom_deepslate_ores/ore-<material>.zip 移到回收站后重启即可重建。",
+            "A dedicated assets/farmers_future_delight/textures/block/custom_deepslate_ores/<material>.png takes priority. Otherwise the game extracts the mineral pattern onto deepslate or falls back to automatic tinting if the match is unreliable. Both results are cached. To rebuild, move cache/farmers_future_delight/custom_deepslate_ores/ore-<material>.zip out of the game directory and restart."));
         guide.add("lang", bilingualGuide(
                 "lang 按语言代码填写 JSON 回退名称。资源包可在 assets/farmers_future_delight/lang/<语言代码>.lang 中使用 tile.farmers_future_delight.deepslate_compat_<material>_ore.name=名称覆盖它。",
                 "lang maps language codes to JSON fallback names. A resource pack can override them in assets/farmers_future_delight/lang/<language_code>.lang with tile.farmers_future_delight.deepslate_compat_<material>_ore.name=Name."));
@@ -615,6 +615,8 @@ public final class FFDCustomDeepslateOres {
         TRIANGLE("triangle"),
         TRAPEZOID("trapezoid");
 
+        private static final Distribution[] VALUES = values();
+
         private final String key;
 
         Distribution(String key) {
@@ -622,7 +624,7 @@ public final class FFDCustomDeepslateOres {
         }
 
         public static Distribution parse(String value) {
-            for (Distribution distribution : values()) {
+            for (Distribution distribution : VALUES) {
                 if (distribution.key.equalsIgnoreCase(value)) {
                     return distribution;
                 }
@@ -638,6 +640,8 @@ public final class FFDCustomDeepslateOres {
         RARE("rare", 2, 4, -64, -1, Distribution.UNIFORM, 0.0F, 0),
         TRIANGLE("triangle", 6, 8, -64, -1, Distribution.TRIANGLE, 0.0F, 0),
         BURIED("buried", 4, 8, -64, -8, Distribution.TRAPEZOID, 0.75F, 16);
+
+        private static final Template[] VALUES = values();
 
         private final String key;
         private final int count;
@@ -661,7 +665,7 @@ public final class FFDCustomDeepslateOres {
         }
 
         public static Template parse(String value) {
-            for (Template template : values()) {
+            for (Template template : VALUES) {
                 if (template.key.equalsIgnoreCase(value)) {
                     return template;
                 }

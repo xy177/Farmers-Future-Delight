@@ -29,6 +29,8 @@ import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.tile.TileEntityCreakingHeart;
 
 public final class BlockCreakingHeart extends BlockRotatedPillar {
+    private static final EnumFacing.AxisDirection[] AXIS_DIRECTIONS = EnumFacing.AxisDirection.values();
+    private static final Phase[] PHASES = Phase.values();
     public static final PropertyEnum<Phase> PHASE = PropertyEnum.create("creaking_heart_state", Phase.class);
     public static final PropertyEnum<EnumFacing.Axis> AXIS = BlockRotatedPillar.AXIS;
 
@@ -56,7 +58,7 @@ public final class BlockCreakingHeart extends BlockRotatedPillar {
                 : (meta & 3) == 2 ? EnumFacing.Axis.Z : EnumFacing.Axis.Y;
         int phase = meta >> 2;
         return getDefaultState().withProperty(AXIS, axis)
-                .withProperty(PHASE, phase <= 2 ? Phase.values()[phase] : Phase.UPROOTED);
+                .withProperty(PHASE, phase <= 2 ? PHASES[phase] : Phase.UPROOTED);
     }
 
     @Override
@@ -93,7 +95,7 @@ public final class BlockCreakingHeart extends BlockRotatedPillar {
     public Phase getPhase(World world, BlockPos pos, IBlockState state, boolean hasProtector) {
         EnumFacing.Axis axis = state.getValue(AXIS);
         if (!hasProtector) {
-            for (EnumFacing.AxisDirection direction : EnumFacing.AxisDirection.values()) {
+            for (EnumFacing.AxisDirection direction : AXIS_DIRECTIONS) {
                 BlockPos side = pos.offset(EnumFacing.getFacingFromAxis(direction, axis));
                 if (!world.isBlockLoaded(side)) {
                     return state.getValue(PHASE);
@@ -131,7 +133,7 @@ public final class BlockCreakingHeart extends BlockRotatedPillar {
         if (state.getValue(PHASE) == Phase.UPROOTED || !isNight(world) || random.nextInt(16) != 0) {
             return;
         }
-        for (EnumFacing side : EnumFacing.values()) {
+        for (EnumFacing side : EnumFacing.VALUES) {
             if (!isPaleLog(world.getBlockState(pos.offset(side)))) {
                 return;
             }

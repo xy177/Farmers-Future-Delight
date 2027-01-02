@@ -69,7 +69,7 @@ public final class BlockFutureRedstoneOre extends BlockFutureOre {
 
     public static void spawnParticles(World world, BlockPos pos) {
         Random random = world.rand;
-        for (EnumFacing facing : EnumFacing.values()) {
+        for (EnumFacing facing : EnumFacing.VALUES) {
             BlockPos adjacent = pos.offset(facing);
             if (world.getBlockState(adjacent).isOpaqueCube()) {
                 continue;

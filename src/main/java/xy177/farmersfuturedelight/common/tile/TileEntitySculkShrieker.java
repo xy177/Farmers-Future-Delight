@@ -1,6 +1,5 @@
 package xy177.farmersfuturedelight.common.tile;
 
-import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -19,7 +18,6 @@ import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.FFDPortingGameRules;
 import xy177.farmersfuturedelight.common.block.BlockSculkShrieker;
 import xy177.farmersfuturedelight.common.entity.EntityWarden;
-import xy177.farmersfuturedelight.common.network.FFDNetwork;
 import xy177.farmersfuturedelight.common.network.PacketSculkParticles;
 import xy177.farmersfuturedelight.common.potion.PotionDarkness;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
@@ -29,14 +27,24 @@ import xy177.farmersfuturedelight.common.vibration.FFDVibrations.Event;
 import xy177.farmersfuturedelight.common.vibration.FFDWardenWarning;
 import xy177.farmersfuturedelight.common.vibration.SculkVibrationQueue;
 
-public final class TileEntitySculkShrieker extends TileEntity implements ITickable, FFDVibrations.Receiver {
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.UUID;
+
+public final class TileEntitySculkShrieker extends TileEntity implements ITickable, FFDVibrations.PersistentReceiver,
+    FFDVibrations.IdentityReceiver {
     private final SculkVibrationQueue vibrations = new SculkVibrationQueue();
     private long shriekEnds;
     private int warning;
+    private UUID receiverIdentity = UUID.randomUUID();
+
+    private static boolean canStartShriek(IBlockState state) {
+        return state.getBlock() == FFDBlocks.SCULK_SHRIEKER && !state.getValue(BlockSculkShrieker.SHRIEKING);
+    }
 
     @Override
-    public boolean shouldRefresh(World world, BlockPos pos, IBlockState previous, IBlockState replacement) {
-        return previous.getBlock() != replacement.getBlock();
+    public UUID getReceiverIdentity() {
+        return receiverIdentity;
     }
 
     @Override
@@ -66,8 +74,18 @@ public final class TileEntitySculkShrieker extends TileEntity implements ITickab
     }
 
     @Override
+    public boolean shouldRefresh(@Nonnull World world, @Nonnull BlockPos pos, IBlockState previous, IBlockState replacement) {
+        return previous.getBlock() != replacement.getBlock();
+    }
+
+    @Override
     public boolean accepts(Event event, int frequency, BlockPos origin, @Nullable Entity source) {
-        return event == Event.SENSOR_CLICK && !isInvalid() && shriekEnds == 0 && vibrations.canReceive()
+        return couldAccept(event, frequency, origin, source);
+    }
+
+    @Override
+    public boolean couldAccept(Event event, int frequency, BlockPos origin, @Nullable Entity source) {
+        return acceptsPrepared(event, true)
                 && FFDWardenWarning.eligible(FFDWardenWarning.player(source));
     }
 
@@ -80,20 +98,46 @@ public final class TileEntitySculkShrieker extends TileEntity implements ITickab
         }
     }
 
+    public boolean acceptsPrepared(Event event, boolean eligiblePlayer) {
+        return eligiblePlayer && event == Event.SENSOR_CLICK && !isInvalid() && shriekEnds == 0 && vibrations.canReceive();
+    }
+
     public void onStep(Entity entity) {
+        FFDActiveBlockTicks.Gate gate = FFDActiveBlockTicks.gate(world);
+        if (gate == null) {
+            applyStep(entity);
+            return;
+        }
+        FFDActiveBlockTicks.StepAction action = FFDActiveBlockTicks.StepAction.capture(
+            this, entity, FFDActiveBlockTicks.StepKind.SHRIEKER);
+        if (!gate.beforeSculkStep(this, action, entity)) return;
+        tryShriek(action.warningPlayer((WorldServer) world));
+        gate.afterSculkStep(this, action, entity);
+    }
+
+    public void applyStep(Entity entity) {
         tryShriek(FFDWardenWarning.player(entity));
+    }
+
+    public void planStep(Entity entity, FFDActiveBlockTicks.ActivitySink sink) {
+        FFDActiveBlockTicks.requireOwner(world);
+        planStep(FFDWardenWarning.player(entity), sink);
+    }
+
+    void planStep(@Nullable EntityPlayerMP player, FFDActiveBlockTicks.ActivitySink sink) {
+        planShriek(player, null, sink);
     }
 
     public void tryShriek(@Nullable EntityPlayerMP player) {
         if (!(world instanceof WorldServer) || !FFDWardenWarning.eligible(player) || player.world != world) return;
         IBlockState state = world.getBlockState(pos);
-        if (state.getBlock() != FFDBlocks.SCULK_SHRIEKER || state.getValue(BlockSculkShrieker.SHRIEKING)) return;
+        if (!canStartShriek(state)) return;
         boolean responds = canRespond(state);
         warning = responds ? FFDWardenWarning.warn((WorldServer) world, pos, player) : 0;
         if (responds && warning == 0) return;
         shriekEnds = world.getTotalWorldTime() + 90;
         world.setBlockState(pos, state.withProperty(BlockSculkShrieker.SHRIEKING, true), 2);
-        FFDNetwork.sendSculkParticles(world, pos, PacketSculkParticles.SHRIEK);
+        FFDActiveBlockTicks.sendSculkParticles((WorldServer) world, pos, PacketSculkParticles.SHRIEK);
         if (!WaterloggedBlockApi.isWaterlogged(world, pos)) {
             world.playSound(null, pos, FFDSounds.SCULK_SHRIEK, SoundCategory.BLOCKS,
                     2.0F, 0.6F + world.rand.nextFloat() * 0.4F);
@@ -102,9 +146,59 @@ public final class TileEntitySculkShrieker extends TileEntity implements ITickab
         markDirty();
     }
 
+    private void planShriek(@Nullable EntityPlayerMP player, @Nullable IBlockState plannedState,
+                            FFDActiveBlockTicks.ActivitySink sink) {
+        if (!FFDWardenWarning.eligible(player) || player.world != world) return;
+        sink.read(pos);
+        IBlockState state = plannedState == null ? world.getBlockState(pos) : plannedState;
+        if (!canStartShriek(state)) return;
+        if (canRespond(state) && FFDWardenWarning.planWarning((WorldServer) world, pos, player, sink::entities,
+            sink::warning) == 0) return;
+        sink.write(pos, state.withProperty(BlockSculkShrieker.SHRIEKING, true), 2);
+        sink.emit(Event.SHRIEK, Event.SHRIEK.frequency(), FFDVibrations.center(pos), player, state);
+        sink.dirty(this);
+    }
+
     @Override
     public void update() {
-        if (!(world instanceof WorldServer)) return;
+        if (!tickPending()) return;
+        FFDActiveBlockTicks.Gate gate = FFDActiveBlockTicks.gate(world);
+        if (gate != null && !gate.beforeTick(this)) return;
+        tickShrieker();
+        if (gate != null) gate.afterTick(this);
+    }
+
+    boolean tickPending() {
+        return world instanceof WorldServer && (shriekEnds != 0 || vibrations.isPending());
+    }
+
+    public void planActivityTick(FFDActiveBlockTicks.ActivitySink sink) {
+        FFDActiveBlockTicks.requireOwner(world);
+        if (!tickPending()) return;
+        WorldServer server = (WorldServer) world;
+        IBlockState after = null;
+        if (shriekEnds != 0 && world.getTotalWorldTime() >= shriekEnds) {
+            sink.read(pos);
+            IBlockState state = world.getBlockState(pos);
+            if (state.getBlock() != FFDBlocks.SCULK_SHRIEKER) return;
+            after = state.withProperty(BlockSculkShrieker.SHRIEKING, false);
+            sink.write(pos, after, 3);
+            sink.dirty(this);
+            if (warning != 0 && canRespond(state)) {
+                if (warning >= FFDWardenWarning.MAX_LEVEL) {
+                    EntityWarden.planEmergence(server, pos, sink::entities, bounds -> sink.emergence(pos, bounds));
+                }
+                PotionDarkness.visitTargets(server, FFDVibrations.center(pos), null, 40, sink::potion);
+            }
+        }
+        if (vibrations.isPending()) {
+            SculkVibrationQueue.Signal signal = vibrations.previewArrival(server, pos);
+            if (signal != null) planShriek(FFDWardenWarning.player(signal.source(server)), after, sink);
+            sink.dirty(this);
+        }
+    }
+
+    private void tickShrieker() {
         WorldServer server = (WorldServer) world;
         if (shriekEnds != 0 && world.getTotalWorldTime() >= shriekEnds) {
             shriekEnds = 0;
@@ -142,8 +236,19 @@ public final class TileEntitySculkShrieker extends TileEntity implements ITickab
     }
 
     @Override
-    public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+    public NBTTagCompound writeToNBT(@Nonnull NBTTagCompound tag) {
         super.writeToNBT(tag);
+        writeVibrationState(tag);
+        return tag;
+    }
+
+    @Override
+    public NBTTagCompound vibrationState() {
+        return writeVibrationState(new NBTTagCompound());
+    }
+
+    private NBTTagCompound writeVibrationState(NBTTagCompound tag) {
+        tag.setUniqueId("FFDReceiverIdentity", receiverIdentity);
         tag.setLong("ShriekEnds", shriekEnds);
         tag.setInteger("Warning", warning);
         tag.setTag("Vibrations", vibrations.write());
@@ -151,10 +256,24 @@ public final class TileEntitySculkShrieker extends TileEntity implements ITickab
     }
 
     @Override
-    public void readFromNBT(NBTTagCompound tag) {
+    public void readFromNBT(@Nonnull NBTTagCompound tag) {
+        boolean persistedLoad = world == null;
         super.readFromNBT(tag);
+        if (persistedLoad && tag.hasUniqueId("FFDReceiverIdentity")) {
+            receiverIdentity = tag.getUniqueId("FFDReceiverIdentity");
+        }
+        readShriekState(tag);
+        vibrations.read(tag.getCompoundTag("Vibrations"));
+    }
+
+    @Override
+    public void restoreVibrationState(NBTTagCompound tag) {
+        readShriekState(tag);
+        vibrations.restore(tag.getCompoundTag("Vibrations"));
+    }
+
+    private void readShriekState(NBTTagCompound tag) {
         shriekEnds = tag.getLong("ShriekEnds");
         warning = MathHelper.clamp(tag.getInteger("Warning"), 0, FFDWardenWarning.MAX_LEVEL);
-        vibrations.read(tag.getCompoundTag("Vibrations"));
     }
 }

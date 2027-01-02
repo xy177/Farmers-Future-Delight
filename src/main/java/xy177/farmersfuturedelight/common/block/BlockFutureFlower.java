@@ -41,14 +41,27 @@ public class BlockFutureFlower extends BlockBush {
 
     @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
-        return !world.getBlockState(pos).getMaterial().isLiquid()
-                && world.getBlockState(pos).getBlock().isReplaceable(world, pos)
-                && canBlockStay(world, pos, getDefaultState());
+        return canPlaceForGeneration(world, pos);
     }
 
     @Override
     public boolean canBlockStay(World world, BlockPos pos, IBlockState state) {
-        IBlockState below = world.getBlockState(pos.down());
+        return canStay(world, pos);
+    }
+
+    public boolean canPlaceForGeneration(IBlockAccess area, BlockPos pos) {
+        IBlockState state = area.getBlockState(pos);
+        return !state.getMaterial().isLiquid() && state.getBlock().isReplaceable(area, pos)
+                && canStayForGeneration(area, pos);
+    }
+
+    public boolean canStayForGeneration(IBlockAccess area, BlockPos pos) {
+        return area instanceof World ? canBlockStay((World) area, pos, getDefaultState()) : canStay(area, pos);
+    }
+
+    protected boolean canStay(IBlockAccess area, BlockPos pos) {
+        BlockPos ground = pos.down();
+        IBlockState below = area.getBlockState(ground);
         Block support = below.getBlock();
         return support == Blocks.GRASS || support == Blocks.DIRT || support == Blocks.MYCELIUM
                 || support == Blocks.FARMLAND
@@ -56,7 +69,7 @@ public class BlockFutureFlower extends BlockBush {
                 || FFDLushCaveBlockProvider.get().isRootedDirt(below)
                 || witherRose && (support == Blocks.NETHERRACK || support == Blocks.SOUL_SAND
                         || support == FFDItems.effectiveBlock(FFDBlocks.SOUL_SOIL))
-                || support.canSustainPlant(below, world, pos.down(), EnumFacing.UP, this);
+                || support.canSustainPlant(below, area, ground, EnumFacing.UP, this);
     }
 
     @Override

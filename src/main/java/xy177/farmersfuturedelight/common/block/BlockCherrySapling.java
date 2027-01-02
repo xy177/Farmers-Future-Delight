@@ -76,6 +76,14 @@ public final class BlockCherrySapling extends BlockBush implements IGrowable {
         return canSustainBush(world.getBlockState(pos.down())) || super.canBlockStay(world, pos, state);
     }
 
+    public boolean canBlockStay(IBlockAccess area, BlockPos pos, IBlockState state) {
+        if (area instanceof World) return canBlockStay((World) area, pos, state);
+        BlockPos ground = pos.down();
+        IBlockState soil = area.getBlockState(ground);
+        return canSustainBush(soil) || state.getBlock() == this
+                && soil.getBlock().canSustainPlant(soil, area, ground, net.minecraft.util.EnumFacing.UP, this);
+    }
+
     @Override
     protected BlockStateContainer createBlockState() {
         return new BlockStateContainer(this, READY);

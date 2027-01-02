@@ -292,7 +292,7 @@ public final class NetherForestFeatures {
                 continue;
             }
             int neighbours = 0;
-            for (EnumFacing facing : EnumFacing.values()) {
+            for (EnumFacing facing : EnumFacing.VALUES) {
                 if (isWeepingVinesSupport(world.getBlockState(candidate.offset(facing)))) {
                     neighbours++;
                 }

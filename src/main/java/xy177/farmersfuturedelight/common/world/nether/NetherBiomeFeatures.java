@@ -1,8 +1,5 @@
 package xy177.farmersfuturedelight.common.world.nether;
 
-import java.util.Objects;
-import java.util.Random;
-import java.util.function.Consumer;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -11,6 +8,10 @@ import net.minecraft.world.World;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeDefinition;
 import xy177.farmersfuturedelight.api.biome.VerticalBiomeGenerationContext;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+
+import java.util.Objects;
+import java.util.Random;
+import java.util.function.Consumer;
 
 final class NetherBiomeFeatures implements VerticalBiomeGenerationContext {
     private final World world;
@@ -43,6 +44,22 @@ final class NetherBiomeFeatures implements VerticalBiomeGenerationContext {
             if (definition == null || definition.getCategory() != VerticalBiomeDefinition.Category.NETHER) continue;
             Consumer<VerticalBiomeGenerationContext> feature = definition.getFeature(stage);
             if (feature != null) feature.accept(new NetherBiomeFeatures(world, source, chunkX, chunkZ, definition, stage));
+        }
+    }
+
+    static void visitUnknownOutputs(Consumer<String> unresolved) {
+        for (FFDVerticalBiome entry : FFDVerticalBiome.featureEntries()) {
+            VerticalBiomeDefinition definition = entry.definition();
+            if (definition == null || definition.getCategory() != VerticalBiomeDefinition.Category.NETHER) continue;
+            if (definition.getFeature(VerticalBiomeDefinition.Stage.LOCAL_MODIFICATIONS) != null) {
+                unresolved.accept("nether_step_2 " + entry.registryName() + " LOCAL_MODIFICATIONS");
+            }
+            if (definition.getFeature(VerticalBiomeDefinition.Stage.UNDERGROUND_DECORATION) != null) {
+                unresolved.accept("nether_step_7 " + entry.registryName() + " UNDERGROUND_DECORATION");
+            }
+            if (definition.getFeature(VerticalBiomeDefinition.Stage.VEGETATION) != null) {
+                unresolved.accept("nether_step_9 " + entry.registryName() + " VEGETATION");
+            }
         }
     }
 

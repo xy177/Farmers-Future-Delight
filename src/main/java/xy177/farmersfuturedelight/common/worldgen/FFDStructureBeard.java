@@ -9,11 +9,13 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 import javax.annotation.Nullable;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 
 public final class FFDStructureBeard {
-    public static final FFDStructureBeard EMPTY = new FFDStructureBeard(0, 0, 0, 0, new float[0], false);
+    public static final FFDStructureBeard EMPTY = new FFDStructureBeard(0, 0, 0, 0, new float[0], false, null);
     private static final float[] KERNEL = new float[24 * 24 * 24];
 
     static {
@@ -35,8 +37,11 @@ public final class FFDStructureBeard {
     private final int height;
     private final float[] values;
     private final boolean trialChamber;
+    private final Builder preview;
 
-    private FFDStructureBeard(int startX, int startZ, int minY, int height, float[] values, boolean trialChamber) {
+    private FFDStructureBeard(int startX, int startZ, int minY, int height, float[] values, boolean trialChamber,
+                              @Nullable Builder preview) {
+        this.preview = preview;
         this.startX = startX;
         this.startZ = startZ;
         this.minY = minY;
@@ -49,6 +54,10 @@ public final class FFDStructureBeard {
         return values.length == 0;
     }
 
+    public boolean targets(int chunkX, int chunkZ) {
+        return isEmpty() || startX == (long) chunkX * 16 && startZ == (long) chunkZ * 16;
+    }
+
     public boolean hasTrialChamber() {
         return trialChamber;
     }
@@ -57,6 +66,36 @@ public final class FFDStructureBeard {
         return this == other || other != null && trialChamber == other.trialChamber
             && startX == other.startX && startZ == other.startZ && minY == other.minY
             && height == other.height && Arrays.equals(values, other.values);
+    }
+
+    public void updateFingerprint(MessageDigest digest) {
+        updateInt(digest, startX);
+        updateInt(digest, startZ);
+        updateInt(digest, minY);
+        updateInt(digest, height);
+        digest.update((byte) (trialChamber ? 1 : 0));
+        if (values.length == 0) return;
+        byte[] buffer = new byte[Math.min(4096, values.length * Float.BYTES)];
+        int offset = 0;
+        for (float value : values) {
+            int bits = Float.floatToIntBits(value);
+            buffer[offset++] = (byte) (bits >>> 24);
+            buffer[offset++] = (byte) (bits >>> 16);
+            buffer[offset++] = (byte) (bits >>> 8);
+            buffer[offset++] = (byte) bits;
+            if (offset == buffer.length) {
+                digest.update(buffer);
+                offset = 0;
+            }
+        }
+        if (offset > 0) digest.update(buffer, 0, offset);
+    }
+
+    private static void updateInt(MessageDigest digest, int value) {
+        digest.update((byte) (value >>> 24));
+        digest.update((byte) (value >>> 16));
+        digest.update((byte) (value >>> 8));
+        digest.update((byte) value);
     }
 
     public static final class Previews {
@@ -69,7 +108,13 @@ public final class FFDStructureBeard {
         }
 
         public FFDStructureBeard preview(int chunkX, int chunkZ, int minY, int maxY) {
-            if (recent.isEmpty()) return EMPTY;
+            Supplier<FFDStructureBeard> snapshot = capture(chunkX, chunkZ, minY, maxY);
+            return snapshot == null ? EMPTY : snapshot.get();
+        }
+
+        @Nullable
+        public Supplier<FFDStructureBeard> capture(int chunkX, int chunkZ, int minY, int maxY) {
+            if (recent.isEmpty()) return null;
             int x = chunkX << 4;
             int z = chunkZ << 4;
             Builder builder = null;
@@ -82,7 +127,7 @@ public final class FFDStructureBeard {
                 if (builder == null) builder = new Builder(chunkX, chunkZ, minY, maxY);
                 start.addTerrain(builder, entry.getValue());
             }
-            return builder == null ? EMPTY : builder.build();
+            return builder == null || builder.minY > builder.maxY ? null : builder::buildPreview;
         }
     }
 
@@ -122,26 +167,34 @@ public final class FFDStructureBeard {
         return value * KERNEL[kernelZ * 24 * 24 + kernelX * 24 + kernelY];
     }
 
-    enum Adjustment {
+    public enum Adjustment {
         THIN, BOX, BURY, ENCAPSULATE
     }
 
     private static final class Piece {
-        private final StructureBoundingBox bounds;
+        private final int minX, maxX, minZ, maxZ;
         private final int ground;
         private final int top;
         private final Adjustment adjustment;
 
         private Piece(StructureBoundingBox bounds, int groundDelta, Adjustment adjustment) {
-            this.bounds = bounds;
+            minX = bounds.minX;
+            maxX = bounds.maxX;
+            minZ = bounds.minZ;
+            maxZ = bounds.maxZ;
             this.ground = bounds.minY + (adjustment == Adjustment.ENCAPSULATE ? 0 : groundDelta);
             this.top = adjustment == Adjustment.BOX || adjustment == Adjustment.ENCAPSULATE
                     ? Math.max(ground, bounds.maxY) : ground;
             this.adjustment = adjustment;
         }
+
+        private boolean matches(Piece other) {
+            return minX == other.minX && maxX == other.maxX && minZ == other.minZ && maxZ == other.maxZ
+                    && ground == other.ground && top == other.top && adjustment == other.adjustment;
+        }
     }
 
-    static final class Builder {
+    public static final class Builder {
         private final int startX;
         private final int startZ;
         private final int worldMinY;
@@ -153,7 +206,7 @@ public final class FFDStructureBeard {
         private int maxY = Integer.MIN_VALUE;
         private boolean trialChamber;
 
-        Builder(int chunkX, int chunkZ, int worldMinY, int worldMaxY) {
+        public Builder(int chunkX, int chunkZ, int worldMinY, int worldMaxY) {
             this(chunkX, chunkZ, worldMinY, worldMaxY, null);
         }
 
@@ -173,7 +226,7 @@ public final class FFDStructureBeard {
             piece(bounds, groundDelta, Adjustment.THIN);
         }
 
-        void piece(StructureBoundingBox bounds, int groundDelta, Adjustment adjustment) {
+        public void piece(StructureBoundingBox bounds, int groundDelta, Adjustment adjustment) {
             int padding = adjustment == Adjustment.BURY ? 5 : 11;
             if (!bounds.intersectsWith(startX - padding, startZ - padding,
                     startX + 15 + padding, startZ + 15 + padding)) return;
@@ -184,10 +237,10 @@ public final class FFDStructureBeard {
             include(piece.ground, piece.top);
         }
 
-        void junction(BlockPos position) {
+        public void junction(BlockPos position) {
             if (position.getX() < startX - 11 || position.getX() > startX + 26
                     || position.getZ() < startZ - 11 || position.getZ() > startZ + 26) return;
-            junctions.add(position);
+            junctions.add(position.toImmutable());
             include(position.getY(), position.getY());
         }
 
@@ -196,7 +249,38 @@ public final class FFDStructureBeard {
             maxY = Math.max(maxY, Math.min(worldMaxY - 1, top + 11));
         }
 
-        FFDStructureBeard build() {
+        private boolean matches(Builder other) {
+            if (startX != other.startX || startZ != other.startZ || minY != other.minY || maxY != other.maxY
+                    || trialChamber != other.trialChamber) return false;
+            int pieceCount = pieces.size();
+            int junctionCount = junctions.size();
+            if (pieceCount != other.pieces.size() || junctionCount != other.junctions.size()) return false;
+            Object[] left = pieces.elements(), right = other.pieces.elements();
+            for (int i = 0; i < pieceCount; i++) {
+                if (!((Piece) left[i]).matches((Piece) right[i])) return false;
+            }
+            left = junctions.elements();
+            right = other.junctions.elements();
+            for (int i = 0; i < junctionCount; i++) {
+                if (!left[i].equals(right[i])) return false;
+            }
+            return true;
+        }
+
+        FFDStructureBeard confirm(@Nullable FFDStructureBeard predicted) {
+            if (predicted != null && predicted.preview != null && matches(predicted.preview)) return predicted;
+            return build();
+        }
+
+        private FFDStructureBeard buildPreview() {
+            return build(this);
+        }
+
+        public FFDStructureBeard build() {
+            return build(null);
+        }
+
+        private FFDStructureBeard build(@Nullable Builder snapshot) {
             if (minY > maxY) return EMPTY;
             int height = maxY - minY + 1;
             float[] result = new float[256 * height];
@@ -204,15 +288,14 @@ public final class FFDStructureBeard {
             int pieceCount = pieces.size();
             for (int pieceIndex = 0; pieceIndex < pieceCount; pieceIndex++) {
                 Piece piece = (Piece) pieceArray[pieceIndex];
-                StructureBoundingBox bounds = piece.bounds;
                 int radius = piece.adjustment == Adjustment.BURY ? 6 : 12;
                 for (int localZ = 0; localZ < 16; localZ++) {
                     int blockZ = startZ + localZ;
-                    int deltaZ = Math.max(0, Math.max(bounds.minZ - blockZ, blockZ - bounds.maxZ));
+                    int deltaZ = Math.max(0, Math.max(piece.minZ - blockZ, blockZ - piece.maxZ));
                     if (deltaZ >= radius) continue;
                     for (int localX = 0; localX < 16; localX++) {
                         int blockX = startX + localX;
-                        int deltaX = Math.max(0, Math.max(bounds.minX - blockX, blockX - bounds.maxX));
+                        int deltaX = Math.max(0, Math.max(piece.minX - blockX, blockX - piece.maxX));
                         if (deltaX >= radius) continue;
                         int offset = (localZ * 16 + localX) * height;
                         for (int blockY = Math.max(minY, piece.ground - 12);
@@ -253,7 +336,7 @@ public final class FFDStructureBeard {
                     }
                 }
             }
-            return new FFDStructureBeard(startX, startZ, minY, height, result, trialChamber);
+            return new FFDStructureBeard(startX, startZ, minY, height, result, trialChamber, snapshot);
         }
     }
 }

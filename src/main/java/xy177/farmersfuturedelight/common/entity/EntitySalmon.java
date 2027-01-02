@@ -132,6 +132,8 @@ public class EntitySalmon extends EntitySchoolingFish {
         MEDIUM(1, "medium", 1.0F),
         LARGE(2, "large", 1.5F);
 
+        private static final Variant[] VALUES = values();
+
         private final int id;
         private final String name;
         private final float scale;
@@ -162,7 +164,7 @@ public class EntitySalmon extends EntitySchoolingFish {
         }
 
         public static Variant byName(String name) {
-            for (Variant variant : values()) {
+            for (Variant variant : VALUES) {
                 if (variant.name.equalsIgnoreCase(name)) {
                     return variant;
                 }

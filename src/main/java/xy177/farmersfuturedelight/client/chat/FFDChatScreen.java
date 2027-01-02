@@ -8,8 +8,6 @@ import org.lwjgl.input.Mouse;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.GuiTextField;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 public final class FFDChatScreen extends GuiChat {
     private FFDChatAutocomplete autocomplete;
@@ -105,8 +103,7 @@ public final class FFDChatScreen extends GuiChat {
         if (minecraft.currentScreen == null && minecraft.gameSettings.keyBindCommand.isKeyDown()) {
             return "/";
         }
-        String text = ReflectionHelper.getPrivateValue(GuiChat.class, source,
-                "defaultInputFieldText", "field_146409_v");
+        String text = source.defaultInputFieldText;
         return text == null ? "" : text;
     }
 }

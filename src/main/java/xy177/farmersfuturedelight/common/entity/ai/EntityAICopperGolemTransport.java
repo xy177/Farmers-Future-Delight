@@ -308,7 +308,7 @@ public final class EntityAICopperGolemTransport extends EntityAIBase {
         Vec3d origin = new Vec3d((body.minX + body.maxX) * 0.5D,
                 (body.minY + body.maxY) * 0.5D, (body.minZ + body.maxZ) * 0.5D);
         Vec3d center = new Vec3d(pos).addVector(0.5D, 0.5D, 0.5D);
-        for (EnumFacing side : EnumFacing.values()) {
+        for (EnumFacing side : EnumFacing.VALUES) {
             Vec3d face = center.addVector(side.getFrontOffsetX() * 0.5D, side.getFrontOffsetY() * 0.5D,
                     side.getFrontOffsetZ() * 0.5D);
             RayTraceResult hit = golem.world.rayTraceBlocks(origin, face, false, true, false);

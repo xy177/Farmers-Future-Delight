@@ -154,8 +154,7 @@ public final class FFDVillagerGolems {
 
     public static int legacySpawnRoll(int roll, net.minecraft.village.Village village) {
         if (roll != 0 || village.getClass() != net.minecraft.village.Village.class) return roll;
-        net.minecraft.world.World world = net.minecraftforge.fml.common.ObfuscationReflectionHelper.getPrivateValue(
-                net.minecraft.village.Village.class, village, "field_75586_a");
+        net.minecraft.world.World world = village.world;
         if (world == null || world.isRemote) return roll;
         net.minecraft.util.math.AxisAlignedBB bounds = new net.minecraft.util.math.AxisAlignedBB(village.getCenter())
                 .grow(village.getVillageRadius(), 4.0D, village.getVillageRadius());

@@ -15,7 +15,6 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import paulscode.sound.SoundSystem;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
@@ -96,7 +95,7 @@ public final class PaleGardenMusic {
             sound = event.getSound();
             manager = event.getManager();
             id = event.getUuid();
-            system = ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_148620_e");
+            system = manager.sndSystem;
         }
 
         void setGain(float gain) {

@@ -27,6 +27,7 @@ import xy177.farmersfuturedelight.common.registry.FFDSounds;
 import xy177.farmersfuturedelight.common.tile.TileEntityTrialSpawner;
 
 public final class BlockTrialSpawner extends BlockContainer {
+    private static final Stage[] STAGES = Stage.values();
     public static final PropertyBool OMINOUS = PropertyBool.create("ominous");
     public static final PropertyEnum<Stage> STAGE = PropertyEnum.create("trial_spawner_state", Stage.class);
 
@@ -44,9 +45,8 @@ public final class BlockTrialSpawner extends BlockContainer {
 
     @Override protected BlockStateContainer createBlockState() { return new BlockStateContainer(this, OMINOUS, STAGE); }
     @Override public IBlockState getStateFromMeta(int meta) {
-        Stage[] stages = Stage.values();
         return getDefaultState().withProperty(OMINOUS, (meta & 8) != 0)
-                .withProperty(STAGE, stages[Math.min(meta & 7, stages.length - 1)]);
+                .withProperty(STAGE, STAGES[Math.min(meta & 7, STAGES.length - 1)]);
     }
     @Override public int getMetaFromState(IBlockState state) {
         return state.getValue(STAGE).ordinal() | (state.getValue(OMINOUS) ? 8 : 0);

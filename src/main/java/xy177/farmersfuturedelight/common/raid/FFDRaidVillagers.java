@@ -1,11 +1,8 @@
 package xy177.farmersfuturedelight.common.raid;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.ai.EntityAITasks;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumParticleTypes;
@@ -28,9 +25,13 @@ import xy177.farmersfuturedelight.common.registry.FFDVillagerBedIndex;
 import xy177.farmersfuturedelight.common.registry.FFDVillagerHomes;
 import xy177.farmersfuturedelight.common.registry.FFDVillagerRestocking;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDRaidVillagers {
-    private static final String HEARD_BELL_TAG = "farmers_future_delight:heard_bell_time";
+    public static final String HEARD_BELL_TAG = "farmers_future_delight:heard_bell_time";
 
     private FFDRaidVillagers() {
     }

@@ -67,8 +67,8 @@ import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.FFDPowderSnowEvents;
 import xy177.farmersfuturedelight.common.registry.FFDEntities;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
@@ -94,8 +94,7 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         super(world);
         stepHeight = 1.0F;
         moveHelper = new DrownedMoveHelper(this);
-        ObfuscationReflectionHelper.setPrivateValue(EntityLiving.class, this,
-                new DrownedLookHelper(this), "field_70749_g", "lookHelper");
+        lookHelper = new DrownedLookHelper(this);
         setPathPriority(PathNodeType.WATER, 0.0F);
         waterNavigator = new PathNavigateSwimmer(this, world);
         groundNavigator = new PathNavigateGround(this, world);
@@ -293,15 +292,21 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
     }
 
     public void trySpawnNautilusMount(boolean structure) {
+        EntityZombieNautilus mount = createNautilusMount(structure, world.rand);
+        if (mount != null && startRiding(mount) && !world.spawnEntity(mount)) dismountRidingEntity();
+    }
+
+    @Nullable
+    public EntityZombieNautilus createNautilusMount(boolean structure, Random random) {
         if (world.isRemote || world.getDifficulty() == EnumDifficulty.PEACEFUL || isRiding()
-                || !FFDItems.isTridentStack(getHeldItemMainhand()) || world.rand.nextFloat() >= 0.5F
-                || isChild() || isRiver(world.getBiome(getPosition()))) return;
-        if (!FFDConfig.isContentEnabled("zombie_nautilus")) return;
+                || !FFDItems.isTridentStack(getHeldItemMainhand()) || random.nextFloat() >= 0.5F
+                || isChild() || isRiver(world.getBiome(getPosition()))) return null;
+        if (!FFDConfig.isContentEnabled("zombie_nautilus")) return null;
         EntityZombieNautilus mount = new EntityZombieNautilus(world);
         mount.setLocationAndAngles(posX, posY, posZ, rotationYaw, 0.0F);
         mount.onInitialSpawn(world.getDifficultyForLocation(getPosition()), null);
         if (structure) mount.enablePersistence();
-        if (startRiding(mount) && !world.spawnEntity(mount)) dismountRidingEntity();
+        return mount;
     }
 
     @Override
@@ -564,7 +569,8 @@ public class EntityDrowned extends EntityZombie implements IRangedAttackMob {
         zombie.writeEntityToNBT(saved);
         NBTTagList handChances = saved.getTagList("HandDropChances", 5);
         NBTTagList armorChances = saved.getTagList("ArmorDropChances", 5);
-        for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
+        for (int slotIndex = 0; slotIndex < FFDEnumValues.SLOT_COUNT; slotIndex++) {
+            EntityEquipmentSlot slot = FFDEnumValues.equipmentSlot(slotIndex);
             ItemStack stack = zombie.getItemStackFromSlot(slot);
             if (!stack.isEmpty()) {
                 drowned.setItemStackToSlot(slot, stack.copy());

@@ -8,14 +8,12 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenBook;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
-import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.ChatAllowedCharacters;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import org.lwjgl.input.Keyboard;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 
@@ -42,8 +40,7 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
 
     public GuiWritableBookEditor(net.minecraft.entity.player.EntityPlayer player, ItemStack book) {
         super(player, book, true);
-        pages = ObfuscationReflectionHelper.getPrivateValue(
-                GuiScreenBook.class, this, "field_146483_y");
+        pages = bookPages;
         selectionAnchor = 0;
     }
 
@@ -228,8 +225,7 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
     }
 
     public void updateCursorPage() {
-        int page = ObfuscationReflectionHelper.getPrivateValue(
-                GuiScreenBook.class, this, "field_146484_x");
+        int page = currPage;
         if (page != activePage) {
             activePage = page;
             cursor = currentPage().length();
@@ -248,8 +244,7 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
     }
 
     public boolean isSigning() {
-        return ObfuscationReflectionHelper.getPrivateValue(
-                GuiScreenBook.class, this, "field_146480_s");
+        return bookGettingSigned;
     }
 
     public boolean hasSelection() {
@@ -291,8 +286,7 @@ public final class GuiWritableBookEditor extends GuiScreenBook {
     public void setCurrentPage(String value) {
         if (activePage < 0 || activePage >= pages.tagCount()) return;
         pages.set(activePage, new NBTTagString(value));
-        ObfuscationReflectionHelper.setPrivateValue(GuiScreenBook.class,
-                this, true, "field_146481_r");
+        bookIsModified = true;
     }
 
     public void moveCursorVertically(String page, int direction, boolean extendSelection) {

@@ -16,6 +16,7 @@ import xy177.farmersfuturedelight.common.registry.FFDItems;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID, value = Side.CLIENT)
 public final class ArmorTrimTooltip {
+    private static final TextFormatting[] FORMATS = TextFormatting.values();
     private static final int[] CHAT_RGB = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA,
             0xFFAA00, 0xAAAAAA, 0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
 
@@ -56,7 +57,7 @@ public final class ArmorTrimTooltip {
     public static TextFormatting nearest(int rgb) {
         TextFormatting best = TextFormatting.WHITE;
         int distance = Integer.MAX_VALUE;
-        for (TextFormatting format : TextFormatting.values()) {
+        for (TextFormatting format : FORMATS) {
             int index = format.getColorIndex();
             if (index < 1 || index >= CHAT_RGB.length) continue;
             int candidate = CHAT_RGB[index];

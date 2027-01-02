@@ -1,7 +1,14 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
 import net.minecraft.init.Biomes;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockSnow;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockFaceShape;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
@@ -22,11 +29,11 @@ import net.minecraftforge.event.terraingen.DecorateBiomeEvent;
 import net.minecraftforge.event.terraingen.InitMapGenEvent;
 import net.minecraftforge.event.terraingen.OreGenEvent;
 import net.minecraftforge.event.terraingen.PopulateChunkEvent;
+import net.minecraftforge.event.terraingen.TerrainGen;
 import net.minecraftforge.event.terraingen.WorldTypeEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -38,28 +45,32 @@ import xy177.farmersfuturedelight.common.world.FFDWorldTypes;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeProvider;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver;
 import xy177.farmersfuturedelight.common.world.biome.FFDModernBiomeResolver.ModernBiome;
+import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerCherryGrove;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerDappledForest;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerMangroveSwamp;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerModernOcean;
 import xy177.farmersfuturedelight.common.world.biome.GenLayerPaleGarden;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationBridge;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationBridge.Height;
 import xy177.farmersfuturedelight.common.world.terrain.FFDModernWorldgenData;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import javax.annotation.Nullable;
+import java.util.Objects;
 import java.util.Random;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDWorldgenEvents {
     private static final String GEOGRAPHICRAFT_LAYER = "climateControl.customGenLayer.GenLayerRiverMixWrapper";
-    private static final String GENERATION_BIOME_LAYER = "field_76944_d";
-    private static final String INDEX_BIOME_LAYER = "field_76945_e";
     private static final NoiseGeneratorPerlin FROZEN_TEMPERATURE_NOISE =
             new NoiseGeneratorPerlin(new Random(3456L), 3);
     private static final NoiseGeneratorPerlin BIOME_INFO_NOISE =
             new NoiseGeneratorPerlin(new Random(2345L), 1);
     private static final NoiseGeneratorPerlin TEMPERATURE_NOISE =
             new NoiseGeneratorPerlin(new Random(1234L), 1);
+    private static final ThreadLocal<PrivateDecorate> PRIVATE_DECORATE = new ThreadLocal<>();
 
     private FFDWorldgenEvents() {
     }
@@ -104,8 +115,7 @@ public final class FFDWorldgenEvents {
         GenLayer land = null;
         GenLayer blockLand = null;
         if (FFDConfig.legacyMangroveSwampGeneration && original[0].getClass() == GenLayerRiverMix.class) {
-            land = ObfuscationReflectionHelper.getPrivateValue(GenLayerRiverMix.class,
-                    (GenLayerRiverMix) original[0], "field_75910_b");
+            land = ((GenLayerRiverMix) original[0]).biomePatternGeneratorChain;
             blockLand = new GenLayerVoronoiZoom(10L, land);
             blockLand.initWorldGenSeed(event.getSeed());
         }
@@ -160,20 +170,17 @@ public final class FFDWorldgenEvents {
             return;
         }
         BiomeProvider provider = world.getBiomeProvider();
-        GenLayer generation = ObfuscationReflectionHelper.getPrivateValue(
-                BiomeProvider.class, provider, GENERATION_BIOME_LAYER);
+        GenLayer generation = provider.genBiomes;
         if (!isGeographicraftLayer(generation)) return;
-        GenLayer index = ObfuscationReflectionHelper.getPrivateValue(BiomeProvider.class, provider, INDEX_BIOME_LAYER);
+        GenLayer index = provider.biomeIndexLayer;
         if (index == null) return;
 
         IntCache.resetIntCache();
         generation.getInts(world.getWorldInfo().getSpawnX() >> 2, world.getWorldInfo().getSpawnZ() >> 2, 1, 1);
         IntCache.resetIntCache();
         long seed = world.getSeed();
-        ObfuscationReflectionHelper.setPrivateValue(BiomeProvider.class, provider,
-                withOptionalSurfaceBiomes(generation, seed, 4, false, null), GENERATION_BIOME_LAYER);
-        ObfuscationReflectionHelper.setPrivateValue(BiomeProvider.class, provider,
-                withOptionalSurfaceBiomes(index, seed, 1, false, null), INDEX_BIOME_LAYER);
+        provider.genBiomes = withOptionalSurfaceBiomes(generation, seed, 4, false, null);
+        provider.biomeIndexLayer = withOptionalSurfaceBiomes(index, seed, 1, false, null);
     }
 
     public static boolean isGeographicraftLayer(GenLayer layer) {
@@ -263,13 +270,7 @@ public final class FFDWorldgenEvents {
         }
         if (event.getType() == OreGenEvent.GenerateMinable.EventType.SILVERFISH
                 && biome instanceof BiomeHills) {
-            try {
-                WorldGenerator silverfish = ObfuscationReflectionHelper.getPrivateValue(
-                        BiomeHills.class, (BiomeHills) biome, "field_82915_S");
-                return generator == silverfish;
-            } catch (RuntimeException ignored) {
-                return false;
-            }
+            return generator == ((BiomeHills) biome).silverfishSpawner;
         }
         return false;
     }
@@ -283,12 +284,56 @@ public final class FFDWorldgenEvents {
         }
 
         ChunkPos chunk = event.getChunkPos();
+        PrivateDecorate privateEvent = PRIVATE_DECORATE.get();
+        if (privateEvent != null && privateEvent.world == event.getWorld()
+                && privateEvent.x == chunk.x && privateEvent.z == chunk.z && privateEvent.type == event.getType()) {
+            if (privateEvent.mountain) event.setResult(Event.Result.DENY);
+            return;
+        }
+        if (ModernGenerationBridge.managed(event.getWorld())) return;
         int x = (chunk.x << 4) + 8;
         int z = (chunk.z << 4) + 8;
         int y = FFDHeightHooks.getWorldHeight(event.getWorld(), x, z) - 1;
         BlockPos pos = new BlockPos(x, Math.max(FFDHeightHooks.minY(event.getWorld()), y), z);
         if (FFDVerticalBiomeManager.getBiome(event.getWorld(), pos).isMountain()) {
             event.setResult(Event.Result.DENY);
+        }
+    }
+
+    public static boolean mountainSurface(FFDFeature.View source) {
+        int x = (source.chunkX() << 4) + 8;
+        int z = (source.chunkZ() << 4) + 8;
+        int y = Math.max(source.minY(), source.legacyHeight(x, z) - 1);
+        return source.verticalBiome(x, y, z).isMountain();
+    }
+
+    public static boolean decoratePrivate(WorldServer world, Random random, BlockPos origin,
+            DecorateBiomeEvent.Decorate.EventType type, boolean mountain) {
+        if (!world.isCallingFromMinecraftThread() || !ModernGenerationBridge.managed(world)) {
+            throw new IllegalStateException("Expected a managed world decoration event on the owner thread");
+        }
+        PrivateDecorate previous = PRIVATE_DECORATE.get();
+        PRIVATE_DECORATE.set(new PrivateDecorate(world, origin.getX() >> 4, origin.getZ() >> 4, type, mountain));
+        try {
+            return TerrainGen.decorate(world, random, origin, type);
+        } finally {
+            if (previous == null) PRIVATE_DECORATE.remove();
+            else PRIVATE_DECORATE.set(previous);
+        }
+    }
+
+    private static final class PrivateDecorate {
+        final World world;
+        final int x, z;
+        final DecorateBiomeEvent.Decorate.EventType type;
+        final boolean mountain;
+
+        PrivateDecorate(World world, int x, int z, DecorateBiomeEvent.Decorate.EventType type, boolean mountain) {
+            this.world = world;
+            this.x = x;
+            this.z = z;
+            this.type = type;
+            this.mountain = mountain;
         }
     }
 
@@ -312,25 +357,232 @@ public final class FFDWorldgenEvents {
         }
         event.setResult(Event.Result.DENY);
         World world = event.getWorld();
+        if (ModernGenerationBridge.managed(world)) return;
+        applyFrozenOceanIce(resolver, sampler, startX, startZ, firstFrozen, world.getSeaLevel(), new FreezeAccess() {
+            @Override public BlockPos precipitation(int x, int z) {
+                return world.getPrecipitationHeight(new BlockPos(x, 0, z));
+            }
+
+            @Override public void ice(BlockPos pos) {
+                if (world.canBlockFreezeWater(pos)) world.setBlockState(pos, Blocks.ICE.getDefaultState(), 2);
+            }
+
+            @Override public void snow(BlockPos pos) {
+                if (world.canSnowAt(pos, true)) world.setBlockState(pos, Blocks.SNOW_LAYER.getDefaultState(), 2);
+            }
+        });
+    }
+
+    private interface FreezeAccess {
+        BlockPos precipitation(int x, int z);
+        void ice(BlockPos pos);
+        void snow(BlockPos pos);
+    }
+
+    private static void applyFrozenOceanIce(FFDModernBiomeResolver resolver, FFDModernBiomeResolver.FuzzySampler sampler,
+            int startX, int startZ, int firstFrozen, int seaLevel, FreezeAccess columns) {
         int knownOtherCount = resolver.hasStableTies() ? firstFrozen : 0;
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                BlockPos top = world.getPrecipitationHeight(new BlockPos(startX + x, 0, startZ + z));
+                BlockPos top = columns.precipitation(startX + x, startZ + z);
                 BlockPos surface = top.down();
                 boolean knownOther = x * 16 + z < knownOtherCount
-                    && surface.getX() == startX + x && surface.getZ() == startZ + z;
+                        && surface.getX() == startX + x && surface.getZ() == startZ + z;
                 ModernBiome biome = knownOther ? null : sampler.sampleFuzzy(surface.getX(), surface.getZ()).biome;
-                boolean frozen = isFrozenOcean(biome);
-                double temperature = frozen ? oceanTemperature(biome, surface) : 0.0D;
-                if ((!frozen || isColdAtHeight(temperature, surface, world.getSeaLevel()))
-                    && world.canBlockFreezeWater(surface)) {
-                    world.setBlockState(surface, Blocks.ICE.getDefaultState(), 2);
-                }
-                if ((!frozen || isColdAtHeight(temperature, top, world.getSeaLevel()))
-                    && world.canSnowAt(top, true)) {
-                    world.setBlockState(top, Blocks.SNOW_LAYER.getDefaultState(), 2);
+                freezeColumn(biome, top, surface, seaLevel, columns);
+            }
+        }
+    }
+
+    private static void freezeColumn(@Nullable ModernBiome biome, BlockPos top, BlockPos surface,
+                                     int seaLevel, FreezeAccess columns) {
+        boolean frozen = isFrozenOcean(biome);
+        double temperature = frozen ? oceanTemperature(biome, surface) : 0.0D;
+        if (!frozen || isColdAtHeight(temperature, surface, seaLevel)) columns.ice(surface);
+        if (!frozen || isColdAtHeight(temperature, top, seaLevel)) columns.snow(top);
+    }
+
+    @FunctionalInterface
+    public interface FreezeLight {
+        boolean belowTen(FFDFeature.View area, int x, int y, int z);
+    }
+
+    @Nullable
+    public static FrozenOceanIce captureFrozenOceanIce(WorldServer world) {
+        if (!world.isCallingFromMinecraftThread()) throw new IllegalStateException("Capture requires the world thread");
+        if (world.provider.getDimension() != 0 || !FFDHeightHooks.isExtended(world)
+                || !(world.getBiomeProvider() instanceof FFDModernBiomeProvider)) return null;
+        return new FrozenOceanIce(world.getSeed(), world.getSeaLevel(), ((FFDModernBiomeProvider) world.getBiomeProvider()).resolver());
+    }
+
+    public static final class FrozenOceanIce {
+        private final long seed;
+        private final int seaLevel;
+        private final FFDModernBiomeResolver resolver;
+        private final Thread owner;
+        private final boolean stableTies;
+
+        private FrozenOceanIce(long seed, int seaLevel, FFDModernBiomeResolver resolver) {
+            this.seed = seed;
+            this.seaLevel = seaLevel;
+            this.resolver = resolver;
+            owner = Thread.currentThread();
+            stableTies = resolver.hasStableTies();
+        }
+
+        public boolean replacesVanillaIce(int chunkX, int chunkZ) {
+            if (!stableTies) requireOwner();
+            int x = (chunkX << 4) + 8;
+            int z = (chunkZ << 4) + 8;
+            return mayFreeze(x, z) && firstFrozenOcean(resolver.fuzzySampler(), x, z) >= 0;
+        }
+
+        private boolean mayFreeze(int startX, int startZ) {
+            return !stableTies || hasFrozenOceanCandidate(resolver, startX, startZ);
+        }
+
+        private void requireOwner() {
+            if (Thread.currentThread() != owner)
+                throw new IllegalStateException("Frozen ocean inputs require the world thread");
+        }
+
+        public PreparedIce prepare(int chunkX, int chunkZ) {
+            requireOwner();
+            return prepareColumns(chunkX, chunkZ);
+        }
+
+        private PreparedIce prepareColumns(int chunkX, int chunkZ) {
+            int x = (chunkX << 4) + 8, z = (chunkZ << 4) + 8;
+            byte[] cells = new byte[0];
+            if (mayFreeze(x, z)) {
+                FFDModernBiomeResolver.FuzzySampler sampler = resolver.fuzzySampler();
+                int first = firstFrozenOcean(sampler, x, z);
+                if (first >= 0) {
+                    cells = new byte[256];
+                    for (int i = stableTies ? first : 0; i < cells.length; i++) {
+                        ModernBiome biome = sampler.sampleFuzzy(x + (i >> 4), z + (i & 15)).biome;
+                        if (biome == ModernBiome.FROZEN_OCEAN) cells[i] = 1;
+                        else if (biome == ModernBiome.DEEP_FROZEN_OCEAN) cells[i] = 2;
+                    }
                 }
             }
+            return new PreparedIce(seed, seaLevel, stableTies, chunkX, chunkZ, cells);
+        }
+
+        public PreparedIce restore(NBTTagCompound tag) {
+            return restore(tag.getInteger("ChunkX"), tag.getInteger("ChunkZ"), tag);
+        }
+
+        public PreparedIce restore(int chunkX, int chunkZ, NBTTagCompound tag) {
+            if (tag.getInteger("Version") != 1 || tag.getLong("Seed") != seed || tag.getInteger("SeaLevel") != seaLevel
+                || tag.getBoolean("StableTies") != stableTies || tag.getInteger("ChunkX") != chunkX
+                || tag.getInteger("ChunkZ") != chunkZ || !tag.hasKey("Cells", 7)) {
+                throw new IllegalArgumentException("Invalid frozen ocean input");
+            }
+            byte[] cells = tag.getByteArray("Cells").clone();
+            if (cells.length != 0 && cells.length != 256)
+                throw new IllegalArgumentException("Invalid frozen ocean grid");
+            for (byte cell : cells)
+                if (cell < 0 || cell > 2) throw new IllegalArgumentException("Invalid frozen ocean cell");
+            return new PreparedIce(seed, seaLevel, stableTies, chunkX, chunkZ, cells);
+        }
+
+        public boolean place(FFDFeature.View source, FFDFeature.Plan plan, int ordinal, FreezeLight light) {
+            if (!stableTies) requireOwner();
+            return prepareColumns(source.chunkX(), source.chunkZ()).place(source, plan, ordinal, light);
+        }
+    }
+
+    /**
+     * Immutable, resolver-free input shared by the private placement and the vanilla ICE gate.
+     */
+    public static final class PreparedIce {
+        private final long seed;
+        private final int seaLevel;
+        private final boolean stableTies;
+        private final int chunkX, chunkZ;
+        private final byte[] cells;
+
+        private PreparedIce(long seed, int seaLevel, boolean stableTies, int chunkX, int chunkZ, byte[] cells) {
+            this.seed = seed;
+            this.seaLevel = seaLevel;
+            this.stableTies = stableTies;
+            this.chunkX = chunkX;
+            this.chunkZ = chunkZ;
+            this.cells = cells;
+        }
+
+        public boolean replacesVanillaIce() {
+            return cells.length != 0;
+        }
+
+        public NBTTagCompound save() {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setInteger("Version", 1);
+            tag.setLong("Seed", seed);
+            tag.setInteger("SeaLevel", seaLevel);
+            tag.setBoolean("StableTies", stableTies);
+            tag.setInteger("ChunkX", chunkX);
+            tag.setInteger("ChunkZ", chunkZ);
+            tag.setByteArray("Cells", cells.clone());
+            return tag;
+        }
+
+        public boolean place(FFDFeature.View source, FFDFeature.Plan plan, int ordinal, FreezeLight light) {
+            if (source.seed() != seed || source.chunkX() != chunkX || source.chunkZ() != chunkZ || ordinal < 0) {
+                throw new IllegalArgumentException("Invalid frozen ocean input");
+            }
+            Objects.requireNonNull(light, "Private block-light query");
+            if (!replacesVanillaIce()) return false;
+            int x = (chunkX << 4) + 8;
+            int z = (chunkZ << 4) + 8;
+            FFDDirectPlacement area = new FFDDirectPlacement(source, plan, ordinal);
+            int minimum = Math.max(0, area.minY());
+            int maximum = Math.min(256, area.maxYExclusive());
+            FreezeAccess columns = new FreezeAccess() {
+                @Override public BlockPos precipitation(int x, int z) {
+                    for (int y = Math.min(maximum, area.height(Height.WORLD_SURFACE, x, z)) - 1; y >= minimum; y--) {
+                        Material material = area.get(x, y, z).getMaterial();
+                        if (material.blocksMovement() || material.isLiquid()) return new BlockPos(x, y + 1, z);
+                    }
+                    return new BlockPos(x, minimum, z);
+                }
+
+                private boolean eligible(BlockPos pos) {
+                    return pos.getY() >= minimum && pos.getY() < maximum
+                            && area.getBiome(pos).getTemperature(pos) < 0.15F
+                            && light.belowTen(area, pos.getX(), pos.getY(), pos.getZ());
+                }
+
+                @Override public void ice(BlockPos pos) {
+                    if (WorldGenCoralReefs.isSourceWater(area.getBlockState(pos)) && eligible(pos)) {
+                        area.set(pos, Blocks.ICE.getDefaultState());
+                    }
+                }
+
+                @Override public void snow(BlockPos pos) {
+                    if (!area.isAirBlock(pos) || !eligible(pos)) return;
+                    BlockPos below = pos.down();
+                    IBlockState state = area.getBlockState(below);
+                    Block block = state.getBlock();
+                    if (block == Blocks.ICE || block == Blocks.BARRIER) return;
+                    boolean supported = block == Blocks.PACKED_ICE
+                        ? area.verticalBiome(pos.getX(), pos.getY(), pos.getZ()) == FFDVerticalBiome.ICE_CAVES
+                        : state.getBlockFaceShape(area, below, EnumFacing.UP) == BlockFaceShape.SOLID
+                            || block.isLeaves(state, area, below)
+                        || block == Blocks.SNOW_LAYER && state.getValue(BlockSnow.LAYERS) == 8;
+                    if (supported) {
+                        area.set(pos, Blocks.SNOW_LAYER.getDefaultState());
+                    }
+                }
+            };
+            for (int i = 0; i < cells.length; i++) {
+                BlockPos top = columns.precipitation(x + (i >> 4), z + (i & 15));
+                ModernBiome biome = cells[i] == 1 ? ModernBiome.FROZEN_OCEAN
+                    : cells[i] == 2 ? ModernBiome.DEEP_FROZEN_OCEAN : null;
+                freezeColumn(biome, top, top.down(), seaLevel, columns);
+            }
+            return true;
         }
     }
 

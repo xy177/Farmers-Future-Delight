@@ -3,16 +3,9 @@ package xy177.farmersfuturedelight.common.worldgen;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import java.io.IOException;
-import java.io.InputStream;
-import java.lang.reflect.Method;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
-import java.util.WeakHashMap;
-import javax.annotation.Nullable;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -38,12 +31,26 @@ import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeData;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiomeManager;
 import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationBridge;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
+
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.Random;
+import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     private static final String ID = "trial_chambers";
-    private static final String STORAGE = "FFDTrialChambers";
+    private static final String STORAGE = FFDStructureQueries.TRIAL_CHAMBERS;
     private static final Logger LOGGER = LogManager.getLogger(STORAGE);
     private static final JsonObject DEFINITION = readDefinition("structure");
     private static final JsonObject PLACEMENT = readDefinition("structure_set").getAsJsonObject("placement");
@@ -57,10 +64,15 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     private static final int MIN_START = startHeight("min_inclusive");
     private static final int MAX_START = startHeight("max_inclusive");
     private static final Map<World, MapGenFFDTrialChambers> GENERATORS = new WeakHashMap<>();
-    private static final Map<World, Set<ChunkPos>> CAVE_VINE_CHECKS = new WeakHashMap<>();
+    private static final Map<World, LongLinkedOpenHashSet> CAVE_VINE_CHECKS = new WeakHashMap<>();
 
-    private MapGenFFDTrialChambers() {
+    static int referenceRadius(WorldServer world) {
+        return FFDJigsawPlacement.referenceRadius(world, START_POOL, null, DISTANCE);
+    }
+
+    MapGenFFDTrialChambers() {
         super(SPACING, SEPARATION, SALT);
+        structureMap = FFDStructureStarts.index(structureMap, true);
         range = (DISTANCE + 15) / 16 + 2;
     }
 
@@ -98,12 +110,12 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     }
 
     public static void populate(World world, int chunkX, int chunkZ) {
+        if (FFDStructureQueries.binding(world, STORAGE) != null) return;
         MapGenFFDTrialChambers generator = generator(world);
         if (generator == null) return;
         generator.generate(world, chunkX, chunkZ, null);
         queueCaveVines(world, chunkX, chunkZ);
-        if (generator.generateStructure(world, new Random(world.getSeed() ^ (long) chunkX * 341873128712L
-                ^ (long) chunkZ * 132897987541L ^ SALT), new ChunkPos(chunkX, chunkZ))) {
+        if (generator.populateStarts(world, chunkX, chunkZ)) {
             queueCaveVines(world, chunkX + 1, chunkZ);
             queueCaveVines(world, chunkX, chunkZ + 1);
             queueCaveVines(world, chunkX + 1, chunkZ + 1);
@@ -111,9 +123,10 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     }
 
     public static void queueCaveVines(World world, int chunkX, int chunkZ) {
+        if (ModernGenerationBridge.managed(world) || FFDStructureQueries.binding(world, STORAGE) != null) return;
         FFDVerticalBiomeData data = FFDVerticalBiomeManager.storedData(world, chunkX, chunkZ);
         if (data != null && data.trialCaveVinesPending()) {
-            CAVE_VINE_CHECKS.computeIfAbsent(world, ignored -> new HashSet<>()).add(new ChunkPos(chunkX, chunkZ));
+            CAVE_VINE_CHECKS.computeIfAbsent(world, ignored -> new LongLinkedOpenHashSet()).add(ChunkPos.asLong(chunkX, chunkZ));
         }
     }
 
@@ -135,16 +148,20 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void finishCaveVines(TickEvent.WorldTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.world instanceof WorldServer)) return;
-        Set<ChunkPos> checks = CAVE_VINE_CHECKS.remove(event.world);
-        if (checks == null) return;
+        LongLinkedOpenHashSet checks = CAVE_VINE_CHECKS.remove(event.world);
+        if (checks == null || ModernGenerationBridge.managed(event.world)
+                || FFDStructureQueries.binding(event.world, STORAGE) != null) return;
         MapGenFFDTrialChambers generator = generator(event.world);
-        for (ChunkPos pos : checks) {
-            Chunk chunk = event.world.getChunkProvider().getLoadedChunk(pos.x, pos.z);
-            FFDVerticalBiomeData data = FFDVerticalBiomeManager.storedData(event.world, pos.x, pos.z);
+        for (LongIterator it = checks.iterator(); it.hasNext(); ) {
+            long key = it.nextLong();
+            int x = (int) key;
+            int z = (int) (key >>> 32);
+            Chunk chunk = event.world.getChunkProvider().getLoadedChunk(x, z);
+            FFDVerticalBiomeData data = FFDVerticalBiomeManager.storedData(event.world, x, z);
             if (chunk == null || !chunk.isTerrainPopulated() || data == null || !data.trialCaveVinesPending()) continue;
             if (generator != null) {
-                if (generator.world == null) generator.generate(event.world, pos.x, pos.z, null);
-                if (generator.hasUnplacedSlice(pos)) continue;
+                if (generator.world == null) generator.generate(event.world, x, z, null);
+                if (generator.hasUnplacedSlice(x, z)) continue;
             }
             WorldGenVerticalCaveBiomes.placeTrialCaveVines(event.world, chunk);
             data.setTrialCaveVinesPending(false);
@@ -153,30 +170,23 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     }
 
     public boolean hasUnplacedSlice(ChunkPos pos) {
-        int minX = pos.x << 4;
-        int minZ = pos.z << 4;
-        for (int z = pos.z - range; z <= pos.z + range; z++) {
-            for (int x = pos.x - range; x <= pos.x + range; x++) {
-                StructureStart start = structureMap.get(ChunkPos.asLong(x, z));
-                if (start instanceof FFDJigsawStructureStart && ((FFDJigsawStructureStart) start)
-                        .hasUnplacedSlice(minX, minZ, minX + 15, minZ + 15)) return true;
-            }
-        }
-        return false;
+        return hasUnplacedSlice(pos.x, pos.z);
+    }
+
+    private boolean hasUnplacedSlice(int x, int z) {
+        int minX = x << 4;
+        int minZ = z << 4;
+        return FFDStructureStarts.visit(structureMap, x, z, range, true,
+                start -> start.hasUnplacedSlice(minX, minZ, minX + 15, minZ + 15));
     }
 
     static int addTerrain(World world, int chunkX, int chunkZ, FFDStructureBeard.Builder builder) {
+        if (FFDStructureQueries.binding(world, STORAGE) != null) return -1;
         MapGenFFDTrialChambers generator = generator(world);
         if (generator == null) return -1;
         generator.generate(world, chunkX, chunkZ, null);
-        for (int z = chunkZ - generator.range; z <= chunkZ + generator.range; z++) {
-            for (int x = chunkX - generator.range; x <= chunkX + generator.range; x++) {
-                StructureStart start = generator.structureMap.get(ChunkPos.asLong(x, z));
-                if (start instanceof FFDJigsawStructureStart) {
-                    ((FFDJigsawStructureStart) start).addTerrain(builder, FFDStructureBeard.Adjustment.ENCAPSULATE);
-                }
-            }
-        }
+        FFDStructureStarts.addTerrain(generator.structureMap, chunkX, chunkZ, generator.range, true,
+                builder, FFDStructureBeard.Adjustment.ENCAPSULATE);
         return generator.range;
     }
 
@@ -189,59 +199,90 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
 
     @Nullable
     public static BlockPos locate(World world, BlockPos origin, boolean unexplored, int radius) {
+        return locate(world, origin, unexplored, radius, false);
+    }
+
+    @Nullable
+    static BlockPos locate(World world, BlockPos origin, boolean unexplored, int radius, boolean explorationMap) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(world, STORAGE);
+        if (index != null) return index.locate(STORAGE, "", origin, unexplored, radius, explorationMap);
         if (Loader.isModLoaded("deeperdepths")) {
             DeeperDepthsLocator locator = DeeperDepthsLocator.INSTANCE;
-            return locator == null ? null : locator.locate(world, origin, unexplored, radius);
+            return locator == null ? null : locator.locate(world, origin, unexplored, radius, explorationMap);
         }
         MapGenFFDTrialChambers generator = generator(world);
-        return generator == null ? null : generator.find(world, origin, unexplored, radius);
+        return generator == null ? null : generator.search(world, origin, unexplored, radius, explorationMap);
     }
 
     private static final class DeeperDepthsLocator {
         private static final int SEPARATION = 16;
         private static final int SALT = 19930381;
         private static final DeeperDepthsLocator INSTANCE = create();
-        private final Object config;
-        private final Method spacing;
-        private final Method height;
-        private final Method dimensionAllowed;
-        private final Method candidate;
+        private final MethodHandle spacing;
+        private final MethodHandle height;
+        private final MethodHandle dimensionAllowed;
+        private final MethodHandle candidate;
 
-        private DeeperDepthsLocator() throws ReflectiveOperationException {
+        private DeeperDepthsLocator() throws Throwable {
             Class<?> command = Class.forName("com.deeperdepths.common.commands.CommandLocateDD");
             Class<?> worldConfig = Class.forName("com.deeperdepths.config.WorldConfig");
-            config = worldConfig.getField("trial_chambers").get(null);
-            spacing = config.getClass().getMethod("getSpawnChances");
-            height = config.getClass().getMethod("getMinHeight");
-            dimensionAllowed = command.getMethod("isAllowedDimensionTooSpawnIn", int.class);
-            candidate = command.getDeclaredMethod("IsTrialChambersAtPos", World.class, int.class, int.class);
-            candidate.setAccessible(true);
+            MethodHandles.Lookup lookup = MethodHandles.lookup();
+            MethodHandle configGetter = lookup.unreflectGetter(worldConfig.getField("trial_chambers"))
+                    .asType(MethodType.methodType(Object.class));
+            Object config = (Object) configGetter.invokeExact();
+            spacing = lookup.unreflect(config.getClass().getMethod("getSpawnChances")).bindTo(config)
+                    .asType(MethodType.methodType(int.class));
+            height = lookup.unreflect(config.getClass().getMethod("getMinHeight")).bindTo(config)
+                    .asType(MethodType.methodType(int.class));
+            dimensionAllowed = lookup.unreflect(command.getMethod("isAllowedDimensionTooSpawnIn", int.class))
+                    .asType(MethodType.methodType(boolean.class, int.class));
+            Method test = command.getDeclaredMethod("IsTrialChambersAtPos", World.class, int.class, int.class);
+            test.setAccessible(true);
+            candidate = lookup.unreflect(test)
+                    .asType(MethodType.methodType(boolean.class, World.class, int.class, int.class));
         }
 
         @Nullable
         public static DeeperDepthsLocator create() {
             try {
                 return new DeeperDepthsLocator();
-            } catch (ReflectiveOperationException exception) {
+            } catch (VirtualMachineError | ThreadDeath exception) {
+                throw exception;
+            } catch (Throwable exception) {
                 LOGGER.error("Cannot access Deeper Depths trial chamber placement", exception);
                 return null;
             }
         }
 
-        @Nullable
-        public BlockPos locate(World world, BlockPos origin, boolean unexplored, int radius) {
-            if (!(world instanceof WorldServer) || !world.getWorldInfo().isMapFeaturesEnabled()) return null;
+        private boolean isCandidate(World world, int chunkX, int chunkZ) throws InvocationTargetException {
             try {
-                int configuredSpacing = (Integer) spacing.invoke(config);
-                if (configuredSpacing <= SEPARATION || !(Boolean) dimensionAllowed.invoke(null, world.provider.getDimension())) {
+                return (boolean) candidate.invokeExact(world, chunkX, chunkZ);
+            } catch (Throwable exception) {
+                throw new InvocationTargetException(exception);
+            }
+        }
+
+        @Nullable
+        BlockPos locate(World world, BlockPos origin, boolean unexplored, int radius, boolean explorationMap) {
+            if (!(world instanceof WorldServer) || !world.getWorldInfo().isMapFeaturesEnabled()) return null;
+            int configuredSpacing;
+            int y;
+            try {
+                configuredSpacing = (int) spacing.invokeExact();
+                if (configuredSpacing <= SEPARATION || !(boolean) dimensionAllowed.invokeExact(world.provider.getDimension())) {
                     return null;
                 }
-                int y = (Integer) height.invoke(config);
+                y = (int) height.invokeExact();
+            } catch (Throwable exception) {
+                LOGGER.error("Cannot locate Deeper Depths trial chambers", exception);
+                return null;
+            }
+            try {
                 int centerX = Math.floorDiv(origin.getX() >> 4, configuredSpacing);
                 int centerZ = Math.floorDiv(origin.getZ() >> 4, configuredSpacing);
                 int spread = configuredSpacing - SEPARATION;
                 Random placement = new Random();
-                FFDStructureMapReferences references = unexplored ? FFDStructureMapReferences.get(world) : null;
+                FFDStructureMapReferences references = explorationMap && unexplored ? FFDStructureMapReferences.get(world) : null;
                 BlockPos closest = null;
                 long distance = Long.MAX_VALUE;
                 for (int ring = 0; ring <= radius; ring++) {
@@ -262,7 +303,8 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
                             long distanceToOrigin = dx * dx + dz * dz;
                             if (distanceToOrigin >= distance
                                     || references != null && references.contains(STORAGE, chunkX, chunkZ)
-                                    || !(Boolean) candidate.invoke(null, world, chunkX, chunkZ)) continue;
+                                    || unexplored && !explorationMap && world.isChunkGeneratedAt(chunkX, chunkZ)
+                                    || !isCandidate(world, chunkX, chunkZ)) continue;
                             closest = new BlockPos(blockX, y, blockZ);
                             distance = distanceToOrigin;
                         }
@@ -272,7 +314,7 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
                     references.claim(STORAGE, closest.getX() >> 4, closest.getZ() >> 4);
                 }
                 return closest;
-            } catch (ReflectiveOperationException exception) {
+            } catch (InvocationTargetException exception) {
                 LOGGER.error("Cannot locate Deeper Depths trial chambers", exception);
                 return null;
             }
@@ -280,6 +322,8 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     }
 
     public static boolean inside(World world, BlockPos position) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(world, STORAGE);
+        if (index != null) return index.inside(STORAGE, "", position, false);
         MapGenFFDTrialChambers generator = generator(world);
         if (generator == null) return false;
         generator.generate(world, position.getX() >> 4, position.getZ() >> 4, null);
@@ -296,6 +340,11 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void restrictSpawns(WorldEvent.PotentialSpawns event) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(event.getWorld(), STORAGE);
+        if (index != null) {
+            if (index.inside(STORAGE, "", event.getPos(), false)) event.getList().clear();
+            return;
+        }
         MapGenFFDTrialChambers generator = GENERATORS.get(event.getWorld());
         if (generator != null && generator.isInsideStructure(event.getPos())) event.getList().clear();
     }
@@ -307,16 +356,23 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
 
     @Nullable
     @Override
-    public BlockPos getNearestStructurePos(World world, BlockPos origin, boolean unexplored) {
+    public BlockPos getNearestStructurePos(@Nonnull World world, @Nonnull BlockPos origin, boolean unexplored) {
         return find(world, origin, unexplored, 100);
     }
 
     @Nullable
     public BlockPos find(World world, BlockPos origin, boolean unexplored, int radius) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(world, STORAGE);
+        if (index != null) return index.locate(STORAGE, "", origin, unexplored, radius);
+        return search(world, origin, unexplored, radius, false);
+    }
+
+    @Nullable
+    private BlockPos search(World world, BlockPos origin, boolean unexplored, int radius, boolean explorationMap) {
         this.world = world;
         int regionX = Math.floorDiv(origin.getX() >> 4, SPACING);
         int regionZ = Math.floorDiv(origin.getZ() >> 4, SPACING);
-        FFDStructureMapReferences references = unexplored ? FFDStructureMapReferences.get(world) : null;
+        FFDStructureMapReferences references = explorationMap && unexplored ? FFDStructureMapReferences.get(world) : null;
         for (int ring = 0; ring <= radius; ring++) {
             StructureStart selected = null;
             BlockPos closest = null;
@@ -326,7 +382,8 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
                     long candidate = regionCandidate(world.getSeed(), regionX + x, regionZ + z);
                     int candidateX = (int) candidate;
                     int candidateZ = (int) (candidate >> 32);
-                    if (references != null && references.contains(STORAGE, candidateX, candidateZ)) continue;
+                    if (references != null && references.contains(STORAGE, candidateX, candidateZ)
+                            || unexplored && !explorationMap && world.isChunkGeneratedAt(candidateX, candidateZ)) continue;
                     generate(world, candidateX, candidateZ, null);
                     StructureStart start = structureMap.get(candidate);
                     if (start == null || !start.isSizeableStructure()) continue;
@@ -351,10 +408,15 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     }
 
     @Override
-    protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
+    public boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
         if (!isRegionCandidate(chunkX, chunkZ) || isPopulated(chunkX, chunkZ)) return false;
         BlockPos position = new BlockPos(chunkX * 16 + 8, startY(chunkX, chunkZ), chunkZ * 16 + 8);
         return !FFDVerticalBiomeManager.isBiome(world, position, FFDVerticalBiome.DEEP_DARK);
+    }
+
+    @Override
+    boolean eligible(FFDStructurePlans plans, int x, int z) {
+        return !plans.deepDark((x << 4) + 8, startY(x, z), (z << 4) + 8);
     }
 
     public boolean isPopulated(int chunkX, int chunkZ) {
@@ -373,6 +435,10 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     }
 
     public Random structureRandom(int chunkX, int chunkZ) {
+        return structureRandom(world, chunkX, chunkZ);
+    }
+
+    private static Random structureRandom(World world, int chunkX, int chunkZ) {
         Random random = new Random(world.getSeed());
         long xSeed = random.nextLong();
         long zSeed = random.nextLong();
@@ -381,10 +447,18 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
     }
 
     public int startY(int chunkX, int chunkZ) {
-        return MIN_START + structureRandom(chunkX, chunkZ).nextInt(MAX_START - MIN_START + 1) + heightOffset();
+        return startY(world, chunkX, chunkZ);
+    }
+
+    static int startY(World world, int chunkX, int chunkZ) {
+        return MIN_START + structureRandom(world, chunkX, chunkZ).nextInt(MAX_START - MIN_START + 1) + heightOffset(world);
     }
 
     public int heightOffset() {
+        return heightOffset(world);
+    }
+
+    private static int heightOffset(World world) {
         return DeepCaves.isDeepCaves(world) ? DeepCaves.OFFSET : FFDHeightHooks.isExtended(world) ? 0 : 64;
     }
 
@@ -394,7 +468,7 @@ public final class MapGenFFDTrialChambers extends FFDSpacedStructure {
         int vanillaY = MIN_START + random.nextInt(MAX_START - MIN_START + 1);
         BlockPos origin = new BlockPos(chunkX << 4, vanillaY + heightOffset(), chunkZ << 4);
         Map<ResourceLocation, ResourceLocation> aliases = new Object2ObjectOpenHashMap<>();
-        long positional = (long) (origin.getX() * 3129871) ^ (long) origin.getZ() * 116129781L ^ vanillaY;
+        long positional = (origin.getX() * 3129871L) ^ (long) origin.getZ() * 116129781L ^ vanillaY;
         positional = (positional * positional * 42317861L + positional * 11L) >> 16;
         Random aliasRandom = new Random(new Random(world.getSeed()).nextLong() ^ positional);
         for (JsonElement binding : DEFINITION.getAsJsonArray("pool_aliases")) {

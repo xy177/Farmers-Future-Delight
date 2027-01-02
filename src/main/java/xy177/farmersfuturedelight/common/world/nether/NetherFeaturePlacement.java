@@ -3,14 +3,6 @@ package xy177.farmersfuturedelight.common.world.nether;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
-import java.util.function.Consumer;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
@@ -22,6 +14,17 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.world.biome.FFDVerticalBiome;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.Consumer;
 
 final class NetherFeaturePlacement {
     interface Feature { void place(Context context, Random random, BlockPos pos); }
@@ -56,26 +59,77 @@ final class NetherFeaturePlacement {
         }
     }
 
-    private final Map<String, Feature> features = new HashMap<>();
+    private final Map<String, CompiledFeature> features = new HashMap<>();
+    private Set<IBlockState> outputs;
 
-    Feature placed(JsonObject definition) {
-        Feature feature = feature(definition.get("feature"));
-        List<Placement> placements = new ArrayList<>();
-        for (JsonElement placement : definition.getAsJsonArray("placement")) placements.add(placement(placement.getAsJsonObject()));
-        return (context, random, pos) -> place(placements, 0, feature, context, random, pos);
+    static IntProvider integer(JsonElement definition) {
+        if (definition.isJsonPrimitive()) {
+            int value = definition.getAsInt();
+            return random -> value;
+        }
+        JsonObject object = definition.getAsJsonObject();
+        String type = path(object.get("type").getAsString());
+        if ("weighted_list".equals(type)) {
+            List<IntProvider> providers = new ArrayList<>();
+            List<Integer> weights = new ArrayList<>();
+            for (JsonElement element : object.getAsJsonArray("distribution")) {
+                JsonObject entry = element.getAsJsonObject();
+                providers.add(integer(entry.get("data")));
+                weights.add(entry.get("weight").getAsInt());
+            }
+            return random -> providers.get(weighted(random, weights)).sample(random);
+        }
+        int minimum = object.get(object.has("min") ? "min" : "min_inclusive").getAsInt();
+        int maximum = object.get(object.has("max") ? "max" : "max_inclusive").getAsInt();
+        switch (type) {
+            case "uniform":
+                return random -> minimum + random.nextInt(maximum - minimum + 1);
+            case "biased_to_bottom":
+                return random -> minimum + random.nextInt(random.nextInt(maximum - minimum + 1) + 1);
+            case "trapezoid":
+                int plateau = object.has("plateau") ? object.get("plateau").getAsInt() : 0;
+                int slope = (maximum - minimum - plateau) / 2;
+                int second = maximum - minimum - slope;
+                return random -> minimum + random.nextInt(second + 1) + random.nextInt(slope + 1);
+        }
+        throw new IllegalArgumentException("Unknown Nether integer provider: " + type);
     }
 
-    Feature feature(JsonElement definition) {
+    CompiledFeature placed(JsonObject definition) {
+        CompiledFeature feature = feature(definition.get("feature"));
+        if (outputs != null) outputs.addAll(feature.materials);
+        List<Placement> placements = new ArrayList<>();
+        for (JsonElement placement : definition.getAsJsonArray("placement")) placements.add(placement(placement.getAsJsonObject()));
+        return new CompiledFeature((context, random, pos) -> place(placements, 0, feature, context, random, pos),
+            feature.materials);
+    }
+
+    private CompiledFeature feature(JsonElement definition) {
         if (definition.isJsonPrimitive()) {
             String name = path(definition.getAsString());
-            Feature result = features.get(name);
+            CompiledFeature result = features.get(name);
             if (result == null) {
-                result = NetherFeatures.compile(NetherMaterialNoise.resource("feature/" + name), this);
+                result = compile(NetherMaterialNoise.resource("feature/" + name));
                 features.put(name, result);
             }
             return result;
         }
-        return NetherFeatures.compile(definition.getAsJsonObject(), this);
+        return compile(definition.getAsJsonObject());
+    }
+
+    private CompiledFeature compile(JsonObject definition) {
+        Set<IBlockState> parent = outputs;
+        outputs = new LinkedHashSet<>();
+        try {
+            Feature feature = NetherFeatures.compile(definition, this);
+            return new CompiledFeature(feature, Collections.unmodifiableSet(outputs));
+        } finally {
+            outputs = parent;
+        }
+    }
+
+    void output(IBlockState state) {
+        if (outputs != null && state != null) outputs.add(state);
     }
 
     public static void place(List<Placement> placements, int index, Feature feature, Context context, Random random, BlockPos pos) {
@@ -96,27 +150,23 @@ final class NetherFeaturePlacement {
                 };
             }
             case "in_square": return (context, random, pos, output) -> output.accept(pos.add(random.nextInt(16), 0, random.nextInt(16)));
-            case "height_range": {
+            case "height_range":
                 IntProvider height = height(definition.getAsJsonObject("height"));
                 return (context, random, pos, output) -> output.accept(new BlockPos(pos.getX(), height.sample(random), pos.getZ()));
-            }
             case "heightmap": return (context, random, pos, output) -> output.accept(context.world.getHeight(pos));
             case "biome": return (context, random, pos, output) -> { if (context.matchesBiome(pos)) output.accept(pos); };
-            case "rarity_filter": {
+            case "rarity_filter":
                 int chance = definition.get("chance").getAsInt();
                 return (context, random, pos, output) -> { if (random.nextFloat() < 1.0F / chance) output.accept(pos); };
-            }
-            case "block_predicate_filter": {
+            case "block_predicate_filter":
                 Predicate predicate = predicate(definition.getAsJsonObject("predicate"));
                 return (context, random, pos, output) -> { if (predicate.test(context, pos)) output.accept(pos); };
-            }
-            case "offset": {
+            case "offset":
                 IntProvider offsetX = integer(definition.get("x"));
                 IntProvider offsetY = integer(definition.get("y"));
                 IntProvider offsetZ = integer(definition.get("z"));
                 return (context, random, pos, output) -> output.accept(pos.add(offsetX.sample(random), offsetY.sample(random), offsetZ.sample(random)));
-            }
-            case "environment_scan": {
+            case "environment_scan":
                 EnumFacing direction = EnumFacing.byName(definition.get("direction_of_search").getAsString());
                 int steps = definition.get("max_steps").getAsInt();
                 Predicate target = predicate(definition.getAsJsonObject("target_condition"));
@@ -131,8 +181,7 @@ final class NetherFeaturePlacement {
                     }
                     if (target.test(context, cursor)) output.accept(cursor);
                 };
-            }
-            case "count_on_every_layer": {
+            case "count_on_every_layer":
                 IntProvider count = integer(definition.get("count"));
                 return (context, random, pos, output) -> {
                     int layer = 0;
@@ -160,7 +209,6 @@ final class NetherFeaturePlacement {
                         layer++;
                     } while (found);
                 };
-            }
             default: throw new IllegalArgumentException("Unknown Nether placement: " + type);
         }
     }
@@ -170,7 +218,7 @@ final class NetherFeaturePlacement {
         Predicate result;
         switch (type) {
             case "all_of":
-            case "any_of": {
+            case "any_of":
                 List<Predicate> predicates = new ArrayList<>();
                 for (JsonElement entry : definition.getAsJsonArray("predicates")) predicates.add(predicate(entry.getAsJsonObject()));
                 boolean all = "all_of".equals(type);
@@ -179,18 +227,16 @@ final class NetherFeaturePlacement {
                     return all;
                 };
                 break;
-            }
-            case "not": {
+            case "not":
                 Predicate original = predicate(definition.getAsJsonObject("predicate"));
                 result = (context, pos) -> !original.test(context, pos);
                 break;
-            }
             case "matching_blocks": {
                 Set<Block> blocks = blocks(definition.get("blocks"));
                 result = (context, pos) -> blocks.contains(context.get(pos).getBlock());
                 break;
             }
-            case "matching_block_tag": {
+            case "matching_block_tag":
                 String tag = path(definition.get("tag").getAsString());
                 if ("air".equals(tag)) result = (context, pos) -> context.get(pos).getMaterial() == Material.AIR;
                 else {
@@ -198,13 +244,11 @@ final class NetherFeaturePlacement {
                     result = (context, pos) -> blocks.contains(context.get(pos).getBlock());
                 }
                 break;
-            }
-            case "height_range": {
+            case "height_range":
                 int minimum = anchor(definition.get("min_inclusive"));
                 int maximum = anchor(definition.get("max_inclusive"));
                 result = (context, pos) -> pos.getY() >= minimum && pos.getY() <= maximum;
                 break;
-            }
             case "true": result = (context, pos) -> true; break;
             default: throw new IllegalArgumentException("Unknown Nether block predicate: " + type);
         }
@@ -220,6 +264,7 @@ final class NetherFeaturePlacement {
     StateProvider provider(JsonElement definition) {
         if (definition.isJsonPrimitive() || !definition.getAsJsonObject().has("type")) {
             IBlockState state = state(definition);
+            output(state);
             return (context, random, pos) -> state;
         }
         JsonObject object = definition.getAsJsonObject();
@@ -235,7 +280,7 @@ final class NetherFeaturePlacement {
                 }
                 return (context, random, pos) -> providers.get(weighted(random, weights)).get(context, random, pos);
             }
-            case "rule_based": {
+            case "rule_based":
                 List<Predicate> predicates = new ArrayList<>();
                 List<StateProvider> providers = new ArrayList<>();
                 for (JsonElement element : object.getAsJsonArray("rules")) {
@@ -248,45 +293,72 @@ final class NetherFeaturePlacement {
                     for (int index = 0; index < predicates.size(); index++) if (predicates.get(index).test(context, pos)) return providers.get(index).get(context, random, pos);
                     return fallback.get(context, random, pos);
                 };
-            }
-            case "randomized_int": {
-                StateProvider source = provider(object.get("source"));
+            case "randomized_int":
+                Set<IBlockState> parent = outputs;
+                Set<IBlockState> bases = new LinkedHashSet<>();
+                StateProvider source;
+                outputs = bases;
+                try {
+                    source = provider(object.get("source"));
+                } finally {
+                    outputs = parent;
+                }
                 String property = object.get("property").getAsString();
-                IntProvider values = integer(object.get("values"));
+                JsonElement distribution = object.get("values");
+                IntProvider values = integer(distribution);
+                for (IBlockState base : bases) visitIntegerStates(base, property, distribution);
                 return (context, random, pos) -> property(source.get(context, random, pos), property, String.valueOf(values.sample(random)));
-            }
             default: throw new IllegalArgumentException("Unknown Nether state provider: " + type);
         }
     }
 
-    static IntProvider integer(JsonElement definition) {
-        if (definition.isJsonPrimitive()) {
-            int value = definition.getAsInt();
-            return random -> value;
+    private void visitIntegerStates(IBlockState state, String name, JsonElement distribution) {
+        if (distribution.isJsonPrimitive()) {
+            output(property(state, name, distribution.getAsString()));
+            return;
         }
-        JsonObject object = definition.getAsJsonObject();
-        String type = path(object.get("type").getAsString());
-        if ("weighted_list".equals(type)) {
-            List<IntProvider> providers = new ArrayList<>();
-            List<Integer> weights = new ArrayList<>();
-            for (JsonElement element : object.getAsJsonArray("distribution")) {
-                JsonObject entry = element.getAsJsonObject();
-                providers.add(integer(entry.get("data")));
-                weights.add(entry.get("weight").getAsInt());
+        JsonObject object = distribution.getAsJsonObject();
+        if ("weighted_list".equals(path(object.get("type").getAsString()))) {
+            for (JsonElement child : object.getAsJsonArray("distribution")) {
+                JsonObject entry = child.getAsJsonObject();
+                if (entry.get("weight").getAsInt() > 0) visitIntegerStates(state, name, entry.get("data"));
             }
-            return random -> providers.get(weighted(random, weights)).sample(random);
+            return;
         }
-        int minimum = object.get(object.has("min") ? "min" : "min_inclusive").getAsInt();
-        int maximum = object.get(object.has("max") ? "max" : "max_inclusive").getAsInt();
-        if ("uniform".equals(type)) return random -> minimum + random.nextInt(maximum - minimum + 1);
-        if ("biased_to_bottom".equals(type)) return random -> minimum + random.nextInt(random.nextInt(maximum - minimum + 1) + 1);
-        if ("trapezoid".equals(type)) {
-            int plateau = object.has("plateau") ? object.get("plateau").getAsInt() : 0;
-            int slope = (maximum - minimum - plateau) / 2;
-            int second = maximum - minimum - slope;
-            return random -> minimum + random.nextInt(second + 1) + random.nextInt(slope + 1);
+        int min = object.get(object.has("min") ? "min" : "min_inclusive").getAsInt();
+        int max = object.get(object.has("max") ? "max" : "max_inclusive").getAsInt();
+        IProperty<?> property = state.getBlock().getBlockState().getProperty(name);
+        int matched = 0;
+        if (property != null) {
+            for (Object value : property.getAllowedValues()) {
+                int number;
+                try {
+                    number = Integer.parseInt(value.toString());
+                } catch (NumberFormatException ignored) {
+                    continue;
+                }
+                if (number >= min && number <= max) {
+                    output(property(state, name, Integer.toString(number)));
+                    matched++;
+                }
+            }
         }
-        throw new IllegalArgumentException("Unknown Nether integer provider: " + type);
+        if (matched < (long) max - min + 1L) output(state);
+    }
+
+    static final class CompiledFeature implements Feature {
+        final Set<IBlockState> materials;
+        private final Feature feature;
+
+        CompiledFeature(Feature feature, Set<IBlockState> materials) {
+            this.feature = feature;
+            this.materials = materials;
+        }
+
+        @Override
+        public void place(Context context, Random random, BlockPos pos) {
+            feature.place(context, random, pos);
+        }
     }
 
     public static IntProvider height(JsonObject definition) {

@@ -1,21 +1,62 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
 import java.util.Random;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraft.world.gen.structure.MapGenStructure;
+import net.minecraft.world.gen.structure.StructureStart;
 
 public abstract class FFDSpacedStructure extends MapGenStructure {
     private final int spacing;
     private final int spread;
     private final int salt;
     private final Region[] regions = new Region[4];
+    private boolean initialized;
+    boolean planning;
+
+    final FFDStructurePlans.Rule layout(World level, FFDStructureBeard.Adjustment adjustment, boolean zFirst) {
+        world = level;
+        planning = true;
+        return new FFDStructurePlans.Rule(getStructureName(), range, spacing, spread, salt, zFirst, adjustment,
+                this::eligible, (x, z, seed) -> {
+                    rand.setSeed(seed);
+                    rand.nextInt();
+                    StructureStart start = getStructureStart(x, z);
+                    if (!(start instanceof FFDJigsawStructureStart)) {
+                        throw new IllegalStateException("Unsupported structure start " + getStructureName());
+                    }
+                    return (FFDJigsawStructureStart) start;
+                });
+    }
+
+    boolean eligible(FFDStructurePlans plans, int x, int z) {
+        return canSpawnStructureAtCoords(x, z);
+    }
+
+    @Override public boolean isInsideStructure(BlockPos pos) {
+        String type = getStructureName();
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(world, type);
+        return index == null ? super.isInsideStructure(pos) : index.inside(type, "", pos, false);
+    }
+
+    @Override public boolean isPositionInStructure(World level, BlockPos pos) {
+        String type = getStructureName();
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(level, type);
+        return index == null ? super.isPositionInStructure(level, pos) : index.inside(type, "", pos, true);
+    }
 
     FFDSpacedStructure(int spacing, int separation, int salt) {
         this.spacing = spacing;
         this.spread = spacing - separation;
         this.salt = salt;
+    }
+
+    final boolean populateStarts(World level, int chunkX, int chunkZ) {
+        return FFDStructureStarts.mayPopulate(structureMap, chunkX, chunkZ)
+                && generateStructure(level, new Random(level.getSeed() ^ (long) chunkX * 341873128712L
+                        ^ (long) chunkZ * 132897987541L ^ salt), new ChunkPos(chunkX, chunkZ));
     }
 
     static long placement(long seed, int regionX, int regionZ, int spacing, int spread, int salt) {
@@ -57,8 +98,12 @@ public abstract class FFDSpacedStructure extends MapGenStructure {
         int maxX = chunkX + radius;
         int maxZ = chunkZ + radius;
         if (minX > maxX || minZ > maxZ) return;
-        rand.setSeed(minX * xSeed ^ minZ * zSeed ^ seed);
-        recursiveGenerate(level, minX, minZ, chunkX, chunkZ, primer);
+        boolean indexed = structureMap instanceof FFDStructureStarts;
+        if (!initialized || !indexed || isRegionCandidate(minX, minZ)) {
+            rand.setSeed(minX * xSeed ^ minZ * zSeed ^ seed);
+            recursiveGenerate(level, minX, minZ, chunkX, chunkZ, primer);
+            initialized = true;
+        }
         int firstZ = Math.floorDiv(minZ, spacing);
         int lastZ = Math.floorDiv(maxZ, spacing);
         int lastX = Math.floorDiv(maxX, spacing);
@@ -77,7 +122,11 @@ public abstract class FFDSpacedStructure extends MapGenStructure {
             generateCandidate(level, first, chunkX, chunkZ, radius, primer, seed, xSeed, zSeed);
         }
         rand.setSeed(maxX * xSeed ^ maxZ * zSeed ^ seed);
-        recursiveGenerate(level, maxX, maxZ, chunkX, chunkZ, primer);
+        if (!indexed || isRegionCandidate(maxX, maxZ)) {
+            recursiveGenerate(level, maxX, maxZ, chunkX, chunkZ, primer);
+        } else if (!structureMap.containsKey(ChunkPos.asLong(maxX, maxZ))) {
+            rand.nextInt();
+        }
     }
 
     private void generateCandidate(World level, long position, int chunkX, int chunkZ, int radius,
@@ -86,7 +135,7 @@ public abstract class FFDSpacedStructure extends MapGenStructure {
         int z = (int) (position >> 32);
         if (x < chunkX - radius || x > chunkX + radius || z < chunkZ - radius || z > chunkZ + radius
                 || x == chunkX - radius && z == chunkZ - radius
-                || x == chunkX + radius && z == chunkZ + radius) return;
+                || x == chunkX + radius && z == chunkZ + radius || structureMap.containsKey(position)) return;
         rand.setSeed(x * xSeed ^ z * zSeed ^ seed);
         recursiveGenerate(level, x, z, chunkX, chunkZ, primer);
     }

@@ -3,6 +3,9 @@ package xy177.farmersfuturedelight.common.world.modern;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.WorldType;
+import xy177.farmersfuturedelight.common.world.WorldTypeExtended;
 
 public final class ModernGenerationSettings {
     public static final String ENGINE = "modern_v1";
@@ -20,6 +23,10 @@ public final class ModernGenerationSettings {
     static ModernGenerationSettings deepCavesDefaults() {
         int workers = Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors() - 2));
         return new ModernGenerationSettings(workers, workers, 8);
+    }
+
+    public static String newWorldOptions(String options, WorldType type, MinecraftServer server) {
+        return type instanceof WorldTypeExtended && server.isDedicatedServer() ? withDefaultEngine(options) : options;
     }
 
     public static String withDefaultEngine(String options) {

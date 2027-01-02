@@ -31,6 +31,7 @@ import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public final class TileEntityVault extends TileEntity implements ITickable {
+    private static final Stage[] STAGES = Stage.values();
     private static final int MAX_REWARDED_PLAYERS = 128;
     private static final double ACTIVATION_RANGE = 4.0;
     public static final double CONNECTION_RANGE = 4.5;
@@ -213,7 +214,7 @@ public final class TileEntityVault extends TileEntity implements ITickable {
         tag.setTag("Display", display.writeToNBT(new NBTTagCompound()));
     }
     public void readVisual(NBTTagCompound tag) {
-        stage = Stage.values()[Math.min(Stage.values().length - 1, Math.max(0, tag.getInteger("Stage")))];
+        stage = STAGES[Math.min(STAGES.length - 1, Math.max(0, tag.getInteger("Stage")))];
         display = new ItemStack(tag.getCompoundTag("Display"));
         TileEntityTrialSpawner.readIds(tag.getTagList("ConnectedPlayers", 10), connected);
     }

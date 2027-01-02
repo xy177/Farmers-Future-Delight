@@ -9,7 +9,6 @@ import javax.annotation.Nullable;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.block.state.IBlockState;
@@ -32,11 +31,12 @@ import net.minecraft.world.gen.structure.template.TemplateManager;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 
 public final class MapGenFFDShipwreck extends MapGenStructure {
-    private static final int SPACING = 24;
-    private static final int SEPARATION = 4;
-    private static final int SALT = 165745295;
+    static final int SPACING = 24;
+    static final int SEPARATION = 4;
+    static final int SALT = 165745295;
     private static final String[] BEACHED = {
             "with_mast", "sideways_full", "sideways_fronthalf", "sideways_backhalf",
             "rightsideup_full", "rightsideup_fronthalf", "rightsideup_backhalf",
@@ -94,7 +94,7 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
     }
 
     @Override
-    protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
+    public boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
         if (!isCandidate(chunkX, chunkZ)) {
             return false;
         }
@@ -118,6 +118,8 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
 
     @Nullable
     BlockPos findNearest(World worldIn, BlockPos pos, boolean findUnexplored, int radius) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(worldIn, FFDStructureQueries.SHIPWRECK);
+        if (index != null) return index.locate(FFDStructureQueries.SHIPWRECK, "", pos, findUnexplored, radius);
         world = worldIn;
         return findNearestStructurePosBySpacing(worldIn, this, pos, SPACING, SEPARATION,
                 SALT, false, radius, findUnexplored);
@@ -134,20 +136,35 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
         return chunkX == candidateX && chunkZ == candidateZ;
     }
 
+    static ResourceLocation templateId(String name, int palette) {
+        return new ResourceLocation(FarmerFutureDelight.MODID, "shipwreck/" + name + "_p" + palette);
+    }
+
+    static void visitTemplates(TemplateManager manager, java.util.function.Consumer<Template> visitor) {
+        for (String name : OCEAN) {
+            for (int palette = 0; palette < 8; palette++) {
+                visitor.accept(FFDJigsawPlacement.readTemplate(manager, templateId(name, palette)));
+            }
+        }
+    }
+
     public static final class Start extends StructureStart {
         public Start() {
         }
 
         Start(World world, Random random, int chunkX, int chunkZ, boolean beached) {
+            this(world.getSaveHandler().getStructureTemplateManager(), random, chunkX, chunkZ, beached);
+        }
+
+        Start(TemplateManager manager, Random random, int chunkX, int chunkZ, boolean beached) {
             super(chunkX, chunkZ);
             String[] choices = beached ? BEACHED : OCEAN;
             String template = choices[random.nextInt(choices.length)];
             int palette = random.nextInt(8);
-            Rotation rotation = Rotation.values()[random.nextInt(Rotation.values().length)];
+            Rotation rotation = FFDEnumValues.rotation(random.nextInt(FFDEnumValues.ROTATION_COUNT));
             BlockPos origin = new BlockPos(chunkX << 4, 90, chunkZ << 4)
                     .add(FFDOceanStructures.pivotOffset(rotation));
-            components.add(new Piece(world.getSaveHandler().getStructureTemplateManager(), template,
-                    palette, origin, rotation, beached, random.nextInt(3)));
+            components.add(new Piece(manager, template, palette, origin, rotation, beached, random.nextInt(3)));
             updateBoundingBox();
         }
 
@@ -190,13 +207,16 @@ public final class MapGenFFDShipwreck extends MapGenStructure {
         }
 
         public void loadTemplate(TemplateManager manager) {
-            ResourceLocation id = new ResourceLocation(FarmerFutureDelight.MODID,
-                    "shipwreck/" + templateName + "_p" + palette);
+            ResourceLocation id = templateId(templateName, palette);
             Template template = FFDJigsawPlacement.readTemplate(manager, id);
             PlacementSettings settings = new PlacementSettings().setIgnoreEntities(true)
                     .setRotation(rotation).setMirror(Mirror.NONE)
                     .setReplacedBlock(net.minecraft.init.Blocks.AIR);
             setup(template, templatePosition, settings);
+        }
+
+        FFDOceanPlans.Piece freeze(FFDOceanPlans plans) {
+            return plans.shipwreck(template, templatePosition, rotation, boundingBox, beached, verticalOffset);
         }
 
         @Override

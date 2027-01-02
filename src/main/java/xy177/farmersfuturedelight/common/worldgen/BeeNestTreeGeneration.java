@@ -1,17 +1,23 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.ArrayList;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.WorldServerMulti;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.gen.ChunkProviderServer;
 import net.minecraft.world.gen.feature.WorldGenMegaPineTree;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.feature.WorldGenerator;
@@ -23,6 +29,7 @@ import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDEntities;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.tile.TileEntityBeehive;
+import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 public final class BeeNestTreeGeneration {
     private static final ThreadLocal<Context> CURRENT = new ThreadLocal<>();
@@ -55,15 +62,54 @@ public final class BeeNestTreeGeneration {
 
     public static boolean generate(WorldGenerator generator, World world, Random random,
                                      BlockPos origin, float probability) {
-        if (!enabled(world) || probability <= 0.0F) {
+        if (probability <= 0.0F || !enabled(world)) {
             return generator.generate(world, random, origin);
         }
+        return generate(() -> generator.generate(world, random, origin), world, random, probability, null);
+    }
+
+    @FunctionalInterface
+    interface PrivateTree {
+        boolean generate(FFDFeature.Editor area, Random random, BlockPos origin);
+    }
+
+    static boolean generatePrivate(PrivateTree generator, FFDFeature.Editor area, Random random,
+                                       BlockPos origin, float probability) {
+        return generatePrivate(generator, area, random, origin, probability, FFDCanopyFeatures.beeSettings(area));
+    }
+
+    static boolean generatePrivate(PrivateTree generator, FFDFeature.Editor area, Random random,
+                                       BlockPos origin, float probability, Settings settings) {
+        if (probability <= 0.0F || !settings.enabled) return generator.generate(area, random, origin);
+        return generate(() -> generator.generate(area, random, origin), area, random, probability, settings);
+    }
+
+    static Settings freezeSettings() {
+        return new Settings(enabledOnServer(), FFDConfig.beeNestMinBees, FFDConfig.beeNestMaxBees,
+                BeeNestLeaves.snapshot());
+    }
+
+    static final class Settings {
+        final boolean enabled;
+        final int min, max;
+        final Set<IBlockState> allowed;
+
+        Settings(boolean enabled, int min, int max, Set<IBlockState> allowed) {
+            this.enabled = enabled;
+            this.min = min;
+            this.max = max;
+            this.allowed = allowed;
+        }
+    }
+
+    private static boolean generate(BooleanSupplier generation, IBlockAccess area, Random random,
+                                        float probability, Settings settings) {
         Context parent = CURRENT.get();
-        Context context = new Context(world);
+        Context context = new Context(area, settings);
         CURRENT.set(context);
         boolean generated;
         try {
-            generated = generator.generate(world, random, origin);
+            generated = generation.getAsBoolean();
         } finally {
             if (parent == null) {
                 CURRENT.remove();
@@ -78,20 +124,29 @@ public final class BeeNestTreeGeneration {
     }
 
     public static void recordPlacement(World world, BlockPos pos, IBlockState requested) {
+        recordPlacement((IBlockAccess) world, pos, requested);
+    }
+
+    static void recordPlacement(IBlockAccess area, BlockPos pos, IBlockState requested) {
         Context context = CURRENT.get();
-        if (context == null || context.world != world || world.getBlockState(pos) != requested) {
+        if (context == null || context.area != area || context.stateAt(pos) != requested) {
             return;
         }
-        if (requested.getBlock().isWood(world, pos)) {
-            context.logs.add(pos.toImmutable());
-        } else if (requested.getBlock().isLeaves(requested, world, pos)) {
-            context.leaves.add(pos.toImmutable());
+        if (requested.getBlock().isWood(area, pos)) {
+            context.logs.add(pos.toLong());
+            context.lowestLog = Math.min(context.lowestLog, pos.getY());
+        } else if (requested.getBlock().isLeaves(requested, area, pos)) {
+            context.leaves.add(pos.toLong());
+            context.lowestLeaves = Math.min(context.lowestLeaves, pos.getY());
         }
     }
 
     public static boolean enabled(World world) {
-        return !world.isRemote && FFDItems.isBlockRegistered(FFDBlocks.BEE_NEST)
-                && FFDEntities.isLocalBeeEnabled();
+        return !world.isRemote && enabledOnServer();
+    }
+
+    private static boolean enabledOnServer() {
+        return FFDItems.isBlockRegistered(FFDBlocks.BEE_NEST) && FFDEntities.isLocalBeeEnabled();
     }
 
     public static float naturalChance(Biome biome) {
@@ -119,38 +174,74 @@ public final class BeeNestTreeGeneration {
     }
 
     private static final class Context {
+        private final IBlockAccess area;
         private final World world;
-        private final Set<BlockPos> logs = new LinkedHashSet<>();
-        private final Set<BlockPos> leaves = new LinkedHashSet<>();
+        private final Settings settings;
+        private final LongLinkedOpenHashSet logs = new LongLinkedOpenHashSet(8);
+        private final LongLinkedOpenHashSet leaves = new LongLinkedOpenHashSet(64);
+        private final boolean direct;
+        private Chunk last;
+        private int lowestLog = Integer.MAX_VALUE;
+        private int lowestLeaves = Integer.MAX_VALUE;
 
-        private Context(World world) {
-            this.world = world;
+        private Context(IBlockAccess area, Settings settings) {
+            this.area = area;
+            this.settings = settings;
+            world = area instanceof World ? (World) area : null;
+            direct = world != null && (world.getClass() == WorldServer.class || world.getClass() == WorldServerMulti.class)
+                    && world.getChunkProvider().getClass() == ChunkProviderServer.class;
+        }
+
+        private IBlockState stateAt(BlockPos pos) {
+            if (direct && !FFDHeightHooks.isOutsideBuildHeight(world, pos)) {
+                int x = pos.getX() >> 4;
+                int z = pos.getZ() >> 4;
+                if (last == null || last.x != x || last.z != z || !last.isLoaded()) {
+                    last = world.getChunkProvider().getLoadedChunk(x, z);
+                }
+                if (last != null && last.getClass() == Chunk.class && last.isLoaded()) return last.getBlockState(pos);
+            }
+            return area.getBlockState(pos);
+        }
+
+        private boolean hasEligibleLeaves() {
+            for (LongIterator it = leaves.iterator(); it.hasNext(); ) {
+                IBlockState state = stateAt(BlockPos.fromLong(it.nextLong()));
+                if (settings == null ? BeeNestLeaves.matches(state) : settings.allowed.contains(state)) return true;
+            }
+            return false;
         }
 
         public void decorate(Random random, float probability) {
-            if (logs.isEmpty() || leaves.stream().noneMatch(
-                    pos -> BeeNestLeaves.matches(world.getBlockState(pos)))
-                    || random.nextFloat() >= probability) return;
-            int lowestLog = logs.stream().mapToInt(BlockPos::getY).min().getAsInt();
-            int lowestLeaves = leaves.stream().mapToInt(BlockPos::getY).min().getAsInt();
+            if (logs.isEmpty() || !hasEligibleLeaves() || random.nextFloat() >= probability) return;
             int hiveY = Math.max(lowestLeaves - 1, lowestLog + 1);
-            List<BlockPos> candidates = new ArrayList<>();
-            for (BlockPos log : logs) {
+            ObjectArrayList<BlockPos> candidates = new ObjectArrayList<>(3);
+            for (LongIterator it = logs.iterator(); it.hasNext(); ) {
+                BlockPos log = BlockPos.fromLong(it.nextLong());
                 if (log.getY() != hiveY) continue;
                 candidates.add(log.south());
                 candidates.add(log.west());
                 candidates.add(log.east());
             }
             Collections.shuffle(candidates, random);
-            for (BlockPos candidate : candidates) {
-                if (!world.isAirBlock(candidate) || !world.isAirBlock(candidate.south())) continue;
-                if (!world.setBlockState(candidate, FFDBlocks.BEE_NEST.getDefaultState()
+            Object[] positions = candidates.elements();
+            for (int i = 0, size = candidates.size(); i < size; i++) {
+                BlockPos candidate = (BlockPos) positions[i];
+                if (!area.isAirBlock(candidate) || !area.isAirBlock(candidate.south())) continue;
+                if (!FFDFeatureAccess.set(area, candidate, FFDBlocks.BEE_NEST.getDefaultState()
                         .withProperty(BlockBeehive.FACING, EnumFacing.SOUTH), 2 | 16)) continue;
-                TileEntity tile = world.getTileEntity(candidate);
-                if (tile instanceof TileEntityBeehive) {
-                    int count = FFDConfig.beeNestMinBees + random.nextInt(
-                            FFDConfig.beeNestMaxBees - FFDConfig.beeNestMinBees + 1);
-                    ((TileEntityBeehive) tile).addNewBees(count, random);
+                if (world == null) {
+                    int count = settings.min + random.nextInt(settings.max - settings.min + 1);
+                    int[] ticks = new int[Math.min(count, TileEntityBeehive.MAX_BEES)];
+                    for (int j = 0; j < ticks.length; j++) ticks[j] = random.nextInt(599);
+                    ((FFDFeature.Editor) area).effect(FFDFeature.BEES, candidate, FFDFeature.beesPayload(ticks));
+                } else {
+                    TileEntity tile = world.getTileEntity(candidate);
+                    if (tile instanceof TileEntityBeehive) {
+                        int count = FFDConfig.beeNestMinBees + random.nextInt(
+                                FFDConfig.beeNestMaxBees - FFDConfig.beeNestMinBees + 1);
+                        ((TileEntityBeehive) tile).addNewBees(count, random);
+                    }
                 }
                 return;
             }

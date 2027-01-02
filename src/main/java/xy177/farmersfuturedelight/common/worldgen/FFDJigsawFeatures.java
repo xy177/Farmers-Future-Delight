@@ -1,9 +1,8 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Random;
-import java.util.Set;
+import com.google.common.base.Optional;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBush;
 import net.minecraft.block.BlockFlower;
@@ -17,8 +16,18 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import net.minecraft.world.gen.feature.WorldGenBigTree;
+import net.minecraft.world.gen.feature.WorldGenBirchTree;
+import net.minecraft.world.gen.feature.WorldGenMegaJungle;
+import net.minecraft.world.gen.feature.WorldGenMegaPineTree;
+import net.minecraft.world.gen.feature.WorldGenTrees;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
+import xy177.farmersfuturedelight.common.block.BlockFutureFlower;
 import xy177.farmersfuturedelight.common.block.BlockSculkShrieker;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
@@ -26,8 +35,12 @@ import xy177.farmersfuturedelight.common.vibration.SculkSpread;
 import xy177.farmersfuturedelight.common.world.noise.FFDFlowerNoise;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
+import java.util.Arrays;
+import java.util.Random;
+import java.util.Set;
+
 final class FFDJigsawFeatures {
-    private static final Set<String> FEATURES = new HashSet<>(Arrays.asList("acacia", "oak", "pine", "spruce",
+    private static final Set<String> FEATURES = new ObjectOpenHashSet<>(Arrays.asList("acacia", "oak", "pine", "spruce",
             "flower_plain", "patch_berry_bush", "patch_cactus", "patch_taiga_grass", "pile_hay", "pile_ice",
             "pile_melon", "pile_pumpkin", "pile_snow", "sculk_patch_ancient_city",
             "acacia_checked", "bamboo_in_structure", "birch_bees_002", "birch_checked", "cherry_bees_005",
@@ -42,14 +55,95 @@ final class FFDJigsawFeatures {
     private FFDJigsawFeatures() {
     }
 
+    static Settings capture() {
+        synchronized (FFDConfig.class) {
+            return new Settings();
+        }
+    }
+
+    static final class Settings {
+        final FFDCanopyFeatures.Settings canopy = FFDCanopyFeatures.capture();
+        final IBlockState berry = FFDItems.effectiveBlockState(FFDBlocks.SWEET_BERRY_BUSH);
+        final IBlockState cornflower = FFDItems.effectiveBlockState(FFDBlocks.CORNFLOWER);
+        final IBlockState pumpkin = FFDItems.effectiveBlockState(FFDBlocks.PUMPKIN);
+        final IBlockState blueIce = FFDItems.effectiveBlockState(FFDBlocks.BLUE_ICE);
+        final WorldGenModernBamboo.Palette bamboo;
+        final ReferenceOpenHashSet<Fluid> fluids = new ReferenceOpenHashSet<>();
+        final ObjectOpenHashSet<String> additional = new ObjectOpenHashSet<>();
+
+        private Settings() {
+            Block block = FFDItems.effectiveBlock(FFDBlocks.BAMBOO);
+            bamboo = block == null ? null : new WorldGenModernBamboo.Palette(block);
+            for (Fluid fluid : FluidRegistry.getRegisteredFluids().values()) {
+                if (FFDConfig.isFluidAllowed(fluid)) fluids.add(fluid);
+            }
+            for (String id : FFDConfig.waterloggingAdditionalBlocks) {
+                if (id != null) additional.add(id.trim());
+            }
+        }
+
+        boolean additional(Block block) {
+            return !additional.isEmpty() && block.getRegistryName() != null
+                    && additional.contains(block.getRegistryName().toString());
+        }
+
+        boolean requiresExtension(ResourceLocation feature) {
+            switch (feature.getResourcePath()) {
+                case "bamboo_in_structure": return bamboo != null && bamboo.block != FFDBlocks.BAMBOO;
+                case "patch_berry_bush": return berry != null && berry.getBlock() != FFDBlocks.SWEET_BERRY_BUSH;
+                case "flower_plain": return cornflower != null && cornflower.getBlock() != FFDBlocks.CORNFLOWER;
+                default: return false;
+            }
+        }
+    }
+
+    static Settings settings(IBlockAccess area) {
+        return area instanceof FFDFeatureBuffer ? ((FFDFeatureBuffer) area).features : null;
+    }
+
     static void requireSupported(ResourceLocation feature) {
         if (!"minecraft".equals(feature.getResourceDomain()) || !FEATURES.contains(feature.getResourcePath())) {
             throw new IllegalArgumentException("Unsupported jigsaw feature " + feature);
         }
     }
 
+    static int radius(ResourceLocation feature) {
+        return "sculk_patch_ancient_city".equals(feature.getResourcePath()) ? 14 : 8;
+    }
+
+    static int readRadius(ResourceLocation feature) {
+        return "sculk_patch_ancient_city".equals(feature.getResourcePath()) ? 16 : writeRadius(feature) + 1;
+    }
+
+    static int maximumReadRadius() {
+        int radius = 0;
+        for (String feature : FEATURES)
+            radius = Math.max(radius, readRadius(new ResourceLocation("minecraft", feature)));
+        return radius;
+    }
+
+    static int writeRadius(ResourceLocation feature) {
+        String path = feature.getResourcePath();
+        if (path.startsWith("pile_")) return 3;
+        if (path.startsWith("patch_")) return 7;
+        switch (path) {
+            case "sculk_patch_ancient_city": return 15;
+            case "bamboo_in_structure": return 0;
+            case "oak": case "oak_checked": case "jungle_tree":
+            case "birch_checked": case "birch_bees_002": case "super_birch_bees_0002": return 2;
+            case "spruce": case "spruce_on_snow": case "spruce_checked": return 3;
+            case "pine": case "pine_checked": return 4;
+            case "mega_pine_checked": case "mega_spruce_checked": return 5;
+            case "acacia": case "acacia_checked": case "flower_plain": case "pale_oak_checked": return 6;
+            case "red_poplar": case "yellow_poplar": case "orange_poplar":
+            case "fancy_oak_checked": case "fancy_oak_bees_002": return 7;
+            case "mega_jungle_tree_checked": case "cherry_checked": case "cherry_bees_005": return 8;
+            default: throw new IllegalArgumentException("Unsupported jigsaw feature " + feature);
+        }
+    }
+
     static boolean isAreaLoaded(World world, ResourceLocation feature, BlockPos position) {
-        int radius = "sculk_patch_ancient_city".equals(feature.getResourcePath()) ? 14 : 8;
+        int radius = radius(feature);
         return world.isAreaLoaded(new BlockPos(position.getX() - radius, FFDHeightHooks.minY(world), position.getZ() - radius),
                 new BlockPos(position.getX() + radius, FFDHeightHooks.maxYExclusive(world) - 1, position.getZ() + radius));
     }
@@ -73,12 +167,12 @@ final class FFDJigsawFeatures {
             case "birch_checked":
             case "birch_bees_002":
             case "super_birch_bees_0002":
-                return BeeNestTreeGeneration.generate(new net.minecraft.world.gen.feature.WorldGenBirchTree(false,
+                return BeeNestTreeGeneration.generate(new WorldGenBirchTree(false,
                         name.startsWith("super_")), world, random, origin, name.equals("birch_checked") ? 0.0F
                         : name.startsWith("super_") ? 0.002F : 0.02F);
             case "fancy_oak_checked":
             case "fancy_oak_bees_002":
-                return BeeNestTreeGeneration.generate(new net.minecraft.world.gen.feature.WorldGenBigTree(false),
+                return BeeNestTreeGeneration.generate(new WorldGenBigTree(false),
                         world, random, origin, name.equals("fancy_oak_checked") ? 0.0F : 0.02F);
             case "cherry_checked":
             case "cherry_bees_005": return BeeNestTreeGeneration.generate(WorldGenCherryTree.INSTANCE,
@@ -88,19 +182,85 @@ final class FFDJigsawFeatures {
             case "orange_poplar": return WorldGenPoplar.generateForStructure(world, random, origin, 1);
             case "yellow_poplar": return WorldGenPoplar.generateForStructure(world, random, origin, 2);
             case "jungle_tree":
-                return new net.minecraft.world.gen.feature.WorldGenTrees(false, 4 + random.nextInt(7),
+                return new WorldGenTrees(false, 4 + random.nextInt(7),
                         Blocks.LOG.getStateFromMeta(3), Blocks.LEAVES.getStateFromMeta(3), false)
                         .generate(world, random, origin);
             case "mega_jungle_tree_checked":
-                return new net.minecraft.world.gen.feature.WorldGenMegaJungle(false, 10, 20,
+                return new WorldGenMegaJungle(false, 10, 20,
                         Blocks.LOG.getStateFromMeta(3), Blocks.LEAVES.getStateFromMeta(3))
                         .generate(world, random, origin);
             case "mega_pine_checked":
             case "mega_spruce_checked":
-                return new net.minecraft.world.gen.feature.WorldGenMegaPineTree(false,
+                return new WorldGenMegaPineTree(false,
                         name.equals("mega_spruce_checked")).generate(world, random, origin);
             default: break;
         }
+        return patch(world, origin, random, name, null, null);
+    }
+
+    static void placePrivate(FFDFeatureBuffer area, ResourceLocation feature, BlockPos origin, long seed,
+                             FFDFeature.Extensions extensions) {
+        requireSupported(feature);
+        String name = feature.getResourcePath();
+        Settings settings = area.features;
+        Random random = new Random(seed);
+        if (name.startsWith("pile_")) {
+            pile(area, origin, random, name);
+        } else if (name.startsWith("patch_") || "flower_plain".equals(name)) {
+            patch(area, origin, random, name, settings, extensions);
+        } else {
+            switch (name) {
+                case "oak": case "oak_checked": tree(area, origin, random, "oak"); break;
+                case "acacia": case "acacia_checked": tree(area, origin, random, "acacia"); break;
+                case "pine": case "pine_checked": tree(area, origin, random, "pine"); break;
+                case "spruce": case "spruce_checked": case "spruce_on_snow": tree(area, origin, random, "spruce"); break;
+                case "sculk_patch_ancient_city":
+                    ancientCitySculkPatch(area, origin, random);
+                    break;
+                case "bamboo_in_structure":
+                    if (settings.bamboo != null) {
+                        SurfacePlantAccess plants = new SurfacePlantAccess(area, (view, block, pos) ->
+                                canPlaceExternal(extensions, area, pos, block.getDefaultState()));
+                        WorldGenModernBamboo.generateForStructure(plants, origin, random, settings.bamboo);
+                    }
+                    break;
+                case "birch_checked": case "birch_bees_002":
+                    BeeNestTreeGeneration.generatePrivate(MountainTrees::shortBirch, area, random, origin,
+                            "birch_checked".equals(name) ? 0.0F : 0.02F);
+                    break;
+                case "super_birch_bees_0002":
+                    BeeNestTreeGeneration.generatePrivate(MountainTrees::birch, area, random, origin, 0.002F);
+                    break;
+                case "fancy_oak_checked": case "fancy_oak_bees_002":
+                    BeeNestTreeGeneration.generatePrivate(MountainTrees::largeOak, area, random, origin,
+                            "fancy_oak_checked".equals(name) ? 0.0F : 0.02F);
+                    break;
+                case "cherry_checked": case "cherry_bees_005":
+                    BeeNestTreeGeneration.generatePrivate(WorldGenCherryTree.INSTANCE::generate, area, random, origin,
+                            "cherry_checked".equals(name) ? 0.0F : 0.05F);
+                    break;
+                case "pale_oak_checked": WorldGenPaleOak.generate(area, origin, random, false); break;
+                case "red_poplar": WorldGenPoplar.generateForStructure(area, random, origin, 0); break;
+                case "orange_poplar": WorldGenPoplar.generateForStructure(area, random, origin, 1); break;
+                case "yellow_poplar": WorldGenPoplar.generateForStructure(area, random, origin, 2); break;
+                case "jungle_tree": MountainTrees.jungle(area, random, origin); break;
+                case "mega_jungle_tree_checked": MountainTrees.giant(area, random, origin, true, false); break;
+                case "mega_spruce_checked": case "mega_pine_checked":
+                    MountainTrees.giant(area, random, origin, false, "mega_spruce_checked".equals(name));
+                    break;
+                default: throw new IllegalArgumentException("Unsupported jigsaw feature " + feature);
+            }
+        }
+    }
+
+    private static boolean canPlaceExternal(FFDFeature.Extensions extensions, FFDFeature.Editor area,
+                                            BlockPos pos, IBlockState state) {
+        if (extensions == null) throw new IllegalStateException("Missing placement handler for " + state.getBlock().getRegistryName());
+        return extensions.canPlace(area, pos, state);
+    }
+
+    private static boolean patch(IBlockAccess world, BlockPos origin, Random random, String name,
+                                 Settings settings, FFDFeature.Extensions extensions) {
         int count = "flower_plain".equals(name) ? 64 : "patch_berry_bush".equals(name) ? 96
                 : "patch_cactus".equals(name) ? 10 : 32;
         int horizontal = "flower_plain".equals(name) ? 6 : 7;
@@ -110,37 +270,50 @@ final class FFDJigsawFeatures {
             BlockPos position = origin.add(offset(random, horizontal), offset(random, vertical), offset(random, horizontal));
             if (!withinHeight(world, position) || !world.isAirBlock(position)) continue;
             if ("patch_cactus".equals(name)) {
-                if (!Blocks.CACTUS.canBlockStay(world, position)) continue;
+                if (!FFDFeatureAccess.cactus(world, position)) continue;
                 int height = 1 + random.nextInt(random.nextInt(3) + 1);
                 random.nextInt(4);
                 for (int level = 0; level < height; level++) {
                     BlockPos next = position.up(level);
                     if (!withinHeight(world, next) || !world.isAirBlock(next)) break;
-                    world.setBlockState(next, Blocks.CACTUS.getDefaultState(), 2);
+                    FFDFeatureAccess.set(world, next, Blocks.CACTUS.getDefaultState(), 2);
                     placed = true;
                 }
                 continue;
             }
             IBlockState state;
+            boolean external = false;
             if ("patch_berry_bush".equals(name)) {
                 if (world.getBlockState(position.down()).getBlock() != Blocks.GRASS) continue;
-                state = FFDItems.effectiveBlockState(FFDBlocks.SWEET_BERRY_BUSH);
+                state = settings == null ? FFDItems.effectiveBlockState(FFDBlocks.SWEET_BERRY_BUSH) : settings.berry;
                 state = property(state, "age", "3");
+                external = state != null && state.getBlock() != FFDBlocks.SWEET_BERRY_BUSH;
             } else if ("patch_taiga_grass".equals(name)) {
                 state = Blocks.TALLGRASS.getStateFromMeta(random.nextInt(5) == 0 ? 1 : 2);
-            } else state = flower(position, random);
-            if (state == null || !(state.getBlock() instanceof BlockBush)
-                    || !((BlockBush) state.getBlock()).canBlockStay(world, position, state)) continue;
-            world.setBlockState(position, state, 2);
+            } else {
+                String type = flowerType(position, random);
+                state = flower(type, settings);
+                external = "cornflower".equals(type) && state != null && state.getBlock() != FFDBlocks.CORNFLOWER;
+            }
+            if (state == null || !(state.getBlock() instanceof BlockBush)) continue;
+            BlockBush plant = (BlockBush) state.getBlock();
+            if (world instanceof World) {
+                if (!plant.canBlockStay((World) world, position, state)) continue;
+            } else if (external) {
+                if (!canPlaceExternal(extensions, (FFDFeature.Editor) world, position, state)) continue;
+            } else if (plant instanceof BlockFutureFlower) {
+                if (!((BlockFutureFlower) plant).canStayForGeneration(world, position)) continue;
+            } else if (!FFDFeatureAccess.supports(world, position, state)) continue;
+            FFDFeatureAccess.set(world, position, state, 2);
             placed = true;
         }
         return placed;
     }
 
-    public static boolean ancientCitySculkPatch(World world, BlockPos origin, Random random) {
+    public static boolean ancientCitySculkPatch(IBlockAccess world, BlockPos origin, Random random) {
         if (!SculkSpread.generatePatch(world, origin, random)) return false;
         if (random.nextFloat() < 0.5F && hasSturdyTop(world, origin.down())) {
-            world.setBlockState(origin, FFDBlocks.SCULK_CATALYST.getDefaultState(), 2);
+            FFDFeatureAccess.set(world, origin, FFDBlocks.SCULK_CATALYST.getDefaultState(), 2);
         }
         int shriekers = random.nextInt(3) + 1;
         for (int index = 0; index < shriekers; index++) {
@@ -148,12 +321,12 @@ final class FFDJigsawFeatures {
             if (!withinHeight(world, position) || !world.isAirBlock(position) || !hasSturdyTop(world, position.down())) continue;
             IBlockState state = FFDBlocks.SCULK_SHRIEKER.getDefaultState()
                     .withProperty(BlockSculkShrieker.CAN_SUMMON, true);
-            world.setBlockState(position, state, 2);
+            FFDFeatureAccess.set(world, position, state, 2);
         }
         return true;
     }
 
-    public static boolean hasSturdyTop(World world, BlockPos position) {
+    public static boolean hasSturdyTop(IBlockAccess world, BlockPos position) {
         IBlockState state = world.getBlockState(position);
         return state.isSideSolid(world, position, EnumFacing.UP);
     }
@@ -170,22 +343,29 @@ final class FFDJigsawFeatures {
     }
 
     public static <Value extends Comparable<Value>> IBlockState assign(IBlockState state, IProperty<Value> property, String value) {
-        com.google.common.base.Optional<Value> parsed = property.parseValue(value);
+        Optional<Value> parsed = property.parseValue(value);
         return parsed.isPresent() ? state.withProperty(property, parsed.get()) : state;
     }
 
     public static IBlockState flower(BlockPos position, Random random) {
-        String name;
+        return flower(flowerType(position, random), null);
+    }
+
+    private static String flowerType(BlockPos position, Random random) {
         if (FLOWER_NOISE.sample(position.getX() * 0.005F, position.getY() * 0.005F,
-                position.getZ() * 0.005F) < -0.8F) name = LOW_FLOWERS[random.nextInt(LOW_FLOWERS.length)];
-        else if (random.nextFloat() < 0.33333334F) name = HIGH_FLOWERS[random.nextInt(HIGH_FLOWERS.length)];
-        else return Blocks.YELLOW_FLOWER.getDefaultState();
-        if ("cornflower".equals(name)) return FFDItems.effectiveBlockState(FFDBlocks.CORNFLOWER);
+                position.getZ() * 0.005F) < -0.8F) return LOW_FLOWERS[random.nextInt(LOW_FLOWERS.length)];
+        return random.nextFloat() < 0.33333334F ? HIGH_FLOWERS[random.nextInt(HIGH_FLOWERS.length)] : "dandelion";
+    }
+
+    private static IBlockState flower(String name, Settings settings) {
+        if ("dandelion".equals(name)) return Blocks.YELLOW_FLOWER.getDefaultState();
+        if ("cornflower".equals(name)) return settings == null ? FFDItems.effectiveBlockState(FFDBlocks.CORNFLOWER) : settings.cornflower;
         return property(Blocks.RED_FLOWER.getDefaultState(), "type", name);
     }
 
-    public static boolean pile(World world, BlockPos origin, Random random, String name) {
-        if (origin.getY() < FFDHeightHooks.minY(world) + 5) return false;
+    public static boolean pile(IBlockAccess world, BlockPos origin, Random random, String name) {
+        Settings settings = settings(world);
+        if (origin.getY() < FFDFeatureAccess.minY(world) + 5) return false;
         int radiusX = 2 + random.nextInt(2);
         int radiusZ = 2 + random.nextInt(2);
         for (BlockPos position : BlockPos.getAllInBox(origin.add(-radiusX, 0, -radiusZ), origin.add(radiusX, 1, radiusZ))) {
@@ -202,26 +382,27 @@ final class FFDJigsawFeatures {
             IBlockState state;
             switch (name) {
                 case "pile_hay":
-                    state = property(Blocks.HAY_BLOCK.getDefaultState(), "axis", EnumFacing.Axis.values()[random.nextInt(3)].getName());
+                    state = property(Blocks.HAY_BLOCK.getDefaultState(), "axis", FFDEnumValues.axis(random.nextInt(3)).getName());
                     break;
                 case "pile_ice":
-                    state = random.nextInt(6) == 0 ? FFDItems.effectiveBlockState(FFDBlocks.BLUE_ICE) : null;
+                    state = random.nextInt(6) != 0 ? null
+                            : settings == null ? FFDItems.effectiveBlockState(FFDBlocks.BLUE_ICE) : settings.blueIce;
                     if (state == null) state = Blocks.PACKED_ICE.getDefaultState();
                     break;
                 case "pile_melon": state = Blocks.MELON_BLOCK.getDefaultState(); break;
                 case "pile_pumpkin":
                     state = random.nextInt(20) == 19 ? Blocks.LIT_PUMPKIN.getDefaultState()
-                            : FFDItems.effectiveBlockState(FFDBlocks.PUMPKIN);
+                            : settings == null ? FFDItems.effectiveBlockState(FFDBlocks.PUMPKIN) : settings.pumpkin;
                     if (state == null) state = Blocks.PUMPKIN.getDefaultState();
                     break;
                 default: state = Blocks.SNOW_LAYER.getDefaultState();
             }
-            world.setBlockState(position, state, 2);
+            FFDFeatureAccess.set(world, position, state, 2);
         }
         return true;
     }
 
-    public static boolean tree(World world, BlockPos origin, Random random, String type) {
+    public static boolean tree(IBlockAccess world, BlockPos origin, Random random, String type) {
         boolean acacia = "acacia".equals(type);
         boolean spruce = "spruce".equals(type);
         boolean pine = "pine".equals(type);
@@ -230,9 +411,10 @@ final class FFDJigsawFeatures {
         int foliageHeight = acacia ? 0 : spruce ? Math.max(4, height - 1 - random.nextInt(2))
                 : pine ? 3 + random.nextInt(2) : 3;
         int radius = spruce ? 2 + random.nextInt(2) : pine ? 1 + random.nextInt(Math.max(height - foliageHeight + 1, 1)) : 2;
-        if (origin.getY() < FFDHeightHooks.minY(world) + 1 || origin.getY() + height + 1 > FFDHeightHooks.maxYExclusive(world)) return false;
+        if (origin.getY() < FFDFeatureAccess.minY(world) + 1 || origin.getY() + height + 1 > FFDFeatureAccess.maxY(world)) return false;
         IBlockState sapling = Blocks.SAPLING.getStateFromMeta(acacia ? 4 : spruce || pine ? 1 : 0);
-        if (!((BlockSapling) Blocks.SAPLING).canBlockStay(world, origin, sapling)) return false;
+        if (!(world instanceof World ? ((BlockSapling) Blocks.SAPLING).canBlockStay((World) world, origin, sapling)
+                : FFDFeatureAccess.supports(world, origin, sapling))) return false;
         for (int vertical = 0; vertical <= height + 1; vertical++) {
             int scan = vertical < (spruce || pine ? 2 : 1) ? 0 : acacia || spruce || pine ? 2 : 1;
             for (int deltaX = -scan; deltaX <= scan; deltaX++) {
@@ -244,7 +426,7 @@ final class FFDJigsawFeatures {
         }
         IBlockState soil = world.getBlockState(origin.down());
         if (soil.getBlock() != Blocks.DIRT && soil.getBlock() != Blocks.GRASS && soil.getBlock() != Blocks.MYCELIUM) {
-            world.setBlockState(origin.down(), Blocks.DIRT.getDefaultState(), 2);
+            FFDFeatureAccess.set(world, origin.down(), Blocks.DIRT.getDefaultState(), 2);
         }
         IBlockState log = (acacia ? Blocks.LOG2 : Blocks.LOG).getStateFromMeta(acacia ? 0 : spruce || pine ? 1 : 0);
         IBlockState leaves = (acacia ? Blocks.LEAVES2 : Blocks.LEAVES).getStateFromMeta(acacia ? 0 : spruce || pine ? 1 : 0)
@@ -315,19 +497,19 @@ final class FFDJigsawFeatures {
         return true;
     }
 
-    public static void acaciaLeaves(World world, BlockPos origin, int extra, IBlockState state, Random random) {
+    public static void acaciaLeaves(IBlockAccess world, BlockPos origin, int extra, IBlockState state, Random random) {
         leavesRow(world, origin, 2 + extra, -1, state, random, 2);
         leavesRow(world, origin, 1, 0, state, random, 2);
         leavesRow(world, origin, 1 + extra, 0, state, random, 2);
     }
 
-    public static boolean putLog(World world, BlockPos position, IBlockState state) {
+    public static boolean putLog(IBlockAccess world, BlockPos position, IBlockState state) {
         if (!replaceable(world, position)) return false;
-        world.setBlockState(position, state, 2);
+        FFDFeatureAccess.set(world, position, state, 2);
         return true;
     }
 
-    public static void leavesRow(World world, BlockPos origin, int radius, int vertical, IBlockState state, Random random, int shape) {
+    public static void leavesRow(IBlockAccess world, BlockPos origin, int radius, int vertical, IBlockState state, Random random, int shape) {
         for (int deltaX = -radius; deltaX <= radius; deltaX++) {
             for (int deltaZ = -radius; deltaZ <= radius; deltaZ++) {
                 int absoluteX = Math.abs(deltaX);
@@ -341,14 +523,12 @@ final class FFDJigsawFeatures {
                 IBlockState previous = world.getBlockState(position);
                 if (!replaceable(world, position) || previous.getBlock() instanceof BlockLeaves
                         && !previous.getValue(BlockLeaves.DECAYABLE)) continue;
-                boolean water = WaterloggedBlockApi.isWaterSource(world, position);
-                world.setBlockState(position, state, 2);
-                if (water) WaterloggedBlockApi.setContainedFluid(world, position, state, net.minecraftforge.fluids.FluidRegistry.WATER, 2);
+                FFDFeatureAccess.leaves(world, position, state, 2);
             }
         }
     }
 
-    public static boolean replaceable(World world, BlockPos position) {
+    public static boolean replaceable(IBlockAccess world, BlockPos position) {
         IBlockState state = world.getBlockState(position);
         Block block = state.getBlock();
         Material material = state.getMaterial();
@@ -358,7 +538,7 @@ final class FFDJigsawFeatures {
                 || block == FFDBlocks.CORNFLOWER;
     }
 
-    public static boolean withinHeight(World world, BlockPos position) {
-        return position.getY() >= FFDHeightHooks.minY(world) && position.getY() < FFDHeightHooks.maxYExclusive(world);
+    public static boolean withinHeight(IBlockAccess world, BlockPos position) {
+        return position.getY() >= FFDFeatureAccess.minY(world) && position.getY() < FFDFeatureAccess.maxY(world);
     }
 }

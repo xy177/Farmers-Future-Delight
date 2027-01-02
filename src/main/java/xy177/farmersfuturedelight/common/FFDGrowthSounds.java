@@ -8,7 +8,6 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public final class FFDGrowthSounds {
@@ -18,15 +17,12 @@ public final class FFDGrowthSounds {
     public static void initialize() {
         for (Block crop : new Block[] {Blocks.WHEAT, Blocks.CARROTS,
                 Blocks.POTATOES, Blocks.BEETROOTS}) {
-            ObfuscationReflectionHelper.setPrivateValue(Block.class, crop,
-                    FFDSounds.CROP, "field_149762_H");
+            crop.blockSoundType = FFDSounds.CROP;
         }
         for (Block stem : new Block[] {Blocks.PUMPKIN_STEM, Blocks.MELON_STEM}) {
-            ObfuscationReflectionHelper.setPrivateValue(Block.class, stem,
-                    FFDSounds.HARD_CROP, "field_149762_H");
+            stem.blockSoundType = FFDSounds.HARD_CROP;
         }
-        ObfuscationReflectionHelper.setPrivateValue(Block.class, Blocks.NETHER_WART,
-                FFDSounds.NETHER_WART, "field_149762_H");
+        Blocks.NETHER_WART.blockSoundType = FFDSounds.NETHER_WART;
     }
 
     public static boolean onPlant(boolean placed, World world, BlockPos soil, EntityPlayer player) {

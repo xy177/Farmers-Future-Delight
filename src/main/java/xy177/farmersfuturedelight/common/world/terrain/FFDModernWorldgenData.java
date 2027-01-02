@@ -8,6 +8,7 @@ import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import xy177.farmersfuturedelight.common.world.noise.FFDBlendedNoise;
 import xy177.farmersfuturedelight.common.world.noise.FFDNormalNoise;
@@ -27,27 +28,41 @@ public final class FFDModernWorldgenData {
     public static final int CELL_HEIGHT = 8;
 
     private static final String RESOURCE_ROOT = "/assets/farmers_future_delight/worldgen/26_3/";
+    private static final boolean PROFILE = Boolean.getBoolean("ffd.worldgen.profile");
 
     private final FFDXoroshiroRandom.PositionalFactory positionalRandom;
+    private final FFDXoroshiroRandom.PositionalFactory aquiferRandom;
     private final long worldSeed;
     private final Map<String, FFDNormalNoise> noises = new Object2ObjectOpenHashMap<>();
     private final Map<String, FFDDensityFunction> densityFunctions = new Object2ObjectOpenHashMap<>();
+    private final ThreadLocal<Map<String, FFDDensityFunction>> parsingCachedFunctions = new ThreadLocal<>();
     private final Long2IntMap finalSurfaceCache;
     private final int surfaceCacheLimit;
     private final FinalDensityComponents finalDensityComponents;
     private final VeinDensityComponents veinDensityComponents;
     private final FFDNoiseRouter router;
-    private final ThreadLocal<PreliminarySurfaces> preliminarySurfaces =
-        ThreadLocal.withInitial(PreliminarySurfaces::new);
+    private final VerticalDepth depth;
+    private final PreliminarySurfaces ownedSurfaces;
+    private final ThreadLocal<PreliminarySurfaces> preliminarySurfaces;
     private final FFDNormalNoise patchNoise;
     private final FFDNormalNoise gravelLayerNoise;
     private final FFDNormalNoise surfaceSecondaryNoise;
+    private final boolean workerOwned;
+    private final ColumnSamples columnSamples;
 
     public FFDModernWorldgenData(long seed) {
         this(seed, 0);
     }
 
     public FFDModernWorldgenData(long seed, int surfaceCacheLimit) {
+        this(seed, surfaceCacheLimit, false);
+    }
+
+    private FFDModernWorldgenData(long seed, int surfaceCacheLimit, boolean workerOwned) {
+        this.workerOwned = workerOwned;
+        columnSamples = workerOwned && PROFILE ? new ColumnSamples() : null;
+        ownedSurfaces = workerOwned ? new PreliminarySurfaces() : null;
+        preliminarySurfaces = workerOwned ? null : ThreadLocal.withInitial(PreliminarySurfaces::new);
         if (surfaceCacheLimit < 0) throw new IllegalArgumentException("Surface cache limit must be nonnegative");
         this.surfaceCacheLimit = surfaceCacheLimit;
         finalSurfaceCache = surfaceCacheLimit == 0 ? new Long2IntOpenHashMap()
@@ -55,8 +70,12 @@ public final class FFDModernWorldgenData {
         finalSurfaceCache.defaultReturnValue(Integer.MIN_VALUE);
         worldSeed = seed;
         positionalRandom = new FFDXoroshiroRandom(seed).forkPositional();
+        aquiferRandom = positionalFactory("minecraft:aquifer");
         JsonObject settings = loadJson("noise_settings/overworld.json").getAsJsonObject();
         JsonObject routerJson = settings.getAsJsonObject("noise_router");
+        String depthId = normalizeId(routerJson.get("depth").getAsString());
+        depth = verticalDepth(loadJson("density_function/" + pathOf(depthId) + ".json"));
+        densityFunctions.put(depthId, depth);
         finalDensityComponents = parseFinalDensityComponents(routerJson.get("final_density"));
         veinDensityComponents = parseVeinDensityComponents(routerJson);
         router = new FFDNoiseRouter(
@@ -68,7 +87,7 @@ public final class FFDModernWorldgenData {
                 parse(routerJson.get("vegetation")),
                 parse(routerJson.get("continents")),
                 parse(routerJson.get("erosion")),
-                parse(routerJson.get("depth")),
+            depth,
                 parse(routerJson.get("ridges")),
                 parse(routerJson.get("preliminary_surface_level")),
                 finalDensityComponents.function(),
@@ -79,6 +98,13 @@ public final class FFDModernWorldgenData {
         patchNoise = noise("minecraft:patch");
         gravelLayerNoise = noise("minecraft:gravel_layer");
         surfaceSecondaryNoise = noise("minecraft:surface_secondary");
+    }
+
+    /**
+     * The entire graph, including its column cursors, must be leased to one worker at a time.
+     */
+    public static FFDModernWorldgenData forWorker(long seed, int surfaceCacheLimit) {
+        return new FFDModernWorldgenData(seed, surfaceCacheLimit, true);
     }
 
     public FFDNoiseRouter router() {
@@ -99,6 +125,17 @@ public final class FFDModernWorldgenData {
 
     public FFDXoroshiroRandom.PositionalFactory positionalFactory(String id) {
         return positionalRandom.fromHashOf(normalizeId(id)).forkPositional();
+    }
+
+    public static FFDDensityFunction binary(final FFDDensityFunction first, final FFDDensityFunction second,
+                                             final BinaryType type) {
+        if (type == BinaryType.MUL) {
+            return (x, y, z) -> {
+                double value = first.sample(x, y, z);
+                return value == 0.0D ? 0.0D : value * second.sample(x, y, z);
+            };
+        }
+        return (x, y, z) -> type.apply(first.sample(x, y, z), second.sample(x, y, z));
     }
 
     public FFDXoroshiroRandom positionalRandomAt(int x, int y, int z) {
@@ -125,21 +162,8 @@ public final class FFDModernWorldgenData {
         return surfaceSecondaryNoise.sample(x, y, z);
     }
 
-    public int preliminarySurfaceLevel(int x, int z) {
-        long key = ((long) x << 32) | (z & 0xFFFFFFFFL);
-        PreliminarySurfaces cache = null;
-        int slot = 0;
-        if (key != 0 && ((x | z) & (CELL_WIDTH - 1)) == 0) {
-            cache = preliminarySurfaces.get();
-            slot = (int) HashCommon.mix(key) & (cache.keys.length - 1);
-            if (cache.keys[slot] == key) return cache.heights[slot];
-        }
-        int height = (int) Math.floor(router.preliminarySurfaceLevel.sample(x, 0, z));
-        if (cache != null) {
-            cache.heights[slot] = height;
-            cache.keys[slot] = key;
-        }
-        return height;
+    public static FFDDensityFunction cacheOnce(final FFDDensityFunction input) {
+        return cacheOnce(input, false);
     }
 
     public int finalDensitySurfaceLevel(int x, int z) {
@@ -201,88 +225,18 @@ public final class FFDModernWorldgenData {
         return created;
     }
 
-    public FFDDensityFunction parse(JsonElement element) {
-        if (element.isJsonPrimitive()) {
-            if (element.getAsJsonPrimitive().isNumber()) {
-                return constant(element.getAsDouble());
-            }
-            return densityFunction(element.getAsString());
-        }
-        JsonObject json = element.getAsJsonObject();
-        String type = pathOf(json.get("type").getAsString());
-        switch (type) {
-            case "abs":
-                return mapped(parse(json.get("argument")), MappedType.ABS);
-            case "square":
-                return mapped(parse(json.get("argument")), MappedType.SQUARE);
-            case "cube":
-                return mapped(parse(json.get("argument")), MappedType.CUBE);
-            case "half_negative":
-                return mapped(parse(json.get("argument")), MappedType.HALF_NEGATIVE);
-            case "quarter_negative":
-                return mapped(parse(json.get("argument")), MappedType.QUARTER_NEGATIVE);
-            case "invert":
-                return mapped(parse(json.get("argument")), MappedType.INVERT);
-            case "squeeze":
-                return mapped(parse(json.get("argument")), MappedType.SQUEEZE);
-            case "add":
-                return binary(parse(json.get("argument1")), parse(json.get("argument2")), BinaryType.ADD);
-            case "mul":
-                return binary(parse(json.get("argument1")), parse(json.get("argument2")), BinaryType.MUL);
-            case "min":
-                return binary(parse(json.get("argument1")), parse(json.get("argument2")), BinaryType.MIN);
-            case "max":
-                return binary(parse(json.get("argument1")), parse(json.get("argument2")), BinaryType.MAX);
-            case "clamp":
-                return clamp(parse(json.get("input")), json.get("min").getAsDouble(), json.get("max").getAsDouble());
-            case "range_choice":
-                return rangeChoice(parse(json.get("input")), json.get("min_inclusive").getAsDouble(),
-                        json.get("max_exclusive").getAsDouble(), parse(json.get("when_in_range")),
-                        parse(json.get("when_out_of_range")));
-            case "interval_select":
-                return intervalSelect(json);
-            case "noise":
-                return noiseFunction(json);
-            case "shifted_noise":
-                return shiftedNoise(json);
-            case "shift_a":
-                return shift(json.get("argument").getAsString(), true);
-            case "shift_b":
-                return shift(json.get("argument").getAsString(), false);
-            case "old_blended_noise":
-                return blendedNoise(json);
-            case "y_clamped_gradient":
-                return yGradient(json);
-            case "spline":
-                return parseSpline(json.get("spline"));
-            case "find_top_surface":
-                return findTopSurface(json);
-            case "end_islands":
-                return new FFDEndIslandDensity(worldSeed);
-            case "blend_alpha":
-                return constant(1.0D);
-            case "blend_offset":
-                return constant(0.0D);
-            case "blend_density":
-                return parse(json.get("argument"));
-            case "cache_2d":
-                return cache2d(parse(json.get("argument")));
-            case "flat_cache":
-                return flatCache(parse(json.get("argument")));
-            case "cache_once":
-                return cacheOnce(parse(json.get("argument")));
-            case "interpolated":
-                return interpolated(parse(json.get("argument")));
-            default:
-                throw new IllegalArgumentException("Unsupported 26.3 density function: " + type);
-        }
+    private static FFDDensityFunction cacheOnce(FFDDensityFunction input, boolean workerOwned) {
+        if (workerOwned) return new SampleCache(input)::point;
+        ThreadLocal<SampleCache> cache = ThreadLocal.withInitial(() -> new SampleCache(input));
+        return (x, y, z) -> cache.get().point(x, y, z);
     }
 
-    public FFDDensityFunction noiseFunction(JsonObject json) {
-        final FFDNormalNoise noise = noise(json.get("noise").getAsString());
-        final double xzScale = json.get("xz_scale").getAsDouble();
-        final double yScale = json.get("y_scale").getAsDouble();
-        return (x, y, z) -> noise.sample(x * xzScale, y * yScale, z * xzScale);
+    public static FFDDensityFunction cache2d(final FFDDensityFunction input) {
+        return columnCache(input, false, false);
+    }
+
+    public static FFDDensityFunction flatCache(final FFDDensityFunction input) {
+        return columnCache(input, true, false);
     }
 
     public FinalDensityComponents parseFinalDensityComponents(JsonElement finalDensityJson) {
@@ -363,12 +317,14 @@ public final class FFDModernWorldgenData {
         return (x, y, z) -> noise.sample(z * 0.25D, x * 0.25D, 0.0D) * 4.0D;
     }
 
-    public FFDDensityFunction blendedNoise(JsonObject json) {
-        final FFDBlendedNoise noise = new FFDBlendedNoise(positionalRandom.fromHashOf("minecraft:terrain"),
-                json.get("xz_scale").getAsDouble(), json.get("y_scale").getAsDouble(),
-                json.get("xz_factor").getAsDouble(), json.get("y_factor").getAsDouble(),
-                json.get("smear_scale_multiplier").getAsDouble());
-        return noise::sample;
+    private static FFDDensityFunction columnCache(FFDDensityFunction input, boolean flat, boolean workerOwned) {
+        if (workerOwned) {
+            SampleCache cache = new SampleCache(input);
+            return flat ? cache::flat : cache::column;
+        }
+        ThreadLocal<SampleCache> cache = ThreadLocal.withInitial(() -> new SampleCache(input));
+        return flat ? (x, y, z) -> cache.get().flat(x, y, z)
+            : (x, y, z) -> cache.get().column(x, y, z);
     }
 
     public FFDDensityFunction intervalSelect(JsonObject json) {
@@ -397,6 +353,37 @@ public final class FFDModernWorldgenData {
         };
     }
 
+    FFDXoroshiroRandom.PositionalFactory aquiferFactory() {
+        return aquiferRandom;
+    }
+
+    public int preliminarySurfaceLevel(int x, int z) {
+        long key = ((long) x << 32) | (z & 0xFFFFFFFFL);
+        PreliminarySurfaces cache = null;
+        int slot = 0;
+        if (key != 0 && ((x | z) & (CELL_WIDTH - 1)) == 0) {
+            cache = workerOwned ? ownedSurfaces : preliminarySurfaces.get();
+            slot = (int) HashCommon.mix(key) & (cache.keys.length - 1);
+            if (cache.keys[slot] == key) return cache.heights[slot];
+        }
+        int height = (int) Math.floor(router.preliminarySurfaceLevel.sample(x, 0, z));
+        if (cache != null) {
+            cache.heights[slot] = height;
+            cache.keys[slot] = key;
+        }
+        return height;
+    }
+
+    public FFDDensityFunction parse(JsonElement element) {
+        if (parsingCachedFunctions.get() != null) return parseFunction(element);
+        parsingCachedFunctions.set(new Object2ObjectOpenHashMap<>());
+        try {
+            return parseFunction(element);
+        } finally {
+            parsingCachedFunctions.remove();
+        }
+    }
+
     public FFDDensityFunction yGradient(JsonObject json) {
         final int fromY = json.get("from_y").getAsInt();
         final int toY = json.get("to_y").getAsInt();
@@ -405,36 +392,81 @@ public final class FFDModernWorldgenData {
         return (x, y, z) -> clampedMap(y, fromY, toY, fromValue, toValue);
     }
 
-    public FFDDensityFunction findTopSurface(JsonObject json) {
-        final FFDDensityFunction density = parse(json.get("density"));
-        final FFDDensityFunction upperBound = parse(json.get("upper_bound"));
-        final int lowerBound = json.get("lower_bound").getAsInt();
-        final int cellHeight = json.get("cell_height").getAsInt();
-        final ThreadLocal<TopSurfaceCache> cache = ThreadLocal.withInitial(TopSurfaceCache::new);
-        return (x, y, z) -> {
-            TopSurfaceCache cached = cache.get();
-            if (cached.valid && cached.x == x && cached.z == z) {
-                return cached.value;
+    private FFDDensityFunction parseFunction(JsonElement element) {
+        if (element.isJsonPrimitive()) {
+            if (element.getAsJsonPrimitive().isNumber()) {
+                return constant(element.getAsDouble());
             }
-            int topY = (int) Math.floor(upperBound.sample(x, y, z) / cellHeight) * cellHeight;
-            int result;
-            if (topY <= lowerBound) {
-                result = lowerBound;
-            } else {
-                result = lowerBound;
-                for (int sampleY = topY; sampleY >= lowerBound; sampleY -= cellHeight) {
-                    if (density.sample(x, sampleY, z) > 0.0D) {
-                        result = sampleY;
-                        break;
-                    }
-                }
-            }
-            cached.valid = true;
-            cached.x = x;
-            cached.z = z;
-            cached.value = result;
-            return result;
-        };
+            return densityFunction(element.getAsString());
+        }
+        JsonObject json = element.getAsJsonObject();
+        String type = pathOf(json.get("type").getAsString());
+        switch (type) {
+            case "abs":
+                return mapped(parse(json.get("argument")), MappedType.ABS);
+            case "square":
+                return mapped(parse(json.get("argument")), MappedType.SQUARE);
+            case "cube":
+                return mapped(parse(json.get("argument")), MappedType.CUBE);
+            case "half_negative":
+                return mapped(parse(json.get("argument")), MappedType.HALF_NEGATIVE);
+            case "quarter_negative":
+                return mapped(parse(json.get("argument")), MappedType.QUARTER_NEGATIVE);
+            case "invert":
+                return mapped(parse(json.get("argument")), MappedType.INVERT);
+            case "squeeze":
+                return mapped(parse(json.get("argument")), MappedType.SQUEEZE);
+            case "add":
+                return binary(parse(json.get("argument1")), parse(json.get("argument2")), BinaryType.ADD);
+            case "mul":
+                return binary(parse(json.get("argument1")), parse(json.get("argument2")), BinaryType.MUL);
+            case "min":
+                return binary(parse(json.get("argument1")), parse(json.get("argument2")), BinaryType.MIN);
+            case "max":
+                return binary(parse(json.get("argument1")), parse(json.get("argument2")), BinaryType.MAX);
+            case "clamp":
+                return clamp(parse(json.get("input")), json.get("min").getAsDouble(), json.get("max").getAsDouble());
+            case "range_choice":
+                return rangeChoice(parse(json.get("input")), json.get("min_inclusive").getAsDouble(),
+                        json.get("max_exclusive").getAsDouble(), parse(json.get("when_in_range")),
+                        parse(json.get("when_out_of_range")));
+            case "interval_select":
+                return intervalSelect(json);
+            case "noise":
+                return noiseFunction(json);
+            case "shifted_noise":
+                return shiftedNoise(json);
+            case "shift_a":
+                return shift(json.get("argument").getAsString(), true);
+            case "shift_b":
+                return shift(json.get("argument").getAsString(), false);
+            case "old_blended_noise":
+                return blendedNoise(json);
+            case "y_clamped_gradient":
+                return yGradient(json);
+            case "spline":
+                return parseSpline(json.get("spline"));
+            case "find_top_surface":
+                return findTopSurface(json);
+            case "end_islands":
+                return new FFDEndIslandDensity(worldSeed);
+            case "blend_alpha":
+                return constant(1.0D);
+            case "blend_offset":
+                return constant(0.0D);
+            case "blend_density":
+                return parse(json.get("argument"));
+            case "cache_2d":
+                return sharedParsedCache(json.get("argument"), true);
+            case "flat_cache":
+                return parsedFlatCache(json.get("argument"));
+            case "cache_once":
+                return sharedParsedCache(json.get("argument"), false);
+            case "interpolated":
+                return interpolated(parse(json.get("argument")));
+            default:
+                throw new IllegalArgumentException("Unsupported 26.3 density function: " + type);
+        }
     }
 
     public FFDDensityFunction parseSpline(JsonElement element) {
@@ -499,9 +531,15 @@ public final class FFDModernWorldgenData {
         return (x, y, z) -> type.apply(input.sample(x, y, z));
     }
 
-    public static FFDDensityFunction binary(final FFDDensityFunction first, final FFDDensityFunction second,
-                                             final BinaryType type) {
-        return (x, y, z) -> type.apply(first.sample(x, y, z), second.sample(x, y, z));
+    public FFDDensityFunction noiseFunction(JsonObject json) {
+        final FFDNormalNoise noise = noise(json.get("noise").getAsString());
+        final double xzScale = json.get("xz_scale").getAsDouble();
+        final double yScale = json.get("y_scale").getAsDouble();
+        if (workerOwned && yScale != 0.0D) {
+            FFDNormalNoise.Column column = noise.new Column(xzScale, yScale);
+            return column::sample;
+        }
+        return (x, y, z) -> noise.sample(x * xzScale, y * yScale, z * xzScale);
     }
 
     public static FFDDensityFunction clamp(final FFDDensityFunction input, final double min, final double max) {
@@ -517,52 +555,124 @@ public final class FFDModernWorldgenData {
         };
     }
 
-    public static FFDDensityFunction cacheOnce(final FFDDensityFunction input) {
-        final ThreadLocal<SampleCache> cache = ThreadLocal.withInitial(SampleCache::new);
+    public FFDDensityFunction blendedNoise(JsonObject json) {
+        final FFDBlendedNoise noise = new FFDBlendedNoise(positionalRandom.fromHashOf("minecraft:terrain"),
+                json.get("xz_scale").getAsDouble(), json.get("y_scale").getAsDouble(),
+                json.get("xz_factor").getAsDouble(), json.get("y_factor").getAsDouble(),
+                json.get("smear_scale_multiplier").getAsDouble());
+        if (workerOwned) return noise.column()::sample;
+        final ThreadLocal<FFDBlendedNoise.Column> columns = ThreadLocal.withInitial(noise::column);
+        return (x, y, z) -> columns.get().sample(x, y, z);
+    }
+
+    private VerticalDepth verticalDepth(JsonElement definition) {
+        JsonObject add = expectType(definition, "add");
+        FFDDensityFunction gradient = yGradient(expectType(add.get("argument1"), "y_clamped_gradient"));
+        String id = normalizeId(add.get("argument2").getAsString());
+        expectType(loadJson("density_function/" + pathOf(id) + ".json"), "flat_cache");
+        return new VerticalDepth(gradient, densityFunction(id));
+    }
+
+    public VerticalDepth verticalDepth() {
+        return depth;
+    }
+
+    public FFDDensityFunction findTopSurface(JsonObject json) {
+        final FFDDensityFunction density = parse(json.get("density"));
+        final FFDDensityFunction upperBound = parse(json.get("upper_bound"));
+        final int lowerBound = json.get("lower_bound").getAsInt();
+        final int cellHeight = json.get("cell_height").getAsInt();
+        final TopSurfaceCache owned = workerOwned ? new TopSurfaceCache() : null;
+        final ThreadLocal<TopSurfaceCache> cache = workerOwned ? null : ThreadLocal.withInitial(TopSurfaceCache::new);
         return (x, y, z) -> {
-            SampleCache value = cache.get();
-            if (value.valid && value.x == x && value.y == y && value.z == z) {
-                return value.value;
+            TopSurfaceCache cached = workerOwned ? owned : cache.get();
+            if (cached.valid && cached.x == x && cached.z == z) {
+                return cached.value;
             }
-            value.valid = true;
-            value.x = x;
-            value.y = y;
-            value.z = z;
-            value.value = input.sample(x, y, z);
-            return value.value;
+            int topY = (int) Math.floor(upperBound.sample(x, y, z) / cellHeight) * cellHeight;
+            int result;
+            if (topY <= lowerBound) {
+                result = lowerBound;
+            } else {
+                result = lowerBound;
+                for (int sampleY = topY; sampleY >= lowerBound; sampleY -= cellHeight) {
+                    if (density.sample(x, sampleY, z) > 0.0D) {
+                        result = sampleY;
+                        break;
+                    }
+                }
+            }
+            cached.valid = true;
+            cached.x = x;
+            cached.z = z;
+            cached.value = result;
+            return result;
         };
     }
 
-    public static FFDDensityFunction cache2d(final FFDDensityFunction input) {
-        final ThreadLocal<SampleCache> cache = ThreadLocal.withInitial(SampleCache::new);
-        return (x, y, z) -> {
-            SampleCache value = cache.get();
-            if (value.valid && value.x == x && value.z == z) {
-                return value.value;
-            }
-            value.valid = true;
-            value.x = x;
-            value.z = z;
-            value.value = input.sample(x, 0, z);
-            return value.value;
-        };
+    private FFDDensityFunction sharedParsedCache(JsonElement argument, boolean column) {
+        // Repeated pure subtrees share a cursor with the same coordinate projection.
+        // Textual keys preserve signed zero and distinct number literals.
+        String key = (column ? "cache_2d:" : "cache_once:") + argument;
+        Map<String, FFDDensityFunction> cachedFunctions = parsingCachedFunctions.get();
+        FFDDensityFunction cached = cachedFunctions.get(key);
+        if (cached == null) {
+            FFDDensityFunction input = parse(argument);
+            cached = column ? parsedColumn(input, false) : cacheOnce(input, workerOwned);
+            cachedFunctions.put(key, cached);
+        }
+        return column && columnSamples != null ? columnSamples.site(cached) : cached;
     }
 
-    public static FFDDensityFunction flatCache(final FFDDensityFunction input) {
-        final ThreadLocal<SampleCache> cache = ThreadLocal.withInitial(SampleCache::new);
-        return (x, y, z) -> {
-            int gridX = Math.floorDiv(x, CELL_WIDTH) * CELL_WIDTH;
-            int gridZ = Math.floorDiv(z, CELL_WIDTH) * CELL_WIDTH;
-            SampleCache value = cache.get();
-            if (value.valid && value.x == gridX && value.z == gridZ) {
-                return value.value;
+    private FFDDensityFunction parsedFlatCache(JsonElement argument) {
+        if (argument.isJsonObject()) {
+            JsonObject marker = argument.getAsJsonObject();
+            if ("cache_2d".equals(pathOf(marker.get("type").getAsString()))) {
+                // The flat cursor already calls its argument at aligned X/Z and Y=0.
+                argument = marker.get("argument");
             }
-            value.valid = true;
-            value.x = gridX;
-            value.z = gridZ;
-            value.value = input.sample(gridX, 0, gridZ);
-            return value.value;
-        };
+        }
+        return parsedColumn(parse(argument), true);
+    }
+
+    private FFDDensityFunction parsedColumn(FFDDensityFunction input, boolean flat) {
+        return columnSamples == null ? columnCache(input, flat, workerOwned) : columnSamples.measure(input, flat);
+    }
+
+    /**
+     * The caller still owns this noise graph when attributing the lease to its worker.
+     */
+    public void drainColumnSamples(Object2LongOpenHashMap<String> totals) {
+        if (columnSamples != null) columnSamples.drain(totals);
+    }
+
+    /**
+     * The offset is flat-cached at Y=0. Keep the original double addition before quantization.
+     */
+    public static final class VerticalDepth implements FFDDensityFunction {
+        private final double[] heights = new double[HEIGHT + 1];
+        private final FFDDensityFunction gradient;
+        private final FFDDensityFunction offset;
+
+        private VerticalDepth(FFDDensityFunction gradient, FFDDensityFunction offset) {
+            this.gradient = gradient;
+            this.offset = offset;
+            for (int i = 0; i < heights.length; ++i) heights[i] = gradient.sample(0, MIN_Y + i, 0);
+        }
+
+        public double offset(int x, int z) {
+            return offset.sample(x, 0, z);
+        }
+
+        public double sample(int y, double columnOffset) {
+            int index = y - MIN_Y;
+            return (index >= 0 && index < heights.length ? heights[index] : gradient.sample(0, y, 0)) + columnOffset;
+        }
+
+        @Override
+        public double sample(int x, int y, int z) {
+            return sample(y, offset(x, z));
+        }
     }
 
     public static FFDDensityFunction interpolated(final FFDDensityFunction input) {
@@ -756,12 +866,90 @@ public final class FFDModernWorldgenData {
         return first + amount * (second - first);
     }
 
+    private static final class ColumnSamples {
+        private long hits, misses, flatHits, flatMisses, siteHits, siteMisses;
+
+        FFDDensityFunction measure(FFDDensityFunction input, boolean flat) {
+            SampleCache cache = new SampleCache(input);
+            return (x, y, z) -> {
+                if (flat) {
+                    x &= -CELL_WIDTH;
+                    z &= -CELL_WIDTH;
+                }
+                if (cache.valid && cache.x == x && cache.z == z) {
+                    if (flat) flatHits++;
+                    else hits++;
+                    return cache.value;
+                }
+                if (flat) flatMisses++;
+                else misses++;
+                return cache.column(x, 0, z);
+            };
+        }
+
+        // Shadow just the last coordinates at each original call site, without resampling the density.
+        FFDDensityFunction site(final FFDDensityFunction shared) {
+            return new FFDDensityFunction() {
+                private int lastX, lastZ;
+                private boolean valid;
+
+                @Override
+                public double sample(int x, int y, int z) {
+                    if (valid && lastX == x && lastZ == z) siteHits++;
+                    else siteMisses++;
+                    lastX = x;
+                    lastZ = z;
+                    valid = true;
+                    return shared.sample(x, y, z);
+                }
+            };
+        }
+
+        void drain(Object2LongOpenHashMap<String> totals) {
+            totals.addTo("cache2dHits", hits);
+            totals.addTo("cache2dMisses", misses);
+            totals.addTo("flatHits", flatHits);
+            totals.addTo("flatMisses", flatMisses);
+            totals.addTo("separateSiteHits", siteHits);
+            totals.addTo("separateSiteMisses", siteMisses);
+            hits = misses = flatHits = flatMisses = siteHits = siteMisses = 0;
+        }
+    }
+
     private static final class SampleCache {
-        boolean valid;
-        int x;
-        int y;
-        int z;
-        double value;
+        private final FFDDensityFunction input;
+        private boolean valid;
+        private int x;
+        private int y;
+        private int z;
+        private double value;
+
+        SampleCache(FFDDensityFunction input) {
+            this.input = input;
+        }
+
+        double point(int x, int y, int z) {
+            if (valid && this.x == x && this.y == y && this.z == z) return value;
+            double sampled = input.sample(x, y, z);
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            valid = true;
+            return value = sampled;
+        }
+
+        double column(int x, int y, int z) {
+            if (valid && this.x == x && this.z == z) return value;
+            double sampled = input.sample(x, 0, z);
+            this.x = x;
+            this.z = z;
+            valid = true;
+            return value = sampled;
+        }
+
+        double flat(int x, int y, int z) {
+            return column(x & -CELL_WIDTH, 0, z & -CELL_WIDTH);
+        }
     }
 
     private static final class PreliminarySurfaces {

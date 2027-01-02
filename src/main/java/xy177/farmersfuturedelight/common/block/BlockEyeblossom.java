@@ -10,6 +10,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.EnumDifficulty;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import xy177.farmersfuturedelight.common.entity.EntityBee;
 import xy177.farmersfuturedelight.common.network.FFDNetwork;
@@ -27,9 +28,9 @@ public final class BlockEyeblossom extends BlockFutureFlower {
     }
 
     @Override
-    public boolean canBlockStay(World world, BlockPos pos, IBlockState state) {
+    protected boolean canStay(IBlockAccess world, BlockPos pos) {
         return world.getBlockState(pos.down()).getBlock() == FFDBlocks.PALE_MOSS_BLOCK
-                || super.canBlockStay(world, pos, state);
+                || super.canStay(world, pos);
     }
 
     @Override

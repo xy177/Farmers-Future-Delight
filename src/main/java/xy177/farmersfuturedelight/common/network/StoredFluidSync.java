@@ -33,6 +33,8 @@ public final class StoredFluidSync {
 
     @SubscribeEvent
     public void respawn(PlayerEvent.PlayerRespawnEvent event) {
+        // A respawn can replace the client world without changing either the connection or dimension.
+        if (event.player instanceof EntityPlayerMP) sent.remove(((EntityPlayerMP) event.player).connection);
         ensurePolicy(event);
     }
 
@@ -54,8 +56,12 @@ public final class StoredFluidSync {
 
     private void ensurePolicy(PlayerEvent event) {
         if (event.player instanceof EntityPlayerMP) {
-            ensurePolicy((EntityPlayerMP) event.player, PacketStoredFluidChunk.policy());
+            ensurePolicy((EntityPlayerMP) event.player);
         }
+    }
+
+    void ensurePolicy(EntityPlayerMP player) {
+        ensurePolicy(player, PacketStoredFluidChunk.policy());
     }
 
     private void ensurePolicy(EntityPlayerMP player, PacketStoredFluidChunk.EncodedPolicy policy) {
@@ -73,7 +79,7 @@ public final class StoredFluidSync {
     }
 
     void sendChunk(EntityPlayerMP player, int x, int z, NBTTagCompound data) {
-        ensurePolicy(player, PacketStoredFluidChunk.policy());
+        ensurePolicy(player);
         NBTTagList entries = data.getTagList("Entries", 10);
         int count = entries.tagCount();
         for (int start = 0; start == 0 || start < count; start += PacketStoredFluidChunk.BATCH_SIZE) {

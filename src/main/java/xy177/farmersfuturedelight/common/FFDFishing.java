@@ -3,7 +3,6 @@ package xy177.farmersfuturedelight.common;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSerializationContext;
-import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Random;
 import net.minecraft.block.state.IBlockState;
@@ -22,15 +21,10 @@ import net.minecraft.world.storage.loot.conditions.LootCondition;
 import net.minecraft.world.storage.loot.conditions.LootConditionManager;
 import net.minecraft.world.storage.loot.functions.LootFunction;
 import net.minecraftforge.event.LootTableLoadEvent;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 
 public final class FFDFishing {
-    private static final Field CONDITIONS = ObfuscationReflectionHelper.findField(LootEntry.class, "field_186366_e");
-    private static final Field CATCHABLE = ObfuscationReflectionHelper.findField(EntityFishHook.class, "field_146045_ax");
-    private static final Field APPROACH = ObfuscationReflectionHelper.findField(EntityFishHook.class, "field_146038_az");
-    private static final Field STATE = ObfuscationReflectionHelper.findField(EntityFishHook.class, "field_190627_av");
     private static final String OPEN = "FFDOpenWater";
     private static final String OUT = "FFDOutOfWater";
 
@@ -42,19 +36,14 @@ public final class FFDFishing {
     }
 
     public static void update(EntityFishHook hook) {
-        if (hook.world.isRemote) return;
-        try {
-            if (!"BOBBING".equals(STATE.get(hook).toString())) return;
-            int out = hook.getEntityData().getInteger(OUT);
-            boolean active = CATCHABLE.getInt(hook) > 0 || APPROACH.getInt(hook) > 0;
-            boolean open = !hook.getEntityData().hasKey(OPEN) || hook.getEntityData().getBoolean(OPEN);
-            open = !active || open && out < 10 && calculate(hook.world, hook.getPosition());
-            boolean water = WaterloggedBlockApi.containsWater(hook.world, hook.getPosition());
-            hook.getEntityData().setInteger(OUT, water ? Math.max(0, out - 1) : Math.min(10, out + 1));
-            hook.getEntityData().setBoolean(OPEN, open);
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException("Unable to update fishing water", exception);
-        }
+        if (hook.world.isRemote || hook.currentState != EntityFishHook.State.BOBBING) return;
+        int out = hook.getEntityData().getInteger(OUT);
+        boolean active = hook.ticksCatchable > 0 || hook.ticksCatchableDelay > 0;
+        boolean open = !hook.getEntityData().hasKey(OPEN) || hook.getEntityData().getBoolean(OPEN);
+        open = !active || open && out < 10 && calculate(hook.world, hook.getPosition());
+        boolean water = WaterloggedBlockApi.containsWater(hook.world, hook.getPosition());
+        hook.getEntityData().setInteger(OUT, water ? Math.max(0, out - 1) : Math.min(10, out + 1));
+        hook.getEntityData().setBoolean(OPEN, open);
     }
 
     public static boolean isOpen(EntityFishHook hook) {
@@ -87,15 +76,11 @@ public final class FFDFishing {
         if (LootTableList.GAMEPLAY_FISHING.equals(event.getName())) {
             LootEntry entry = pool.getEntry("minecraft:gameplay/fishing/treasure");
             if (entry == null) return;
-            try {
-                LootCondition[] conditions = (LootCondition[]) CONDITIONS.get(entry);
-                for (LootCondition condition : conditions) if (condition instanceof OpenWater) return;
-                LootCondition[] updated = Arrays.copyOf(conditions, conditions.length + 1);
-                updated[conditions.length] = new OpenWater();
-                CONDITIONS.set(entry, updated);
-            } catch (IllegalAccessException exception) {
-                throw new IllegalStateException("Unable to extend fishing treasure conditions", exception);
-            }
+            LootCondition[] conditions = entry.conditions;
+            for (LootCondition condition : conditions) if (condition instanceof OpenWater) return;
+            LootCondition[] updated = Arrays.copyOf(conditions, conditions.length + 1);
+            updated[conditions.length] = new OpenWater();
+            entry.conditions = updated;
         } else if (LootTableList.GAMEPLAY_FISHING_TREASURE.equals(event.getName())) {
             pool.removeEntry("minecraft:waterlily");
         } else if (LootTableList.GAMEPLAY_FISHING_JUNK.equals(event.getName())

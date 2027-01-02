@@ -1,10 +1,9 @@
 package xy177.farmersfuturedelight.client.render;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Set;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.layers.LayerArmorBase;
@@ -17,8 +16,37 @@ import xy177.farmersfuturedelight.client.FFDMoBendsCompat;
 
 final class FFDRenderLayerBridge<T extends EntityLivingBase> {
     private static final Logger LOGGER = LogManager.getLogger("FFD Render Layer Bridge");
-    private final IdentityHashMap<LayerRenderer<?>, LayerRenderer<T>> copies = new IdentityHashMap<>();
-    private final Set<Class<?>> failed = Collections.newSetFromMap(new IdentityHashMap<Class<?>, Boolean>());
+    private enum Binding { UNSUPPORTED, LIVING, CHAINED, COSMIC }
+
+    // Optional mods may be absent. Classify only the layer classes we actually encounter.
+    private static final ClassValue<Binding> BINDINGS = new ClassValue<Binding>() {
+        @Override
+        protected Binding computeValue(Class<?> type) {
+            switch (type.getName()) {
+                case "sillyarmorrender.client.LayerCosmic":
+                    return Binding.COSMIC;
+                case "com.github.alexthe666.iceandfire.client.render.entity.layer.LayerChainedEntity":
+                    return Binding.CHAINED;
+                case "com.github.alexthe666.iceandfire.client.render.entity.layer.LayerStoneEntity":
+                case "com.github.alexthe666.iceandfire.client.render.entity.layer.LayerStoneEntityCrack":
+                case "electroblob.wizardry.client.renderer.entity.layers.LayerStone":
+                case "electroblob.wizardry.client.renderer.entity.layers.LayerFrost":
+                case "electroblob.wizardry.client.renderer.entity.layers.LayerMindControl":
+                case "electroblob.wizardry.client.renderer.entity.layers.LayerSummonAnimation":
+                case "electroblob.wizardry.client.renderer.entity.layers.LayerDisintegrateAnimation":
+                case "electroblob.wizardry.client.renderer.entity.layers.LayerOak":
+                case "electroblob.wizardry.client.renderer.entity.layers.LayerIron":
+                case "electroblob.wizardry.client.renderer.entity.layers.LayerDiamond":
+                    return Binding.LIVING;
+                default:
+                    return Binding.UNSUPPORTED;
+            }
+        }
+    };
+
+    private final Reference2ObjectOpenHashMap<LayerRenderer<?>, LayerRenderer<T>> copies =
+            new Reference2ObjectOpenHashMap<>();
+    private final ReferenceOpenHashSet<Class<?>> failed = new ReferenceOpenHashSet<>();
     private final List<LayerRenderer<?>> sources = new ArrayList<>();
     private final List<LayerRenderer<T>> attached = new ArrayList<>();
 
@@ -33,26 +61,10 @@ final class FFDRenderLayerBridge<T extends EntityLivingBase> {
     }
 
     static boolean supports(LayerRenderer<?> layer) {
-        switch (layer.getClass().getName()) {
-            case "com.github.alexthe666.iceandfire.client.render.entity.layer.LayerStoneEntity":
-            case "com.github.alexthe666.iceandfire.client.render.entity.layer.LayerStoneEntityCrack":
-            case "com.github.alexthe666.iceandfire.client.render.entity.layer.LayerChainedEntity":
-            case "sillyarmorrender.client.LayerCosmic":
-            case "electroblob.wizardry.client.renderer.entity.layers.LayerStone":
-            case "electroblob.wizardry.client.renderer.entity.layers.LayerFrost":
-            case "electroblob.wizardry.client.renderer.entity.layers.LayerMindControl":
-            case "electroblob.wizardry.client.renderer.entity.layers.LayerSummonAnimation":
-            case "electroblob.wizardry.client.renderer.entity.layers.LayerDisintegrateAnimation":
-            case "electroblob.wizardry.client.renderer.entity.layers.LayerOak":
-            case "electroblob.wizardry.client.renderer.entity.layers.LayerIron":
-            case "electroblob.wizardry.client.renderer.entity.layers.LayerDiamond":
-                return true;
-            default:
-                return false;
-        }
+        return BINDINGS.get(layer.getClass()) != Binding.UNSUPPORTED;
     }
 
-    boolean synchronize(RenderLivingBase<T> renderer, List<LayerRenderer<?>> original,
+    boolean synchronize(RenderLivingBase<T> renderer, List<? extends LayerRenderer<?>> original,
                         List<LayerRenderer<T>> destination) {
         int count = 0;
         boolean changed = false;
@@ -95,7 +107,8 @@ final class FFDRenderLayerBridge<T extends EntityLivingBase> {
     public LayerRenderer<T> bind(LayerRenderer<?> layer, RenderLivingBase<T> renderer,
                                   List<LayerRenderer<T>> destination)
             throws ReflectiveOperationException {
-        if ("sillyarmorrender.client.LayerCosmic".equals(layer.getClass().getName())) {
+        Binding binding = BINDINGS.get(layer.getClass());
+        if (binding == Binding.COSMIC) {
             LayerArmorBase<?> armor = null;
             for (LayerRenderer<T> candidate : destination) {
                 if (candidate instanceof LayerArmorBase) {
@@ -106,8 +119,7 @@ final class FFDRenderLayerBridge<T extends EntityLivingBase> {
             return (LayerRenderer<T>) layer.getClass()
                     .getConstructor(RenderLivingBase.class, LayerArmorBase.class).newInstance(renderer, armor);
         }
-        Class<?> parameter = layer.getClass().getName().endsWith(".LayerChainedEntity")
-                ? Render.class : RenderLivingBase.class;
+        Class<?> parameter = binding == Binding.CHAINED ? Render.class : RenderLivingBase.class;
         return (LayerRenderer<T>) layer.getClass().getConstructor(parameter).newInstance(renderer);
     }
 }

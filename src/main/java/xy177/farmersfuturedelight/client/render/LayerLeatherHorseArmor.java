@@ -6,17 +6,13 @@ import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.entity.passive.EntityHorse;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.item.ItemLeatherHorseArmor;
 import xy177.farmersfuturedelight.common.registry.FFDCopperEquipment;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 
 public final class LayerLeatherHorseArmor implements LayerRenderer<EntityHorse> {
-    private static final DataParameter<ItemStack> ARMOR_STACK = ObfuscationReflectionHelper.getPrivateValue(
-            EntityHorse.class, null, "HORSE_ARMOR_STACK");
     private static final ResourceLocation LEATHER = new ResourceLocation(
             FarmerFutureDelight.MODID, "textures/entity/horse/leather_armor.png");
     private static final ResourceLocation NETHERITE = new ResourceLocation(
@@ -36,7 +32,7 @@ public final class LayerLeatherHorseArmor implements LayerRenderer<EntityHorse> 
     public void doRenderLayer(EntityHorse horse, float limbSwing, float limbSwingAmount,
                               float partialTicks, float ageInTicks, float netHeadYaw,
                               float headPitch, float scale) {
-        ItemStack armor = horse.getDataManager().get(ARMOR_STACK);
+        ItemStack armor = horse.getDataManager().get(EntityHorse.HORSE_ARMOR_STACK);
         boolean leather = armor.getItem() == FFDItems.LEATHER_HORSE_ARMOR;
         ResourceLocation texture;
         if (leather) texture = LEATHER;

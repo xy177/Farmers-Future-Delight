@@ -42,6 +42,7 @@ import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
 
 public class BlockBigDripleaf extends Block implements IGrowable, IWaterloggableBlock {
+    private static final DripleafTilt[] TILTS = DripleafTilt.values();
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
     public static final PropertyEnum<DripleafTilt> TILT = PropertyEnum.create("tilt", DripleafTilt.class);
     private static final int UNSTABLE_DELAY = 10;
@@ -96,11 +97,10 @@ public class BlockBigDripleaf extends Block implements IGrowable, IWaterloggable
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
-        DripleafTilt[] tilts = DripleafTilt.values();
         return getDefaultState()
                 .withProperty(BlockLiquid.LEVEL, 0)
                 .withProperty(FACING, EnumFacing.getHorizontal(meta & 3))
-                .withProperty(TILT, tilts[Math.min(tilts.length - 1, (meta >> 2) & 3)]);
+                .withProperty(TILT, TILTS[Math.min(TILTS.length - 1, (meta >> 2) & 3)]);
     }
 
     public static boolean isBigDripleaf(IBlockState state) {

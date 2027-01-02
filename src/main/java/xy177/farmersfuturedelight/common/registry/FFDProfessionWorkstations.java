@@ -13,7 +13,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -31,7 +30,6 @@ import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.registry.VillagerRegistry;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerCareer;
@@ -43,7 +41,6 @@ import xy177.farmersfuturedelight.common.FFDConfig;
 
 public final class FFDProfessionWorkstations {
     private static final Logger LOGGER = LogManager.getLogger("FFD Profession Workstations");
-    private static final Field CAREER_ID = ObfuscationReflectionHelper.findField(EntityVillager.class, "field_175563_bv");
     private static final String CONFIG_FILE = "profession_workstations.json";
     private static final String DEFAULT_CHEST = "minecraft:chest";
     private static final String BINDING_TAG = "farmers_future_delight:workstation_binding";
@@ -172,9 +169,9 @@ public final class FFDProfessionWorkstations {
         VillagerProfession profession = villager.getProfessionForge();
         if (profession == null) return null;
         try {
-            int careerId = CAREER_ID.getInt(villager);
+            int careerId = villager.careerId;
             return careerId <= 0 ? null : profession.getCareer(careerId - 1).getName();
-        } catch (IllegalAccessException | RuntimeException exception) {
+        } catch (RuntimeException exception) {
             LOGGER.warn("Could not read career for villager profession {}", profession.getRegistryName(), exception);
             return null;
         }
@@ -193,6 +190,16 @@ public final class FFDProfessionWorkstations {
             if (mapping.matches(state)) return mapping;
         }
         return null;
+    }
+
+    static synchronized boolean hasMapping(IBlockState state) {
+        load();
+        for (List<WorkstationMapping> mappings : BY_PROFESSION.values()) {
+            for (WorkstationMapping mapping : mappings) {
+                if (mapping.matches(state)) return true;
+            }
+        }
+        return false;
     }
 
     public static synchronized List<WorkstationMapping> findMappings(IBlockState state) {
@@ -271,12 +278,9 @@ public final class FFDProfessionWorkstations {
         villager.getEntityData().removeTag("farmers_future_delight:assigned_profession");
         FFDVillagerProfessionRetention.release(villager);
         villager.getEntityData().removeTag(FFDVillagerRestocking.STATE_TAG);
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                null, "field_70963_i");
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                0, "field_175563_bv");
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                0, "field_175562_bw");
+        villager.buyingList = null;
+        villager.careerId = 0;
+        villager.careerLevel = 0;
     }
 
     public static void onExplicitProfession(EntityVillager villager) {
@@ -330,15 +334,12 @@ public final class FFDProfessionWorkstations {
         data.removeTag(FFDVillagerRestocking.STATE_TAG);
         data.removeTag(FFDTradeConfiguration.getAppliedTag());
         if (hadModernTrades) {
-            ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                    null, "field_70963_i");
+            villager.buyingList = null;
         }
         if (!wasUnassigned || villager.getProfessionForge() == null || getCareerName(villager) != null) return;
         int career = villager.getProfessionForge().getRandomCareer(villager.getRNG());
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                career + 1, "field_175563_bv");
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                0, "field_175562_bw");
+        villager.careerId = career + 1;
+        villager.careerLevel = 0;
     }
 
     public static void assignProfession(EntityVillager villager, WorkstationMapping mapping,
@@ -350,12 +351,9 @@ public final class FFDProfessionWorkstations {
         villager.setProfession(profession);
         int careerId = "*".equals(mapping.getCareer())
                 ? profession.getRandomCareer(random) + 1 : mapping.getCareerId() + 1;
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                careerId, "field_175563_bv");
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                0, "field_175562_bw");
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                null, "field_70963_i");
+        villager.careerId = careerId;
+        villager.careerLevel = 0;
+        villager.buyingList = null;
         if ("minecraft".equals(mapping.getProfession().getResourceDomain())
                 || FFDVillagerTypes.MASON.equals(mapping.getProfession())) {
             villager.getEntityData().removeTag(UNASSIGNED_TAG);
@@ -370,8 +368,7 @@ public final class FFDProfessionWorkstations {
     public static void completeExistingBinding(EntityVillager villager, WorkstationMapping mapping) {
         if (!FFDConfig.modernVillagerSystem) return;
         if (getCareerName(villager) == null && !"*".equals(mapping.getCareer())) {
-            ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager,
-                    mapping.getCareerId() + 1, "field_175563_bv");
+            villager.careerId = mapping.getCareerId() + 1;
         }
         if (getExistingProfessionMode() != 1) FFDVillagerProfessionRetention.release(villager);
     }
@@ -381,11 +378,7 @@ public final class FFDProfessionWorkstations {
         NBTTagCompound binding = villager.getEntityData().getCompoundTag(BINDING_TAG);
         if (String.valueOf(profession.getRegistryName()).equals(binding.getString("profession"))
                 && getCareerName(villager) != null) {
-            try {
-                return CAREER_ID.getInt(villager) - 1;
-            } catch (IllegalAccessException exception) {
-                LOGGER.warn("Could not preserve bound villager career", exception);
-            }
+            return villager.careerId - 1;
         }
         return profession.getRandomCareer(random);
     }
@@ -403,19 +396,16 @@ public final class FFDProfessionWorkstations {
                 || data.getBoolean("farmers_future_delight:has_traded")
                 || data.getBoolean("farmers_future_delight:legacy_trade_history_unknown")
                 || FFDVillagerRestocking.getExperience(villager) != 0) return;
-        int careerLevel = ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class, villager,
-                "field_175562_bw");
-        if (careerLevel > 1) return;
-        net.minecraft.village.MerchantRecipeList recipes = ObfuscationReflectionHelper.getPrivateValue(
-                EntityVillager.class, villager, "field_70963_i");
+        if (villager.careerLevel > 1) return;
+        net.minecraft.village.MerchantRecipeList recipes = villager.buyingList;
         if (recipes != null) {
             for (net.minecraft.village.MerchantRecipe recipe : recipes) {
                 if (recipe.getToolUses() != 0) return;
             }
         }
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager, null, "field_70963_i");
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager, 0, "field_175563_bv");
-        ObfuscationReflectionHelper.setPrivateValue(EntityVillager.class, villager, 0, "field_175562_bw");
+        villager.buyingList = null;
+        villager.careerId = 0;
+        villager.careerLevel = 0;
         data.removeTag("farmers_future_delight:modern_trades");
         data.removeTag(FFDTradeConfiguration.getAppliedTag());
         data.removeTag("farmers_future_delight:assigned_profession");

@@ -43,7 +43,7 @@ public class EntityFutureBoat extends EntityBoat {
 
     public Wood getWood() {
         int index = dataManager.get(WOOD);
-        return index >= 0 && index < Wood.VALUES.length ? Wood.VALUES[index] : defaultWood();
+        return index >= 0 && index < Wood.COUNT ? Wood.byOrdinal(index) : defaultWood();
     }
 
     public void setWood(Wood wood) {
@@ -164,10 +164,15 @@ public class EntityFutureBoat extends EntityBoat {
         MANGROVE("mangrove", null), CHERRY("cherry", null), BAMBOO("bamboo", null), PALE_OAK("pale_oak", null), POPLAR("poplar", null);
 
         private static final Wood[] VALUES = values();
+        public static final int COUNT = VALUES.length;
         public final String name;
         public final Item legacyBoat;
         private final ResourceLocation texture;
         private final ResourceLocation chestTexture;
+
+        public static Wood byOrdinal(int ordinal) {
+            return VALUES[ordinal];
+        }
 
         Wood(String name, Item legacyBoat) {
             this.name = name;

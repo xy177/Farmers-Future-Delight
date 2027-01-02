@@ -12,8 +12,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.List;
 
 public final class FFDFireworkHooks {
@@ -21,7 +19,6 @@ public final class FFDFireworkHooks {
     private static final String LEFT_OWNER = "ffdFireworkLeftOwner";
     private static final DataParameter<Boolean> SHOT_AT_ANGLE =
             EntityDataManager.createKey(EntityFireworkRocket.class, DataSerializers.BOOLEAN);
-    private static Method explosionDamageMethod;
 
     private FFDFireworkHooks() {
     }
@@ -93,7 +90,7 @@ public final class FFDFireworkHooks {
         rocket.setPosition(data.getDouble("ffdFireworkHitX"),
                 data.getDouble("ffdFireworkHitY"), data.getDouble("ffdFireworkHitZ"));
         rocket.world.setEntityState(rocket, (byte) 17);
-        invokeExplosionDamage(rocket);
+        rocket.dealExplosionDamage();
         rocket.setDead();
         return true;
     }
@@ -200,30 +197,6 @@ public final class FFDFireworkHooks {
             }
         }
         return false;
-    }
-
-    public static void invokeExplosionDamage(EntityFireworkRocket rocket) {
-        try {
-            if (explosionDamageMethod == null) {
-                for (Method method : EntityFireworkRocket.class.getDeclaredMethods()) {
-                    if (Modifier.isPrivate(method.getModifiers())
-                            && method.getReturnType() == void.class
-                            && method.getParameterTypes().length == 0
-                            && ("dealExplosionDamage".equals(method.getName())
-                                    || "func_191510_k".equals(method.getName()))) {
-                        method.setAccessible(true);
-                        explosionDamageMethod = method;
-                        break;
-                    }
-                }
-            }
-            if (explosionDamageMethod == null) {
-                throw new NoSuchMethodException("EntityFireworkRocket.dealExplosionDamage");
-            }
-            explosionDamageMethod.invoke(rocket);
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Could not detonate a firework rocket", exception);
-        }
     }
 
     public static void write(EntityFireworkRocket rocket, NBTTagCompound tag) {

@@ -39,8 +39,9 @@ public class RenderAxolotl extends RenderLiving<EntityAxolotl> {
     }
 
     public static ResourceLocation[] textures(boolean baby) {
-        ResourceLocation[] textures = new ResourceLocation[EntityAxolotl.Variant.values().length];
-        for (EntityAxolotl.Variant variant : EntityAxolotl.Variant.values()) {
+        ResourceLocation[] textures = new ResourceLocation[EntityAxolotl.Variant.COUNT];
+        for (int i = 0; i < EntityAxolotl.Variant.COUNT; i++) {
+            EntityAxolotl.Variant variant = EntityAxolotl.Variant.byId(i);
             textures[variant.getId()] = new ResourceLocation(FarmerFutureDelight.MODID,
                     "textures/entity/axolotl/axolotl_" + variant.getName()
                             + (baby ? "_baby" : "") + ".png");

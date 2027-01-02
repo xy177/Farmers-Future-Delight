@@ -1,6 +1,5 @@
 package xy177.farmersfuturedelight.client.chat;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -17,14 +16,11 @@ import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.network.play.client.CPacketTabComplete;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.client.ClientCommandHandler;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 public final class FFDChatAutocomplete {
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
     private static final int MAX_VISIBLE = 10;
     private static final int ROW_HEIGHT = 12;
-    private static final Field SCROLL_START = ReflectionHelper.findField(GuiTextField.class,
-            new String[] {"lineScrollOffset", "field_146225_q"});
 
     private final Minecraft minecraft;
     private final GuiTextField textField;
@@ -175,11 +171,7 @@ public final class FFDChatAutocomplete {
     }
 
     public int textScrollStart() {
-        try {
-            return SCROLL_START.getInt(textField);
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException(exception);
-        }
+        return textField.lineScrollOffset;
     }
 
     public void requestUpdate() {

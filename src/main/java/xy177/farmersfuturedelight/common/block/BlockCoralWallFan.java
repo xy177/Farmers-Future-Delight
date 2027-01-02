@@ -235,7 +235,7 @@ public class BlockCoralWallFan extends Block implements IWaterloggableBlock {
         if (WaterloggedBlockApi.isWaterlogged(state)) {
             return true;
         }
-        for (EnumFacing facing : EnumFacing.values()) {
+        for (EnumFacing facing : EnumFacing.VALUES) {
             if (WaterloggedBlockApi.containsWater(world, pos.offset(facing))) {
                 return true;
             }

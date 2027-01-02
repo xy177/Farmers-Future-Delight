@@ -1175,10 +1175,9 @@ public final class FFDBlocks {
                                                                BlockWeatheringCopper[] modelBlocks,
                                                                boolean waxed) {
         BlockWeatheringCopperStairs[] stairs = new BlockWeatheringCopperStairs[names.length];
-        CopperWeathering.WeatherState[] ages = CopperWeathering.WeatherState.values();
         for (int i = 0; i < names.length; i++) {
             stairs[i] = new BlockWeatheringCopperStairs(names[i], modelBlocks[i].getDefaultState(),
-                    ages[i], waxed);
+                    CopperWeathering.WeatherState.byOrdinal(i), waxed);
         }
         return stairs;
     }
@@ -1186,9 +1185,8 @@ public final class FFDBlocks {
     public static BlockWeatheringCopperSlab.Half[] copperSlabs(String[] names, boolean waxed) {
         BlockWeatheringCopperSlab.Half[] slabs =
                 new BlockWeatheringCopperSlab.Half[names.length];
-        CopperWeathering.WeatherState[] ages = CopperWeathering.WeatherState.values();
         for (int i = 0; i < names.length; i++) {
-            slabs[i] = new BlockWeatheringCopperSlab.Half(names[i], ages[i], waxed);
+            slabs[i] = new BlockWeatheringCopperSlab.Half(names[i], CopperWeathering.WeatherState.byOrdinal(i), waxed);
         }
         return slabs;
     }
@@ -1197,9 +1195,8 @@ public final class FFDBlocks {
             String[] names, BlockWeatheringCopperSlab.Half[] itemSlabs, boolean waxed) {
         BlockWeatheringCopperSlab.Double[] slabs =
                 new BlockWeatheringCopperSlab.Double[names.length];
-        CopperWeathering.WeatherState[] ages = CopperWeathering.WeatherState.values();
         for (int i = 0; i < names.length; i++) {
-            slabs[i] = new BlockWeatheringCopperSlab.Double(names[i], itemSlabs[i], ages[i], waxed);
+            slabs[i] = new BlockWeatheringCopperSlab.Double(names[i], itemSlabs[i], CopperWeathering.WeatherState.byOrdinal(i), waxed);
         }
         return slabs;
     }
@@ -1211,9 +1208,8 @@ public final class FFDBlocks {
     public static BlockLightningRod[] lightningRods(String[] names, boolean waxed,
                                                       boolean waterlogged) {
         BlockLightningRod[] rods = new BlockLightningRod[names.length];
-        CopperWeathering.WeatherState[] ages = CopperWeathering.WeatherState.values();
         for (int i = 0; i < names.length; i++) {
-            rods[i] = new BlockLightningRod(names[i], ages[i], waxed, waterlogged);
+            rods[i] = new BlockLightningRod(names[i], CopperWeathering.WeatherState.byOrdinal(i), waxed, waterlogged);
         }
         return rods;
     }

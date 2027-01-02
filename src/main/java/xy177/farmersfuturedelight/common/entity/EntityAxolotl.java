@@ -692,6 +692,10 @@ public class EntityAxolotl extends EntityAnimal {
         CYAN(3, "cyan", true),
         BLUE(4, "blue", false);
 
+        private static final Variant[] VALUES = values();
+        public static final int COUNT = VALUES.length;
+        private static final Variant[] COMMON = {LUCY, WILD, GOLD, CYAN};
+
         private final int id;
         private final String name;
         private final boolean common;
@@ -711,17 +715,11 @@ public class EntityAxolotl extends EntityAnimal {
         }
 
         public static Variant byId(int id) {
-            for (Variant variant : values()) {
-                if (variant.id == id) {
-                    return variant;
-                }
-            }
-            return LUCY;
+            return id >= 0 && id < COUNT ? VALUES[id] : LUCY;
         }
 
         public static Variant randomCommon(java.util.Random random) {
-            Variant[] commonVariants = {LUCY, WILD, GOLD, CYAN};
-            return commonVariants[random.nextInt(commonVariants.length)];
+            return COMMON[random.nextInt(COMMON.length)];
         }
     }
 

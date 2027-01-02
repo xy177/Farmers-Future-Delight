@@ -1,6 +1,5 @@
 package xy177.farmersfuturedelight.common.raid;
 
-import java.lang.reflect.Field;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -10,11 +9,9 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.BossInfoServer;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.api.raid.RaidEventDefinition;
 
 final class RaidBossBar {
-    private static final Field LANGUAGE = ObfuscationReflectionHelper.findField(EntityPlayerMP.class, "field_71148_cg");
     private final RaidEventDefinition.BossBar style;
     private final Map<EntityPlayerMP, BossInfoServer> bars = new LinkedHashMap<>();
     private Function<String, ITextComponent> name;
@@ -27,11 +24,7 @@ final class RaidBossBar {
     }
 
     public ITextComponent title(EntityPlayerMP player) {
-        try {
-            return name.apply((String) LANGUAGE.get(player));
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException("Cannot read raid viewer language", exception);
-        }
+        return name.apply(player.language);
     }
 
     void addPlayer(EntityPlayerMP player) {

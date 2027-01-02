@@ -10,7 +10,6 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession;
 import xy177.farmersfuturedelight.common.FFDConfig;
 
@@ -112,8 +111,7 @@ public final class FFDVillagerConversion {
         if (!FFDConfig.modernVillagerSystem) return profession.getRandomCareer(random);
         CureInitialization current = CURING.get();
         if (current != null && current.villager == villager) {
-            int career = ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class, villager,
-                    "field_175563_bv");
+            int career = villager.careerId;
             if (career > 0) return career - 1;
         }
         return FFDProfessionWorkstations.selectBoundCareer(profession, random, villager);

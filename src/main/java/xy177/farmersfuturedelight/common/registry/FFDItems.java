@@ -30,6 +30,7 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
 import xy177.farmersfuturedelight.common.FFDCreativeTab;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.block.BlockCandle;
 import xy177.farmersfuturedelight.common.block.BlockCoralPlant;
 import xy177.farmersfuturedelight.common.block.BlockCoralWallFan;
@@ -1800,7 +1801,8 @@ public final class FFDItems {
 
     public static Item[] createHarnesses() {
         Item[] items = new Item[16];
-        for (EnumDyeColor color : EnumDyeColor.values()) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            EnumDyeColor color = FFDEnumValues.dyeColor(dyeIndex);
             String name = color == EnumDyeColor.SILVER ? "light_gray" : color.getName();
             items[color.getMetadata()] = simpleItem(name + "_harness").setMaxStackSize(1);
         }

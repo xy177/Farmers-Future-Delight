@@ -14,6 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.fluid.FFDStoredFluidStates;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
 import java.util.Map;
@@ -33,6 +34,10 @@ public final class FFDWorldgenFluidUpdates {
 
     public static synchronized void queueChunk(World world, int x, int z) {
         if (world.isRemote || !FFDHeightHooks.isExtended(world)) {
+            return;
+        }
+        if (world instanceof FFDStoredFluidStates.Page) {
+            ((FFDStoredFluidStates.Page) world).queueFluidResume(x, z);
             return;
         }
         PENDING.computeIfAbsent(world, ignored -> new LongLinkedOpenHashSet())

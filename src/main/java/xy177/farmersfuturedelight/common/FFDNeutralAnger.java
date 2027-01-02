@@ -1,6 +1,5 @@
 package xy177.farmersfuturedelight.common;
 
-import java.lang.reflect.Field;
 import java.util.UUID;
 
 import net.minecraft.entity.Entity;
@@ -23,7 +22,6 @@ import net.minecraftforge.event.entity.living.LivingSetAttackTargetEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.entity.EntityBee;
 import xy177.farmersfuturedelight.common.entity.EntityPiglin;
@@ -31,10 +29,6 @@ import xy177.farmersfuturedelight.common.entity.EntityPiglin;
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDNeutralAnger {
     private static final String DATA = "FFDNeutralAnger";
-    private static final Field PIG_TIME = ReflectionHelper.findField(EntityPigZombie.class,
-            "angerLevel", "field_70837_d");
-    private static final Field PIG_TARGET = ReflectionHelper.findField(EntityPigZombie.class,
-            "angerTargetUUID", "field_175459_bn");
     private static final ThreadLocal<Boolean> UPDATING = ThreadLocal.withInitial(() -> false);
 
     private FFDNeutralAnger() {
@@ -54,43 +48,32 @@ public final class FFDNeutralAnger {
     }
 
     public static int remaining(EntityLiving entity) {
-        try {
-            if (entity instanceof EntityPigZombie) return PIG_TIME.getInt(entity);
-            if (entity instanceof EntityBee) return ((EntityBee) entity).getAnger();
-            return data(entity).getInteger("Time");
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException(exception);
-        }
+        if (entity instanceof EntityPigZombie) return ((EntityPigZombie) entity).angerLevel;
+        if (entity instanceof EntityBee) return ((EntityBee) entity).getAnger();
+        return data(entity).getInteger("Time");
     }
 
     public static UUID target(EntityLiving entity) {
-        try {
-            if (entity instanceof EntityPigZombie) return (UUID) PIG_TARGET.get(entity);
-            if (entity instanceof EntityBee) return ((EntityBee) entity).getAngerTarget();
-            return data(entity).hasUniqueId("Target") ? data(entity).getUniqueId("Target") : null;
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException(exception);
-        }
+        if (entity instanceof EntityPigZombie) return ((EntityPigZombie) entity).angerTargetUUID;
+        if (entity instanceof EntityBee) return ((EntityBee) entity).getAngerTarget();
+        return data(entity).hasUniqueId("Target") ? data(entity).getUniqueId("Target") : null;
     }
 
     public static void state(EntityLiving entity, int time, UUID target) {
         time = Math.max(0, time);
-        try {
-            if (entity instanceof EntityPigZombie) {
-                PIG_TIME.setInt(entity, time);
-                PIG_TARGET.set(entity, target);
-            } else if (entity instanceof EntityBee) {
-                ((EntityBee) entity).setAnger(time);
-                ((EntityBee) entity).setAngerTarget(target);
-            } else {
-                NBTTagCompound data = data(entity);
-                data.setInteger("Time", time);
-                if (target == null) data.removeTag("Target");
-                else data.setUniqueId("Target", target);
-                if (entity instanceof EntityWolf) ((EntityWolf) entity).setAngry(time > 0);
-            }
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException(exception);
+        if (entity instanceof EntityPigZombie) {
+            EntityPigZombie piglin = (EntityPigZombie) entity;
+            piglin.angerLevel = time;
+            piglin.angerTargetUUID = target;
+        } else if (entity instanceof EntityBee) {
+            ((EntityBee) entity).setAnger(time);
+            ((EntityBee) entity).setAngerTarget(target);
+        } else {
+            NBTTagCompound data = data(entity);
+            data.setInteger("Time", time);
+            if (target == null) data.removeTag("Target");
+            else data.setUniqueId("Target", target);
+            if (entity instanceof EntityWolf) ((EntityWolf) entity).setAngry(time > 0);
         }
     }
 

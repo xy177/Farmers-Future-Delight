@@ -1,5 +1,6 @@
 package xy177.farmersfuturedelight.common.block;
 
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Random;
@@ -37,6 +38,7 @@ import xy177.farmersfuturedelight.common.FFDCreativeTab;
 import xy177.farmersfuturedelight.common.registry.FFDBlocks;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
+import xy177.farmersfuturedelight.common.worldgen.FFDFeature;
 
 public final class BlockSculkVein extends Block {
     private static final EnumFacing[] FACES = EnumFacing.VALUES;
@@ -49,11 +51,20 @@ public final class BlockSculkVein extends Block {
             new AxisAlignedBB(0, 0, 0, 0.0625, 1, 1), new AxisAlignedBB(0.9375, 0, 0, 1, 1, 1)
     };
     private final int highBits;
+    private final IBlockState[] dry = new IBlockState[16];
+    private final Reference2IntOpenHashMap<IBlockState> masks = new Reference2IntOpenHashMap<>(32);
 
     public BlockSculkVein(int variant) {
         super(Material.VINE, MapColor.BLACK);
         highBits = variant << 4;
         setDefaultState(faces(blockState.getBaseState(), 0).withProperty(WET, false));
+        masks.defaultReturnValue(-1);
+        for (int meta = 0; meta < dry.length; ++meta) {
+            IBlockState state = faces(getDefaultState(), meta);
+            dry[meta] = state;
+            masks.put(state, highBits | meta);
+            masks.put(state.withProperty(WET, true), highBits | meta);
+        }
         setRegistryName(FarmerFutureDelight.MODID, variant == 0 ? "sculk_vein" : "sculk_vein_" + variant);
         setUnlocalizedName(FarmerFutureDelight.MODID + ".sculk_vein");
         if (variant == 0) setCreativeTab(FFDCreativeTab.INSTANCE);
@@ -73,7 +84,7 @@ public final class BlockSculkVein extends Block {
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
-        return faces(getDefaultState(), meta);
+        return dry[meta & 15];
     }
 
     @Override
@@ -94,7 +105,11 @@ public final class BlockSculkVein extends Block {
 
     public static int mask(IBlockState state) {
         if (!(state.getBlock() instanceof BlockSculkVein)) return 0;
-        int mask = ((BlockSculkVein) state.getBlock()).highBits;
+        BlockSculkVein vein = (BlockSculkVein) state.getBlock();
+        int mask = vein.masks.getInt(state);
+        if (mask >= 0) return mask;
+        // Extended states with unlisted properties are not canonical block states.
+        mask = vein.highBits;
         for (int index = 0; index < 4; ++index) {
             if (state.getValue(ATTACHED[index])) mask |= 1 << index;
         }
@@ -122,14 +137,37 @@ public final class BlockSculkVein extends Block {
     public static boolean growFace(World world, BlockPos pos, EnumFacing face, boolean replacePlants) {
         if (!world.isBlockLoaded(pos, false) || !world.isBlockLoaded(pos.offset(face), false)) return false;
         IBlockState old = world.getBlockState(pos);
+        IBlockState next = grownFace(world, pos, face, replacePlants, old);
+        return next != null && world.setBlockState(pos, next, 3);
+    }
+
+    @Nullable
+    public static IBlockState grownFace(IBlockAccess world, BlockPos pos, EnumFacing face, boolean replacePlants,
+                                       IBlockState old) {
         int mask = mask(old);
-        if ((mask & bit(face)) != 0 || !hasSupport(world, pos, face)) return false;
+        if ((mask & bit(face)) != 0 || !hasSupport(world, pos, face)) return null;
         boolean vein = old.getBlock() instanceof BlockSculkVein;
         boolean source = isSourceWater(old);
         if (!vein && !source && old.getMaterial() != Material.AIR
                 && (!replacePlants || old.getMaterial().isLiquid() || old.getMaterial() == Material.FIRE
-                || WaterloggedBlockApi.isWaterlogged(world, pos) || !old.getBlock().isReplaceable(world, pos))) return false;
-        return world.setBlockState(pos, stateFor(mask | bit(face), source || vein && WaterloggedBlockApi.isWaterlogged(world, pos)), 3);
+                || wet(world, pos, old) || !old.getBlock().isReplaceable(world, pos))) return null;
+        return stateFor(mask | bit(face), source || vein && wet(world, pos, old));
+    }
+
+    private static boolean wet(IBlockAccess area, BlockPos pos, IBlockState state) {
+        return area instanceof FFDFeature.View
+                ? ((FFDFeature.View) area).hasFluid(pos.getX(), pos.getY(), pos.getZ())
+                : WaterloggedBlockApi.isWaterlogged(area, pos, state);
+    }
+
+    public static int supportedMask(IBlockAccess area, BlockPos pos, int mask) {
+        for (EnumFacing face : FACES) {
+            int bit = bit(face);
+            if ((mask & bit) == 0) continue;
+            if (area instanceof World && !((World) area).isBlockLoaded(pos.offset(face))) continue;
+            if (!hasSupport(area, pos, face)) mask &= ~bit;
+        }
+        return mask;
     }
 
     @Override
@@ -173,12 +211,7 @@ public final class BlockSculkVein extends Block {
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos fromPos) {
         if (world.isRemote) return;
         int mask = mask(state);
-        int valid = mask;
-        for (EnumFacing face : FACES) {
-            if ((mask & bit(face)) != 0 && world.isBlockLoaded(pos.offset(face)) && !hasSupport(world, pos, face)) {
-                valid &= ~bit(face);
-            }
-        }
+        int valid = supportedMask(world, pos, mask);
         if (valid == 0) WaterloggedBlockApi.restoreFluid(world, pos, state, 3);
         else if (valid != mask) world.setBlockState(pos, stateFor(valid, WaterloggedBlockApi.isWaterlogged(world, pos)), 3);
         Block current = world.getBlockState(pos).getBlock();

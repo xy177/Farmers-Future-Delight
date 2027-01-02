@@ -213,7 +213,7 @@ public final class NetherForestClientEffects {
     public static Environment environment(World world, BlockPos pos) {
         if (NetherGeneration.isModern(world) || NetherApiCompat.isWorld(world)) {
             FFDVerticalBiome biome = FFDVerticalBiomeManager.getBiome(world, pos);
-            for (Environment candidate : Environment.values()) if (candidate.biome == biome) return candidate;
+            for (Environment candidate : Environment.VALUES) if (candidate.biome == biome) return candidate;
             return null;
         }
         Biome biome = world.getBiome(pos);
@@ -237,6 +237,8 @@ public final class NetherForestClientEffects {
                 FFDSounds.SOUL_SAND_VALLEY_ADDITIONS, FFDSounds.SOUL_SAND_VALLEY_MOOD, FFDSounds.SOUL_SAND_VALLEY_MUSIC),
         DELTAS(FFDVerticalBiome.BASALT_DELTAS, 0x685F70, .118093334F, FFDSounds.BASALT_DELTAS_LOOP,
                 FFDSounds.BASALT_DELTAS_ADDITIONS, FFDSounds.BASALT_DELTAS_MOOD, FFDSounds.BASALT_DELTAS_MUSIC);
+
+        private static final Environment[] VALUES = values();
 
         final FFDVerticalBiome biome;
         final int color;

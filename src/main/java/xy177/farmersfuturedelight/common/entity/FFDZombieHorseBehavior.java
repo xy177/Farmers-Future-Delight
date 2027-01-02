@@ -13,7 +13,6 @@ import net.minecraft.entity.ai.EntityAITempt;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.monster.EntityZombie;
-import net.minecraft.entity.passive.AbstractHorse;
 import net.minecraft.entity.passive.EntityZombieHorse;
 import net.minecraft.entity.passive.HorseArmorType;
 import net.minecraft.entity.player.EntityPlayer;
@@ -33,7 +32,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.common.item.ItemSpear;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
 import xy177.farmersfuturedelight.common.registry.FFDSounds;
@@ -218,7 +216,7 @@ public final class FFDZombieHorseBehavior {
     }
 
     public static IInventory inventory(EntityZombieHorse horse) {
-        return ObfuscationReflectionHelper.getPrivateValue(AbstractHorse.class, horse, "field_110296_bG");
+        return horse.horseChest;
     }
 
     public static void checkSunlight(EntityZombieHorse horse) {

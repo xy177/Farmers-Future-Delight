@@ -20,7 +20,8 @@ import javax.annotation.Nullable;
 public final class FFDModernStoneProvider {
     private static final Logger LOGGER = LogManager.getLogger("FFD Modern Stone Provider");
     private static final boolean TRACE = Boolean.getBoolean("ffd.worldgen.traceStoneProvider");
-    private final Block[] deepBaseBlocks;
+    private final Block deepslateBlock;
+    private final Block tuffBlock;
     private final IBlockState deepslate;
     private final IBlockState tuff;
     private final IBlockState coalOre;
@@ -77,7 +78,8 @@ public final class FFDModernStoneProvider {
                 FFDBlocks.DRIPSTONE_BLOCK, "dripstone_block");
         pointedDripstone = resolve(FFDConfig.dripstoneMode, FFDCompat.Feature.DRIPSTONE,
                 FFDBlocks.POINTED_DRIPSTONE, "pointed_dripstone");
-        deepBaseBlocks = blocksOf(deepslate, tuff);
+        deepslateBlock = deepslate == null ? null : deepslate.getBlock();
+        tuffBlock = tuff == null ? null : tuff.getBlock();
         if (TRACE) {
             LOGGER.info("FFD_MODERN_STONES deepslate={} tuff={} coal={} iron={} copper={} "
                             + "gold={} redstone={} lapis={} diamond={} emerald={} infested={} "
@@ -180,12 +182,7 @@ public final class FFDModernStoneProvider {
 
     public boolean isDeepBase(IBlockState state) {
         Block block = state.getBlock();
-        for (Block deepBase : deepBaseBlocks) {
-            if (block == deepBase) {
-                return true;
-            }
-        }
-        return false;
+        return block == deepslateBlock || block == tuffBlock;
     }
 
     public boolean isDeepslateBase(IBlockState state) {

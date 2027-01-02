@@ -13,6 +13,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.block.BlockBell;
 import xy177.farmersfuturedelight.common.raid.FFDRaidManager;
 import xy177.farmersfuturedelight.common.raid.FFDRaidVillagers;
@@ -206,7 +207,7 @@ public final class EntityAIVillagerRaidResponse extends EntityAIBase {
             villager.playSound(FFDRaidContent.VILLAGER_CELEBRATE, 1.0F, 1.0F);
         }
         if (villager.getRNG().nextInt(200) != 0) return;
-        EnumDyeColor color = EnumDyeColor.values()[villager.getRNG().nextInt(EnumDyeColor.values().length)];
+        EnumDyeColor color = FFDEnumValues.dyeColor(villager.getRNG().nextInt(FFDEnumValues.DYE_COUNT));
         ItemStack rocket = new ItemStack(Items.FIREWORKS);
         NBTTagCompound fireworks = rocket.getOrCreateSubCompound("Fireworks");
         fireworks.setByte("Flight", (byte) villager.getRNG().nextInt(3));

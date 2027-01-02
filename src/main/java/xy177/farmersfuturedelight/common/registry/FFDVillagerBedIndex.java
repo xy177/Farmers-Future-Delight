@@ -1,6 +1,5 @@
 package xy177.farmersfuturedelight.common.registry;
 
-import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -25,15 +24,12 @@ import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 
 @Mod.EventBusSubscriber(modid = FarmerFutureDelight.MODID)
 public final class FFDVillagerBedIndex implements IWorldEventListener {
     private static final Map<WorldServer, FFDVillagerBedIndex> WORLDS = new WeakHashMap<>();
-    private static final Field PALETTE = ObfuscationReflectionHelper.findField(
-            BlockStateContainer.class, "field_186022_c");
     private final Map<Long, Set<BlockPos>> chunks = new HashMap<>();
 
     private FFDVillagerBedIndex() {
@@ -69,18 +65,14 @@ public final class FFDVillagerBedIndex implements IWorldEventListener {
     }
 
     public static boolean mayContainBeds(BlockStateContainer states) {
-        try {
-            IBlockStatePalette palette = (IBlockStatePalette) PALETTE.get(states);
-            if (palette instanceof BlockStatePaletteRegistry) return true;
-            for (int index = 0; index < 256; index++) {
-                IBlockState state = palette.getBlockState(index);
-                if (state == null) return false;
-                if (state.getBlock() instanceof BlockBed) return true;
-            }
-            return false;
-        } catch (IllegalAccessException exception) {
-            throw new IllegalStateException("Cannot inspect bed section palette", exception);
+        IBlockStatePalette palette = states.palette;
+        if (palette instanceof BlockStatePaletteRegistry) return true;
+        for (int index = 0; index < 256; index++) {
+            IBlockState state = palette.getBlockState(index);
+            if (state == null) return false;
+            if (state.getBlock() instanceof BlockBed) return true;
         }
+        return false;
     }
 
     @Override

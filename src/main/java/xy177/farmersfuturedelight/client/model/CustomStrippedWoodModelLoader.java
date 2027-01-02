@@ -197,7 +197,7 @@ public final class CustomStrippedWoodModelLoader implements ICustomModelLoader {
                 source, null, null);
         Map<Integer, Bucket> colors = new HashMap<>();
         collect(colors, model.getQuads(null, null, 0L), source, minecraft);
-        for (EnumFacing face : EnumFacing.values()) {
+        for (EnumFacing face : EnumFacing.VALUES) {
             collect(colors, model.getQuads(null, face, 0L), source, minecraft);
         }
         if (colors.isEmpty()) {

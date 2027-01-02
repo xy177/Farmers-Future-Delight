@@ -1,8 +1,5 @@
 package xy177.farmersfuturedelight.common.entity;
 
-import java.util.List;
-import java.util.UUID;
-import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -14,8 +11,8 @@ import net.minecraft.entity.MoverType;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityFlyHelper;
-import net.minecraft.entity.passive.EntityFlying;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.passive.EntityFlying;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
@@ -24,7 +21,6 @@ import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.potion.PotionUtils;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
@@ -34,12 +30,12 @@ import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.pathfinding.PathNavigateFlying;
 import net.minecraft.pathfinding.PathNodeType;
 import net.minecraft.pathfinding.PathPoint;
+import net.minecraft.potion.PotionUtils;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntitySelectors;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundEvent;
-import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -56,7 +52,13 @@ import xy177.farmersfuturedelight.common.vibration.FFDVibrations;
 import xy177.farmersfuturedelight.common.vibration.FFDVibrations.Event;
 import xy177.farmersfuturedelight.common.vibration.SculkVibrationQueue;
 
-public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrations.Receiver {
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrations.PersistentReceiver {
     private static final DataParameter<Boolean> DANCING =
             EntityDataManager.createKey(EntityAllay.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Boolean> CAN_DUPLICATE =
@@ -166,8 +168,19 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         tasks.addTask(0, new EntityAISwimming(this));
     }
 
+    public static boolean samePotion(ItemStack sample, ItemStack stack) {
+        if (PotionUtils.getPotionFromItem(sample) != PotionUtils.getPotionFromItem(stack)
+                || !PotionUtils.getFullEffectsFromItem(sample).equals(PotionUtils.getFullEffectsFromItem(stack))) {
+            return false;
+        }
+        NBTTagCompound sampleTag = sample.getTagCompound();
+        NBTTagCompound stackTag = stack.getTagCompound();
+        return Objects.equals(sampleTag == null ? null : sampleTag.getTag("CustomPotionColor"),
+                stackTag == null ? null : stackTag.getTag("CustomPotionColor"));
+    }
+
     @Override
-    protected PathNavigate createNavigator(World world) {
+    protected PathNavigate createNavigator(@Nonnull World world) {
         PathNavigateFlying navigator = new PathNavigateFlying(this, world) {
             @Override
             protected PathFinder getPathFinder() {
@@ -210,60 +223,8 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         return navigator;
     }
 
-    private static final class AllayFlyingNodeProcessor extends FlyingNodeProcessor {
-        @Override
-        public int findPathOptions(PathPoint[] options, PathPoint current, PathPoint target, float range) {
-            int count = 0;
-            count = addPathOption(options, count, current.x, current.y, current.z + 1, target, range);
-            count = addPathOption(options, count, current.x - 1, current.y, current.z, target, range);
-            count = addPathOption(options, count, current.x + 1, current.y, current.z, target, range);
-            count = addPathOption(options, count, current.x, current.y, current.z - 1, target, range);
-            count = addPathOption(options, count, current.x, current.y + 1, current.z, target, range);
-            count = addPathOption(options, count, current.x, current.y - 1, current.z, target, range);
-            return count;
-        }
-
-        public int addPathOption(PathPoint[] options, int count, int x, int y, int z, PathPoint target, float range) {
-            PathPoint point = openPoint(x, y, z);
-            if (point == null || point.visited || point.distanceTo(target) >= range) return count;
-            options[count] = point;
-            return count + 1;
-        }
-
-        @Override
-        public PathPoint getStart() {
-            return flightPoint(super.getStart());
-        }
-
-        @Override
-        public PathPoint getPathPointToCoords(double x, double y, double z) {
-            return flightPoint(super.getPathPointToCoords(x, y, z));
-        }
-
-        @Override
-        protected PathPoint openPoint(int x, int y, int z) {
-            return flightPoint(super.openPoint(x, y, z));
-        }
-
-        public PathPoint flightPoint(@Nullable PathPoint point) {
-            if (point == null || point instanceof FlightPathPoint) return point;
-            PathPoint flightPoint = new FlightPathPoint(point.x, point.y, point.z);
-            flightPoint.nodeType = point.nodeType;
-            flightPoint.costMalus = point.costMalus;
-            pointMap.addKey(PathPoint.makeHash(point.x, point.y, point.z), flightPoint);
-            return flightPoint;
-        }
-    }
-
-    private static final class FlightPathPoint extends PathPoint {
-        private FlightPathPoint(int x, int y, int z) {
-            super(x, y, z);
-        }
-
-        @Override
-        public float distanceManhattan(PathPoint point) {
-            return distanceTo(point);
-        }
+    @Override
+    protected void playStepSound(@Nonnull BlockPos pos, @Nonnull Block block) {
     }
 
     @Override
@@ -384,11 +345,12 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
     }
 
     @Override
-    protected void playStepSound(BlockPos pos, Block block) {
+    protected void updateFallState(double y, boolean grounded, @Nonnull IBlockState state, @Nonnull BlockPos pos) {
     }
 
     @Override
-    protected void updateFallState(double y, boolean grounded, IBlockState state, BlockPos pos) {
+    protected SoundEvent getHurtSound(@Nonnull DamageSource source) {
+        return FFDSounds.ALLAY_HURT;
     }
 
     @Override
@@ -402,8 +364,8 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
     }
 
     @Override
-    protected SoundEvent getHurtSound(DamageSource source) {
-        return FFDSounds.ALLAY_HURT;
+    public boolean isOnSameTeam(@Nonnull Entity other) {
+        return isLikedPlayer(other) || super.isOnSameTeam(other);
     }
 
     @Override
@@ -426,35 +388,7 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
     }
 
     @Override
-    public boolean isOnSameTeam(Entity other) {
-        return isLikedPlayer(other) || super.isOnSameTeam(other);
-    }
-
-    public boolean isLikedPlayer(@Nullable Entity other) {
-        return likedPlayer != null && other instanceof EntityPlayer && likedPlayer.equals(other.getUniqueID());
-    }
-
-    @Override
-    protected void dropEquipment(boolean recentlyHit, int lootingModifier) {
-        ItemStack sample = getHeldItemMainhand();
-        setCarriedItem(ItemStack.EMPTY);
-        super.dropEquipment(recentlyHit, lootingModifier);
-        if (!sample.isEmpty() && !EnchantmentHelper.hasVanishingCurse(sample)) {
-            entityDropItem(sample, 0.0F);
-        }
-        if (!collectedItems.isEmpty()) {
-            entityDropItem(collectedItems, 0.0F);
-            collectedItems = ItemStack.EMPTY;
-        }
-    }
-
-    @Override
-    public boolean canPickUpLoot() {
-        return false;
-    }
-
-    @Override
-    public boolean processInteract(EntityPlayer player, EnumHand hand) {
+    public boolean processInteract(EntityPlayer player, @Nonnull EnumHand hand) {
         ItemStack held = player.getHeldItem(hand);
         Item amethystShard = FFDItems.isAmethystEnabled() ? FFDItems.effectiveItem(FFDItems.AMETHYST_SHARD) : null;
         if (!held.isEmpty() && amethystShard != null && held.getItem() == amethystShard
@@ -498,6 +432,34 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
             return true;
         }
         return false;
+    }
+
+    public boolean isLikedPlayer(@Nullable Entity other) {
+        return likedPlayer != null && other instanceof EntityPlayer && likedPlayer.equals(other.getUniqueID());
+    }
+
+    @Override
+    protected void dropEquipment(boolean recentlyHit, int lootingModifier) {
+        ItemStack sample = getHeldItemMainhand();
+        setCarriedItem(ItemStack.EMPTY);
+        super.dropEquipment(recentlyHit, lootingModifier);
+        if (!sample.isEmpty() && !EnchantmentHelper.hasVanishingCurse(sample)) {
+            entityDropItem(sample, 0.0F);
+        }
+        if (!collectedItems.isEmpty()) {
+            entityDropItem(collectedItems, 0.0F);
+            collectedItems = ItemStack.EMPTY;
+        }
+    }
+
+    @Override
+    public boolean canPickUpLoot() {
+        return false;
+    }
+
+    @Override
+    public boolean accepts(Event event, int frequency, BlockPos origin, @Nullable Entity source) {
+        return isListeningFor(event, origin);
     }
 
     public boolean isMatchingSample(ItemStack stack) {
@@ -581,15 +543,57 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
     }
 
     @Override
-    public boolean accepts(Event event, int frequency, BlockPos origin, @Nullable Entity source) {
+    public boolean couldAccept(Event event, int frequency, BlockPos origin, @Nullable Entity source) {
+        return getClass() != EntityAllay.class || isListeningFor(event, origin);
+    }
+
+    private boolean isListeningFor(Event event, BlockPos origin) {
         return event == Event.NOTE_BLOCK_PLAY && isEntityAlive() && !isAIDisabled() && vibrations.canReceive()
                 && world.getWorldBorder().contains(origin)
                 && (noteBlockPos == null || (noteBlockPos.equals(origin) && isNearBoundNoteBlock()));
     }
 
     @Override
+    public void offerPrepared(FFDVibrations.Emission emission, @Nullable Entity source, float distance) {
+        if (getClass() != EntityAllay.class) {
+            offer(emission.event, emission.frequency, emission.origin, source, distance, emission.tick);
+        } else {
+            vibrations.offerSource(emission.event, emission.frequency, emission.origin, emission.sourceId, distance, emission.tick);
+        }
+    }
+
+    @Override
     public void offer(Event event, int frequency, Vec3d origin, @Nullable Entity source, float distance, long tick) {
         vibrations.offer(event, frequency, origin, source, distance, tick);
+    }
+
+    @Override
+    public NBTTagCompound vibrationState() {
+        NBTTagCompound state = new NBTTagCompound();
+        state.setTag(VIBRATIONS_TAG, vibrations.write());
+        return state;
+    }
+
+    @Override
+    public void restoreVibrationState(NBTTagCompound state) {
+        vibrations.restore(state.getCompoundTag(VIBRATIONS_TAG));
+    }
+
+    @Override
+    public void writeEntityToNBT(@Nonnull NBTTagCompound compound) {
+        super.writeEntityToNBT(compound);
+        if (likedPlayer != null) {
+            compound.setUniqueId(LIKED_PLAYER_TAG, likedPlayer);
+        }
+        if (noteBlockPos != null) {
+            compound.setLong(NOTE_BLOCK_TAG, noteBlockPos.toLong());
+            compound.setInteger(NOTE_BLOCK_DIMENSION_TAG, noteBlockDimension);
+        }
+        compound.setInteger(NOTE_BLOCK_TICKS_TAG, noteBlockTicks);
+        compound.setInteger(DUPLICATE_COOLDOWN_TAG, duplicateCooldown);
+        compound.setInteger(PICKUP_COOLDOWN_TAG, pickupCooldown);
+        compound.setTag(VIBRATIONS_TAG, vibrations.write());
+        compound.setTag(COLLECTED_ITEMS_TAG, collectedItems.writeToNBT(new NBTTagCompound()));
     }
 
     public void trackReceiver() {
@@ -731,15 +735,24 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
                 && ItemHandlerHelper.canItemStacksStack(collectedItems, stack));
     }
 
-    public static boolean samePotion(ItemStack sample, ItemStack stack) {
-        if (PotionUtils.getPotionFromItem(sample) != PotionUtils.getPotionFromItem(stack)
-                || !PotionUtils.getFullEffectsFromItem(sample).equals(PotionUtils.getFullEffectsFromItem(stack))) {
-            return false;
+    @Override
+    public void readEntityFromNBT(@Nonnull NBTTagCompound compound) {
+        super.readEntityFromNBT(compound);
+        likedPlayer = compound.hasUniqueId(LIKED_PLAYER_TAG) ? compound.getUniqueId(LIKED_PLAYER_TAG) : null;
+        noteBlockPos = compound.hasKey(NOTE_BLOCK_TAG, 4) ? BlockPos.fromLong(compound.getLong(NOTE_BLOCK_TAG)) : null;
+        noteBlockDimension = compound.hasKey(NOTE_BLOCK_DIMENSION_TAG, 3)
+                ? compound.getInteger(NOTE_BLOCK_DIMENSION_TAG) : world.provider.getDimension();
+        noteBlockTicks = compound.getInteger(NOTE_BLOCK_TICKS_TAG);
+        pickupCooldown = compound.getInteger(PICKUP_COOLDOWN_TAG);
+        vibrations.read(compound.getCompoundTag(VIBRATIONS_TAG));
+        setDuplicateCooldown(compound.getInteger(DUPLICATE_COOLDOWN_TAG));
+        if (compound.hasKey(COLLECTED_ITEMS_TAG, 10)) {
+            collectedItems = new ItemStack(compound.getCompoundTag(COLLECTED_ITEMS_TAG));
+        } else {
+            ItemStack sample = getHeldItemMainhand();
+            collectedItems = sample.isEmpty() || sample.getCount() <= 1
+                    ? ItemStack.EMPTY : sample.splitStack(sample.getCount() - 1);
         }
-        NBTTagCompound sampleTag = sample.getTagCompound();
-        NBTTagCompound stackTag = stack.getTagCompound();
-        return java.util.Objects.equals(sampleTag == null ? null : sampleTag.getTag("CustomPotionColor"),
-                stackTag == null ? null : stackTag.getTag("CustomPotionColor"));
     }
 
     public void collect(EntityItem item) {
@@ -994,40 +1007,59 @@ public class EntityAllay extends EntityLiving implements EntityFlying, FFDVibrat
         return gameType.isSurvivalOrAdventure() || gameType.isCreative() ? player : null;
     }
 
-    @Override
-    public void writeEntityToNBT(NBTTagCompound compound) {
-        super.writeEntityToNBT(compound);
-        if (likedPlayer != null) {
-            compound.setUniqueId(LIKED_PLAYER_TAG, likedPlayer);
+    private static final class AllayFlyingNodeProcessor extends FlyingNodeProcessor {
+        @Override
+        public int findPathOptions(@Nonnull PathPoint[] options, PathPoint current, @Nonnull PathPoint target, float range) {
+            int count = 0;
+            count = addPathOption(options, count, current.x, current.y, current.z + 1, target, range);
+            count = addPathOption(options, count, current.x - 1, current.y, current.z, target, range);
+            count = addPathOption(options, count, current.x + 1, current.y, current.z, target, range);
+            count = addPathOption(options, count, current.x, current.y, current.z - 1, target, range);
+            count = addPathOption(options, count, current.x, current.y + 1, current.z, target, range);
+            count = addPathOption(options, count, current.x, current.y - 1, current.z, target, range);
+            return count;
         }
-        if (noteBlockPos != null) {
-            compound.setLong(NOTE_BLOCK_TAG, noteBlockPos.toLong());
-            compound.setInteger(NOTE_BLOCK_DIMENSION_TAG, noteBlockDimension);
+
+        public int addPathOption(PathPoint[] options, int count, int x, int y, int z, PathPoint target, float range) {
+            PathPoint point = openPoint(x, y, z);
+            if (point == null || point.visited || point.distanceTo(target) >= range) return count;
+            options[count] = point;
+            return count + 1;
         }
-        compound.setInteger(NOTE_BLOCK_TICKS_TAG, noteBlockTicks);
-        compound.setInteger(DUPLICATE_COOLDOWN_TAG, duplicateCooldown);
-        compound.setInteger(PICKUP_COOLDOWN_TAG, pickupCooldown);
-        compound.setTag(VIBRATIONS_TAG, vibrations.write());
-        compound.setTag(COLLECTED_ITEMS_TAG, collectedItems.writeToNBT(new NBTTagCompound()));
+
+        @Override
+        public PathPoint getStart() {
+            return flightPoint(super.getStart());
+        }
+
+        @Override
+        public PathPoint getPathPointToCoords(double x, double y, double z) {
+            return flightPoint(super.getPathPointToCoords(x, y, z));
+        }
+
+        @Override
+        protected PathPoint openPoint(int x, int y, int z) {
+            return flightPoint(super.openPoint(x, y, z));
+        }
+
+        public PathPoint flightPoint(@Nullable PathPoint point) {
+            if (point == null || point instanceof FlightPathPoint) return point;
+            PathPoint flightPoint = new FlightPathPoint(point.x, point.y, point.z);
+            flightPoint.nodeType = point.nodeType;
+            flightPoint.costMalus = point.costMalus;
+            pointMap.addKey(PathPoint.makeHash(point.x, point.y, point.z), flightPoint);
+            return flightPoint;
+        }
     }
 
-    @Override
-    public void readEntityFromNBT(NBTTagCompound compound) {
-        super.readEntityFromNBT(compound);
-        likedPlayer = compound.hasUniqueId(LIKED_PLAYER_TAG) ? compound.getUniqueId(LIKED_PLAYER_TAG) : null;
-        noteBlockPos = compound.hasKey(NOTE_BLOCK_TAG, 4) ? BlockPos.fromLong(compound.getLong(NOTE_BLOCK_TAG)) : null;
-        noteBlockDimension = compound.hasKey(NOTE_BLOCK_DIMENSION_TAG, 3)
-                ? compound.getInteger(NOTE_BLOCK_DIMENSION_TAG) : world.provider.getDimension();
-        noteBlockTicks = compound.getInteger(NOTE_BLOCK_TICKS_TAG);
-        pickupCooldown = compound.getInteger(PICKUP_COOLDOWN_TAG);
-        vibrations.read(compound.getCompoundTag(VIBRATIONS_TAG));
-        setDuplicateCooldown(compound.getInteger(DUPLICATE_COOLDOWN_TAG));
-        if (compound.hasKey(COLLECTED_ITEMS_TAG, 10)) {
-            collectedItems = new ItemStack(compound.getCompoundTag(COLLECTED_ITEMS_TAG));
-        } else {
-            ItemStack sample = getHeldItemMainhand();
-            collectedItems = sample.isEmpty() || sample.getCount() <= 1
-                    ? ItemStack.EMPTY : sample.splitStack(sample.getCount() - 1);
+    private static final class FlightPathPoint extends PathPoint {
+        private FlightPathPoint(int x, int y, int z) {
+            super(x, y, z);
+        }
+
+        @Override
+        public float distanceManhattan(@Nonnull PathPoint point) {
+            return distanceTo(point);
         }
     }
 

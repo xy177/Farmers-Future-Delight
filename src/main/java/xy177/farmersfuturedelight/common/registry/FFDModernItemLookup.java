@@ -10,6 +10,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 
 public final class FFDModernItemLookup {
     private static final Map<String, ItemStack> LEGACY = new HashMap<>();
@@ -101,7 +102,8 @@ public final class FFDModernItemLookup {
             map(wood + "_planks", new ItemStack(Blocks.PLANKS, 1, index));
             map(wood + "_slab", new ItemStack(Blocks.WOODEN_SLAB, 1, index));
         }
-        for (EnumDyeColor color : EnumDyeColor.values()) {
+        for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+            EnumDyeColor color = FFDEnumValues.dyeColor(dyeIndex);
             String name = color == EnumDyeColor.SILVER ? "light_gray" : color.getName();
             map(name + "_wool", new ItemStack(Blocks.WOOL, 1, color.getMetadata()));
             map(name + "_carpet", new ItemStack(Blocks.CARPET, 1, color.getMetadata()));

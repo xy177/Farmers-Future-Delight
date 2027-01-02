@@ -1,7 +1,6 @@
 package xy177.farmersfuturedelight.common.registry;
 
 import io.netty.buffer.Unpooled;
-import java.lang.reflect.Method;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -18,12 +17,9 @@ import net.minecraft.network.play.server.SPacketCustomPayload;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import xy177.farmersfuturedelight.common.FFDConfig;
 
 public final class FFDVillagerRestocking {
-    private static final Method POPULATE_OFFERS = ObfuscationReflectionHelper.findMethod(
-            EntityVillager.class, "func_175554_cu", void.class);
     static final String STATE_TAG = "farmers_future_delight:modern_trades";
     public static final String LAST_WORKED_TAG = "farmers_future_delight:last_worked";
 
@@ -80,7 +76,7 @@ public final class FFDVillagerRestocking {
 
     @Nullable
     public static MerchantRecipeList currentOffers(EntityVillager villager) {
-        return ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class, villager, "field_70963_i");
+        return villager.buyingList;
     }
 
     @Nullable
@@ -216,8 +212,8 @@ public final class FFDVillagerRestocking {
         }
         if (!FFDModernVillagerTrades.canManage(villager)) {
             try {
-                POPULATE_OFFERS.invoke(villager);
-            } catch (ReflectiveOperationException exception) {
+                villager.populateBuyingList();
+            } catch (RuntimeException exception) {
                 throw new IllegalStateException("Cannot advance external villager offers", exception);
             }
             recipes = wrapOffers(villager, currentOffers(villager));

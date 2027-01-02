@@ -2,10 +2,7 @@ package xy177.farmersfuturedelight.common.tile;
 
 import xy177.farmersfuturedelight.common.FFDConfig;
 import java.util.ArrayDeque;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
@@ -26,6 +23,7 @@ import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.block.BlockCreakingHeart;
 import xy177.farmersfuturedelight.common.block.BlockCreakingHeart.Phase;
 import xy177.farmersfuturedelight.common.block.BlockGlowLichen;
@@ -212,10 +210,10 @@ public final class TileEntityCreakingHeart extends TileEntity implements ITickab
         Set<BlockPos> visited = new HashSet<>();
         pending.add(pos);
         visited.add(pos);
-        List<EnumFacing> sides = Arrays.asList(EnumFacing.values());
+        EnumFacing[] sides = EnumFacing.VALUES.clone();
         while (!pending.isEmpty() && visited.size() <= 64) {
             BlockPos log = pending.remove();
-            Collections.shuffle(sides, world.rand);
+            FFDEnumValues.shuffle(sides, world.rand);
             for (EnumFacing side : sides) {
                 BlockPos next = log.offset(side);
                 if (!world.isBlockLoaded(next)) {

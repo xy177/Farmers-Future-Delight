@@ -1,11 +1,8 @@
 package xy177.farmersfuturedelight.common.worldgen;
 
-import java.util.Random;
-import java.util.function.IntBinaryOperator;
 import net.minecraft.init.Biomes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
@@ -14,13 +11,23 @@ import net.minecraftforge.common.BiomeDictionary;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.common.registry.FFDBiomes;
 
+import javax.annotation.Nonnull;
+import java.util.Random;
+import java.util.function.IntBinaryOperator;
+
 public final class MapGenFFDPillagerOutpost extends FFDSpacedStructure {
+    private static final ResourceLocation START_POOL = new ResourceLocation(FarmerFutureDelight.MODID, "pillager_outpost/base_plates");
     private static final int SPACING = 32;
     private static final int SEPARATION = 8;
     private static final int SALT = 165745296;
 
+    static int referenceRadius(WorldServer world) {
+        return FFDJigsawPlacement.referenceRadius(world, START_POOL, null, FFDJigsawStructureStart.PROJECTED_MAX_DISTANCE);
+    }
+
     public MapGenFFDPillagerOutpost() {
         super(SPACING, SEPARATION, SALT);
+        structureMap = FFDStructureStarts.index(structureMap, false);
     }
 
     @Override
@@ -29,7 +36,7 @@ public final class MapGenFFDPillagerOutpost extends FFDSpacedStructure {
     }
 
     @Override
-    protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
+    public boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
         if (!isRegionCandidate(chunkX, chunkZ)) return false;
         Random frequency = new Random((long) ((chunkX >> 4) ^ (chunkZ >> 4) << 4) ^ world.getSeed());
         frequency.nextInt();
@@ -47,23 +54,21 @@ public final class MapGenFFDPillagerOutpost extends FFDSpacedStructure {
         IntBinaryOperator heights = FFDStructureTerrain.heights(server);
         if (heights == null) throw new IllegalArgumentException("Unsupported outpost terrain generator");
         return new FFDJigsawStructureStart(server, rand, chunkX, chunkZ,
-                new ResourceLocation(FarmerFutureDelight.MODID, "pillager_outpost/base_plates"),
+            START_POOL,
                 7, getStructureName(), heights, false);
     }
 
     @Override
-    public BlockPos getNearestStructurePos(World level, BlockPos position, boolean unexplored) {
+    public BlockPos getNearestStructurePos(@Nonnull World level, @Nonnull BlockPos position, boolean unexplored) {
+        FFDStructureQueries.Binding index = FFDStructureQueries.binding(level, FFDStructureQueries.OUTPOST);
+        if (index != null) return index.locate(FFDStructureQueries.OUTPOST, "", position, unexplored, 100);
         world = level;
         return findNearestStructurePosBySpacing(level, this, position, SPACING, SEPARATION, SALT, false, 100, unexplored);
     }
 
     int addTerrain(int chunkX, int chunkZ, FFDStructureBeard.Builder builder) {
-        for (int nearbyX = chunkX - range; nearbyX <= chunkX + range; nearbyX++) {
-            for (int nearbyZ = chunkZ - range; nearbyZ <= chunkZ + range; nearbyZ++) {
-                StructureStart start = structureMap.get(ChunkPos.asLong(nearbyX, nearbyZ));
-                if (start instanceof FFDJigsawStructureStart) ((FFDJigsawStructureStart) start).addTerrain(builder);
-            }
-        }
+        FFDStructureStarts.addTerrain(structureMap, chunkX, chunkZ, range, false,
+                builder, FFDStructureBeard.Adjustment.THIN);
         return range;
     }
 }

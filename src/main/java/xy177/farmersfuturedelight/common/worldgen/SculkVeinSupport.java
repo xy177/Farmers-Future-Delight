@@ -20,6 +20,7 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.block.BlockSculkVein;
 import xy177.farmersfuturedelight.common.world.deep.DeepCaves;
+import xy177.farmersfuturedelight.common.world.modern.ModernGenerationBridge;
 import xy177.farmersfuturedelight.common.world.modern.ModernSectionContents;
 import xy177.farmersfuturedelight.core.FFDHeightHooks;
 
@@ -40,7 +41,7 @@ public final class SculkVeinSupport {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onChunkLoad(ChunkEvent.Load event) {
         World world = event.getWorld();
-        if (world.isRemote) return;
+        if (world.isRemote || ModernGenerationBridge.managed(world)) return;
         boolean extended = FFDHeightHooks.isExtended(world);
         if (!extended && !DeepCaves.isDeepCaves(world)) return;
 
@@ -54,7 +55,7 @@ public final class SculkVeinSupport {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onWorldTick(TickEvent.WorldTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.world.isRemote) return;
+        if (event.phase != TickEvent.Phase.END || event.world.isRemote || ModernGenerationBridge.managed(event.world)) return;
         LongSet pending = DEFERRED.remove(event.world);
         if (pending == null) return;
         for (LongIterator it = pending.iterator(); it.hasNext(); ) {

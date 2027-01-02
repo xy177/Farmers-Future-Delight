@@ -52,6 +52,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.loot.LootContext;
 import net.minecraftforge.oredict.OreDictionary;
 import xy177.farmersfuturedelight.FarmerFutureDelight;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.block.BlockCampfire;
 import xy177.farmersfuturedelight.common.item.ItemCrossbow;
 import xy177.farmersfuturedelight.common.registry.FFDItems;
@@ -470,7 +471,8 @@ public class EntityPiglin extends EntityMob {
         converted.setChild(isChild());converted.setSilent(isSilent());converted.setEntityInvulnerable(getIsInvulnerable());
         if(hasCustomName()) {converted.setCustomNameTag(getCustomNameTag());converted.setAlwaysRenderNameTag(getAlwaysRenderNameTag());}
         if(isNoDespawnRequired())converted.enablePersistence();
-        for(EntityEquipmentSlot slot:EntityEquipmentSlot.values()) {
+        for (int slotIndex = 0; slotIndex < FFDEnumValues.SLOT_COUNT; slotIndex++) {
+            EntityEquipmentSlot slot = FFDEnumValues.equipmentSlot(slotIndex);
             converted.setItemStackToSlot(slot,slot==EntityEquipmentSlot.OFFHAND&&!admired.isEmpty()?ItemStack.EMPTY:getItemStackFromSlot(slot).copy());
             converted.setDropChance(slot,slot.getSlotType()==EntityEquipmentSlot.Type.HAND
                     ?inventoryHandsDropChances[slot.getIndex()]:inventoryArmorDropChances[slot.getIndex()]);

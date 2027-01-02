@@ -19,21 +19,25 @@ public final class WorldGenModernFlowers {
     }
 
     public static void generate(Random random, int chunkX, int chunkZ, World world, Biome biome) {
-        Block cornflower = FFDItems.effectiveBlock(FFDBlocks.CORNFLOWER);
-        Block lily = FFDItems.effectiveBlock(FFDBlocks.LILY_OF_THE_VALLEY);
+        generate(random, chunkX, chunkZ, new SurfacePlantAccess(world), biome,
+                FFDItems.effectiveBlock(FFDBlocks.CORNFLOWER), FFDItems.effectiveBlock(FFDBlocks.LILY_OF_THE_VALLEY));
+    }
+
+    static void generate(Random random, int chunkX, int chunkZ, SurfacePlantAccess area, Biome biome,
+                         Block cornflower, Block lily) {
         if (isFlowerForest(biome)) {
-            generateFlowerForest(random, chunkX, chunkZ, world, cornflower, lily);
+            generateFlowerForest(random, chunkX, chunkZ, area, cornflower, lily);
             return;
         }
         if (cornflower != null) {
-            generateCornflowers(random, chunkX, chunkZ, world, biome, cornflower);
+            generateCornflowers(random, chunkX, chunkZ, area, biome, cornflower);
         }
         if (lily != null) {
-            generateLilies(random, chunkX, chunkZ, world, biome, lily);
+            generateLilies(random, chunkX, chunkZ, area, biome, lily);
         }
     }
 
-    public static void generateCornflowers(Random random, int chunkX, int chunkZ, World world,
+    private static void generateCornflowers(Random random, int chunkX, int chunkZ, SurfacePlantAccess area,
                                            Biome biome, Block flower) {
         String biomePath = biome.getRegistryName() == null ? "" : biome.getRegistryName().getResourcePath();
         if (isPlains(biome, biomePath)) {
@@ -41,50 +45,50 @@ public final class WorldGenModernFlowers {
                     chunkZ * 16.0D / 200.0D) < -0.8D ? 15 : 4;
             for (int count = 0; count < noiseCount; count++) {
                 if (random.nextFloat() < 1.0F / 32.0F) {
-                    BlockPos origin = chunkOrigin(random, chunkX, chunkZ, world);
-                    generatePatch(random, origin, chunkX, chunkZ, world, flower, 64, 6, 2, Selection.PLAINS);
+                    BlockPos origin = chunkOrigin(random, chunkX, chunkZ, area);
+                    generatePatch(random, origin, chunkX, chunkZ, area, flower, 64, 6, 2, Selection.PLAINS);
                 }
             }
             return;
         }
     }
 
-    public static void generateFlowerForest(Random random, int chunkX, int chunkZ, World world,
+    private static void generateFlowerForest(Random random, int chunkX, int chunkZ, SurfacePlantAccess area,
                                             Block cornflower, Block lily) {
         if (cornflower == null && lily == null) {
             return;
         }
         for (int count = 0; count < 3; count++) {
             if (random.nextFloat() < 0.5F) {
-                BlockPos origin = chunkOrigin(random, chunkX, chunkZ, world);
-                generateFlowerForestPatch(random, origin, chunkX, chunkZ, world, cornflower, lily);
+                BlockPos origin = chunkOrigin(random, chunkX, chunkZ, area);
+                generateFlowerForestPatch(random, origin, chunkX, chunkZ, area, cornflower, lily);
             }
         }
         if (lily != null && random.nextFloat() < 1.0F / 7.0F) {
-            BlockPos origin = chunkOrigin(random, chunkX, chunkZ, world);
+            BlockPos origin = chunkOrigin(random, chunkX, chunkZ, area);
             int placements = Math.max(0, Math.min(3, random.nextInt(5) - 1));
-            generateForestLilySelectors(random, origin, chunkX, chunkZ, world, placements, lily);
+            generateForestLilySelectors(random, origin, chunkX, chunkZ, area, placements, lily);
         }
     }
 
-    public static void generateLilies(Random random, int chunkX, int chunkZ, World world,
+    private static void generateLilies(Random random, int chunkX, int chunkZ, SurfacePlantAccess area,
                                        Biome biome, Block flower) {
         String biomePath = biome.getRegistryName() == null ? "" : biome.getRegistryName().getResourcePath();
         if (!isModernForest(biome, biomePath)) {
             return;
         }
         if (random.nextFloat() < 1.0F / 7.0F) {
-            BlockPos origin = chunkOrigin(random, chunkX, chunkZ, world);
+            BlockPos origin = chunkOrigin(random, chunkX, chunkZ, area);
             int selectorCount = Math.max(0, Math.min(1, random.nextInt(5) - 3));
-            generateForestLilySelectors(random, origin, chunkX, chunkZ, world, selectorCount, flower);
+            generateForestLilySelectors(random, origin, chunkX, chunkZ, area, selectorCount, flower);
         }
     }
 
-    public static void generateForestLilySelectors(Random random, BlockPos origin, int chunkX, int chunkZ, World world,
+    private static void generateForestLilySelectors(Random random, BlockPos origin, int chunkX, int chunkZ, SurfacePlantAccess area,
                                                     int placements, Block flower) {
         for (int placement = 0; placement < placements; placement++) {
             if (random.nextInt(4) == 3) {
-                generatePatch(random, origin, chunkX, chunkZ, world, flower, 96, 7, 3, Selection.ALWAYS);
+                generatePatch(random, origin, chunkX, chunkZ, area, flower, 96, 7, 3, Selection.ALWAYS);
             } else {
                 for (int attempt = 0; attempt < 96; attempt++) {
                     triangleOffset(random, 7);
@@ -95,13 +99,13 @@ public final class WorldGenModernFlowers {
         }
     }
 
-    public static BlockPos chunkOrigin(Random random, int chunkX, int chunkZ, World world) {
+    private static BlockPos chunkOrigin(Random random, int chunkX, int chunkZ, SurfacePlantAccess area) {
         int x = chunkX * 16 + random.nextInt(16);
         int z = chunkZ * 16 + random.nextInt(16);
-        return new BlockPos(x, world.getHeight(x, z), z);
+        return new BlockPos(x, area.height(x, z), z);
     }
 
-    public static void generatePatch(Random random, BlockPos origin, int chunkX, int chunkZ, World world,
+    private static void generatePatch(Random random, BlockPos origin, int chunkX, int chunkZ, SurfacePlantAccess area,
                                       Block flower, int attempts, int horizontalRadius, int verticalRadius,
                                       Selection selection) {
         for (int attempt = 0; attempt < attempts; attempt++) {
@@ -112,19 +116,19 @@ public final class WorldGenModernFlowers {
                 continue;
             }
             BlockPos pos = new BlockPos(x, y, z);
-            if (!world.isAirBlock(pos)) {
+            if (!area.air(pos)) {
                 continue;
             }
-            Biome candidateBiome = world.getBiome(pos);
+            Biome candidateBiome = area.biome(pos);
             String candidatePath = candidateBiome.getRegistryName() == null
                     ? "" : candidateBiome.getRegistryName().getResourcePath();
             if ((selection == Selection.PLAINS && !isPlains(candidateBiome, candidatePath))
                     || (selection == Selection.ALWAYS && !isModernForest(candidateBiome, candidatePath)
                     && !isFlowerForest(candidateBiome))
-                    || !isSelectedFlower(random, pos, selection) || !flower.canPlaceBlockAt(world, pos)) {
+                    || !isSelectedFlower(random, pos, selection) || !area.canPlace(flower, pos)) {
                 continue;
             }
-            world.setBlockState(pos, flower.getDefaultState(), 2 | 16);
+            area.set(pos, flower.getDefaultState(), 2 | 16);
         }
     }
 
@@ -141,8 +145,8 @@ public final class WorldGenModernFlowers {
         return random.nextFloat() < 1.0F / 3.0F && random.nextInt(4) == 3;
     }
 
-    public static void generateFlowerForestPatch(Random random, BlockPos origin, int chunkX, int chunkZ,
-                                                 World world, Block cornflower, Block lily) {
+    private static void generateFlowerForestPatch(Random random, BlockPos origin, int chunkX, int chunkZ,
+                                                 SurfacePlantAccess area, Block cornflower, Block lily) {
         for (int attempt = 0; attempt < 96; attempt++) {
             int x = origin.getX() + triangleOffset(random, 6);
             int y = origin.getY() + triangleOffset(random, 2);
@@ -151,7 +155,7 @@ public final class WorldGenModernFlowers {
                 continue;
             }
             BlockPos pos = new BlockPos(x, y, z);
-            if (!world.isAirBlock(pos) || !isFlowerForest(world.getBiome(pos))) {
+            if (!area.air(pos) || !isFlowerForest(area.biome(pos))) {
                 continue;
             }
             float noise = FLOWER_NOISE.sample(x * (double) 0.020833334F,
@@ -161,8 +165,8 @@ public final class WorldGenModernFlowers {
             if (flower == null) {
                 continue;
             }
-            if (flower.canPlaceBlockAt(world, pos)) {
-                world.setBlockState(pos, flower.getDefaultState(), 2 | 16);
+            if (area.canPlace(flower, pos)) {
+                area.set(pos, flower.getDefaultState(), 2 | 16);
             }
         }
     }

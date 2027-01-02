@@ -1,13 +1,14 @@
 package xy177.farmersfuturedelight.common.fluid;
 
-import java.lang.reflect.Method;
-import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fml.common.Loader;
 import org.apache.logging.log4j.LogManager;
+
+import javax.annotation.Nullable;
+import java.lang.reflect.Method;
 
 public final class FFDFluidloggedApiAccess {
     private static volatile boolean initialized;
@@ -20,6 +21,7 @@ public final class FFDFluidloggedApiAccess {
 
     @Nullable
     public static Fluid getFluid(IBlockAccess world, BlockPos pos) {
+        if (world instanceof FFDStoredFluidStates.Page) return null;
         if (!initialized) initialize();
         Method reader = getFluidState;
         if (reader == null) return null;
@@ -35,6 +37,7 @@ public final class FFDFluidloggedApiAccess {
 
     @Nullable
     public static IBlockState getState(IBlockAccess world, BlockPos pos) {
+        if (world instanceof FFDStoredFluidStates.Page) return null;
         if (!initialized) initialize();
         Method reader = getFluidState;
         if (reader == null) return null;

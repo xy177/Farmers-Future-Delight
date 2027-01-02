@@ -37,6 +37,7 @@ import java.util.Locale;
 import java.util.Random;
 
 public class BlockBamboo extends Block implements IGrowable {
+    private static final Leaves[] LEAF_STATES = Leaves.values();
     public static final PropertyInteger AGE = PropertyInteger.create("age", 0, 1);
     public static final PropertyInteger STAGE = PropertyInteger.create("stage", 0, 1);
     public static final PropertyEnum<Leaves> LEAVES = PropertyEnum.create("leaves", Leaves.class);
@@ -261,7 +262,7 @@ public class BlockBamboo extends Block implements IGrowable {
     @Override
     public IBlockState getStateFromMeta(int meta) {
         return getDefaultState().withProperty(AGE, meta & 1)
-                .withProperty(LEAVES, Leaves.values()[Math.min((meta >> 1) & 3, 2)])
+                .withProperty(LEAVES, LEAF_STATES[Math.min((meta >> 1) & 3, 2)])
                 .withProperty(STAGE, (meta >> 3) & 1);
     }
 

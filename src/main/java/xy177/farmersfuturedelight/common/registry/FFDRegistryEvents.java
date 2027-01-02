@@ -34,6 +34,7 @@ import xy177.farmersfuturedelight.FarmerFutureDelight;
 import xy177.farmersfuturedelight.api.WaterloggedBlockApi;
 import xy177.farmersfuturedelight.common.FFDCompat;
 import xy177.farmersfuturedelight.common.FFDConfig;
+import xy177.farmersfuturedelight.common.FFDEnumValues;
 import xy177.farmersfuturedelight.common.block.CopperWeathering;
 import xy177.farmersfuturedelight.common.entity.EntityChestBoat;
 import xy177.farmersfuturedelight.common.entity.EntityFutureBoat;
@@ -1788,7 +1789,9 @@ public final class FFDRegistryEvents {
                     'L', Items.LEATHER, 'I', Items.IRON_INGOT).setRegistryName(FarmerFutureDelight.MODID, "saddle"));
         }
         if (FFDConfig.bundleMode != FFDConfig.FeatureMode.DISABLED) {
-            for (EnumDyeColor color : EnumDyeColor.values()) recipes.add(new RecipeBundleDyeing(color));
+            for (int dyeIndex = 0; dyeIndex < FFDEnumValues.DYE_COUNT; dyeIndex++) {
+                recipes.add(new RecipeBundleDyeing(FFDEnumValues.dyeColor(dyeIndex)));
+            }
             recipes.add(new ShapedOreRecipe(null, new ItemStack(FFDItems.BUNDLE), "S", "L",
                     'S', Items.STRING, 'L', Items.LEATHER).setRegistryName(FFDItems.BUNDLE.getRegistryName()));
         }
@@ -2525,7 +2528,8 @@ public final class FFDRegistryEvents {
     public static void addBoatRecipes(List<IRecipe> recipes) {
         ResourceLocation boatGroup = new ResourceLocation(FarmerFutureDelight.MODID, "boat");
         ResourceLocation chestGroup = new ResourceLocation(FarmerFutureDelight.MODID, "chest_boat");
-        for (Wood wood : Wood.values()) {
+        for (int i = 0; i < Wood.COUNT; i++) {
+            Wood wood = Wood.byOrdinal(i);
             Item boat = wood.item(false);
             if (boat == null) continue;
             if (wood.legacyBoat == null) {

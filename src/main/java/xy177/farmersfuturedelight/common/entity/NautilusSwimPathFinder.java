@@ -27,19 +27,18 @@ final class NautilusSwimPathFinder extends ModernNodePathFinder {
     }
 
     private static final class SwimNodes extends SwimNodeProcessor {
-        private static final EnumFacing[] DIRECTIONS = EnumFacing.values();
         private static final EnumFacing[] HORIZONTAL = {
                 EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST
         };
         private static final PathPoint BLOCKED = new PathPoint(0, 0, 0);
-        private final PathPoint[] adjacent = new PathPoint[DIRECTIONS.length];
+        private final PathPoint[] adjacent = new PathPoint[EnumFacing.VALUES.length];
         private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         private final Long2ObjectOpenHashMap<PathPoint> waterNodes = new Long2ObjectOpenHashMap<>();
 
         @Override
         public int findPathOptions(PathPoint[] options, PathPoint current, PathPoint target, float range) {
             int count = 0;
-            for (EnumFacing direction : DIRECTIONS) {
+            for (EnumFacing direction : EnumFacing.VALUES) {
                 PathPoint node = waterNode(current.x + direction.getFrontOffsetX(),
                         current.y + direction.getFrontOffsetY(), current.z + direction.getFrontOffsetZ());
                 adjacent[direction.ordinal()] = node;

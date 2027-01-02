@@ -52,7 +52,7 @@ public final class ParticleCopperInteraction extends Particle {
         Entity camera = client.getRenderViewEntity();
         if (world == null || camera == null || client.gameSettings.particleSetting == 2) return true;
         Random random = world.rand;
-        for (EnumFacing face : EnumFacing.values()) {
+        for (EnumFacing face : EnumFacing.VALUES) {
             int count = 3 + random.nextInt(3);
             int stepX = face.getFrontOffsetX();
             int stepY = face.getFrontOffsetY();
